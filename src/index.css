@@ -1,0 +1,4 @@
+/* Fix for Garden Menu dropdown width */
+[role="menu"] {
+  min-width: 160px !important;
+}

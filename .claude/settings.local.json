@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(cat /Users/tkancelista/Documents/change-management-prototype-main/.npmrc 2>/dev/null; echo \"---HOME---\"; cat ~/.npmrc 2>/dev/null | sed 's/_authToken=.*/_authToken=<REDACTED>/; s/_password=.*/_password=<REDACTED>/')",
+      "Read(//Users/tkancelista/**)",
+      "Bash(ls /Users/tkancelista/Documents/change-management-prototype-main/src/components/v3-snapshot/ | sort > /tmp/v3.txt && ls /Users/tkancelista/Documents/change-management-prototype-main/src/components/ | grep -v -- '-snapshot' | sort > /tmp/cur.txt && echo \"---DIFF \\(only in current top-level\\)---\" && comm -23 /tmp/cur.txt /tmp/v3.txt && echo \"---\"  && grep -rn \"v3-snapshot\" /Users/tkancelista/Documents/change-management-prototype-main/src/ --include=\"*.tsx\" --include=\"*.ts\" -l | head -20)",
+      "Bash(cp -r src/components/admin src/components/v4-snapshot/)",
+      "Bash(cp -r src/components/change src/components/v4-snapshot/)",
+      "Bash(cp -r src/components/ticket src/components/v4-snapshot/)",
+      "Bash(npx tsc *)",
+      "Bash(git stash *)",
+      "Bash(pkill -f \"vite\")",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"/: %{http_code}\\\\n\" http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"/v4: %{http_code}\\\\n\" http://localhost:5173/v4)",
+      "Bash(curl -s -o /dev/null -w \"/v4/admin: %{http_code}\\\\n\" http://localhost:5173/v4/admin)",
+      "Bash(curl -s -o /dev/null -w \"/v5: %{http_code}\\\\n\" http://localhost:5173/v5)",
+      "Bash(curl -s -o /dev/null -w \"/v5/admin: %{http_code}\\\\n\" http://localhost:5173/v5/admin)",
+      "Bash(git --version)",
+      "Bash(gh auth *)",
+      "Bash(gh repo *)",
+      "Bash(sw_vers -productVersion)",
+      "Bash(brew install *)",
+      "Bash(gh --version)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git -c user.name=\"tkancelista\" -c user.email=\"tkancelista@zendesk.com\" commit -m \"Initial commit: V4 baseline + V5 scaffold\")"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}

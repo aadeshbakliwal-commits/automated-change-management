@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { ThemeProvider } from '@zendeskgarden/react-theming';
+import GlobalNav from './components/GlobalNav';
+import MainContent from './components/MainContent';
+import MainContentV1 from './components/v1-snapshot/MainContent';
+import MainContentV2 from './components/v2-snapshot/MainContent';
+import MainContentV3 from './components/v3-snapshot/MainContent';
+import MainContentV4 from './components/v4-snapshot/MainContent';
+import VersionShowcase from './components/VersionShowcase';
+import VersionIndicator, { VersionButton } from './components/VersionIndicator';
+import AdminCenter from './pages/AdminCenter';
+import AdminCenterV2 from './pages/v2-snapshot/AdminCenter';
+import AdminCenterV3 from './pages/v3-snapshot/AdminCenter';
+import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
+import { getLatestVersion, getVersion } from './versions';
+
+function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
+  const version = getVersion(versionId);
+  const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  if (!version) {
+    return <Navigate to="/" replace />;
+  }
+
+  const handleProductSwitch = (product: string) => {
+    const versionMatch = location.pathname.match(/\/(v\d+)/);
+    const versionPrefix = versionMatch ? versionMatch[1] : 'latest';
+
+    if (product === 'admin-center') {
+      navigate(`/${versionPrefix}/admin`);
+    } else if (product === 'support') {
+      navigate(`/${versionPrefix}`);
+    }
+  };
+
+  // Use snapshots for older versions
+  const AdminComponent =
+    versionId === 'v2' && view === 'admin' ? AdminCenterV2 :
+    versionId === 'v3' && view === 'admin' ? AdminCenterV3 :
+    versionId === 'v4' && view === 'admin' ? AdminCenterV4 :
+    AdminCenter;
+  const ContentComponent =
+    versionId === 'v1' ? MainContentV1 :
+    versionId === 'v2' ? MainContentV2 :
+    versionId === 'v3' ? MainContentV3 :
+    versionId === 'v4' ? MainContentV4 :
+    MainContent;
+
+  const versionButtonComponent = <VersionButton version={version} onOpenModal={() => setIsVersionModalOpen(true)} />;
+
+  return (
+    <>
+      {view === 'admin' ? (
+        <AdminComponent
+          versionButton={versionButtonComponent}
+          onProductSwitch={handleProductSwitch}
+        />
+      ) : (
+        <GlobalNav
+          versionButton={versionButtonComponent}
+          onProductSwitch={handleProductSwitch}
+        >
+          <ContentComponent />
+        </GlobalNav>
+      )}
+      {isVersionModalOpen && <VersionIndicator version={version} onClose={() => setIsVersionModalOpen(false)} />}
+    </>
+  );
+}
+
+function App() {
+  const latestVersion = getLatestVersion();
+  const basename = import.meta.env.BASE_URL;
+
+  return (
+    <ThemeProvider>
+      <BrowserRouter basename={basename}>
+        <Routes>
+          <Route path="/" element={<VersionShowcase />} />
+          <Route path="/latest" element={<Navigate to={`/${latestVersion.id}`} replace />} />
+          <Route path="/v1" element={<AppVersion versionId="v1" view="support" />} />
+          <Route path="/v2" element={<AppVersion versionId="v2" view="support" />} />
+          <Route path="/v2/admin" element={<AppVersion versionId="v2" view="admin" />} />
+          <Route path="/v3" element={<AppVersion versionId="v3" view="support" />} />
+          <Route path="/v3/admin/*" element={<AppVersion versionId="v3" view="admin" />} />
+          <Route path="/v4" element={<AppVersion versionId="v4" view="support" />} />
+          <Route path="/v4/admin/*" element={<AppVersion versionId="v4" view="admin" />} />
+          <Route path="/v5" element={<AppVersion versionId="v5" view="support" />} />
+          <Route path="/v5/admin/*" element={<AppVersion versionId="v5" view="admin" />} />
+          <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
+          {/* Add more version routes as needed */}
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
+  );
+}
+
+export default App;

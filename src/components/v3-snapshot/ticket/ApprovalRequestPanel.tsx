@@ -1,0 +1,288 @@
+import { useState } from 'react';
+import styled from 'styled-components';
+import { PALETTE } from '@zendeskgarden/react-theming';
+import { Button, IconButton } from '@zendeskgarden/react-buttons';
+import { Avatar } from '@zendeskgarden/react-avatars';
+import { Tag } from '@zendeskgarden/react-tags';
+import { Field, Textarea } from '@zendeskgarden/react-forms';
+import { MD, SM } from '@zendeskgarden/react-typography';
+import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react';
+import LinkIcon from '@zendeskgarden/svg-icons/src/16/link-stroke.svg?react';
+import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
+import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
+
+const Container = styled.div`
+  width: 360px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-left: 1px solid #d8dcde;
+  height: 100%;
+`;
+
+const Content = styled.div`
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+`;
+
+const Header = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+`;
+
+const Title = styled.h2`
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin: 0;
+`;
+
+const Summary = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 20px;
+`;
+
+const Description = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin-bottom: 20px;
+`;
+
+const ShowMoreButton = styled(Button).attrs({ isBasic: true, size: 'small' })`
+  margin-bottom: 20px;
+`;
+
+const MetadataSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+`;
+
+const MetadataRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+`;
+
+const MetadataLabel = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  flex: 0 0 96px;
+`;
+
+const MetadataValue = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+`;
+
+const ActionSection = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 32px;
+`;
+
+const CommentsSection = styled.div`
+  border-top: 1px solid ${PALETTE.grey[300]};
+  margin-left: -20px;
+  margin-right: -20px;
+  padding: 16px 20px 0 20px;
+`;
+
+const CommentsHeader = styled(MD)`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 16px;
+`;
+
+const CommentsList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`;
+
+const Comment = styled.div`
+  display: flex;
+  gap: 12px;
+`;
+
+const CommentContent = styled.div`
+  flex: 1;
+`;
+
+const CommentMeta = styled.div`
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+`;
+
+const CommentAuthor = styled(MD)`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+`;
+
+const CommentTime = styled(SM)`
+  color: ${PALETTE.grey[700]};
+`;
+
+const CommentText = styled(MD)`
+  color: ${PALETTE.grey[700]};
+`;
+
+const CommentInput = styled.div`
+  display: flex;
+  gap: 12px;
+`;
+
+interface ApprovalRequestPanelProps {
+  onClose: () => void;
+  approvalId?: string;
+}
+
+const APPROVAL_DATA: Record<string, { title: string; description: string; approver: string; status: string; date: string; isGroup: boolean }> = {
+  '1': {
+    title: 'Security Team Review',
+    description: 'Security assessment for OAuth 2.0 implementation',
+    approver: 'Security Team',
+    status: 'pending',
+    date: 'Dec 20, 2025',
+    isGroup: true
+  },
+  '2': {
+    title: 'IT Director Approval',
+    description: 'Infrastructure capacity and resource allocation',
+    approver: 'Carol Davis',
+    status: 'approved',
+    date: 'Dec 18, 2025',
+    isGroup: false
+  },
+  '3': {
+    title: 'CAB Review',
+    description: 'Change Advisory Board impact assessment',
+    approver: 'David Lee',
+    status: 'pending',
+    date: 'Dec 21, 2025',
+    isGroup: false
+  }
+};
+
+export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRequestPanelProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [comment, setComment] = useState('');
+
+  const approval = approvalId ? APPROVAL_DATA[approvalId] : APPROVAL_DATA['1'];
+
+  const comments = [
+    {
+      id: 1,
+      author: 'Don Ton',
+      time: 'Apr 11 at 5:32 AM',
+      text: 'hello'
+    },
+    {
+      id: 2,
+      author: 'Don Ton',
+      time: 'Apr 11 at 5:32 AM',
+      text: 'test test'
+    }
+  ];
+
+  return (
+    <Container>
+      <Content>
+        <Header>
+          <IconButton isBasic size="small" onClick={onClose}>
+            <ChevronLeftIcon />
+          </IconButton>
+          <Title>Approval request</Title>
+          <IconButton isBasic size="small">
+            <LinkIcon />
+          </IconButton>
+        </Header>
+
+        <MD style={{ fontWeight: 600, color: PALETTE.grey[900], marginBottom: '8px' }}>
+          {approval.title}
+        </MD>
+
+        <Summary>{approval.description}</Summary>
+
+        <MetadataSection>
+          <MetadataRow>
+            <MetadataLabel>Sent by</MetadataLabel>
+            <MetadataValue>Don Ton</MetadataValue>
+          </MetadataRow>
+
+          <MetadataRow>
+            <MetadataLabel>{approval.status === 'approved' ? 'Approved on' : 'Sent on'}</MetadataLabel>
+            <MetadataValue>{approval.date}</MetadataValue>
+          </MetadataRow>
+
+          <MetadataRow>
+            <MetadataLabel>Approver</MetadataLabel>
+            <MetadataValue>
+              <Avatar size="extraextrasmall" backgroundColor="grey">
+                {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
+              </Avatar>
+              <span>{approval.approver}</span>
+            </MetadataValue>
+          </MetadataRow>
+
+          <MetadataRow>
+            <MetadataLabel>Status</MetadataLabel>
+            <MetadataValue>
+              <Tag hue={approval.status === 'approved' ? 'green' : 'blue'}>
+                <span>{approval.status === 'approved' ? 'Approved' : 'Decision pending'}</span>
+              </Tag>
+            </MetadataValue>
+          </MetadataRow>
+        </MetadataSection>
+
+        <ActionSection>
+          <Button isBasic>Withdraw request</Button>
+        </ActionSection>
+
+        <CommentsSection>
+          <CommentsHeader>Comments</CommentsHeader>
+
+          <CommentsList>
+            {comments.map(c => (
+              <Comment key={c.id}>
+                <Avatar size="small" backgroundColor="grey">
+                  <Avatar.Text>{c.author.split(' ').map(n => n[0]).join('')}</Avatar.Text>
+                </Avatar>
+                <CommentContent>
+                  <CommentMeta>
+                    <CommentAuthor>{c.author}</CommentAuthor>
+                    <CommentTime>{c.time}</CommentTime>
+                  </CommentMeta>
+                  <CommentText>{c.text}</CommentText>
+                </CommentContent>
+              </Comment>
+            ))}
+
+            <CommentInput>
+              <Avatar size="small" backgroundColor="grey">
+                <Avatar.Text>DT</Avatar.Text>
+              </Avatar>
+              <Field style={{ flex: 1 }}>
+                <Textarea
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Enter a comment to ask for additional information about this approval request"
+                  minRows={2}
+                />
+              </Field>
+            </CommentInput>
+          </CommentsList>
+        </CommentsSection>
+      </Content>
+    </Container>
+  );
+}

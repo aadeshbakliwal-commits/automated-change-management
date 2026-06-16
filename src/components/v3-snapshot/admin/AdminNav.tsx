@@ -1,0 +1,415 @@
+import React, { type ReactNode, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import {
+  Product,
+  Header,
+  Nav,
+  Subnav,
+  Main,
+  ProfileMenu,
+} from '@zendesk-ui/navigation';
+import AdminCopilotPanel from './AdminCopilotPanel';
+
+// Import icons from @zendesk-ui/assets for navigation (20px)
+import HomeIcon from '@zendesk-ui/assets/icons/20px/home-fill.svg?react';
+import BuildingIcon from '@zendesk-ui/assets/icons/20px/building-fill.svg?react';
+import SquareGridIcon from '@zendesk-ui/assets/icons/20px/square-grid-circle-fill.svg?react';
+import LaptopPhoneIcon from '@zendesk-ui/assets/icons/20px/laptop-phone-fill.svg?react';
+import PeopleIcon from '@zendesk-ui/assets/icons/20px/people-fill.svg?react';
+import PaperPlaneIcon from '@zendesk-ui/assets/icons/20px/paper-plane-fill.svg?react';
+import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
+import MonitorIcon from '@zendesk-ui/assets/icons/20px/monitor-fill.svg?react';
+import FlowIcon from '@zendesk-ui/assets/icons/20px/flow-fill.svg?react';
+import LayoutGridIcon from '@zendesk-ui/assets/icons/20px/dots-horizontal-fill.svg?react';
+import CheckSquareIcon from '@zendesk-ui/assets/icons/20px/check-square-fill.svg?react';
+import RocketIcon from '@zendesk-ui/assets/icons/20px/rocket-fill.svg?react';
+import GearIcon from '@zendesk-ui/assets/icons/20px/gear-fill.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
+import DatabaseIcon from '@zendesk-ui/assets/icons/20px/database-fill.svg?react';
+import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
+import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
+
+const CopilotIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10.6165 2.2605C10.5107 1.90802 10.1863 1.66663 9.81832 1.66663C9.45032 1.66663 9.1259 1.90802 9.02015 2.2605C8.42065 4.25868 7.64362 5.68364 6.57281 6.75445C5.502 7.82526 4.07704 8.60229 2.07886 9.20179C1.72638 9.30754 1.48499 9.63196 1.48499 9.99996C1.48499 10.368 1.72638 10.6924 2.07886 10.7981C4.07704 11.3976 5.502 12.1746 6.57281 13.2455C7.64362 14.3163 8.42065 15.7412 9.02015 17.7394C9.1259 18.0919 9.45032 18.3333 9.81832 18.3333C10.1863 18.3333 10.5107 18.0919 10.6165 17.7394C11.216 15.7412 11.993 14.3163 13.0638 13.2455C14.1347 12.1746 15.5596 11.3976 17.5577 10.7981C17.9102 10.6924 18.1517 10.368 18.1517 9.99996C18.1517 9.63196 17.9102 9.30754 17.5577 9.20179C15.5596 8.60229 14.1347 7.82526 13.0638 6.75445C11.993 5.68364 11.216 4.25868 10.6165 2.2605Z" fill="url(#paint0_linear_9572_8798)"/>
+    <defs>
+      <linearGradient id="paint0_linear_9572_8798" x1="-2.68168" y1="-2.50004" x2="22.3183" y2="22.5" gradientUnits="userSpaceOnUse">
+        <stop offset="0.3" stopColor="#8D59B1"/>
+        <stop offset="1" stopColor="#406CC4"/>
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+const CopilotButtonWrapper = styled.div<{ $isOpen: boolean }>`
+  button {
+    position: relative;
+  }
+
+  ${props => props.$isOpen && `
+    button {
+      background: linear-gradient(135deg, #8D59B1 30%, #406CC4 100%) !important;
+      border-radius: 8px;
+    }
+
+    button svg path {
+      fill: white !important;
+    }
+  `}
+`;
+
+const MainWithCopilotContainer = styled.div`
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+`;
+
+const StyledMain = styled(Main)<{ $copilotOpen: boolean }>`
+  flex: 1 !important;
+  min-width: 0 !important;
+  border-top-left-radius: 24px !important;
+  border-top-right-radius: 24px !important;
+
+  > * {
+    border-top-left-radius: 24px !important;
+    border-top-right-radius: 24px !important;
+  }
+`;
+
+// Import product icons for product tray
+import ProductSupportIcon from '@zendesk-ui/assets/icons/20px/product-support.svg?react';
+import ProductKnowledgeIcon from '@zendesk-ui/assets/icons/20px/product-knowledge.svg?react';
+import ProductCommunityIcon from '@zendesk-ui/assets/icons/20px/product-community.svg?react';
+import ProductChatIcon from '@zendesk-ui/assets/icons/20px/product-chat.svg?react';
+import ProductVoiceIcon from '@zendesk-ui/assets/icons/20px/product-voice.svg?react';
+import ProductAnalyticsIcon from '@zendesk-ui/assets/icons/20px/product-analytics.svg?react';
+import ProductAdminCenterIcon from '@zendesk-ui/assets/icons/20px/product-admin-center.svg?react';
+
+interface AdminNavProps {
+  children: ReactNode;
+  onProductSwitch?: (product: string) => void;
+  versionButton?: ReactNode;
+}
+
+interface CopilotMessageHandler {
+  sendMessage: (message: string) => void;
+  openCopilot: () => void;
+}
+
+export default function AdminNav({ children, onProductSwitch, versionButton }: AdminNavProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [selectedNavItem, setSelectedNavItem] = useState('itsm');
+  const [selectedSubnavItem, setSelectedSubnavItem] = useState(
+    location.pathname.includes('/draft') ? 'change-process-draft' : 'change-overview'
+  );
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [copilotMessageHandler, setCopilotMessageHandler] = useState<CopilotMessageHandler | null>(null);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+
+  // Create handler that's always available
+  const messageHandlerWithOpen: CopilotMessageHandler = {
+    sendMessage: (message: string) => {
+      if (copilotMessageHandler) {
+        copilotMessageHandler.sendMessage(message);
+      } else {
+        // Panel is closed, queue the message
+        setPendingMessage(message);
+        setIsCopilotOpen(true);
+      }
+    },
+    openCopilot: () => setIsCopilotOpen(true)
+  };
+
+  const handleProductChange = (value: string) => {
+    if (onProductSwitch && value === 'support') {
+      onProductSwitch(value);
+    }
+  };
+
+  const handleSubnavChange = (item: string) => {
+    setSelectedSubnavItem(item);
+
+    // Navigate back to main admin page if clicking on non-draft items while on draft page
+    if (location.pathname.includes('/draft') && item !== 'change-process-draft') {
+      const versionMatch = location.pathname.match(/\/(v\d+)/);
+      const basePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
+      navigate(basePath);
+    }
+  };
+
+  const products = [
+    { value: 'support', label: 'Support', icon: <ProductSupportIcon />, onClick: () => handleProductChange('support') },
+    { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
+    { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
+    { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
+    { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
+    { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
+    { value: 'admin-center', label: 'Admin center', href: '/admin', icon: <ProductAdminCenterIcon />, isSelected: true },
+  ];
+
+  return (
+    <Product locale="en-US" products={products}>
+        {/* Header */}
+        <Header>
+        {versionButton}
+        <Header.IconButton tooltip="Search">
+          <SearchIcon />
+        </Header.IconButton>
+        <CopilotButtonWrapper $isOpen={isCopilotOpen}>
+          <Header.IconButton tooltip="Admin copilot" onClick={() => setIsCopilotOpen(!isCopilotOpen)}>
+            <CopilotIcon />
+          </Header.IconButton>
+        </CopilotButtonWrapper>
+        <Header.IconButton tooltip="Help">
+          <HelpIcon />
+        </Header.IconButton>
+        <ProfileMenu name="User Name">
+          <ProfileMenu.Item value="profile">Profile</ProfileMenu.Item>
+          <ProfileMenu.Item value="settings">Settings</ProfileMenu.Item>
+          <ProfileMenu.Item value="signout">Sign out</ProfileMenu.Item>
+        </ProfileMenu>
+      </Header>
+
+      {/* Main Navigation */}
+      <Nav>
+        <Nav.Item
+          icon={<HomeIcon />}
+          isCurrent={selectedNavItem === 'home'}
+          onAction={() => setSelectedNavItem('home')}
+        >
+          Home
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<BuildingIcon />}
+          isCurrent={selectedNavItem === 'it-assets'}
+          onAction={() => setSelectedNavItem('it-assets')}
+        >
+          IT assets
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<PeopleIcon />}
+          isCurrent={selectedNavItem === 'team'}
+          onAction={() => setSelectedNavItem('team')}
+        >
+          People
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<PaperPlaneIcon />}
+          isCurrent={selectedNavItem === 'channels'}
+          onAction={() => setSelectedNavItem('channels')}
+        >
+          Channels
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<SparkleIcon />}
+          isCurrent={selectedNavItem === 'ai-agents'}
+          onAction={() => setSelectedNavItem('ai-agents')}
+        >
+          AI agents
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<MonitorIcon />}
+          isCurrent={selectedNavItem === 'workspaces'}
+          onAction={() => setSelectedNavItem('workspaces')}
+        >
+          Workspaces
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<FlowIcon />}
+          isCurrent={selectedNavItem === 'custom-objects'}
+          onAction={() => setSelectedNavItem('custom-objects')}
+        >
+          Objects and rules
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<SquareGridIcon />}
+          isCurrent={selectedNavItem === 'apps'}
+          onAction={() => setSelectedNavItem('apps')}
+        >
+          Apps
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<LaptopPhoneIcon />}
+          isCurrent={selectedNavItem === 'itam'}
+          onAction={() => setSelectedNavItem('itam')}
+        >
+          IT asset management
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<CheckSquareIcon />}
+          isCurrent={selectedNavItem === 'itsm'}
+          onAction={() => setSelectedNavItem('itsm')}
+        >
+          IT service management
+        </Nav.Item>
+
+        <Nav.Separator />
+
+        <Nav.Item
+          icon={<RocketIcon />}
+          isCurrent={selectedNavItem === 'apis'}
+          onAction={() => setSelectedNavItem('apis')}
+        >
+          APIs
+        </Nav.Item>
+      </Nav>
+
+      {/* Subnavigation for IT Assets */}
+      {selectedNavItem === 'it-assets' && (
+        <Subnav header="IT assets">
+          <Subnav.ItemGroup legend="Assets">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'asset-management'}
+              onAction={() => setSelectedSubnavItem('asset-management')}
+            >
+              IT asset management
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'asset-fields'}
+              onAction={() => setSelectedSubnavItem('asset-fields')}
+            >
+              Fields
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'asset-types'}
+              onAction={() => setSelectedSubnavItem('asset-types')}
+            >
+              Types
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'asset-statuses'}
+              onAction={() => setSelectedSubnavItem('asset-statuses')}
+            >
+              Statuses
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'asset-locations'}
+              onAction={() => setSelectedSubnavItem('asset-locations')}
+            >
+              Locations
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+        </Subnav>
+      )}
+
+      {/* Subnavigation for IT Service Management */}
+      {selectedNavItem === 'itsm' && (
+        <Subnav header="IT service management">
+          <Subnav.ItemGroup legend="Service catalog">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'catalog-overview'}
+              onAction={() => setSelectedSubnavItem('catalog-overview')}
+            >
+              Overview
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'catalog-services'}
+              onAction={() => setSelectedSubnavItem('catalog-services')}
+            >
+              Services
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'catalog-categories'}
+              onAction={() => setSelectedSubnavItem('catalog-categories')}
+            >
+              Categories
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Change management">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'change-overview'}
+              onAction={() => handleSubnavChange('change-overview')}
+            >
+              Overview
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'change-process'}
+              onAction={() => handleSubnavChange('change-process')}
+            >
+              Change process
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Incident management">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'incident-overview'}
+              onAction={() => setSelectedSubnavItem('incident-overview')}
+            >
+              Overview
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'incident-settings'}
+              onAction={() => setSelectedSubnavItem('incident-settings')}
+            >
+              Settings
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'incident-workflows'}
+              onAction={() => setSelectedSubnavItem('incident-workflows')}
+            >
+              Workflows
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Problem management">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'problem-overview'}
+              onAction={() => setSelectedSubnavItem('problem-overview')}
+            >
+              Overview
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'problem-settings'}
+              onAction={() => setSelectedSubnavItem('problem-settings')}
+            >
+              Settings
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'problem-workflows'}
+              onAction={() => setSelectedSubnavItem('problem-workflows')}
+            >
+              Workflows
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+        </Subnav>
+      )}
+
+        {/* Main Content Area with Copilot */}
+        <MainWithCopilotContainer>
+          <StyledMain $copilotOpen={isCopilotOpen}>
+            {React.cloneElement(children as React.ReactElement, {
+              selectedSubnavItem,
+              copilotMessageHandler: messageHandlerWithOpen
+            })}
+          </StyledMain>
+
+          {/* Admin Copilot Panel */}
+          {isCopilotOpen && (
+            <AdminCopilotPanel
+              onClose={() => {
+                setIsCopilotOpen(false);
+                setCopilotMessageHandler(null);
+              }}
+              onRegisterHandler={setCopilotMessageHandler}
+              pendingMessage={pendingMessage}
+              onMessageSent={() => setPendingMessage(null)}
+            />
+          )}
+        </MainWithCopilotContainer>
+      </Product>
+  );
+}
