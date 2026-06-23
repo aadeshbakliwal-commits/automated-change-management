@@ -64,148 +64,6 @@ const PageDescription = styled(MD)`
   margin: 0;
 `;
 
-const AISuggestionsSection = styled.div`
-  margin-bottom: 40px;
-`;
-
-
-const SparkleIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M9.1315 0.593875C9.02575 0.241392 8.70133 0 8.33333 0C7.96533 0 7.64092 0.241392 7.53517 0.593875C6.93567 2.59205 6.15863 4.01702 5.08782 5.08782C4.01702 6.15863 2.59205 6.93567 0.593875 7.53517C0.241392 7.64092 0 7.96533 0 8.33333C0 8.70133 0.241392 9.02575 0.593875 9.1315C2.59205 9.731 4.01702 10.508 5.08782 11.5788C6.15863 12.6497 6.93567 14.0746 7.53517 16.0728C7.64092 16.4253 7.96533 16.6667 8.33333 16.6667C8.70133 16.6667 9.02575 16.4253 9.1315 16.0728C9.731 14.0746 10.508 12.6497 11.5788 11.5788C12.6497 10.508 14.0746 9.731 16.0728 9.1315C16.4253 9.02575 16.6667 8.70133 16.6667 8.33333C16.6667 7.96533 16.4253 7.64092 16.0728 7.53517C14.0746 6.93567 12.6497 6.15863 11.5788 5.08782C10.508 4.01702 9.731 2.59205 9.1315 0.593875Z" fill="#8D59B1"/>
-  </svg>
-);
-
-const AISuggestionsTitle = styled(LG)`
-  color: ${PALETTE.grey[900]};
-  margin: 0 0 16px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  svg {
-    width: 17px;
-    height: 17px;
-  }
-`;
-
-const AISummaryText = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  margin: 0 0 16px 0;
-`;
-
-const AISuggestionPills = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-`;
-
-const AISuggestionPill = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 10px 16px;
-  background: rgba(100, 104, 100, 0.08);
-  border: none;
-  border-radius: 99px;
-  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  letter-spacing: -0.154px;
-  color: ${PALETTE.grey[900]};
-  cursor: pointer;
-  white-space: nowrap;
-  position: relative;
-  overflow: hidden;
-  transition: background 600ms ease-out;
-  --glow-x: 0px;
-  --glow-y: 0px;
-
-  &::before {
-    content: '';
-    position: absolute;
-    width: 120px;
-    height: 120px;
-    background: radial-gradient(
-      circle,
-      rgba(141, 89, 177, 0.4) 0%,
-      rgba(141, 89, 177, 0.16) 100%
-    );
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    filter: blur(16px);
-    left: var(--glow-x);
-    top: var(--glow-y);
-    transform: translate(-50%, -50%);
-    transition: opacity 600ms ease-out;
-  }
-
-  &:hover::before {
-    opacity: 0.5;
-    transition: opacity 300ms ease-in;
-  }
-
-  &:hover svg {
-    color: ${PALETTE.purple[700]};
-    transition: color 300ms ease-in;
-  }
-
-  &:active {
-    background: rgba(141, 89, 177, 0.24);
-  }
-
-  &:active::before {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(4);
-    transition: transform 600ms ease-out, opacity 600ms ease-out;
-  }
-
-  &:active svg {
-    color: ${PALETTE.purple[800]};
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-    color: ${PALETTE.purple[600]};
-    position: relative;
-    z-index: 1;
-    transition: color 0ms;
-  }
-
-  span {
-    position: relative;
-    z-index: 1;
-  }
-`;
-
-const ShowMoreButton = styled.button`
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-  padding: 10px 8px;
-  white-space: nowrap;
-
-  &:hover {
-    color: ${PALETTE.grey[700]};
-  }
-`;
-
-const SUGGESTIONS = [
-  'Suggest missing fields',
-  'Review risk assessment',
-  'Add workflow gates',
-  'Optimize for compliance',
-];
-
 const PageContentSection = styled.div`
   margin-bottom: 64px;
 `;
@@ -650,8 +508,6 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   console.log('ChangeManagementDraft mounted', { hasCopilotHandler: !!copilotMessageHandler });
   const navigate = useNavigate();
   const location = useLocation();
-  const [glowPosition, setGlowPosition] = useState({ x: 0, y: 0 });
-
   // Check if we're editing an active version, restoring an old one, or creating new
   const isActiveVersion = location.state?.isActive || false;
   const isRestoreMode = location.state?.isRestore || false;
@@ -756,23 +612,6 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
     const versionMatch = window.location.pathname.match(/\/(v\d+)/);
     const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
     navigate(basePath, { state: { activated: true, newVersion: nextVersion, previousVersion: currentVersion } });
-  };
-
-  const handlePillMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    setGlowPosition({ x, y });
-    (e.currentTarget as HTMLButtonElement).style.setProperty('--glow-x', `${x}px`);
-    (e.currentTarget as HTMLButtonElement).style.setProperty('--glow-y', `${y}px`);
-  };
-
-  const handleSuggestionClick = (suggestion: string) => {
-    setHasChanges(true);
-    if (copilotMessageHandler) {
-      copilotMessageHandler.openCopilot();
-      copilotMessageHandler.sendMessage(suggestion);
-    }
   };
 
   const handleFileSelect = (files: File[]) => {
@@ -919,30 +758,6 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
           </div>
         </PolicyDocCard>
       </div>
-
-      <AISuggestionsSection>
-        <AISuggestionsTitle>
-          Refine with admin copilot
-          <SparkleIcon />
-        </AISuggestionsTitle>
-        <AISummaryText>
-          Your change process is well-structured. Consider refining approval requirements and rollback procedures.
-        </AISummaryText>
-        <AISuggestionPills>
-          {SUGGESTIONS.slice(0, 3).map(suggestion => (
-            <AISuggestionPill
-              key={suggestion}
-              onMouseMove={handlePillMouseMove}
-              onClick={() => handleSuggestionClick(suggestion)}
-            >
-              <span>{suggestion}</span>
-            </AISuggestionPill>
-          ))}
-          <ShowMoreButton onClick={() => copilotMessageHandler?.openCopilot()}>
-            Show more
-          </ShowMoreButton>
-        </AISuggestionPills>
-      </AISuggestionsSection>
 
       <PageContentSection>
         <SectionTitle>Policy scope</SectionTitle>

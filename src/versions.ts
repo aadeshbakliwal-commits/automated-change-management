@@ -11,6 +11,18 @@ export type Version = {
 
 export const versions: Version[] = [
   {
+    id: 'v6',
+    version: '6.0',
+    date: '2026-06-23',
+    title: 'Work in progress',
+    description: 'New iteration starting from the V5 baseline.',
+    changes: [
+      'Starting point: full V5 feature set',
+    ],
+    interactions: [],
+    isLatest: true,
+  },
+  {
     id: 'v5',
     version: '5.0',
     date: '2026-06-15',
@@ -59,7 +71,7 @@ export const versions: Version[] = [
       'Role detail page with IT asset permissions',
     ],
     interactions: [],
-    isLatest: true,
+    isLatest: false,
   },
   {
     id: 'v4',

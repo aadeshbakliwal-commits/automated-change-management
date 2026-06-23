@@ -863,34 +863,7 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
             Updated {templateData.updatedDate} · Owned by {templateData.owner}
           </MetaText>
         </PageTitleSection>
-        <ActionButtonGroup>
-          <Button onClick={handleEditWithCopilot}>
-            Edit
-          </Button>
-        </ActionButtonGroup>
       </PageHeaderWithActions>
-
-      {/* Refine with admin copilot */}
-      <AISuggestionsSection>
-        <AISuggestionsTitle>
-          Refine with admin copilot
-          <PurpleSparkleIcon />
-        </AISuggestionsTitle>
-        <AISummaryText>
-          Your change process is well-structured. Consider refining approval requirements and rollback procedures.
-        </AISummaryText>
-        <AISuggestionPills>
-          <AISuggestionPill onMouseMove={handlePillMouseMove} onClick={handleClone}>
-            <span>Clone</span>
-          </AISuggestionPill>
-          <AISuggestionPill onMouseMove={handlePillMouseMove} onClick={handleEditWithCopilot}>
-            <span>Edit with admin copilot</span>
-          </AISuggestionPill>
-          <ShowMoreButton onClick={() => copilotMessageHandler?.openCopilot()}>
-            Show more
-          </ShowMoreButton>
-        </AISuggestionPills>
-      </AISuggestionsSection>
 
       {/* Three Card Top Section */}
       <ThreeCardGrid>
