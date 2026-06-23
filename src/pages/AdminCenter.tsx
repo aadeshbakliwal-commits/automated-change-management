@@ -1,49 +1,12 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { XXL, LG, MD } from '@zendeskgarden/react-typography';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
 import AdminNav from '../components/admin/AdminNav';
 import ChangeManagementWorkspace from '../components/admin/ChangeManagementWorkspace';
 import ChangeManagementDraft from '../components/admin/ChangeManagementDraft';
 import ChangeManagementTemplates from '../components/admin/ChangeManagementTemplates';
 import ChangeManagementTemplateDetail from '../components/admin/ChangeManagementTemplateDetail';
+import PolicyDocumentView from '../components/admin/PolicyDocumentView';
+import ChangeManagementOverview from '../components/admin/ChangeManagementOverview';
 import RoleDetail from '../components/admin/RoleDetail';
-
-const PageWrapper = styled.div`
-  padding: 32px 40px;
-  max-width: 1200px;
-`;
-
-const BreadcrumbSection = styled.div`
-  margin-bottom: 16px;
-
-  span {
-    color: ${PALETTE.grey[700]};
-  }
-`;
-
-const PageHeaderSection = styled.div`
-  margin-bottom: 32px;
-`;
-
-const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
-  margin: 0 0 8px 0;
-  color: ${PALETTE.grey[900]};
-`;
-
-const PageDescription = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  margin: 0;
-`;
-
-const PlaceholderContent = styled.div`
-  padding: 64px 40px;
-  text-align: center;
-  background: ${PALETTE.grey[100]};
-  border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 4px;
-`;
 
 interface AdminCenterContentProps {
   selectedSubnavItem?: string;
@@ -53,30 +16,7 @@ function AdminCenterContent({ selectedSubnavItem = 'change-overview' }: AdminCen
   // Route to the appropriate component based on selected subnav item
   switch (selectedSubnavItem) {
     case 'change-overview':
-      return (
-        <PageWrapper>
-          <BreadcrumbSection>
-            <Breadcrumb>
-              <span>IT Service Management</span>
-              <span>Change management</span>
-              <span>Overview</span>
-            </Breadcrumb>
-          </BreadcrumbSection>
-
-          <PageHeaderSection>
-            <PageTitle>Change management overview</PageTitle>
-            <PageDescription>
-              Monitor change activity, metrics, and system health
-            </PageDescription>
-          </PageHeaderSection>
-
-          <PlaceholderContent>
-            <LG style={{ color: PALETTE.grey[700], fontWeight: 600 }}>
-              Overview dashboard coming soon
-            </LG>
-          </PlaceholderContent>
-        </PageWrapper>
-      );
+      return <ChangeManagementOverview />;
 
     case 'change-process':
       return <ChangeManagementWorkspace />;
@@ -122,6 +62,10 @@ export default function AdminCenter({ versionButton, onProductSwitch, selectedSu
     content = <RoleDetail />;
   } else if (location.pathname.includes('/change-process/draft')) {
     content = <ChangeManagementDraft copilotMessageHandler={copilotMessageHandler} />;
+  } else if (location.pathname.includes('/change-process/document')) {
+    // Optional version segment, e.g. /change-process/document/1.0
+    const docMatch = location.pathname.match(/\/change-process\/document\/([^/]+)/);
+    content = <PolicyDocumentView versionId={docMatch ? decodeURIComponent(docMatch[1]) : undefined} />;
   } else if (location.pathname.includes('/change-process/templates/')) {
     content = <ChangeManagementTemplateDetail copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process/templates')) {

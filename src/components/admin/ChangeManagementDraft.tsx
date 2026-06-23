@@ -1,21 +1,24 @@
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { XXL, LG, MD, SM } from '@zendeskgarden/react-typography';
 import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button } from '@zendeskgarden/react-buttons';
-import { Menu, Item } from '@zendeskgarden/react-dropdowns';
+import { Button, Anchor } from '@zendeskgarden/react-buttons';
 import { Well } from '@zendeskgarden/react-notifications';
 import { Modal, Header, Body, Footer, Close as ModalClose } from '@zendeskgarden/react-modals';
-import { Sheet } from '@zendeskgarden/react-chrome';
 import { Tag } from '@zendeskgarden/react-tags';
 import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { SplitButton } from '@zendeskgarden/react-buttons';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
+import { Table } from '@zendeskgarden/react-tables';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import CalendarIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
+import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-stroke.svg?react';
+import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
+import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
+import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react';
+import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
+import BookIcon from '@zendeskgarden/svg-icons/src/16/book-open-stroke.svg?react';
 import XStrokeIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
 import { FileUpload, Field, Label, Message, File as FileComponent } from '@zendeskgarden/react-forms';
 import { Skeleton } from '@zendeskgarden/react-loaders';
@@ -180,6 +183,29 @@ const AISuggestionPill = styled.button`
   }
 `;
 
+const ShowMoreButton = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  padding: 10px 8px;
+  white-space: nowrap;
+
+  &:hover {
+    color: ${PALETTE.grey[700]};
+  }
+`;
+
+const SUGGESTIONS = [
+  'Suggest missing fields',
+  'Review risk assessment',
+  'Add workflow gates',
+  'Optimize for compliance',
+];
+
 const PageContentSection = styled.div`
   margin-bottom: 64px;
 `;
@@ -193,27 +219,331 @@ const ActionFooter = styled.div`
   left: 0;
   right: 0;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 20px;
   z-index: 10;
+`;
+
+const FooterInfo = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: ${PALETTE.grey[700]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: ${PALETTE.grey[600]};
+    flex-shrink: 0;
+  }
+`;
+
+const FooterActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 20px;
 `;
 
 
 const ContentCard = styled(Well)`
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 4px;
+  border-radius: 12px;
   padding: 24px;
   margin-bottom: 24px;
   min-width: 0;
+  box-sizing: border-box;`;
+
+const IconChip = styled.div<{ $bg: string }>`
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: ${props => props.$bg};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+`;
+
+const PolicyDocLabel = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  display: block;
+`;
+
+const PolicyDocCard = styled.div<{ $clickable?: boolean }>`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 8px;
   box-sizing: border-box;
+  cursor: ${props => (props.$clickable ? 'pointer' : 'default')};
+  transition: background 0.1s ease, border-color 0.1s ease;
+
+  &:hover {
+    background: ${props => (props.$clickable ? PALETTE.grey[100] : PALETTE.white)};
+    border-color: ${props => (props.$clickable ? PALETTE.grey[400] : PALETTE.grey[300])};
+  }
+`;
+
+const PolicyDocIcon = styled.div`
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${PALETTE.blue[100]};
+  border-radius: 8px;
+  flex-shrink: 0;
+`;
+
+const PolicyDocText = styled.div`
+  flex: 1;
+  min-width: 0;
 `;
 
 const SectionTitle = styled(LG)`
   color: ${PALETTE.grey[900]};
   margin: 0 0 20px 0;
 `;
+
+const InfoRow = styled.div`
+  display: flex;
+  gap: 24px;
+  margin-bottom: 12px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+`;
+
+const InfoLabel = styled.div`
+  color: ${PALETTE.grey[700]};
+  font-size: 14px;
+  line-height: 20px;
+  min-width: 140px;
+  flex-shrink: 0;
+`;
+
+const InfoValue = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  flex: 1;
+`;
+
+const ScopeLabel = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  margin: 0 0 12px 0;
+`;
+
+const TagColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+`;
+
+const TagRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+const ScopeText = styled(MD)`
+  color: ${PALETTE.grey[700]};
+`;
+
+const TwoColumnRow = styled.div`
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: stretch;
+`;
+
+const Column = styled.div`
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+`;
+
+const CheckList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const CheckItem = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: ${PALETTE.grey[800]};
+  font-size: 14px;
+  line-height: 20px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+`;
+
+const PlaybookCard = styled.a`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  box-sizing: border-box;
+  text-decoration: none;
+  transition: background 0.1s ease, border-color 0.1s ease;
+
+  &:hover {
+    background: ${PALETTE.grey[100]};
+    border-color: ${PALETTE.grey[400]};
+  }
+
+  & > svg {
+    width: 16px;
+    height: 16px;
+    color: ${PALETTE.grey[600]};
+    flex-shrink: 0;
+  }
+`;
+
+const PlaybookName = styled.span`
+  flex: 1;
+  min-width: 0;
+  color: ${PALETTE.grey[900]};
+  font-size: 14px;
+  font-weight: 600;
+`;
+
+const WorkflowsCard = styled.div`
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;  overflow: hidden;
+`;
+
+const WorkflowRow = styled.div`
+  padding: 20px;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const SectionSubtitle = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 16px 0;
+  max-width: 760px;
+`;
+
+const ChangeTypeDesc = styled(MD)`
+  color: ${PALETTE.grey[600]};
+  margin: 0;
+`;
+
+const Stepper = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+const StepPill = styled.span<{ $complete?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 6px;
+  border-radius: 8px;
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: ${props => (props.$complete ? PALETTE.green[100] : PALETTE.grey[100])};
+  color: ${props => (props.$complete ? PALETTE.green[800] : PALETTE.grey[900])};
+`;
+
+const StepNumber = styled.span<{ $complete?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: ${props => (props.$complete ? PALETTE.green[600] : PALETTE.grey[500])};
+  color: ${PALETTE.white};
+`;
+
+const StepChevron = styled.div`
+  display: inline-flex;
+  align-items: center;
+  color: ${PALETTE.grey[500]};
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+const WORKFLOWS = [
+  {
+    type: 'Standard',
+    color: PALETTE.green[600],
+    description: 'Pre-approved routine changes — fast path, no CAB.',
+    steps: ['Draft', 'Auto-approved', 'Scheduled', 'In progress', 'Completed'],
+  },
+  {
+    type: 'Normal',
+    color: PALETTE.blue[600],
+    description: 'Production-impacting changes that go through CAB review.',
+    steps: ['Draft', 'Peer review', 'CAB review', 'Scheduled', 'In progress', 'Validation', 'Completed'],
+  },
+  {
+    type: 'Emergency',
+    color: PALETTE.red[600],
+    description: 'Expedited path for critical incidents — executive sign-off.',
+    steps: ['Draft', 'Emergency approval', 'In progress', 'Post-implementation review', 'Completed'],
+  },
+];
+
+const STATES = [
+  'Draft',
+  'Pending approval',
+  'Scheduled',
+  'In progress',
+  'Implemented',
+  'Cancelled',
+  'Rollback',
+  'Closed',
+];
+
+const REQUIRED_FIELDS = [
+  'Change description',
+  'Affected systems',
+  'Implementation date',
+  'Implementation plan',
+  'Rollback plan',
+  'Test plan',
+  'Emergency justification',
+  'Post-implementation',
+];
 
 const CardGrid = styled.div`
   display: grid;
@@ -223,13 +553,12 @@ const CardGrid = styled.div`
 `;
 
 const TemplateCard = styled.div`
-  padding: 16px;
+  padding: 20px;
   min-width: 0;
   box-sizing: border-box;
-  background: ${PALETTE.grey[100]};
+  background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 4px;
-`;
+  border-radius: 12px;`;
 
 const TemplateHeader = styled.div`
   display: flex;
@@ -245,62 +574,39 @@ const TemplateIcon = styled.div<{ $color: string }>`
   background: ${props => props.$color};
 `;
 
-const TemplateTitle = styled(SM)`
+const TemplateTitle = styled(MD)`
   color: ${PALETTE.grey[900]};
   font-weight: 600;
   margin: 0;
 `;
 
-const TemplateSubtitle = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  margin: 0 0 12px 0;
-  font-size: 12px;
+const PillWrap = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
 
-const FieldList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`;
-
-const FieldItem = styled.div`
-  display: flex;
+const FieldPill = styled.span`
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 8px;
   font-size: 12px;
+  font-weight: 600;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
 `;
 
-const FieldLabel = styled.span`
-  color: ${PALETTE.grey[700]};
-  flex: 1;
-`;
+const TableCard = styled.div`
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  overflow: hidden;  padding: 8px 16px;
 
-const RiskMatrix = styled.table`
-  width: 100%;
-  max-width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-
-  th, td {
-    padding: 8px;
-    text-align: left;
-    border: 1px solid ${PALETTE.grey[300]};
-    overflow-wrap: break-word;
-    word-break: break-word;
-    min-width: 0;
-  }
-
-  th {
-    background: ${PALETTE.grey[200]};
-    color: ${PALETTE.grey[900]};
-    font-weight: 600;
-    font-size: 12px;
-  }
-
-  td {
-    background: ${PALETTE.white};
-    color: ${PALETTE.grey[700]};
-    font-size: 12px;
+  tbody tr:last-child,
+  tbody tr:last-child td {
+    border-bottom: none;
   }
 `;
 
@@ -346,9 +652,11 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   const location = useLocation();
   const [glowPosition, setGlowPosition] = useState({ x: 0, y: 0 });
 
-  // Check if we're editing an active version or creating new
+  // Check if we're editing an active version, restoring an old one, or creating new
   const isActiveVersion = location.state?.isActive || false;
-  const isCreatingNew = !location.state?.isActive;
+  const isRestoreMode = location.state?.isRestore || false;
+  const isPreviousVersion = location.state?.isPrevious || false;
+  const isCreatingNew = !location.state?.isActive && !isRestoreMode;
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showActivateModal, setShowActivateModal] = useState(false);
   const [showPolicySheet, setShowPolicySheet] = useState(false);
@@ -356,6 +664,9 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [showFileError, setShowFileError] = useState(false);
   const [isProcessingPolicy, setIsProcessingPolicy] = useState(false);
+  // Footer (Cancel/Publish) only shows once the user has actually made a change.
+  // Arriving via a fresh upload counts as a change; just opening to view does not.
+  const [hasChanges, setHasChanges] = useState(isCreatingNew && !isPreviousVersion);
   const currentVersion = location.state?.currentVersion || '1.0';
   const [uploadedPolicyName, setUploadedPolicyName] = useState<string | null>(() => {
     // First check if policy was passed via navigation state (from upload flow)
@@ -378,7 +689,8 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   const nextMinorVersion = `${versionParts[0]}.${parseInt(versionParts[1]) + 1}`;
 
   const existingVersionParts = existingActiveVersion.split('.');
-  const nextMajorVersion = `${parseInt(existingVersionParts[0]) + 1}.0`;
+  // First publish (no active version yet) starts at 1.0; otherwise bump the major version
+  const nextMajorVersion = hasActiveVersion ? `${parseInt(existingVersionParts[0]) + 1}.0` : '1.0';
 
   const nextVersion = isActiveVersion ? nextMinorVersion : nextMajorVersion;
 
@@ -392,17 +704,16 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
-    // Navigate back to the main change process page with active state
+    // Navigate back to the main change policy page with the newly published version
     const versionMatch = window.location.pathname.match(/\/(v\d+)/);
     const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
-    navigate(basePath, { state: { activated: true } });
-  };
-
-  const handleSaveAsDraft = () => {
-    // Navigate back to the main change process page without activating
-    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
-    navigate(basePath, { state: { savedAsDraft: true } });
+    navigate(basePath, {
+      state: {
+        activated: true,
+        newVersion: nextVersion,
+        ...(hasActiveVersion ? { previousVersion: existingActiveVersion } : {}),
+      },
+    });
   };
 
   const handleSaveAsNewVersion = () => {
@@ -414,8 +725,8 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   };
 
   const handleActivateClick = () => {
-    // If creating new and there's already an active version, show confirmation
-    if (isCreatingNew && hasActiveVersion) {
+    // If creating/restoring and there's already an active version, confirm the archive first
+    if ((isCreatingNew || isRestoreMode) && hasActiveVersion) {
       setShowActivateModal(true);
     } else {
       handleActivate();
@@ -457,13 +768,10 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   };
 
   const handleSuggestionClick = (suggestion: string) => {
-    console.log('handleSuggestionClick called', { suggestion, hasHandler: !!copilotMessageHandler });
+    setHasChanges(true);
     if (copilotMessageHandler) {
-      console.log('Opening copilot and sending message');
       copilotMessageHandler.openCopilot();
       copilotMessageHandler.sendMessage(suggestion);
-    } else {
-      console.log('No copilot handler available');
     }
   };
 
@@ -500,6 +808,8 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
     setShowFileError(false);
     setIsProcessingPolicy(true);
 
+    setHasChanges(true);
+
     // Simulate AI processing the policy document
     setTimeout(() => {
       setUploadedPolicyName(policyName);
@@ -527,73 +837,88 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
         <Breadcrumb>
           <span>IT Service Management</span>
           <span>Change management</span>
-          <span>Change process</span>
-          <span>{isActiveVersion ? 'Edit' : 'Create'}</span>
+          <span>Change policy</span>
+          <span>{isRestoreMode ? 'Restore' : (isActiveVersion || isPreviousVersion) ? 'Policy' : 'Create'}</span>
         </Breadcrumb>
       </BreadcrumbSection>
 
       <PageHeaderWithActions>
         <PageTitleSection>
           <PageTitleRow>
-            <PageTitle>{isActiveVersion ? 'Edit change process' : 'Create change process'}</PageTitle>
-            <Tag hue={isActiveVersion ? "green" : undefined} size="medium">
-              <span>{isActiveVersion ? "Active" : "Inactive"}</span>
+            <PageTitle>
+              {isRestoreMode
+                ? `Restore version ${currentVersion}`
+                : (isActiveVersion || isPreviousVersion)
+                ? 'Change policy'
+                : 'Create change policy'}
+            </PageTitle>
+            <Tag hue={isPreviousVersion ? 'grey' : 'yellow'} size="medium">
+              <span>{isPreviousVersion ? 'Inactive' : 'Draft'}</span>
             </Tag>
           </PageTitleRow>
           <PageDescription>
-            Version 1.0
+            {isRestoreMode
+              ? `Review version ${currentVersion} before publishing it as a new version`
+              : isPreviousVersion
+              ? `Version ${currentVersion}`
+              : `Version ${nextVersion}`}
           </PageDescription>
         </PageTitleSection>
-        {isActiveVersion && (
-          <Menu
-            button={props => (
-              <Button {...props}>
-                Actions
-                <Button.EndIcon>
-                  <ChevronDownIcon />
-                </Button.EndIcon>
-              </Button>
-            )}
-            placement="bottom-end"
-          >
-            <Item value="deactivate">Deactivate</Item>
-          </Menu>
-        )}
       </PageHeaderWithActions>
 
-      <ContentCard style={{ marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, background: PALETTE.grey[100] }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <MD style={{ margin: '0 0 4px 0', fontWeight: 600, color: PALETTE.grey[900] }}>
-            Policy document
-          </MD>
-          {isProcessingPolicy ? (
-            <SM style={{ color: PALETTE.blue[600], margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Skeleton height="20px" width="300px" />
-              <span>AI is reading your policy and updating templates...</span>
-            </SM>
-          ) : uploadedPolicyName ? (
-            <Button onClick={() => setShowPolicySheet(true)} isLink style={{ fontSize: 14, padding: 0 }}>
-              {uploadedPolicyName}
-            </Button>
-          ) : (
-            <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-              No policy document uploaded. Upload a policy to automatically generate templates and configurations.
-            </SM>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          {!isProcessingPolicy && uploadedPolicyName && (
-            <Button isBasic onClick={() => setShowPolicySheet(true)}>
-              View policy
-            </Button>
-          )}
-          {!isProcessingPolicy && (
-            <Button isBasic onClick={() => setShowUploadModal(true)}>
-              {uploadedPolicyName ? 'Re-upload policy' : 'Upload policy'}
-            </Button>
-          )}
-        </div>
-      </ContentCard>
+      <div style={{ marginBottom: 32 }}>
+        <PolicyDocLabel>Policy document</PolicyDocLabel>
+        <PolicyDocCard
+          $clickable={!isProcessingPolicy && !!uploadedPolicyName}
+          onClick={!isProcessingPolicy && uploadedPolicyName ? () => setShowPolicySheet(true) : undefined}
+        >
+          <PolicyDocIcon>
+            <FileDocumentIcon style={{ width: 20, height: 20, color: PALETTE.blue[600] }} />
+          </PolicyDocIcon>
+          <PolicyDocText>
+            {isProcessingPolicy ? (
+              <SM style={{ color: PALETTE.blue[600], margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Skeleton height="20px" width="260px" />
+                <span>AI is reading your policy and updating templates...</span>
+              </SM>
+            ) : uploadedPolicyName ? (
+              <MD style={{ color: PALETTE.grey[900], fontWeight: 600, margin: 0 }}>
+                {uploadedPolicyName}
+              </MD>
+            ) : (
+              <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
+                No policy document uploaded. Upload a policy to automatically generate templates and configurations.
+              </SM>
+            )}
+          </PolicyDocText>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            {!isProcessingPolicy && uploadedPolicyName && (
+              <Button
+                isBasic
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+                  const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
+                  navigate(`${basePath}/document`);
+                }}
+              >
+                View document
+              </Button>
+            )}
+            {!isProcessingPolicy && (
+              <Button
+                isBasic
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowUploadModal(true);
+                }}
+              >
+                {uploadedPolicyName ? 'Re-upload' : 'Upload policy'}
+              </Button>
+            )}
+          </div>
+        </PolicyDocCard>
+      </div>
 
       <AISuggestionsSection>
         <AISuggestionsTitle>
@@ -604,35 +929,23 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
           Your change process is well-structured. Consider refining approval requirements and rollback procedures.
         </AISummaryText>
         <AISuggestionPills>
-          <AISuggestionPill
-            onMouseMove={handlePillMouseMove}
-            onClick={() => handleSuggestionClick('Suggest missing fields')}
-          >
-            <span>Suggest missing fields</span>
-          </AISuggestionPill>
-          <AISuggestionPill
-            onMouseMove={handlePillMouseMove}
-            onClick={() => handleSuggestionClick('Review risk assessment')}
-          >
-            <span>Review risk assessment</span>
-          </AISuggestionPill>
-          <AISuggestionPill
-            onMouseMove={handlePillMouseMove}
-            onClick={() => handleSuggestionClick('Add workflow gates')}
-          >
-            <span>Add workflow gates</span>
-          </AISuggestionPill>
-          <AISuggestionPill
-            onMouseMove={handlePillMouseMove}
-            onClick={() => handleSuggestionClick('Optimize for compliance')}
-          >
-            <span>Optimize for compliance</span>
-          </AISuggestionPill>
+          {SUGGESTIONS.slice(0, 3).map(suggestion => (
+            <AISuggestionPill
+              key={suggestion}
+              onMouseMove={handlePillMouseMove}
+              onClick={() => handleSuggestionClick(suggestion)}
+            >
+              <span>{suggestion}</span>
+            </AISuggestionPill>
+          ))}
+          <ShowMoreButton onClick={() => copilotMessageHandler?.openCopilot()}>
+            Show more
+          </ShowMoreButton>
         </AISuggestionPills>
       </AISuggestionsSection>
 
       <PageContentSection>
-        <SectionTitle>Change templates</SectionTitle>
+        <SectionTitle>Policy scope</SectionTitle>
         {isProcessingPolicy ? (
           <CardGrid>
             <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
@@ -646,73 +959,112 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
             </div>
           </CardGrid>
         ) : (
-        <CardGrid>
-          <TemplateCard>
-            <TemplateHeader>
-              <TemplateIcon $color={PALETTE.green[600]} />
-              <TemplateTitle>Standard</TemplateTitle>
-            </TemplateHeader>
-            <TemplateSubtitle>Routine Patching</TemplateSubtitle>
-            <FieldList>
-              <FieldItem>
-                <FieldLabel>Change description</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Affected systems</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Implementation date</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-            </FieldList>
-          </TemplateCard>
+          <CardGrid>
+            <TemplateCard>
+              <ScopeLabel>Systems</ScopeLabel>
+              <TagColumn>
+                <Tag size="medium"><span>Production infrastructure</span></Tag>
+                <Tag size="medium"><span>Customer-facing applications</span></Tag>
+                <Tag size="medium"><span>Internal APIs and databases</span></Tag>
+              </TagColumn>
+            </TemplateCard>
 
-          <TemplateCard>
-            <TemplateHeader>
-              <TemplateIcon $color={PALETTE.blue[600]} />
-              <TemplateTitle>Normal</TemplateTitle>
-            </TemplateHeader>
-            <TemplateSubtitle>Infrastructure Upgrade</TemplateSubtitle>
-            <FieldList>
-              <FieldItem>
-                <FieldLabel>Implementation plan</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Rollback plan</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Test plan</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-            </FieldList>
-          </TemplateCard>
+            <TemplateCard>
+              <ScopeLabel>Environments</ScopeLabel>
+              <TagRow>
+                <Tag size="medium"><span>Production</span></Tag>
+                <Tag size="medium"><span>Pre-production / staging</span></Tag>
+              </TagRow>
+            </TemplateCard>
 
-          <TemplateCard>
-            <TemplateHeader>
-              <TemplateIcon $color={PALETTE.red[600]} />
-              <TemplateTitle>Emergency</TemplateTitle>
-            </TemplateHeader>
-            <TemplateSubtitle>Production Hotfix</TemplateSubtitle>
-            <FieldList>
-              <FieldItem>
-                <FieldLabel>Emergency justification</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Rollback plan</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-              <FieldItem>
-                <FieldLabel>Post-implementation</FieldLabel>
-                <Tag hue="red" size="small"><span>Required</span></Tag>
-              </FieldItem>
-            </FieldList>
-          </TemplateCard>
-        </CardGrid>
+            <TemplateCard>
+              <ScopeLabel>Out of scope</ScopeLabel>
+              <ScopeText>Developer sandboxes · Local environments</ScopeText>
+            </TemplateCard>
+          </CardGrid>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>Change types</SectionTitle>
+        <SectionSubtitle>
+          Categories of change recognised by this policy. How each type maps to states and fields is defined in the matching{' '}
+          <Anchor href="#" onClick={(e) => e.preventDefault()}>change playbook</Anchor>.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <CardGrid>
+            <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="80px" />
+            </div>
+            <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="80px" />
+            </div>
+            <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="80px" />
+            </div>
+          </CardGrid>
+        ) : (
+          <CardGrid>
+            {WORKFLOWS.map(changeType => (
+              <TemplateCard key={changeType.type}>
+                <TemplateHeader>
+                  <TemplateIcon $color={changeType.color} />
+                  <TemplateTitle>{changeType.type}</TemplateTitle>
+                </TemplateHeader>
+                <ChangeTypeDesc>{changeType.description}</ChangeTypeDesc>
+              </TemplateCard>
+            ))}
+          </CardGrid>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>States</SectionTitle>
+        <SectionSubtitle>
+          Lifecycle states a change request can move through, as defined in this policy.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="60px" />
+          </div>
+        ) : (
+          <ContentCard style={{ marginBottom: 0 }}>
+            <Stepper>
+              {STATES.map((state, index) => (
+                <Fragment key={state}>
+                  <StepPill>
+                    <StepNumber>{index + 1}</StepNumber>
+                    {state}
+                  </StepPill>
+                  {index < STATES.length - 1 && (
+                    <StepChevron>
+                      <ChevronRightIcon />
+                    </StepChevron>
+                  )}
+                </Fragment>
+              ))}
+            </Stepper>
+          </ContentCard>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>Required fields</SectionTitle>
+        <SectionSubtitle>
+          Information the policy requires on a change request. Which fields apply to which change type is configured in the playbook.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="60px" />
+          </div>
+        ) : (
+          <ContentCard style={{ marginBottom: 0 }}>
+            <PillWrap>
+              {REQUIRED_FIELDS.map(field => (
+                <FieldPill key={field}>{field}</FieldPill>
+              ))}
+            </PillWrap>
+          </ContentCard>
         )}
       </PageContentSection>
 
@@ -723,185 +1075,262 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
             <Skeleton height="200px" />
           </div>
         ) : (
-        <RiskMatrix>
-          <thead>
-            <tr>
-              <th>Change Type</th>
-              <th>Low Priority</th>
-              <th>Medium Priority</th>
-              <th>High Priority</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Standard</strong></td>
-              <td>
-                <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-            </tr>
-            <tr>
-              <td><strong>Normal</strong></td>
-              <td>
-                <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-            </tr>
-            <tr>
-              <td><strong>Emergency</strong></td>
-              <td>
-                <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                <Tag hue="grey" size="small"><span>ITIL DEFAULT</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-              <td>
-                <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
-              </td>
-            </tr>
-          </tbody>
-        </RiskMatrix>
+        <TableCard>
+          <Table>
+            <Table.Head>
+              <Table.HeaderRow>
+                <Table.HeaderCell width="25%">Change type</Table.HeaderCell>
+                <Table.HeaderCell width="25%">Low priority</Table.HeaderCell>
+                <Table.HeaderCell width="25%">Medium priority</Table.HeaderCell>
+                <Table.HeaderCell width="25%">High priority</Table.HeaderCell>
+              </Table.HeaderRow>
+            </Table.Head>
+            <Table.Body>
+              <Table.Row>
+                <Table.Cell><strong>Standard</strong></Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell><strong>Normal</strong></Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell><strong>Emergency</strong></Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
+                  <Tag hue="grey" size="small"><span>ITIL DEFAULT</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+                <Table.Cell>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
+                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                </Table.Cell>
+              </Table.Row>
+            </Table.Body>
+          </Table>
+        </TableCard>
         )}
       </PageContentSection>
 
       <PageContentSection>
-        <SectionTitle>Scheduling and approvals</SectionTitle>
+        <SectionTitle>Scheduling</SectionTitle>
 
         {isProcessingPolicy ? (
-          <>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}`, marginBottom: 16 }}>
-              <Skeleton height="150px" />
-            </div>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="150px" />
-            </div>
-          </>
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="220px" />
+          </div>
         ) : (
-        <>
-        <ContentCard style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <CalendarIcon style={{ width: 20, height: 20, color: PALETTE.blue[600], marginTop: 2 }} />
-            <div style={{ flex: 1 }}>
-              <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 8 }}>
-                Maintenance windows
-              </MD>
-              <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
-                Standard maintenance windows for scheduled changes
-              </MD>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, minWidth: 100 }}>
-                    Weekdays
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    Tuesday–Thursday, 10:00 PM – 2:00 AM EST
-                  </SM>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, minWidth: 100 }}>
-                    Weekends
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    Saturday–Sunday, 12:00 AM – 6:00 AM EST
-                  </SM>
-                </div>
+        <WorkflowsCard>
+          <WorkflowRow>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <IconChip $bg={PALETTE.blue[100]}>
+                <CalendarIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
+              </IconChip>
+              <div style={{ flex: 1 }}>
+                <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 4 }}>
+                  Maintenance windows
+                </MD>
+                <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
+                  Standard maintenance windows for scheduled changes
+                </MD>
+                <InfoRow>
+                  <InfoLabel>Weekdays</InfoLabel>
+                  <InfoValue>Tuesday–Thursday, 10:00 PM – 2:00 AM EST</InfoValue>
+                </InfoRow>
+                <InfoRow>
+                  <InfoLabel>Weekends</InfoLabel>
+                  <InfoValue>Saturday–Sunday, 12:00 AM – 6:00 AM EST</InfoValue>
+                </InfoRow>
               </div>
             </div>
-          </div>
-        </ContentCard>
+          </WorkflowRow>
 
-        <ContentCard style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <ClockIcon style={{ width: 20, height: 20, color: PALETTE.green[600], marginTop: 2 }} />
-            <div style={{ flex: 1 }}>
-              <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 8 }}>
-                CAB meetings
-              </MD>
-              <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
-                Change Advisory Board review schedule for Normal changes
-              </MD>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, minWidth: 100 }}>
-                    Frequency
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    Every Wednesday at 2:00 PM EST
-                  </SM>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, minWidth: 100 }}>
-                    Submission deadline
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    Monday at 5:00 PM EST (48 hours before meeting)
-                  </SM>
-                </div>
+          <WorkflowRow>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <IconChip $bg={PALETTE.green[100]}>
+                <ClockIcon style={{ width: 18, height: 18, color: PALETTE.green[700] }} />
+              </IconChip>
+              <div style={{ flex: 1 }}>
+                <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 4 }}>
+                  CAB meetings
+                </MD>
+                <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
+                  Change Advisory Board review schedule for Normal changes
+                </MD>
+                <InfoRow>
+                  <InfoLabel>Frequency</InfoLabel>
+                  <InfoValue>Every Wednesday at 2:00 PM EST</InfoValue>
+                </InfoRow>
+                <InfoRow>
+                  <InfoLabel>Submission deadline</InfoLabel>
+                  <InfoValue>Monday at 5:00 PM EST (48 hours before meeting)</InfoValue>
+                </InfoRow>
               </div>
             </div>
-          </div>
-        </ContentCard>
+          </WorkflowRow>
 
-        <ContentCard>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <AlertWarningIcon style={{ width: 20, height: 20, color: PALETTE.red[600], marginTop: 2 }} />
-            <div style={{ flex: 1 }}>
-              <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 8 }}>
-                Change freeze periods
-              </MD>
-              <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
-                Blackout windows where only Emergency changes are permitted
-              </MD>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, marginBottom: 4 }}>
-                    Q4 Holiday Freeze
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    December 15, 2026 – January 5, 2027
-                  </SM>
-                </div>
-                <div>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, marginBottom: 4 }}>
-                    End of Quarter
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    Last 5 business days of each quarter
-                  </SM>
-                </div>
-                <div>
-                  <SM style={{ color: PALETTE.grey[900], margin: 0, fontWeight: 600, marginBottom: 4 }}>
-                    Major Product Launches
-                  </SM>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    7 days before and 3 days after scheduled launch dates
-                  </SM>
-                </div>
+          <WorkflowRow>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <IconChip $bg={PALETTE.red[100]}>
+                <AlertWarningIcon style={{ width: 18, height: 18, color: PALETTE.red[600] }} />
+              </IconChip>
+              <div style={{ flex: 1 }}>
+                <MD style={{ color: PALETTE.grey[900], fontWeight: 600, marginBottom: 4 }}>
+                  Change freeze periods
+                </MD>
+                <MD style={{ color: PALETTE.grey[700], marginBottom: 16 }}>
+                  Blackout windows where only Emergency changes are permitted
+                </MD>
+                <InfoRow>
+                  <InfoLabel>Q4 holiday freeze</InfoLabel>
+                  <InfoValue>December 15, 2026 – January 5, 2027</InfoValue>
+                </InfoRow>
+                <InfoRow>
+                  <InfoLabel>End of quarter</InfoLabel>
+                  <InfoValue>Last 5 business days of each quarter</InfoValue>
+                </InfoRow>
+                <InfoRow>
+                  <InfoLabel>Major product launches</InfoLabel>
+                  <InfoValue>7 days before and 3 days after scheduled launch dates</InfoValue>
+                </InfoRow>
               </div>
             </div>
-          </div>
-        </ContentCard>
-        </>
+          </WorkflowRow>
+        </WorkflowsCard>
         )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>Approvals</SectionTitle>
+        {isProcessingPolicy ? (
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="160px" />
+          </div>
+        ) : (
+          <TableCard>
+            <Table>
+              <Table.Head>
+                <Table.HeaderRow>
+                  <Table.HeaderCell width="40%">Change type</Table.HeaderCell>
+                  <Table.HeaderCell width="60%">Approver groups/users</Table.HeaderCell>
+                </Table.HeaderRow>
+              </Table.Head>
+              <Table.Body>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.green[600]} />
+                      Standard
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>Pre-approved (no CAB)</Table.Cell>
+                </Table.Row>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.blue[600]} />
+                      Normal
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>CAB review</Table.Cell>
+                </Table.Row>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.red[600]} />
+                      Emergency
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>Emergency approver</Table.Cell>
+                </Table.Row>
+              </Table.Body>
+            </Table>
+          </TableCard>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <TwoColumnRow>
+          <Column>
+            <SectionTitle>Post-implementation</SectionTitle>
+            <ContentCard style={{ marginBottom: 0, flex: 1 }}>
+              <CheckList>
+                <CheckItem>
+                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  Verify implementation against the planned outcome within 24 hours.
+                </CheckItem>
+                <CheckItem>
+                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  Confirm monitoring stays healthy for 7 days post-deployment.
+                </CheckItem>
+                <CheckItem>
+                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  Conduct a post-implementation review for Emergency and failed changes.
+                </CheckItem>
+              </CheckList>
+            </ContentCard>
+          </Column>
+
+          <Column>
+            <SectionTitle>Exceptions</SectionTitle>
+            <ContentCard style={{ marginBottom: 0, flex: 1 }}>
+              <CheckList>
+                <CheckItem>
+                  <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
+                  Freeze period override — requires VP-level approval.
+                </CheckItem>
+                <CheckItem>
+                  <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
+                  CAB bypass — only permitted for genuine Emergency changes.
+                </CheckItem>
+                <CheckItem>
+                  <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
+                  Documentation waiver — never permitted; rollback plan is mandatory.
+                </CheckItem>
+              </CheckList>
+            </ContentCard>
+          </Column>
+        </TwoColumnRow>
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>Related playbooks</SectionTitle>
+        <CardGrid>
+          {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
+            <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()}>
+              <IconChip $bg={PALETTE.blue[100]}>
+                <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
+              </IconChip>
+              <PlaybookName>{playbook}</PlaybookName>
+              <NewWindowIcon />
+            </PlaybookCard>
+          ))}
+        </CardGrid>
       </PageContentSection>
       </PageWrapper>
     </div>
@@ -959,12 +1388,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       {showSaveModal && (
         <Modal onClose={() => setShowSaveModal(false)}>
           <Header>
-            Save as new version
+            Publish new version
             <ModalClose aria-label="Close modal" />
           </Header>
           <Body>
             <MD>
-              Version {nextVersion} will be created and activated with your changes. Version {currentVersion} will be deactivated and stored.
+              Version {nextVersion} will be published and become the active policy. Version {currentVersion} will be moved to version history.
             </MD>
           </Body>
           <Footer style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -972,7 +1401,7 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
               Cancel
             </Button>
             <Button isPrimary onClick={handleConfirmSave}>
-              Save as new version
+              Publish
             </Button>
           </Footer>
         </Modal>
@@ -981,12 +1410,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       {showActivateModal && (
         <Modal onClose={() => setShowActivateModal(false)}>
           <Header>
-            Activate change process
+            Publish change policy
             <ModalClose aria-label="Close modal" />
           </Header>
           <Body>
             <MD>
-              Activating this change process will deactivate the current active version and store it. Do you want to continue?
+              Publishing this policy will deactivate the current active version and move it to version history. Do you want to continue?
             </MD>
           </Body>
           <Footer style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -994,7 +1423,7 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
               Cancel
             </Button>
             <Button isPrimary onClick={handleConfirmActivate}>
-              Activate
+              Publish
             </Button>
           </Footer>
         </Modal>
@@ -1113,34 +1542,38 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
         </div>
       )}
 
-      <ActionFooter>
-        <Button isBasic onClick={handleCancel} style={{ height: '40px', padding: '8px 16px' }}>
-          Cancel
-        </Button>
-        {isCreatingNew ? (
-          <SplitButton>
-            <Button isPrimary onClick={handleActivateClick} style={{ height: '40px', padding: '8px 16px' }}>
-              Activate change process
+      {hasChanges && (
+        <ActionFooter>
+          {hasActiveVersion ? (
+            <FooterInfo>
+              <InfoIcon />
+              <SM style={{ margin: 0 }}>
+                Version {existingActiveVersion} stays active until you publish this draft.
+              </SM>
+            </FooterInfo>
+          ) : (
+            <span />
+          )}
+          <FooterActions>
+            <Button isBasic onClick={handleCancel} style={{ height: '40px', padding: '8px 16px' }}>
+              Cancel
             </Button>
-            <Menu
-              button={props => (
-                <Button {...props} isPrimary style={{ height: '40px', padding: '8px 12px' }}>
-                  <ChevronDownIcon />
-                </Button>
-              )}
-              placement="top-end"
-            >
-              <Item value="draft" onClick={handleSaveAsDraft}>
-                Save as draft
-              </Item>
-            </Menu>
-          </SplitButton>
-        ) : (
-          <Button isPrimary onClick={handleSaveAsNewVersion} style={{ height: '40px', padding: '8px 16px' }}>
-            Save as new version
-          </Button>
-        )}
-      </ActionFooter>
+            {isRestoreMode ? (
+              <Button isPrimary onClick={handleActivateClick} style={{ height: '40px', padding: '8px 16px' }}>
+                Publish this as new version
+              </Button>
+            ) : (
+              <Button
+                isPrimary
+                onClick={isActiveVersion ? handleSaveAsNewVersion : handleActivateClick}
+                style={{ height: '40px', padding: '8px 16px' }}
+              >
+                {isPreviousVersion ? `Publish as new ${nextVersion}` : `Publish ${nextVersion}`}
+              </Button>
+            )}
+          </FooterActions>
+        </ActionFooter>
+      )}
     </ContentWrapper>
   );
 }

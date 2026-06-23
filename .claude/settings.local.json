@@ -25,7 +25,14 @@
       "Bash(gh --version)",
       "Bash(git init *)",
       "Bash(git add *)",
-      "Bash(git -c user.name=\"tkancelista\" -c user.email=\"tkancelista@zendesk.com\" commit -m \"Initial commit: V4 baseline + V5 scaffold\")"
+      "Bash(git -c user.name=\"tkancelista\" -c user.email=\"tkancelista@zendesk.com\" commit -m \"Initial commit: V4 baseline + V5 scaffold\")",
+      "Bash(git checkout *)",
+      "Bash(git pull *)",
+      "Bash(git push *)",
+      "Bash(lsof -iTCP -sTCP:LISTEN -P)",
+      "Bash(git commit -m ' *)",
+      "Bash(gh api *)",
+      "Bash(git config *)"
     ],
     "additionalDirectories": [
       "/tmp"

@@ -15,9 +15,48 @@ export const versions: Version[] = [
     version: '5.0',
     date: '2026-06-15',
     title: 'Work in progress',
-    description: 'New iteration starting from the V4 baseline.',
+    description: 'Worked on the admin experience: Overview, Policies, and Playbooks.',
     changes: [
-      'Starting point: full V4 feature set',
+      // Admin navigation & information architecture
+      'Trimmed the IT service management subnav to Change management only (Overview, Change policy, Change Playbooks)',
+      'Removed Service catalog, Incident management, and Problem management from the subnav',
+      'Renamed "Templates" to "Change Playbooks"',
+
+      // Change management Overview (new page)
+      'New Change management Overview page with an active/inactive toggle',
+      'Save/Cancel footer that appears only after a change is made',
+      'Configuration status cards (Policy published, Playbooks ready, Calendar configured, CAB groups) with status dots',
+      'Action flow templates (GitHub, Outlook calendar, Jira) with colored icon chips',
+      'Resources cards and a "Learn about change management" link',
+
+      // Change policy — main page
+      'Published policy card with a compact Scheduling summary',
+      'Meta shows Modified by and Last modified (removed Policy name and Status)',
+      'Open opens the policy overview; View document opens a full-screen document viewer',
+      'Previous versions table unified to a single Open action',
+      'Opening a previous version publishes it as a new major version ("Publish as new X.0")',
+
+      // Change policy — overview / draft
+      'Policy scope section (Systems, Environments, Out of scope)',
+      'Change types cards (Standard, Normal, Emergency)',
+      'States shown as a numbered stepper with arrows',
+      'Required fields shown as pills',
+      'Risk assessment matrix rebuilt with the Garden Table component',
+      'Scheduling combined into one card (Maintenance windows, CAB meetings, Change freeze periods)',
+      'Approvals table',
+      'Post-implementation and Exceptions shown side by side',
+      'Related playbooks cards',
+      'Refine with admin copilot suggestions; "Show more" opens the copilot panel',
+      'Cancel/Publish footer appears only after a change is made',
+      'Versioning: edits bump the minor version (1.x); uploading a new document bumps the major (2.0)',
+
+      // Styling
+      'Refreshed card styling: rounded cards, tinted icon chips, consistent headers, sentence-case labels',
+
+      // Merged collaborator updates
+      'Change playbooks: dedicated template detail page',
+      'People area subnav: Team members, Roles, Groups, and configuration sections',
+      'Role detail page with IT asset permissions',
     ],
     interactions: [],
     isLatest: true,

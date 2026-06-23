@@ -1,0 +1,364 @@
+import { useState } from 'react';
+import styled from 'styled-components';
+import { XXL, LG, MD, SM } from '@zendeskgarden/react-typography';
+import { PALETTE } from '@zendeskgarden/react-theming';
+import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
+import { Tag } from '@zendeskgarden/react-tags';
+import { Anchor, Button } from '@zendeskgarden/react-buttons';
+import { Field, Checkbox, Label, Hint } from '@zendeskgarden/react-forms';
+import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
+import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
+import CalendarIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
+import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
+const PageWrapper = styled.div`
+  padding: 32px 40px;
+  max-width: 1200px;
+`;
+
+const BreadcrumbSection = styled.div`
+  margin-bottom: 16px;
+
+  span {
+    color: ${PALETTE.grey[700]};
+  }
+`;
+
+const TitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+`;
+
+const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+`;
+
+const PageDescription = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 8px 0;
+`;
+
+const LearnLink = styled(Anchor)`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+const ToggleSection = styled.div`
+  margin-top: 32px;
+`;
+
+const OverviewRoot = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+`;
+
+const ActionFooter = styled.div`
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 20px 40px;
+  background-color: ${PALETTE.white};
+  border-top: 1px solid ${PALETTE.grey[300]};
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+`;
+
+const Section = styled.div`
+  margin-top: 40px;
+`;
+
+const SectionTitle = styled(LG)`
+  color: ${PALETTE.grey[900]};
+  margin: 0 0 4px 0;
+`;
+
+const SectionSubtitle = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 16px 0;
+  max-width: 680px;
+`;
+
+const CardGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+`;
+
+const StatusCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+`;
+
+const StatusLabel = styled.div<{ $action?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: ${props => (props.$action ? PALETTE.orange[700] : PALETTE.green[700])};
+`;
+
+const StatusDot = styled.span<{ $color: string }>`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${props => props.$color};
+  flex-shrink: 0;
+`;
+
+const StatusTitle = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  margin: 0;
+`;
+
+const StatusDesc = styled(SM)`
+  color: ${PALETTE.grey[600]};
+  margin: 0;
+`;
+
+const StatusLink = styled(Anchor)`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 14px;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+const FlowCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+`;
+
+const FlowIconChip = styled.div<{ $bg: string; $color: string }>`
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: ${props => props.$bg};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: ${props => props.$color};
+  }
+`;
+
+const FlowTitle = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  margin: 0;
+`;
+
+const FlowDesc = styled(SM)`
+  color: ${PALETTE.grey[600]};
+  margin: 0;
+`;
+
+const CONFIG_CARDS = [
+  {
+    title: 'Policy published',
+    description: 'Your change management policy is live and enforced.',
+    link: 'Upload new policy',
+    action: false,
+  },
+  {
+    title: '3 playbooks ready',
+    description: 'Standard, emergency, and normal change playbooks active.',
+    link: 'Create new playbook',
+    action: false,
+  },
+  {
+    title: 'Calendar configured',
+    description: 'Freeze windows and release schedule synced to Outlook.',
+    link: 'Configure calendar',
+    action: false,
+  },
+  {
+    title: 'CAB groups',
+    description: '9 reviewers across 3 groups assigned to approve changes.',
+    link: 'Manage CAB groups',
+    action: true,
+  },
+];
+
+const FLOW_CARDS = [
+  {
+    Icon: GithubIcon,
+    chip: PALETTE.grey[100],
+    iconColor: PALETTE.grey[700],
+    title: 'Sync changes from GitHub',
+    description: 'Import deployments and PR merges based on the schedule you set.',
+  },
+  {
+    Icon: CalendarIcon,
+    chip: PALETTE.blue[100],
+    iconColor: PALETTE.blue[600],
+    title: 'Sync calendar from Outlook',
+    description: 'Automatically push change schedules to your calendar for team visibility.',
+  },
+  {
+    Icon: ClipboardIcon,
+    chip: PALETTE.green[100],
+    iconColor: PALETTE.green[700],
+    title: 'Sync tickets from Jira',
+    description: 'Connect Jira issues so every change ties back to a tracked ticket.',
+  },
+];
+
+const RESOURCES = [
+  { title: 'How to write a policy', description: 'Article · 5 min read' },
+  { title: 'Create your first playbook', description: 'Video · 2 min' },
+  { title: 'Change management guide', description: 'Guide · 12 min read' },
+];
+
+export default function ChangeManagementOverview() {
+  const [savedActive, setSavedActive] = useState(false);
+  const [isActive, setIsActive] = useState(false);
+  const hasChanges = isActive !== savedActive;
+
+  return (
+    <OverviewRoot>
+      <PageWrapper>
+        <BreadcrumbSection>
+          <Breadcrumb>
+            <span>IT Service Management</span>
+            <span>Change management</span>
+            <span>Overview</span>
+          </Breadcrumb>
+        </BreadcrumbSection>
+
+        <TitleRow>
+          <PageTitle>Change management</PageTitle>
+          <Tag hue={savedActive ? 'green' : 'grey'} size="medium">
+            <span>{savedActive ? 'Active' : 'Inactive'}</span>
+          </Tag>
+        </TitleRow>
+
+        <PageDescription>
+          Govern every change before it ships. Flag, review, and approve changes across your
+          services so your team knows what's changing, who approved it, and when it goes live.
+        </PageDescription>
+
+        <LearnLink href="#" onClick={(e) => e.preventDefault()}>
+          Learn about change management
+          <NewWindowIcon />
+        </LearnLink>
+
+        <ToggleSection>
+          <Field>
+            <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)}>
+              <Label>Turn on Change Management</Label>
+              <Hint>If turned off, your configuration is preserved. You can reactivate it anytime.</Hint>
+            </Checkbox>
+          </Field>
+        </ToggleSection>
+
+        {savedActive && (
+          <>
+            <Section>
+              <SectionTitle>Configuration status</SectionTitle>
+              <SectionSubtitle>
+                A snapshot of what's in place — jump straight to the next action from each card.
+              </SectionSubtitle>
+              <CardGrid>
+                {CONFIG_CARDS.map(card => (
+                  <StatusCard key={card.title}>
+                    <StatusLabel $action={card.action}>
+                      <StatusDot $color={card.action ? PALETTE.orange[600] : PALETTE.green[600]} />
+                      {card.action ? 'Action needed' : 'Configured'}
+                    </StatusLabel>
+                    <StatusTitle>{card.title}</StatusTitle>
+                    <StatusDesc>{card.description}</StatusDesc>
+                    <StatusLink href="#" onClick={(e) => e.preventDefault()}>
+                      {card.link}
+                    </StatusLink>
+                  </StatusCard>
+                ))}
+              </CardGrid>
+            </Section>
+
+            <Section>
+              <SectionTitle>Action flow templates</SectionTitle>
+              <SectionSubtitle>
+                Keep your change records up-to-date using pre-built action flow templates.
+              </SectionSubtitle>
+              <LearnLink href="#" onClick={(e) => e.preventDefault()}>
+                Learn about action flows
+                <NewWindowIcon />
+              </LearnLink>
+              <CardGrid style={{ marginTop: 16 }}>
+                {FLOW_CARDS.map(card => (
+                  <FlowCard key={card.title}>
+                    <FlowIconChip $bg={card.chip} $color={card.iconColor}>
+                      <card.Icon />
+                    </FlowIconChip>
+                    <FlowTitle>{card.title}</FlowTitle>
+                    <FlowDesc>{card.description}</FlowDesc>
+                  </FlowCard>
+                ))}
+              </CardGrid>
+            </Section>
+
+            <Section>
+              <SectionTitle>Resources</SectionTitle>
+              <SectionSubtitle>
+                Guides and tutorials to help your team get the most out of change management.
+              </SectionSubtitle>
+              <CardGrid>
+                {RESOURCES.map(resource => (
+                  <FlowCard key={resource.title}>
+                    <FlowTitle>{resource.title}</FlowTitle>
+                    <FlowDesc>{resource.description}</FlowDesc>
+                  </FlowCard>
+                ))}
+              </CardGrid>
+            </Section>
+          </>
+        )}
+      </PageWrapper>
+
+      {hasChanges && (
+        <ActionFooter>
+          <Button isBasic onClick={() => setIsActive(savedActive)} style={{ height: '40px', padding: '8px 16px' }}>
+            Cancel
+          </Button>
+          <Button isPrimary onClick={() => setSavedActive(isActive)} style={{ height: '40px', padding: '8px 16px' }}>
+            Save
+          </Button>
+        </ActionFooter>
+      )}
+    </OverviewRoot>
+  );
+}

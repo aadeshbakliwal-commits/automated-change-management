@@ -151,6 +151,8 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
       navigate(`${basePath}/change-process/templates`);
     } else if (item === 'change-process') {
       navigate(`${basePath}/change-process`);
+    } else if (item === 'change-overview') {
+      navigate(basePath);
     } else if (item === 'people-roles') {
       navigate(`${basePath}/people/roles/admin`);
     } else if (location.pathname.includes('/draft') && item !== 'change-process-draft') {
@@ -435,7 +437,7 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
               isCurrent={selectedSubnavItem === 'change-process'}
               onAction={() => handleSubnavChange('change-process')}
             >
-              Change process
+              Change policy
             </Subnav.Item>
             <Subnav.Item
               isCurrent={selectedSubnavItem === 'change-templates'}
