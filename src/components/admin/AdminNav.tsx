@@ -106,8 +106,11 @@ interface CopilotMessageHandler {
 export default function AdminNav({ children, onProductSwitch, versionButton }: AdminNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [selectedNavItem, setSelectedNavItem] = useState('itsm');
+  const [selectedNavItem, setSelectedNavItem] = useState(() =>
+    location.pathname.includes('/people/roles') ? 'team' : 'itsm'
+  );
   const [selectedSubnavItem, setSelectedSubnavItem] = useState(() => {
+    if (location.pathname.includes('/people/roles')) return 'people-roles';
     if (location.pathname.includes('/templates')) return 'change-templates';
     if (location.pathname.includes('/draft')) return 'change-process-draft';
     if (location.pathname.includes('/change-process')) return 'change-process';
@@ -148,6 +151,8 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
       navigate(`${basePath}/change-process/templates`);
     } else if (item === 'change-process') {
       navigate(`${basePath}/change-process`);
+    } else if (item === 'people-roles') {
+      navigate(`${basePath}/people/roles/admin`);
     } else if (location.pathname.includes('/draft') && item !== 'change-process-draft') {
       // Navigate back to main admin page if clicking on non-draft items while on draft page
       navigate(basePath);
@@ -318,30 +323,107 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
         </Subnav>
       )}
 
-      {/* Subnavigation for IT Service Management */}
-      {selectedNavItem === 'itsm' && (
-        <Subnav header="IT service management">
-          <Subnav.ItemGroup legend="Service catalog">
+      {/* Subnavigation for People */}
+      {selectedNavItem === 'team' && (
+        <Subnav header="People">
+          <Subnav.ItemGroup legend="Team">
             <Subnav.Item
-              isCurrent={selectedSubnavItem === 'catalog-overview'}
-              onAction={() => setSelectedSubnavItem('catalog-overview')}
+              isCurrent={selectedSubnavItem === 'people-team-members'}
+              onAction={() => setSelectedSubnavItem('people-team-members')}
             >
-              Overview
+              Team members
             </Subnav.Item>
             <Subnav.Item
-              isCurrent={selectedSubnavItem === 'catalog-services'}
-              onAction={() => setSelectedSubnavItem('catalog-services')}
+              isCurrent={selectedSubnavItem === 'people-roles'}
+              onAction={() => handleSubnavChange('people-roles')}
             >
-              Services
+              Roles
             </Subnav.Item>
             <Subnav.Item
-              isCurrent={selectedSubnavItem === 'catalog-categories'}
-              onAction={() => setSelectedSubnavItem('catalog-categories')}
+              isCurrent={selectedSubnavItem === 'people-groups'}
+              onAction={() => setSelectedSubnavItem('people-groups')}
             >
-              Categories
+              Groups
             </Subnav.Item>
           </Subnav.ItemGroup>
 
+          <Subnav.ItemGroup legend="Configuration">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-user-fields'}
+              onAction={() => setSelectedSubnavItem('people-user-fields')}
+            >
+              User fields
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-org-fields'}
+              onAction={() => setSelectedSubnavItem('people-org-fields')}
+            >
+              Organization fields
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-events'}
+              onAction={() => setSelectedSubnavItem('people-events')}
+            >
+              Events
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-profiles'}
+              onAction={() => setSelectedSubnavItem('people-profiles')}
+            >
+              Profiles
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-end-users'}
+              onAction={() => setSelectedSubnavItem('people-end-users')}
+            >
+              End users
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-tags'}
+              onAction={() => setSelectedSubnavItem('people-tags')}
+            >
+              Tags
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Bulk actions">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-import-users'}
+              onAction={() => setSelectedSubnavItem('people-import-users')}
+            >
+              Import users
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-import-orgs'}
+              onAction={() => setSelectedSubnavItem('people-import-orgs')}
+            >
+              Import organizations
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Deleted users">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-deleted-users'}
+              onAction={() => setSelectedSubnavItem('people-deleted-users')}
+            >
+              Deleted users
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+
+          <Subnav.ItemGroup legend="Restrictions">
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'people-banned-ip'}
+              onAction={() => setSelectedSubnavItem('people-banned-ip')}
+            >
+              Banned IP addresses
+            </Subnav.Item>
+          </Subnav.ItemGroup>
+        </Subnav>
+      )}
+
+      {/* Subnavigation for IT Service Management */}
+      {selectedNavItem === 'itsm' && (
+        <Subnav header="IT service management">
           <Subnav.ItemGroup legend="Change management">
             <Subnav.Item
               isCurrent={selectedSubnavItem === 'change-overview'}
@@ -359,49 +441,7 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
               isCurrent={selectedSubnavItem === 'change-templates'}
               onAction={() => handleSubnavChange('change-templates')}
             >
-              Templates
-            </Subnav.Item>
-          </Subnav.ItemGroup>
-
-          <Subnav.ItemGroup legend="Incident management">
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'incident-overview'}
-              onAction={() => setSelectedSubnavItem('incident-overview')}
-            >
-              Overview
-            </Subnav.Item>
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'incident-settings'}
-              onAction={() => setSelectedSubnavItem('incident-settings')}
-            >
-              Settings
-            </Subnav.Item>
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'incident-workflows'}
-              onAction={() => setSelectedSubnavItem('incident-workflows')}
-            >
-              Workflows
-            </Subnav.Item>
-          </Subnav.ItemGroup>
-
-          <Subnav.ItemGroup legend="Problem management">
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'problem-overview'}
-              onAction={() => setSelectedSubnavItem('problem-overview')}
-            >
-              Overview
-            </Subnav.Item>
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'problem-settings'}
-              onAction={() => setSelectedSubnavItem('problem-settings')}
-            >
-              Settings
-            </Subnav.Item>
-            <Subnav.Item
-              isCurrent={selectedSubnavItem === 'problem-workflows'}
-              onAction={() => setSelectedSubnavItem('problem-workflows')}
-            >
-              Workflows
+              Change playbooks
             </Subnav.Item>
           </Subnav.ItemGroup>
         </Subnav>

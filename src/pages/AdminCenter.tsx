@@ -8,6 +8,7 @@ import ChangeManagementWorkspace from '../components/admin/ChangeManagementWorks
 import ChangeManagementDraft from '../components/admin/ChangeManagementDraft';
 import ChangeManagementTemplates from '../components/admin/ChangeManagementTemplates';
 import ChangeManagementTemplateDetail from '../components/admin/ChangeManagementTemplateDetail';
+import RoleDetail from '../components/admin/RoleDetail';
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
@@ -117,10 +118,12 @@ export default function AdminCenter({ versionButton, onProductSwitch, selectedSu
 
   // Determine which component to render based on path
   let content;
-  if (location.pathname.includes('/change-process/draft')) {
+  if (location.pathname.includes('/people/roles/')) {
+    content = <RoleDetail />;
+  } else if (location.pathname.includes('/change-process/draft')) {
     content = <ChangeManagementDraft copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process/templates/')) {
-    content = <ChangeManagementTemplateDetail />;
+    content = <ChangeManagementTemplateDetail copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process/templates')) {
     content = <ChangeManagementTemplates />;
   } else if (location.pathname.includes('/change-process')) {
