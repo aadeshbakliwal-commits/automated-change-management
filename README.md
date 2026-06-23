@@ -1,6 +1,6 @@
 # Zendesk Change Management Prototype
 
-An interactive prototype demonstrating a Change Management workflow for Zendesk products, built with Garden and Zendesk-UI components.
+An interactive prototype of the Zendesk Admin Center change management experience — change policies, playbooks, approvals, and workflows — built with Zendesk Garden and Zendesk-UI components.
 
 ## Features
 
@@ -76,7 +76,9 @@ Header-embedded tab management:
 
 ## Live Demo
 
-🚀 **https://zendesk.github.io/change-management-prototype/**
+🚀 **https://literate-fiesta-qjpp5v2.pages.github.io/**
+
+> Note: this repo is private, so the live demo is only viewable by people signed in to GitHub with access to the repository.
 
 ## Version System
 
