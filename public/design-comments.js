@@ -280,7 +280,7 @@
   function styles(accent) {
     return '' +
 ':host{all:initial;--wf:#c0c0c0;--wh:#ffffff;--wl:#808080;--wd:#0a0a0a;--wt:#dfdfdf;--wn:#000080;--wnl:#1084d0;--wtl:#008080}' +
-'*{box-sizing:border-box;font-family:"Pixelify Sans","MS Sans Serif",Tahoma,Geneva,monospace;-webkit-font-smoothing:none}' +
+'*{box-sizing:border-box;font-family:Arial,sans-serif}' +
 '.dc-overlay{position:fixed;inset:0;pointer-events:none;z-index:' + Z + '}' +
 '.dc-pin{position:fixed;pointer-events:auto;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:0;' +
   'background:var(--wn);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;' +
@@ -290,14 +290,14 @@
 '.dc-pin--stale{outline:2px dotted #000;outline-offset:1px}' +
 '.dc-pin__n{position:absolute;top:-8px;right:-8px;min-width:15px;height:15px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
-'.dc-toolbar{position:fixed;right:14px;bottom:14px;z-index:' + (Z + 5) + ';display:flex;gap:6px;align-items:center;background:var(--wf);padding:5px;' +
+'.dc-toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:' + (Z + 5) + ';display:flex;gap:4px;align-items:center;background:var(--wf);padding:3px;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
-'.dc-btn{pointer-events:auto;width:40px;height:40px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
+'.dc-btn{pointer-events:auto;width:32px;height:32px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
   'display:flex;align-items:center;justify-content:center;position:relative;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
 '.dc-btn:active,.dc-toggle.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
 '.dc-toggle.active{background:var(--wn);color:#fff}' +
-'.dc-btn svg{width:20px;height:20px;display:block}' +
+'.dc-btn svg{width:16px;height:16px;display:block}' +
 '.dc-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:11px;font-weight:700;line-height:14px;text-align:center;border:1px solid #000}' +
 '.dc-card{background:var(--wf);border-radius:0;' +
@@ -370,19 +370,7 @@
   // --------------------------------------------------------------------------
   // UI construction
   // --------------------------------------------------------------------------
-  // The pixel font is injected at document level (not in the shadow root) so the
-  // @font-face applies to shadow content; falls back to monospace if blocked/offline.
-  function ensureFont() {
-    if (document.getElementById('dc-pixel-font')) return;
-    var l = document.createElement('link');
-    l.id = 'dc-pixel-font';
-    l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap';
-    document.head.appendChild(l);
-  }
-
   function buildUI() {
-    ensureFont();
     S.host = document.createElement('div');
     S.host.id = 'design-comments-root';
     S.host.style.cssText = 'all:initial';
