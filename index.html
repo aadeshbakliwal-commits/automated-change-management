@@ -27,10 +27,15 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
 
-    <!-- Design Comments review layer. Remove these two tags to disable. -->
+    <!-- Design Comments review layer. Remove this block to disable. -->
     <script>
       window.DesignComments = { config: { projectKey: 'change-management-prototype' } };
+      // Cache-bust the widget so iterative changes show up without a hard refresh.
+      (function () {
+        var s = document.createElement('script');
+        s.src = '/design-comments.js?v=' + Date.now();
+        document.body.appendChild(s);
+      })();
     </script>
-    <script src="/design-comments.js"></script>
   </body>
 </html>
