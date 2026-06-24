@@ -1,0 +1,822 @@
+/*!
+ * Design Comments — a tiny, embeddable, Figma-style commenting layer for any web UI.
+ *
+ * - Drop a pin anywhere on the screen, start a thread, reply, resolve.
+ * - Every thread captures route + git version context automatically.
+ * - Works with zero setup via localStorage; set Supabase creds to go shared/online.
+ *
+ * Usage (script tag):
+ *   <script src="design-comments.js"
+ *           data-project-key="myapp"
+ *           data-supabase-url="https://xxx.supabase.co"
+ *           data-supabase-anon-key="eyJ..."
+ *           data-git-sha="%GIT_SHA%"
+ *           data-branch="%BRANCH%"></script>
+ *
+ * Usage (programmatic):
+ *   window.DesignComments.init({ projectKey: 'myapp', supabaseUrl, supabaseAnonKey, gitSha })
+ */
+(function () {
+  'use strict';
+
+  if (window.__designCommentsLoaded) return;
+  window.__designCommentsLoaded = true;
+
+  var CURRENT_SCRIPT = document.currentScript;
+  var Z = 2147483600;
+
+  // --------------------------------------------------------------------------
+  // Small utilities
+  // --------------------------------------------------------------------------
+  function uuid() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = (Math.random() * 16) | 0;
+      return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+  }
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function pick() {
+    for (var i = 0; i < arguments.length; i++) {
+      var v = arguments[i];
+      if (v !== undefined && v !== null && v !== '') return v;
+    }
+    return undefined;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function byCreated(a, b) { return new Date(a.created_at) - new Date(b.created_at); }
+  function initials(name) {
+    var p = String(name || '?').trim().split(/\s+/).slice(0, 2);
+    return p.map(function (w) { return w[0] ? w[0].toUpperCase() : ''; }).join('') || '?';
+  }
+  function colorFor(name) {
+    var h = 0, s = String(name || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return 'hsl(' + h + ' 62% 48%)';
+  }
+  function timeAgo(iso) {
+    var d = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (d < 60) return 'just now';
+    if (d < 3600) return Math.floor(d / 60) + 'm ago';
+    if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+    if (d < 604800) return Math.floor(d / 86400) + 'd ago';
+    return new Date(iso).toLocaleDateString();
+  }
+  function shortSha(s) { return s ? String(s).slice(0, 7) : ''; }
+  function el(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+
+  // --------------------------------------------------------------------------
+  // Anchoring — how a pin remembers WHERE it was dropped, robust to layout.
+  // --------------------------------------------------------------------------
+  function cssPath(node) {
+    if (!(node instanceof Element)) return '';
+    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    var parts = [], n = node, depth = 0;
+    while (n && n.nodeType === 1 && n !== document.body && depth < 6) {
+      if (n.id && safeCount('#' + cssEscape(n.id)) === 1) { parts.unshift('#' + cssEscape(n.id)); break; }
+      var seg = n.tagName.toLowerCase();
+      var parent = n.parentElement;
+      if (parent) {
+        var same = Array.prototype.filter.call(parent.children, function (c) { return c.tagName === n.tagName; });
+        if (same.length > 1) seg += ':nth-of-type(' + (same.indexOf(n) + 1) + ')';
+      }
+      parts.unshift(seg);
+      n = n.parentElement; depth++;
+    }
+    return parts.join(' > ');
+  }
+  function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
+  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
+
+  function computeAnchor(node, clientX, clientY) {
+    var r = node.getBoundingClientRect();
+    return {
+      selector: cssPath(node),
+      tag: node.tagName ? node.tagName.toLowerCase() : null,
+      elementText: (node.textContent || '').trim().slice(0, 80),
+      relX: r.width ? clamp((clientX - r.left) / r.width, 0, 1) : 0.5,
+      relY: r.height ? clamp((clientY - r.top) / r.height, 0, 1) : 0.5,
+      pageRelX: (clientX + window.scrollX) / (document.documentElement.scrollWidth || 1),
+      pageRelY: (clientY + window.scrollY) / (document.documentElement.scrollHeight || 1)
+    };
+  }
+  function findByText(tag, text) {
+    var needle = (text || '').trim();
+    if (!needle) return null;
+    var nodes = document.querySelectorAll(tag || '*');
+    for (var i = 0; i < nodes.length; i++) {
+      if ((nodes[i].textContent || '').trim().slice(0, 80) === needle) return nodes[i];
+    }
+    return null;
+  }
+  // Returns page coords (x,y) + whether the original element was found.
+  function resolveAnchor(a) {
+    var node = null;
+    try { if (a.selector) node = document.querySelector(a.selector); } catch (e) {}
+    if (node) {
+      var rr = node.getBoundingClientRect();
+      if (rr.width === 0 && rr.height === 0) node = null;
+    }
+    var stale = false;
+    if (!node && a.elementText) { node = findByText(a.tag, a.elementText); if (node) stale = true; }
+    if (node) {
+      var r = node.getBoundingClientRect();
+      return {
+        x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
+        y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
+        found: true, stale: stale
+      };
+    }
+    return {
+      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
+      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1),
+      found: false, stale: true
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // Stores — same async interface, two backends.
+  // --------------------------------------------------------------------------
+  function LocalStore(projectKey) {
+    this.key = 'dc:data:' + projectKey;
+    this.projectKey = projectKey;
+  }
+  LocalStore.prototype._read = function () {
+    try { return JSON.parse(localStorage.getItem(this.key)) || { threads: [], comments: [] }; }
+    catch (e) { return { threads: [], comments: [] }; }
+  };
+  LocalStore.prototype._write = function (d) { localStorage.setItem(this.key, JSON.stringify(d)); };
+  LocalStore.prototype.getThreads = function () {
+    var d = this._read();
+    return Promise.resolve(d.threads.map(function (t) {
+      return Object.assign({}, t, {
+        comments: d.comments.filter(function (c) { return c.thread_id === t.id; }).sort(byCreated)
+      });
+    }).sort(byCreated));
+  };
+  LocalStore.prototype.createThread = function (t) {
+    var d = this._read();
+    var thread = Object.assign({}, t, { id: uuid(), created_at: new Date().toISOString() });
+    d.threads.push(thread); this._write(d);
+    return Promise.resolve(thread);
+  };
+  LocalStore.prototype.addComment = function (threadId, c) {
+    var d = this._read();
+    var comment = Object.assign({}, c, {
+      id: uuid(), thread_id: threadId, project_key: this.projectKey, created_at: new Date().toISOString()
+    });
+    d.comments.push(comment); this._write(d);
+    return Promise.resolve(comment);
+  };
+  LocalStore.prototype.setResolved = function (threadId, resolved) {
+    var d = this._read();
+    var t = d.threads.find(function (x) { return x.id === threadId; });
+    if (t) t.resolved = resolved;
+    this._write(d);
+    return Promise.resolve();
+  };
+  LocalStore.prototype.remove = function (threadId) {
+    var d = this._read();
+    d.threads = d.threads.filter(function (t) { return t.id !== threadId; });
+    d.comments = d.comments.filter(function (c) { return c.thread_id !== threadId; });
+    this._write(d);
+    return Promise.resolve();
+  };
+
+  function SupabaseStore(cfg) {
+    this.base = cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1';
+    this.projectKey = cfg.projectKey;
+    this.headers = {
+      apikey: cfg.supabaseAnonKey,
+      Authorization: 'Bearer ' + cfg.supabaseAnonKey,
+      'Content-Type': 'application/json'
+    };
+  }
+  SupabaseStore.prototype._req = function (path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({}, this.headers, opts.headers || {});
+    return fetch(this.base + path, Object.assign({}, opts, { headers: headers })).then(function (res) {
+      return res.text().then(function (txt) {
+        if (!res.ok) throw new Error('Supabase ' + res.status + ': ' + txt);
+        return txt ? JSON.parse(txt) : null;
+      });
+    });
+  };
+  SupabaseStore.prototype.getThreads = function () {
+    var self = this;
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    return Promise.all([
+      self._req('/dc_threads?project_key=' + pk + '&order=created_at.asc'),
+      self._req('/dc_comments?project_key=' + pk + '&order=created_at.asc')
+    ]).then(function (res) {
+      var threads = res[0] || [], comments = res[1] || [];
+      return threads.map(function (t) {
+        return Object.assign({}, t, {
+          comments: comments.filter(function (c) { return c.thread_id === t.id; })
+        });
+      });
+    });
+  };
+  SupabaseStore.prototype.createThread = function (t) {
+    return this._req('/dc_threads', {
+      method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(t)
+    }).then(function (rows) { return rows[0]; });
+  };
+  SupabaseStore.prototype.addComment = function (threadId, c) {
+    var body = Object.assign({}, c, { thread_id: threadId, project_key: this.projectKey });
+    return this._req('/dc_comments', {
+      method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body)
+    }).then(function (rows) { return rows[0]; });
+  };
+  SupabaseStore.prototype.setResolved = function (threadId, resolved) {
+    return this._req('/dc_threads?id=eq.' + threadId, {
+      method: 'PATCH', body: JSON.stringify({ resolved: resolved })
+    });
+  };
+  SupabaseStore.prototype.remove = function (threadId) {
+    return this._req('/dc_threads?id=eq.' + threadId, { method: 'DELETE' });
+  };
+
+  // --------------------------------------------------------------------------
+  // State + identity
+  // --------------------------------------------------------------------------
+  var S = {
+    cfg: null, store: null, online: false, name: '',
+    threads: [], commentMode: false, filter: 'open',
+    host: null, shadow: null, ui: {}, activeThreadId: null
+  };
+
+  function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
+  function setName(n) { S.name = n; try { localStorage.setItem('dc:name', n); } catch (e) {} }
+
+  function resolveConfig(user) {
+    user = user || {};
+    var d = (CURRENT_SCRIPT && CURRENT_SCRIPT.dataset) || {};
+    var w = (window.DesignComments && window.DesignComments.config) || {};
+    var enabled = pick(user.enabled, w.enabled, d.enabled);
+    return {
+      projectKey: pick(user.projectKey, w.projectKey, d.projectKey, 'default'),
+      supabaseUrl: pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl),
+      supabaseAnonKey: pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey),
+      gitSha: pick(user.gitSha, w.gitSha, d.gitSha),
+      branch: pick(user.branch, w.branch, d.branch),
+      deployUrl: pick(user.deployUrl, w.deployUrl, d.deployUrl, location.origin),
+      accent: pick(user.accent, w.accent, d.accent, '#4f46e5'),
+      enabled: !(enabled === false || enabled === 'false')
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // Styles
+  // --------------------------------------------------------------------------
+  function styles(accent) {
+    return '' +
+':host{all:initial;--wf:#c0c0c0;--wh:#ffffff;--wl:#808080;--wd:#0a0a0a;--wt:#dfdfdf;--wn:#000080;--wnl:#1084d0;--wtl:#008080}' +
+'*{box-sizing:border-box;font-family:"Pixelify Sans","MS Sans Serif",Tahoma,Geneva,monospace;-webkit-font-smoothing:none}' +
+'.dc-overlay{position:fixed;inset:0;pointer-events:none;z-index:' + Z + '}' +
+'.dc-pin{position:fixed;pointer-events:auto;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:0;' +
+  'background:var(--wn);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;' +
+  'border:2px solid;border-color:#fff var(--wd) var(--wd) #fff;box-shadow:3px 3px 0 rgba(0,0,0,.5)}' +
+'.dc-pin:hover{filter:brightness(1.12)}' +
+'.dc-pin:active{border-color:var(--wd) #fff #fff var(--wd)}' +
+'.dc-pin--stale{outline:2px dotted #000;outline-offset:1px}' +
+'.dc-pin__n{position:absolute;top:-8px;right:-8px;min-width:15px;height:15px;padding:0 2px;background:#ff0;color:#000;' +
+  'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
+'.dc-toolbar{position:fixed;right:14px;bottom:14px;z-index:' + (Z + 5) + ';display:flex;gap:6px;align-items:center;background:var(--wf);padding:5px;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-btn{pointer-events:auto;width:40px;height:40px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
+  'display:flex;align-items:center;justify-content:center;position:relative;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-btn:active,.dc-toggle.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-toggle.active{background:var(--wn);color:#fff}' +
+'.dc-btn svg{width:20px;height:20px;display:block}' +
+'.dc-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 2px;background:#ff0;color:#000;' +
+  'font-size:11px;font-weight:700;line-height:14px;text-align:center;border:1px solid #000}' +
+'.dc-card{background:var(--wf);border-radius:0;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt),3px 3px 0 rgba(0,0,0,.4)}' +
+'.dc-pop{position:fixed;z-index:' + (Z + 10) + ';width:300px;max-width:calc(100vw - 24px);padding:3px}' +
+'.dc-pop__head,.dc-panel__head{display:flex;align-items:center;justify-content:space-between;gap:8px;' +
+  'background:linear-gradient(90deg,var(--wn),var(--wnl));color:#fff;padding:3px 3px 3px 6px;min-height:22px}' +
+'.dc-pop__head strong,.dc-panel__title{font-size:12px;font-weight:700;color:#fff;letter-spacing:.4px}' +
+'.dc-x{border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;width:18px;height:16px;font-size:12px;line-height:1;font-weight:700;' +
+  'display:flex;align-items:center;justify-content:center;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-x:active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-sub{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 6px}' +
+'.dc-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}' +
+'.dc-chip{background:var(--wf);border:1px solid;border-color:var(--wh) var(--wl) var(--wl) var(--wh);padding:1px 5px;font-size:11px;color:#000;white-space:nowrap}' +
+'.dc-chip--res{background:var(--wtl);color:#fff;border-color:var(--wtl)}' +
+'.dc-chip--stale{background:#ff0;color:#000;border-color:#000}' +
+'.dc-comments{max-height:280px;overflow:auto;padding:2px;margin:3px;background:#fff;' +
+  'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
+'.dc-comment{display:flex;gap:8px;padding:6px}' +
+'.dc-comment + .dc-comment{border-top:1px solid var(--wf)}' +
+'.dc-avatar{flex:0 0 auto;width:26px;height:26px;border-radius:0;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;' +
+  'border:2px solid;border-color:#fff var(--wd) var(--wd) #fff}' +
+'.dc-comment__body{flex:1;min-width:0}' +
+'.dc-comment__top{display:flex;gap:6px;align-items:baseline}' +
+'.dc-comment__name{font-size:12px;font-weight:700;color:#000}' +
+'.dc-comment__time{font-size:10px;color:var(--wl)}' +
+'.dc-comment__text{font-size:12px;color:#000;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;margin-top:2px}' +
+'.dc-foot{padding:6px;display:flex;flex-direction:column;gap:6px}' +
+'.dc-input,.dc-textarea{width:100%;border:none;border-radius:0;background:#fff;padding:4px 5px;font-size:12px;color:#000;resize:vertical;outline:none;font-family:inherit;' +
+  'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
+'.dc-textarea{min-height:54px}' +
+'.dc-row{display:flex;gap:6px;align-items:center;justify-content:space-between}' +
+'.dc-actions{display:flex;gap:6px}' +
+'.dc-b{border:none;border-radius:0;background:var(--wf);color:#000;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;min-width:62px;font-family:inherit;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-b:active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-b--primary{font-weight:700;outline:1px solid #000;outline-offset:1px}' +
+'.dc-b:disabled{color:var(--wl);cursor:default}' +
+'.dc-hint{font-size:10px;color:var(--wl)}' +
+'.dc-panel{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:92vw;background:var(--wf);z-index:' + (Z + 8) + ';' +
+  'display:flex;flex-direction:column;padding:3px;transform:translateX(100%);transition:transform .15s steps(4,end);' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-panel.open{transform:translateX(0)}' +
+'.dc-seg{display:flex;gap:4px;padding:6px}' +
+'.dc-seg button{flex:1;border:none;border-radius:0;background:var(--wf);color:#000;padding:4px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-seg button.active{background:var(--wn);color:#fff;box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-panel .dc-list{flex:1;overflow:auto;padding:2px;margin:0 3px 3px;background:#fff;' +
+  'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
+'.dc-item{display:flex;gap:8px;padding:6px;cursor:pointer}' +
+'.dc-item:hover{background:var(--wn)}' +
+'.dc-item:hover .dc-item__text,.dc-item:hover .dc-item__meta span:not(.dc-chip){color:#fff}' +
+'.dc-item__main{flex:1;min-width:0}' +
+'.dc-item__text{font-size:12px;color:#000;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+'.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
+'.dc-empty{padding:30px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-comments::-webkit-scrollbar,.dc-panel .dc-list::-webkit-scrollbar,.dc-textarea::-webkit-scrollbar{width:16px;height:16px}' +
+'.dc-comments::-webkit-scrollbar-track,.dc-panel .dc-list::-webkit-scrollbar-track,.dc-textarea::-webkit-scrollbar-track{background:#fff}' +
+'.dc-comments::-webkit-scrollbar-thumb,.dc-panel .dc-list::-webkit-scrollbar-thumb,.dc-textarea::-webkit-scrollbar-thumb{background:var(--wf);' +
+  'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}';
+  }
+
+  // --------------------------------------------------------------------------
+  // SVG icons
+  // --------------------------------------------------------------------------
+  var ICON_CHAT = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="1" y="2" width="14" height="9"/><rect x="3" y="11" width="3" height="3"/></svg>';
+  var ICON_LIST = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="2" y="3" width="12" height="2"/><rect x="2" y="7" width="12" height="2"/><rect x="2" y="11" width="12" height="2"/></svg>';
+
+  // --------------------------------------------------------------------------
+  // UI construction
+  // --------------------------------------------------------------------------
+  // The pixel font is injected at document level (not in the shadow root) so the
+  // @font-face applies to shadow content; falls back to monospace if blocked/offline.
+  function ensureFont() {
+    if (document.getElementById('dc-pixel-font')) return;
+    var l = document.createElement('link');
+    l.id = 'dc-pixel-font';
+    l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap';
+    document.head.appendChild(l);
+  }
+
+  function buildUI() {
+    ensureFont();
+    S.host = document.createElement('div');
+    S.host.id = 'design-comments-root';
+    S.host.style.cssText = 'all:initial';
+    S.shadow = S.host.attachShadow({ mode: 'open' });
+    document.documentElement.appendChild(S.host);
+
+    var style = document.createElement('style');
+    style.textContent = styles(S.cfg.accent);
+    S.shadow.appendChild(style);
+
+    var overlay = el('<div class="dc-overlay"></div>');
+    var toolbar = el(
+      '<div class="dc-toolbar">' +
+        '<button class="dc-btn dc-list" title="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
+        '<button class="dc-btn dc-toggle" title="Comment mode (drop a pin)">' + ICON_CHAT + '</button>' +
+      '</div>'
+    );
+    S.shadow.appendChild(overlay);
+    S.shadow.appendChild(toolbar);
+
+    S.ui.overlay = overlay;
+    S.ui.toggle = toolbar.querySelector('.dc-toggle');
+    S.ui.listBtn = toolbar.querySelector('.dc-list');
+    S.ui.badge = toolbar.querySelector('.dc-badge');
+
+    S.ui.toggle.addEventListener('click', function () { setCommentMode(!S.commentMode); });
+    S.ui.listBtn.addEventListener('click', togglePanel);
+  }
+
+  function setCommentMode(on) {
+    S.commentMode = on;
+    S.ui.toggle.classList.toggle('active', on);
+    document.documentElement.style.cursor = on ? 'crosshair' : '';
+    closeComposer();
+  }
+
+  // --------------------------------------------------------------------------
+  // Pins
+  // --------------------------------------------------------------------------
+  function visibleThreads() {
+    return S.threads.filter(function (t) {
+      if (S.filter === 'open') return !t.resolved;
+      if (S.filter === 'version') return sameVersion(t) ;
+      return true;
+    });
+  }
+  function sameVersion(t) {
+    if (S.cfg.gitSha) return t.git_sha === S.cfg.gitSha;
+    return t.deploy_url === S.cfg.deployUrl;
+  }
+
+  function renderPins() {
+    S.ui.overlay.innerHTML = '';
+    var list = visibleThreads();
+    list.forEach(function (t, i) {
+      var pos = resolveAnchor(t.anchor);
+      var pin = el('<button class="dc-pin"></button>');
+      pin.style.background = t.resolved ? '#008080' : colorFor(t.created_by);
+      pin.classList.toggle('dc-pin--resolved', !!t.resolved);
+      pin.classList.toggle('dc-pin--stale', !!pos.stale);
+      pin.textContent = initials(t.created_by);
+      if (t.comments && t.comments.length > 1) {
+        var n = el('<span class="dc-pin__n"></span>');
+        n.textContent = t.comments.length;
+        pin.appendChild(n);
+      }
+      pin.dataset.id = t.id;
+      pin.style.left = (pos.x - window.scrollX) + 'px';
+      pin.style.top = (pos.y - window.scrollY) + 'px';
+      pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
+      pin.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openThread(t.id, e.clientX, e.clientY);
+      });
+      S.ui.overlay.appendChild(pin);
+    });
+  }
+
+  function repositionPins() {
+    if (!S.ui.overlay) return;
+    var pins = S.ui.overlay.querySelectorAll('.dc-pin');
+    var map = {};
+    S.threads.forEach(function (t) { map[t.id] = t; });
+    pins.forEach(function (pin) {
+      var t = map[pin.dataset.id];
+      if (!t) return;
+      var pos = resolveAnchor(t.anchor);
+      pin.style.left = (pos.x - window.scrollX) + 'px';
+      pin.style.top = (pos.y - window.scrollY) + 'px';
+      pin.classList.toggle('dc-pin--stale', !!pos.stale);
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Composer (new thread)
+  // --------------------------------------------------------------------------
+  function closeComposer() {
+    if (S.ui.composer) { S.ui.composer.remove(); S.ui.composer = null; }
+  }
+  function openComposer(clientX, clientY, anchor) {
+    closeComposer();
+    closePopover();
+    var needName = !S.name;
+    var pop = el(
+      '<div class="dc-pop dc-card">' +
+        '<div class="dc-pop__head"><strong>New comment</strong>' +
+          '<button class="dc-x" data-close>&times;</button></div>' +
+        '<div class="dc-foot">' +
+          (needName ? '<input class="dc-input dc-name" placeholder="Your name" />' : '') +
+          '<textarea class="dc-textarea dc-body" placeholder="Leave feedback\u2026"></textarea>' +
+          '<div class="dc-row"><span class="dc-hint">' + esc(location.pathname) +
+            (S.cfg.gitSha ? ' \u00b7 ' + esc(shortSha(S.cfg.gitSha)) : '') + '</span>' +
+            '<div class="dc-actions">' +
+              '<button class="dc-b dc-b--ghost" data-close>Cancel</button>' +
+              '<button class="dc-b dc-b--primary" data-send disabled>Comment</button>' +
+            '</div></div>' +
+        '</div>' +
+      '</div>'
+    );
+    S.shadow.appendChild(pop);
+    S.ui.composer = pop;
+    placeFixed(pop, clientX, clientY);
+
+    var body = pop.querySelector('.dc-body');
+    var nameI = pop.querySelector('.dc-name');
+    var send = pop.querySelector('[data-send]');
+    function validate() {
+      send.disabled = !body.value.trim() || (needName && !(nameI && nameI.value.trim()));
+    }
+    body.addEventListener('input', validate);
+    if (nameI) nameI.addEventListener('input', validate);
+    pop.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', function () { closeComposer(); setCommentMode(false); });
+    });
+    body.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !send.disabled) submit();
+    });
+    send.addEventListener('click', submit);
+    setTimeout(function () { (needName ? nameI : body).focus(); }, 0);
+
+    function submit() {
+      if (needName && nameI) setName(nameI.value.trim());
+      var thread = {
+        project_key: S.cfg.projectKey,
+        route: location.pathname,
+        anchor: anchor,
+        resolved: false,
+        git_sha: S.cfg.gitSha || null,
+        branch: S.cfg.branch || null,
+        deploy_url: S.cfg.deployUrl || null,
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        created_by: S.name
+      };
+      send.disabled = true;
+      S.store.createThread(thread).then(function (created) {
+        return S.store.addComment(created.id, { body: body.value.trim(), created_by: S.name });
+      }).then(function () {
+        closeComposer(); setCommentMode(false);
+        return refresh();
+      }).catch(function (err) { alert('Could not save comment: ' + err.message); send.disabled = false; });
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Thread popover (read + reply + resolve)
+  // --------------------------------------------------------------------------
+  function closePopover() {
+    if (S.ui.pop) { S.ui.pop.remove(); S.ui.pop = null; }
+    S.activeThreadId = null;
+  }
+  function openThread(id, clientX, clientY) {
+    closeComposer();
+    var t = S.threads.find(function (x) { return x.id === id; });
+    if (!t) return;
+    S.activeThreadId = id;
+    var pos = resolveAnchor(t.anchor);
+    var x = clientX != null ? clientX : (pos.x - window.scrollX);
+    var y = clientY != null ? clientY : (pos.y - window.scrollY);
+    renderThreadPopover(t, x, y);
+  }
+  function renderThreadPopover(t, x, y) {
+    if (S.ui.pop) S.ui.pop.remove();
+    var posInfo = resolveAnchor(t.anchor);
+    var comments = (t.comments || []).map(function (c) {
+      return '<div class="dc-comment">' +
+        '<div class="dc-avatar" style="background:' + colorFor(c.created_by) + '">' + esc(initials(c.created_by)) + '</div>' +
+        '<div class="dc-comment__body"><div class="dc-comment__top">' +
+          '<span class="dc-comment__name">' + esc(c.created_by) + '</span>' +
+          '<span class="dc-comment__time">' + esc(timeAgo(c.created_at)) + '</span></div>' +
+          '<div class="dc-comment__text">' + esc(c.body) + '</div></div></div>';
+    }).join('');
+
+    var meta = '<span class="dc-chip">' + esc(t.route || '/') + '</span>';
+    if (t.git_sha) meta += '<span class="dc-chip">' + esc(shortSha(t.git_sha)) + (t.branch ? ' \u00b7 ' + esc(t.branch) : '') + '</span>';
+    if (t.resolved) meta += '<span class="dc-chip dc-chip--res">Resolved</span>';
+    if (posInfo.stale) meta += '<span class="dc-chip dc-chip--stale">Moved/stale</span>';
+
+    var needName = !S.name;
+    var pop = el(
+      '<div class="dc-pop dc-card">' +
+        '<div class="dc-pop__head"><strong>Comment</strong>' +
+          '<button class="dc-x" data-close>&times;</button></div>' +
+        '<div class="dc-sub"><div class="dc-meta">' + meta + '</div></div>' +
+        '<div class="dc-comments">' + comments + '</div>' +
+        '<div class="dc-foot">' +
+          (needName ? '<input class="dc-input dc-name" placeholder="Your name" />' : '') +
+          '<textarea class="dc-textarea dc-reply" placeholder="Reply\u2026"></textarea>' +
+          '<div class="dc-row">' +
+            '<button class="dc-b dc-b--ghost" data-resolve>' + (t.resolved ? 'Reopen' : 'Resolve') + '</button>' +
+            '<div class="dc-actions">' +
+              '<button class="dc-b dc-b--ghost" data-delete title="Delete thread">Delete</button>' +
+              '<button class="dc-b dc-b--primary" data-reply disabled>Reply</button>' +
+            '</div></div>' +
+        '</div>' +
+      '</div>'
+    );
+    S.shadow.appendChild(pop);
+    S.ui.pop = pop;
+    placeFixed(pop, x, y);
+
+    var reply = pop.querySelector('.dc-reply');
+    var nameI = pop.querySelector('.dc-name');
+    var replyBtn = pop.querySelector('[data-reply]');
+    var cm = pop.querySelector('.dc-comments');
+    cm.scrollTop = cm.scrollHeight;
+    function validate() {
+      replyBtn.disabled = !reply.value.trim() || (needName && !(nameI && nameI.value.trim()));
+    }
+    reply.addEventListener('input', validate);
+    if (nameI) nameI.addEventListener('input', validate);
+    reply.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !replyBtn.disabled) doReply();
+    });
+    pop.querySelector('[data-close]').addEventListener('click', closePopover);
+    replyBtn.addEventListener('click', doReply);
+    pop.querySelector('[data-resolve]').addEventListener('click', function () {
+      S.store.setResolved(t.id, !t.resolved).then(refresh).then(function () {
+        var nt = S.threads.find(function (x) { return x.id === t.id; });
+        if (nt) renderThreadPopover(nt, x, y);
+      });
+    });
+    pop.querySelector('[data-delete]').addEventListener('click', function () {
+      if (!confirm('Delete this whole thread?')) return;
+      S.store.remove(t.id).then(function () { closePopover(); return refresh(); });
+    });
+
+    function doReply() {
+      if (needName && nameI) setName(nameI.value.trim());
+      replyBtn.disabled = true;
+      S.store.addComment(t.id, { body: reply.value.trim(), created_by: S.name }).then(function () {
+        return refresh();
+      }).then(function () {
+        var nt = S.threads.find(function (x) { return x.id === t.id; });
+        if (nt) renderThreadPopover(nt, x, y);
+      }).catch(function (err) { alert('Could not reply: ' + err.message); replyBtn.disabled = false; });
+    }
+  }
+
+  function placeFixed(pop, x, y) {
+    pop.style.left = '-9999px'; pop.style.top = '-9999px';
+    requestAnimationFrame(function () {
+      var w = pop.offsetWidth, h = pop.offsetHeight;
+      var left = clamp(x + 14, 8, window.innerWidth - w - 8);
+      var top = clamp(y + 14, 8, window.innerHeight - h - 8);
+      if (y + 14 + h > window.innerHeight) top = clamp(y - h - 14, 8, window.innerHeight - h - 8);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Side panel (all comments + filters)
+  // --------------------------------------------------------------------------
+  function togglePanel() {
+    if (S.ui.panel && S.ui.panel.classList.contains('open')) { closePanel(); return; }
+    openPanel();
+  }
+  function closePanel() { if (S.ui.panel) S.ui.panel.classList.remove('open'); }
+  function openPanel() {
+    if (!S.ui.panel) {
+      var panel = el(
+        '<div class="dc-panel">' +
+          '<div class="dc-panel__head"><span class="dc-panel__title">Comments</span>' +
+            '<button class="dc-x" data-close>&times;</button></div>' +
+          '<div class="dc-seg">' +
+            '<button data-f="open">Open</button>' +
+            '<button data-f="all">All</button>' +
+            '<button data-f="version">This version</button>' +
+          '</div>' +
+          '<div class="dc-list"></div>' +
+        '</div>'
+      );
+      S.shadow.appendChild(panel);
+      S.ui.panel = panel;
+      panel.querySelector('[data-close]').addEventListener('click', closePanel);
+      panel.querySelectorAll('.dc-seg button').forEach(function (b) {
+        b.addEventListener('click', function () { S.filter = b.dataset.f; renderPins(); renderPanel(); });
+      });
+    }
+    renderPanel();
+    requestAnimationFrame(function () { S.ui.panel.classList.add('open'); });
+  }
+  function renderPanel() {
+    if (!S.ui.panel) return;
+    S.ui.panel.querySelectorAll('.dc-seg button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.f === S.filter);
+    });
+    var list = S.ui.panel.querySelector('.dc-list');
+    var items = visibleThreads();
+    if (!items.length) {
+      list.innerHTML = '<div class="dc-empty">No comments here yet.<br>Turn on comment mode and click anywhere on the screen.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    items.forEach(function (t) {
+      var first = t.comments[0] || { body: '', created_by: t.created_by, created_at: t.created_at };
+      var item = el(
+        '<div class="dc-item">' +
+          '<div class="dc-avatar" style="background:' + colorFor(first.created_by) + '">' + esc(initials(first.created_by)) + '</div>' +
+          '<div class="dc-item__main">' +
+            '<div class="dc-item__text">' + esc(first.body) + '</div>' +
+            '<div class="dc-item__meta">' +
+              '<span>' + esc(first.created_by) + '</span><span>\u00b7</span>' +
+              '<span>' + esc(timeAgo(first.created_at)) + '</span>' +
+              (t.comments.length > 1 ? '<span>\u00b7</span><span>' + t.comments.length + ' replies</span>' : '') +
+              '<span class="dc-chip">' + esc(t.route || '/') + '</span>' +
+              (t.git_sha ? '<span class="dc-chip">' + esc(shortSha(t.git_sha)) + '</span>' : '') +
+              (t.resolved ? '<span class="dc-chip dc-chip--res">Resolved</span>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+      item.addEventListener('click', function () { focusThread(t); });
+      list.appendChild(item);
+    });
+  }
+
+  function focusThread(t) {
+    var pos = resolveAnchor(t.anchor);
+    window.scrollTo({ left: 0, top: Math.max(0, pos.y - window.innerHeight / 2), behavior: 'smooth' });
+    setTimeout(function () {
+      var p = resolveAnchor(t.anchor);
+      openThread(t.id, p.x - window.scrollX, p.y - window.scrollY);
+    }, 320);
+  }
+
+  // --------------------------------------------------------------------------
+  // Refresh + global listeners
+  // --------------------------------------------------------------------------
+  function updateBadge() {
+    var open = S.threads.filter(function (t) { return !t.resolved; }).length;
+    S.ui.badge.textContent = open;
+    S.ui.badge.hidden = open === 0;
+  }
+  function refresh() {
+    return S.store.getThreads().then(function (threads) {
+      S.threads = threads;
+      updateBadge();
+      renderPins();
+      if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+    }).catch(function (err) {
+      console.warn('[design-comments] load failed:', err.message);
+    });
+  }
+
+  function onDocClickCapture(e) {
+    if (!S.commentMode) return;
+    var path = e.composedPath ? e.composedPath() : [];
+    if (path.indexOf(S.host) !== -1) return; // our own UI
+    e.preventDefault();
+    e.stopPropagation();
+    var target = document.elementFromPoint(e.clientX, e.clientY) || document.body;
+    var anchor = computeAnchor(target, e.clientX, e.clientY);
+    openComposer(e.clientX, e.clientY, anchor);
+  }
+
+  var rafPending = false;
+  function scheduleReposition() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function () { rafPending = false; repositionPins(); });
+  }
+
+  function attachGlobalListeners() {
+    document.addEventListener('click', onDocClickCapture, true);
+    window.addEventListener('scroll', scheduleReposition, { passive: true });
+    window.addEventListener('resize', scheduleReposition, { passive: true });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (S.ui.composer) closeComposer();
+        else if (S.ui.pop) closePopover();
+        else if (S.commentMode) setCommentMode(false);
+        else closePanel();
+      }
+    });
+    var mo = new MutationObserver(debounce(scheduleReposition, 350));
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  function debounce(fn, ms) {
+    var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); };
+  }
+
+  // --------------------------------------------------------------------------
+  // Public API + bootstrap
+  // --------------------------------------------------------------------------
+  function init(userConfig) {
+    if (S.cfg) return; // already initialised
+    S.cfg = resolveConfig(userConfig);
+    if (!S.cfg.enabled) return;
+    S.name = getName();
+    S.online = !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
+    S.store = S.online ? new SupabaseStore(S.cfg) : new LocalStore(S.cfg.projectKey);
+    buildUI();
+    refresh();
+    attachGlobalListeners();
+    if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
+    console.info('[design-comments] ready (' + (S.online ? 'shared via Supabase' : 'local only') + ', project "' + S.cfg.projectKey + '")');
+  }
+
+  window.DesignComments = Object.assign(window.DesignComments || {}, {
+    version: '0.1.0',
+    init: init,
+    refresh: refresh,
+    toggle: function () { setCommentMode(!S.commentMode); },
+    openPanel: openPanel
+  });
+
+  // Auto-init unless explicitly disabled (data-auto="false").
+  var auto = !(CURRENT_SCRIPT && CURRENT_SCRIPT.dataset && CURRENT_SCRIPT.dataset.auto === 'false');
+  if (auto) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { init(); });
+    } else {
+      init();
+    }
+  }
+})();
