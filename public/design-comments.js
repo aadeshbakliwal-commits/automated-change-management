@@ -315,6 +315,7 @@
 '.dc-chip{background:var(--wf);border:1px solid;border-color:var(--wh) var(--wl) var(--wl) var(--wh);padding:1px 5px;font-size:11px;color:#000;white-space:nowrap}' +
 '.dc-chip--res{background:var(--wtl);color:#fff;border-color:var(--wtl)}' +
 '.dc-chip--stale{background:#ff0;color:#000;border-color:#000}' +
+'.dc-chip--nav{background:var(--wn);color:#fff;border-color:var(--wn);cursor:pointer}' +
 '.dc-comments{max-height:280px;overflow:auto;padding:2px;margin:3px;background:#fff;' +
   'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
 '.dc-comment{display:flex;gap:8px;padding:6px}' +
@@ -421,10 +422,13 @@
     if (S.cfg.gitSha) return t.git_sha === S.cfg.gitSha;
     return t.deploy_url === S.cfg.deployUrl;
   }
+  function normRoute(r) { r = r || '/'; return r.length > 1 ? r.replace(/\/+$/, '') : r; }
+  function onThisRoute(t) { return normRoute(t.route) === normRoute(location.pathname); }
 
   function renderPins() {
     S.ui.overlay.innerHTML = '';
-    var list = visibleThreads();
+    // Pins only render on the page where they were created (avoids cross-page ghosts).
+    var list = visibleThreads().filter(onThisRoute);
     list.forEach(function (t, i) {
       var pos = resolveAnchor(t.anchor);
       var pin = el('<button class="dc-pin"></button>');
@@ -696,7 +700,7 @@
               '<span>' + esc(first.created_by) + '</span><span>\u00b7</span>' +
               '<span>' + esc(timeAgo(first.created_at)) + '</span>' +
               (t.comments.length > 1 ? '<span>\u00b7</span><span>' + t.comments.length + ' replies</span>' : '') +
-              '<span class="dc-chip">' + esc(t.route || '/') + '</span>' +
+              '<span class="dc-chip' + (onThisRoute(t) ? '' : ' dc-chip--nav') + '">' + (onThisRoute(t) ? '' : '\u2197 ') + esc(t.route || '/') + '</span>' +
               (t.git_sha ? '<span class="dc-chip">' + esc(shortSha(t.git_sha)) + '</span>' : '') +
               (t.resolved ? '<span class="dc-chip dc-chip--res">Resolved</span>' : '') +
             '</div>' +
@@ -709,12 +713,34 @@
   }
 
   function focusThread(t) {
+    // If the comment lives on another page, redirect there and deep-link it open.
+    if (t.route && !onThisRoute(t)) {
+      location.href = t.route + '#dc-thread=' + t.id;
+      return;
+    }
+    closePanel();
     var pos = resolveAnchor(t.anchor);
     window.scrollTo({ left: 0, top: Math.max(0, pos.y - window.innerHeight / 2), behavior: 'smooth' });
     setTimeout(function () {
       var p = resolveAnchor(t.anchor);
       openThread(t.id, p.x - window.scrollX, p.y - window.scrollY);
     }, 320);
+  }
+
+  // After a cross-page redirect, reopen the linked thread on load.
+  function openFromHash() {
+    var m = /dc-thread=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if (!m) return;
+    var id = m[1];
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    var t = S.threads.find(function (x) { return x.id === id; });
+    if (!t) return;
+    var pos = resolveAnchor(t.anchor);
+    window.scrollTo({ left: 0, top: Math.max(0, pos.y - window.innerHeight / 2), behavior: 'auto' });
+    setTimeout(function () {
+      var p = resolveAnchor(t.anchor);
+      openThread(t.id, p.x - window.scrollX, p.y - window.scrollY);
+    }, 350);
   }
 
   // --------------------------------------------------------------------------
@@ -784,7 +810,7 @@
     S.online = !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
     S.store = S.online ? new SupabaseStore(S.cfg) : new LocalStore(S.cfg.projectKey);
     buildUI();
-    refresh();
+    refresh().then(openFromHash);
     attachGlobalListeners();
     if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
     console.info('[design-comments] ready (' + (S.online ? 'shared via Supabase' : 'local only') + ', project "' + S.cfg.projectKey + '")');
