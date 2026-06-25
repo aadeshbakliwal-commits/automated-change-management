@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import styled from 'styled-components';
 import { Button, Anchor, IconButton, ToggleIconButton } from '@zendeskgarden/react-buttons';
 import { Table } from '@zendeskgarden/react-tables';
 import { Input, Label as FormsLabel, Checkbox } from '@zendeskgarden/react-forms';
 import { Tag } from '@zendeskgarden/react-tags';
-import { Menu, Item, Combobox, Field, Label, Option } from '@zendeskgarden/react-dropdowns';
+import { Combobox, Field, Label, Option } from '@zendeskgarden/react-dropdowns';
 import { XXL, MD, SM } from '@zendeskgarden/react-typography';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { Drawer } from '@zendeskgarden/react-modals';
@@ -12,11 +12,9 @@ import ChangeRequestCreationModal from './ticket/ChangeRequestCreationModal';
 import ChangeRequestKanbanView from './ChangeRequestKanbanView';
 import ChangeRequestCalendarView from './ChangeRequestCalendarView';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react';
 import FilterIcon from '@zendeskgarden/svg-icons/src/16/adjust-stroke.svg?react';
 import ListIcon from '@zendeskgarden/svg-icons/src/16/list-bullet-stroke.svg?react';
-import GridIcon from '@zendeskgarden/svg-icons/src/16/grid-2x2-stroke.svg?react';
 import CalendarIconSvg from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
 
 const Container = styled.div`
@@ -84,7 +82,9 @@ const ViewItem = styled.li.withConfig({
 `;
 
 const ViewLink = styled.a<{ isActive?: boolean }>`
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 16px;
   color: rgb(41, 50, 57);
   text-decoration: none;
@@ -92,6 +92,19 @@ const ViewLink = styled.a<{ isActive?: boolean }>`
   font-size: 14px;
   line-height: 18px;
   font-weight: ${p => p.isActive ? 600 : 400};
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+`;
+
+const ViewDivider = styled.li`
+  list-style: none;
+  height: 1px;
+  margin: 8px 0;
+  background: ${PALETTE.grey[300]};
 `;
 
 const MainArea = styled.div`
@@ -212,6 +225,22 @@ const ResultsCount = styled(MD)`
   color: ${PALETTE.grey[700]};
 `;
 
+const FilterGroupLabel = styled.div`
+  font-size: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[800]};
+  margin-bottom: 8px;
+`;
+
+// Mocked option lists + derivations for filters without a backing field yet.
+const REQUESTOR_OPTIONS = ['Alex Smith', 'Jordan Lee', 'Sam Taylor', 'Morgan Diaz', 'Priya Patel'];
+const TEMPLATE_OPTIONS = ['Standard change', 'Normal change', 'Emergency change', 'Security patch', 'Infrastructure upgrade'];
+
+// Deterministically derive a requestor / template from the change id so filtering is stable.
+const idHash = (id: string) => id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+const getRequestor = (id: string) => REQUESTOR_OPTIONS[idHash(id) % REQUESTOR_OPTIONS.length];
+const getTemplate = (id: string) => TEMPLATE_OPTIONS[idHash(id) % TEMPLATE_OPTIONS.length];
+
 interface ChangeRequest {
   id: string;
   subject: string;
@@ -256,7 +285,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1237',
     subject: 'Load Balancer Configuration Update',
     type: 'Normal',
-    status: 'Draft',
+    status: 'Review',
     risk: 45,
     scheduled: '2026-05-22 02:30 UTC',
     owner: 'Riley Green'
@@ -301,7 +330,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1242',
     subject: 'Kubernetes Cluster Upgrade to v1.28',
     type: 'Major',
-    status: 'Draft',
+    status: 'Review',
     risk: 70,
     scheduled: '2026-05-25 03:00 UTC',
     owner: 'Jordan Lee'
@@ -346,7 +375,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1247',
     subject: 'Backup System Verification and Testing',
     type: 'Standard',
-    status: 'Draft',
+    status: 'Review',
     risk: 15,
     scheduled: '2026-05-23 04:00 UTC',
     owner: 'Taylor Kim'
@@ -428,7 +457,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1256',
     subject: 'Mobile App Push Notification Service',
     type: 'Standard',
-    status: 'Draft',
+    status: 'Review',
     risk: 40,
     scheduled: '2026-06-10 06:00 UTC',
     owner: 'Riley Green'
@@ -484,7 +513,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1262',
     subject: 'User Profile Service Refactoring',
     type: 'Major',
-    status: 'Draft',
+    status: 'Review',
     risk: 55,
     scheduled: '2026-07-01 03:00 UTC',
     owner: 'Sam Taylor'
@@ -520,7 +549,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1266',
     subject: 'Email Template System Update',
     type: 'Normal',
-    status: 'Draft',
+    status: 'Review',
     risk: 12,
     scheduled: '2026-07-15 04:00 UTC',
     owner: 'Taylor Kim'
@@ -556,7 +585,6 @@ const MOCK_DATA: ChangeRequest[] = [
 
 const getStatusHue = (status: string) => {
   switch (status) {
-    case 'Draft': return 'grey';
     case 'Review': return 'blue';
     case 'Scheduled': return 'purple';
     case 'Implementation': return 'orange';
@@ -589,21 +617,36 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
   // Applied filters (used for filtering data)
   const [appliedTypes, setAppliedTypes] = useState<string[]>([]);
   const [appliedRiskLevels, setAppliedRiskLevels] = useState<string[]>([]);
-  const [appliedAssets, setAppliedAssets] = useState<string[]>([]);
+  const [appliedStatuses, setAppliedStatuses] = useState<string[]>([]);
+  const [appliedOwners, setAppliedOwners] = useState<string[]>([]);
+  const [appliedRequestors, setAppliedRequestors] = useState<string[]>([]);
+  const [appliedTemplates, setAppliedTemplates] = useState<string[]>([]);
+  const [appliedTitle, setAppliedTitle] = useState('');
+  const [appliedChangeId, setAppliedChangeId] = useState('');
   const [appliedDateStart, setAppliedDateStart] = useState('');
   const [appliedDateEnd, setAppliedDateEnd] = useState('');
+  const [appliedEndDateStart, setAppliedEndDateStart] = useState('');
+  const [appliedEndDateEnd, setAppliedEndDateEnd] = useState('');
 
   // Temporary filter state (in the drawer, not yet applied)
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedRiskLevels, setSelectedRiskLevels] = useState<string[]>([]);
-  const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [selectedOwners, setSelectedOwners] = useState<string[]>([]);
+  const [selectedRequestors, setSelectedRequestors] = useState<string[]>([]);
+  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
+  const [titleInput, setTitleInput] = useState('');
+  const [changeIdInput, setChangeIdInput] = useState('');
   const [scheduledDateStart, setScheduledDateStart] = useState('');
   const [scheduledDateEnd, setScheduledDateEnd] = useState('');
+  const [plannedEndStart, setPlannedEndStart] = useState('');
+  const [plannedEndEnd, setPlannedEndEnd] = useState('');
   const [typeInputValue, setTypeInputValue] = useState('');
   const [riskInputValue, setRiskInputValue] = useState('');
-  const [assetsInputValue, setAssetsInputValue] = useState('');
-  const [isTypeMenuOpen, setIsTypeMenuOpen] = useState(false);
-  const [isRiskMenuOpen, setIsRiskMenuOpen] = useState(false);
+  const [statusInputValue, setStatusInputValue] = useState('');
+  const [ownerInputValue, setOwnerInputValue] = useState('');
+  const [requestorInputValue, setRequestorInputValue] = useState('');
+  const [templateInputValue, setTemplateInputValue] = useState('');
 
   // Mock current user
   const currentUser = 'Alex Smith';
@@ -613,6 +656,10 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
     const matchesSearch = item.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.id.toLowerCase().includes(searchQuery.toLowerCase());
 
+    // Filter by title / change ID (calendar filter drawer)
+    const matchesTitle = !appliedTitle || item.subject.toLowerCase().includes(appliedTitle.toLowerCase());
+    const matchesChangeId = !appliedChangeId || item.id.toLowerCase().includes(appliedChangeId.toLowerCase());
+
     // Filter by type
     const matchesType = appliedTypes.length === 0 || appliedTypes.includes(item.type);
 
@@ -620,17 +667,41 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
     const riskInfo = getRiskLevel(item.risk);
     const matchesRisk = appliedRiskLevels.length === 0 || appliedRiskLevels.includes(riskInfo.level);
 
-    // Filter by scheduled date range
+    // Filter by status
+    const matchesStatus = appliedStatuses.length === 0 || appliedStatuses.includes(item.status);
+
+    // Filter by owner / assignee
+    const matchesOwner = appliedOwners.length === 0 || appliedOwners.includes(item.owner);
+
+    // Filter by requestor / template (derived)
+    const matchesRequestor = appliedRequestors.length === 0 || appliedRequestors.includes(getRequestor(item.id));
+    const matchesTemplate = appliedTemplates.length === 0 || appliedTemplates.includes(getTemplate(item.id));
+
+    // Filter by planned start date range (maps to scheduled)
     let matchesScheduledDate = true;
     if (appliedDateStart || appliedDateEnd) {
       const itemDate = new Date(item.scheduled);
       if (appliedDateStart) {
-        const startDate = new Date(appliedDateStart);
-        matchesScheduledDate = matchesScheduledDate && itemDate >= startDate;
+        matchesScheduledDate = matchesScheduledDate && itemDate >= new Date(appliedDateStart);
       }
       if (appliedDateEnd) {
-        const endDate = new Date(appliedDateEnd);
-        matchesScheduledDate = matchesScheduledDate && itemDate <= endDate;
+        matchesScheduledDate = matchesScheduledDate && itemDate <= new Date(appliedDateEnd);
+      }
+    }
+
+    // Filter by planned end date range (maps to scheduledEnd)
+    let matchesEndDate = true;
+    if (appliedEndDateStart || appliedEndDateEnd) {
+      if (!item.scheduledEnd) {
+        matchesEndDate = false;
+      } else {
+        const endItemDate = new Date(item.scheduledEnd);
+        if (appliedEndDateStart) {
+          matchesEndDate = matchesEndDate && endItemDate >= new Date(appliedEndDateStart);
+        }
+        if (appliedEndDateEnd) {
+          matchesEndDate = matchesEndDate && endItemDate <= new Date(appliedEndDateEnd);
+        }
       }
     }
 
@@ -651,79 +722,73 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
     }
     // 'all' view shows everything
 
-    return matchesSearch && matchesType && matchesRisk && matchesScheduledDate && matchesView;
+    return matchesSearch && matchesTitle && matchesChangeId && matchesType && matchesRisk && matchesStatus && matchesOwner && matchesRequestor && matchesTemplate && matchesScheduledDate && matchesEndDate && matchesView;
   });
 
-  // Group data by status first
-  const groupedDataUnsorted = filteredData.reduce((acc, item) => {
-    if (!acc[item.status]) {
-      acc[item.status] = [];
+  // Flat sorted list (status is now a column, not a grouping)
+  const sortedData = [...filteredData].sort((a, b) => {
+    if (!sortColumn) return 0;
+
+    let aValue: string | number = '';
+    let bValue: string | number = '';
+
+    switch (sortColumn) {
+      case 'id':
+        aValue = a.id;
+        bValue = b.id;
+        break;
+      case 'subject':
+        aValue = a.subject;
+        bValue = b.subject;
+        break;
+      case 'type':
+        aValue = a.type;
+        bValue = b.type;
+        break;
+      case 'risk':
+        aValue = a.risk;
+        bValue = b.risk;
+        break;
+      case 'status':
+        aValue = a.status;
+        bValue = b.status;
+        break;
+      case 'scheduled':
+        aValue = a.scheduled;
+        bValue = b.scheduled;
+        break;
+      case 'owner':
+        aValue = a.owner;
+        bValue = b.owner;
+        break;
     }
-    acc[item.status].push(item);
-    return acc;
-  }, {} as Record<string, ChangeRequest[]>);
 
-  // Sort items within each group
-  const groupedData = Object.entries(groupedDataUnsorted).reduce((acc, [status, items]) => {
-    const sortedItems = [...items].sort((a, b) => {
-      if (!sortColumn) return 0;
-
-      let aValue: string | number = '';
-      let bValue: string | number = '';
-
-      switch (sortColumn) {
-        case 'id':
-          aValue = a.id;
-          bValue = b.id;
-          break;
-        case 'subject':
-          aValue = a.subject;
-          bValue = b.subject;
-          break;
-        case 'type':
-          aValue = a.type;
-          bValue = b.type;
-          break;
-        case 'risk':
-          aValue = a.risk;
-          bValue = b.risk;
-          break;
-        case 'scheduled':
-          aValue = a.scheduled;
-          bValue = b.scheduled;
-          break;
-        case 'owner':
-          aValue = a.owner;
-          bValue = b.owner;
-          break;
-      }
-
-      if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc'
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
-      } else {
-        return sortDirection === 'asc'
-          ? (aValue as number) - (bValue as number)
-          : (bValue as number) - (aValue as number);
-      }
-    });
-
-    acc[status] = sortedItems;
-    return acc;
-  }, {} as Record<string, ChangeRequest[]>);
-
-  // Fixed order for status groups
-  const statusOrder = ['Draft', 'Review', 'Scheduled', 'Implementation', 'Complete'];
-  const orderedGroupedData = statusOrder.reduce((acc, status) => {
-    if (groupedData[status]) {
-      acc[status] = groupedData[status];
+    if (typeof aValue === 'string' && typeof bValue === 'string') {
+      return sortDirection === 'asc'
+        ? aValue.localeCompare(bValue)
+        : bValue.localeCompare(aValue);
+    } else {
+      return sortDirection === 'asc'
+        ? (aValue as number) - (bValue as number)
+        : (bValue as number) - (aValue as number);
     }
-    return acc;
-  }, {} as Record<string, ChangeRequest[]>);
+  });
 
   // Calculate total count for display
-  const totalCount = Object.values(orderedGroupedData).reduce((sum, items) => sum + items.length, 0);
+  const totalCount = sortedData.length;
+
+  // Format "2026-05-15 02:00 UTC" → "May 15, 2026, 2:00 AM UTC"
+  const formatScheduled = (scheduled: string) => {
+    const match = scheduled.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s+UTC$/);
+    if (!match) return scheduled;
+    const [, year, month, day, hourStr, minute] = match;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthName = months[parseInt(month, 10) - 1];
+    let hour = parseInt(hourStr, 10);
+    const period = hour >= 12 ? 'PM' : 'AM';
+    hour = hour % 12 || 12;
+    return `${monthName} ${parseInt(day, 10)}, ${year}, ${hour}:${minute} ${period} UTC`;
+  };
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -735,13 +800,11 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
   };
 
   const views = [
-    { id: 'assigned-to-me', label: 'Assigned to me', count: data.filter(d => d.owner === currentUser).length },
+    { id: 'assigned-to-me', label: 'My changes', count: data.filter(d => d.owner === currentUser).length },
     { id: 'pending-approval', label: 'Pending approval', count: data.filter(d => d.status === 'Review').length },
-    { id: 'open', label: 'Open changes', count: data.filter(d => d.status !== 'Complete').length },
     { id: 'scheduled', label: 'Scheduled', count: data.filter(d => d.status === 'Scheduled').length },
-    { id: 'in-progress', label: 'In progress', count: data.filter(d => d.status === 'Implementation').length },
-    { id: 'completed', label: 'Completed', count: data.filter(d => d.status === 'Complete').length },
     { id: 'all', label: 'All changes', count: data.length },
+    { id: 'calendar', label: 'Change Calendar', count: data.length },
   ];
 
   return (
@@ -759,14 +822,20 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           <SidebarNav>
             <ViewsList>
               {views.map(view => (
-                <ViewItem key={view.id} isActive={selectedView === view.id}>
-                  <ViewLink
-                    isActive={selectedView === view.id}
-                    onClick={() => setSelectedView(view.id)}
-                  >
-                    {view.label}
-                  </ViewLink>
-                </ViewItem>
+                <Fragment key={view.id}>
+                  {view.id === 'calendar' && <ViewDivider aria-hidden />}
+                  <ViewItem isActive={selectedView === view.id}>
+                    <ViewLink
+                      isActive={selectedView === view.id}
+                      onClick={() => {
+                        setSelectedView(view.id);
+                        setViewType(view.id === 'calendar' ? 'calendar' : 'list');
+                      }}
+                    >
+                      {view.label}
+                    </ViewLink>
+                  </ViewItem>
+                </Fragment>
               ))}
             </ViewsList>
           </SidebarNav>
@@ -775,26 +844,20 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
       <MainArea>
       <Header>
         <HeaderLeft>
-          <XXL tag="h1" style={{ margin: '0 0 8px 0' }}>Change requests</XXL>
-          <MD style={{ marginBottom: '4px' }}>Manage and create change requests to track infrastructure changes.</MD>
-          <Anchor href="#" isExternal>Learn about change management</Anchor>
+          {selectedView === 'calendar' ? (
+            <XXL tag="h1" style={{ margin: 0 }}>Change Calendar</XXL>
+          ) : (
+            <>
+              <XXL tag="h1" style={{ margin: '0 0 8px 0' }}>Change requests</XXL>
+              <Anchor href="#" isExternal>Manage and track change requests across your services</Anchor>
+            </>
+          )}
         </HeaderLeft>
-        <HeaderRight>
-          <Menu
-            button={props => (
-              <Button {...props}>
-                Actions
-                <ChevronDownIcon />
-              </Button>
-            )}
-            placement="bottom-end"
-            zIndex={10}
-          >
-            <Item value="export">Export</Item>
-            <Item value="import">Import</Item>
-          </Menu>
-          <Button isPrimary onClick={() => onCreateRequest?.()}>Create request</Button>
-        </HeaderRight>
+        {selectedView !== 'calendar' && (
+          <HeaderRight>
+            <Button isPrimary onClick={() => onCreateRequest?.()}>Create request</Button>
+          </HeaderRight>
+        )}
       </Header>
 
       <SearchSection>
@@ -816,51 +879,91 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             </Button.StartIcon>
             Filters
           </Button>
-          <ViewSwitcher>
-            <ToggleIconButton
-              size="small"
-              isBasic
-              isPill={false}
-              isPressed={viewType === 'list'}
-              aria-label="List view"
-              onClick={() => setViewType('list')}
-            >
-              <ListIcon />
-            </ToggleIconButton>
-            <ToggleIconButton
-              size="small"
-              isBasic
-              isPill={false}
-              isPressed={viewType === 'kanban'}
-              aria-label="Kanban view"
-              onClick={() => setViewType('kanban')}
-            >
-              <GridIcon />
-            </ToggleIconButton>
-            <ToggleIconButton
-              size="small"
-              isBasic
-              isPill={false}
-              isPressed={viewType === 'calendar'}
-              aria-label="Calendar view"
-              onClick={() => setViewType('calendar')}
-            >
-              <CalendarIconSvg />
-            </ToggleIconButton>
-          </ViewSwitcher>
+          {selectedView !== 'calendar' && (
+            <ViewSwitcher>
+              <ToggleIconButton
+                size="small"
+                isBasic
+                isPill={false}
+                isPressed={viewType === 'list'}
+                aria-label="List view"
+                onClick={() => setViewType('list')}
+              >
+                <ListIcon />
+              </ToggleIconButton>
+              <ToggleIconButton
+                size="small"
+                isBasic
+                isPill={false}
+                isPressed={viewType === 'calendar'}
+                aria-label="Calendar view"
+                onClick={() => setViewType('calendar')}
+              >
+                <CalendarIconSvg />
+              </ToggleIconButton>
+            </ViewSwitcher>
+          )}
         </SearchRow>
       </SearchSection>
 
-      {(appliedTypes.length > 0 || appliedRiskLevels.length > 0 || appliedAssets.length > 0 || appliedDateStart || appliedDateEnd) && (
+      {(appliedTypes.length > 0 || appliedRiskLevels.length > 0 || appliedStatuses.length > 0 || appliedOwners.length > 0 || appliedRequestors.length > 0 || appliedTemplates.length > 0 || appliedDateStart || appliedDateEnd || appliedEndDateStart || appliedEndDateEnd) && (
         <FilterTagsSection>
+          {appliedStatuses.map(status => (
+            <FilterTag key={`status-${status}`} size="large" isRegular>
+              <FilterLabel>Status</FilterLabel> {status}
+              <Tag.Close
+                onClick={() => {
+                  const next = appliedStatuses.filter(s => s !== status);
+                  setAppliedStatuses(next);
+                  setSelectedStatuses(next);
+                }}
+              />
+            </FilterTag>
+          ))}
           {appliedTypes.map(type => (
             <FilterTag key={`type-${type}`} size="large" isRegular>
-              <FilterLabel>Type</FilterLabel> {type}
+              <FilterLabel>Change type</FilterLabel> {type}
               <Tag.Close
                 onClick={() => {
                   const newTypes = appliedTypes.filter(t => t !== type);
                   setAppliedTypes(newTypes);
                   setSelectedTypes(newTypes);
+                }}
+              />
+            </FilterTag>
+          ))}
+          {appliedOwners.map(owner => (
+            <FilterTag key={`owner-${owner}`} size="large" isRegular>
+              <FilterLabel>Assignee</FilterLabel> {owner}
+              <Tag.Close
+                onClick={() => {
+                  const next = appliedOwners.filter(o => o !== owner);
+                  setAppliedOwners(next);
+                  setSelectedOwners(next);
+                }}
+              />
+            </FilterTag>
+          ))}
+          {appliedRequestors.map(r => (
+            <FilterTag key={`requestor-${r}`} size="large" isRegular>
+              <FilterLabel>Requestor</FilterLabel> {r}
+              <Tag.Close
+                onClick={() => {
+                  const next = appliedRequestors.filter(x => x !== r);
+                  setAppliedRequestors(next);
+                  setSelectedRequestors(next);
+                }}
+              />
+            </FilterTag>
+          ))}
+          {appliedTemplates.map(t => (
+            <FilterTag key={`template-${t}`} size="large" isRegular>
+              <FilterLabel>Template</FilterLabel> {t}
+              <Tag.Close
+                onClick={() => {
+                  const next = appliedTemplates.filter(x => x !== t);
+                  setAppliedTemplates(next);
+                  setSelectedTemplates(next);
                 }}
               />
             </FilterTag>
@@ -877,21 +980,9 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
               />
             </FilterTag>
           ))}
-          {appliedAssets.map(asset => (
-            <FilterTag key={`asset-${asset}`} size="large" isRegular>
-              <FilterLabel>Impacted assets</FilterLabel> {asset}
-              <Tag.Close
-                onClick={() => {
-                  const newAssets = appliedAssets.filter(a => a !== asset);
-                  setAppliedAssets(newAssets);
-                  setSelectedAssets(newAssets);
-                }}
-              />
-            </FilterTag>
-          ))}
           {appliedDateStart && (
             <FilterTag size="large" isRegular>
-              <FilterLabel>Start date</FilterLabel> {appliedDateStart}
+              <FilterLabel>Planned start from</FilterLabel> {appliedDateStart}
               <Tag.Close
                 onClick={() => {
                   setAppliedDateStart('');
@@ -902,11 +993,33 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           )}
           {appliedDateEnd && (
             <FilterTag size="large" isRegular>
-              <FilterLabel>End date</FilterLabel> {appliedDateEnd}
+              <FilterLabel>Planned start to</FilterLabel> {appliedDateEnd}
               <Tag.Close
                 onClick={() => {
                   setAppliedDateEnd('');
                   setScheduledDateEnd('');
+                }}
+              />
+            </FilterTag>
+          )}
+          {appliedEndDateStart && (
+            <FilterTag size="large" isRegular>
+              <FilterLabel>Planned end from</FilterLabel> {appliedEndDateStart}
+              <Tag.Close
+                onClick={() => {
+                  setAppliedEndDateStart('');
+                  setPlannedEndStart('');
+                }}
+              />
+            </FilterTag>
+          )}
+          {appliedEndDateEnd && (
+            <FilterTag size="large" isRegular>
+              <FilterLabel>Planned end to</FilterLabel> {appliedEndDateEnd}
+              <Tag.Close
+                onClick={() => {
+                  setAppliedEndDateEnd('');
+                  setPlannedEndEnd('');
                 }}
               />
             </FilterTag>
@@ -917,14 +1030,24 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             onClick={() => {
               setAppliedTypes([]);
               setAppliedRiskLevels([]);
-              setAppliedAssets([]);
+              setAppliedStatuses([]);
+              setAppliedOwners([]);
+              setAppliedRequestors([]);
+              setAppliedTemplates([]);
               setAppliedDateStart('');
               setAppliedDateEnd('');
+              setAppliedEndDateStart('');
+              setAppliedEndDateEnd('');
               setSelectedTypes([]);
               setSelectedRiskLevels([]);
-              setSelectedAssets([]);
+              setSelectedStatuses([]);
+              setSelectedOwners([]);
+              setSelectedRequestors([]);
+              setSelectedTemplates([]);
               setScheduledDateStart('');
               setScheduledDateEnd('');
+              setPlannedEndStart('');
+              setPlannedEndEnd('');
             }}
           >
             Clear filters
@@ -932,7 +1055,9 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
         </FilterTagsSection>
       )}
 
-      <ResultsCount>{totalCount} {totalCount === 1 ? 'change request' : 'change requests'}</ResultsCount>
+      {selectedView !== 'calendar' && (
+        <ResultsCount>{totalCount} {totalCount === 1 ? 'change request' : 'change requests'}</ResultsCount>
+      )}
 
       {viewType === 'kanban' && (
         <ChangeRequestKanbanView data={filteredData} onSelectRequest={onSelectRequest} />
@@ -955,15 +1080,15 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                 ID
               </Table.SortableCell>
             </StyledHeaderCell>
-            <StyledHeaderCell width="30%">
+            <StyledHeaderCell width="26%">
               <Table.SortableCell
                 sort={sortColumn === 'subject' ? sortDirection : undefined}
                 onClick={() => handleSort('subject')}
               >
-                Subject
+                Title
               </Table.SortableCell>
             </StyledHeaderCell>
-            <StyledHeaderCell width="12%">
+            <StyledHeaderCell width="11%">
               <Table.SortableCell
                 sort={sortColumn === 'type' ? sortDirection : undefined}
                 onClick={() => handleSort('type')}
@@ -971,7 +1096,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                 Type
               </Table.SortableCell>
             </StyledHeaderCell>
-            <StyledHeaderCell width="12%">
+            <StyledHeaderCell width="10%">
               <Table.SortableCell
                 sort={sortColumn === 'risk' ? sortDirection : undefined}
                 onClick={() => handleSort('risk')}
@@ -979,7 +1104,15 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                 Risk
               </Table.SortableCell>
             </StyledHeaderCell>
-            <StyledHeaderCell width="22%">
+            <StyledHeaderCell width="13%">
+              <Table.SortableCell
+                sort={sortColumn === 'status' ? sortDirection : undefined}
+                onClick={() => handleSort('status')}
+              >
+                Status
+              </Table.SortableCell>
+            </StyledHeaderCell>
+            <StyledHeaderCell width="20%">
               <Table.SortableCell
                 sort={sortColumn === 'scheduled' ? sortDirection : undefined}
                 onClick={() => handleSort('scheduled')}
@@ -987,50 +1120,46 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                 Scheduled
               </Table.SortableCell>
             </StyledHeaderCell>
-            <StyledHeaderCell width="14%">
+            <StyledHeaderCell width="13%">
               <Table.SortableCell
                 sort={sortColumn === 'owner' ? sortDirection : undefined}
                 onClick={() => handleSort('owner')}
               >
-                Owner
+                Requestor
               </Table.SortableCell>
             </StyledHeaderCell>
           </Table.HeaderRow>
         </StyledTableHead>
         <Table.Body>
-          {Object.entries(orderedGroupedData).map(([status, items]) => (
-            <>
-              <Table.GroupRow key={`group-${status}`}>
-                <Table.Cell colSpan={6}>
-                  <SM style={{ fontWeight: 600 }}>{status}</SM>
+          {sortedData.map((item) => {
+            const riskInfo = getRiskLevel(item.risk);
+            return (
+              <Table.Row key={item.id}>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>{item.id}</Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>
+                  <Anchor onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectRequest(item.id, item.subject);
+                  }}>
+                    {item.subject}
+                  </Anchor>
                 </Table.Cell>
-              </Table.GroupRow>
-              {items.map((item) => {
-                const riskInfo = getRiskLevel(item.risk);
-                return (
-                  <Table.Row key={item.id}>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>{item.id}</Table.Cell>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>
-                      <Anchor onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectRequest(item.id, item.subject);
-                      }}>
-                        {item.subject}
-                      </Anchor>
-                    </Table.Cell>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>{item.type}</Table.Cell>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>
-                      <Tag hue={riskInfo.hue}>
-                        <span>{riskInfo.level}</span>
-                      </Tag>
-                    </Table.Cell>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>{item.scheduled}</Table.Cell>
-                    <Table.Cell style={{ verticalAlign: 'middle' }}>{item.owner}</Table.Cell>
-                  </Table.Row>
-                );
-              })}
-            </>
-          ))}
+                <Table.Cell style={{ verticalAlign: 'middle' }}>{item.type}</Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>
+                  <Tag hue={riskInfo.hue}>
+                    <span>{riskInfo.level}</span>
+                  </Tag>
+                </Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>
+                  <Tag hue={getStatusHue(item.status)}>
+                    <span>{item.status}</span>
+                  </Tag>
+                </Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>{formatScheduled(item.scheduled)}</Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>{item.owner}</Table.Cell>
+              </Table.Row>
+            );
+          })}
         </Table.Body>
       </Table>
         </>
@@ -1043,8 +1172,57 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           <Drawer.Close aria-label="Close filter" />
         </Drawer.Header>
         <Drawer.Body>
+          {selectedView === 'calendar' && (
+            <>
+              <Field style={{ marginBottom: '24px' }}>
+                <Label>Title</Label>
+                <Input
+                  placeholder="Filter by title"
+                  value={titleInput}
+                  onChange={(e) => setTitleInput(e.target.value)}
+                />
+              </Field>
+
+              <Field style={{ marginBottom: '24px' }}>
+                <Label>Change ID</Label>
+                <Input
+                  placeholder="Filter by change ID"
+                  value={changeIdInput}
+                  onChange={(e) => setChangeIdInput(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+
           <Field style={{ marginBottom: '24px' }}>
-            <Label>Type</Label>
+            <Label>Status</Label>
+            <Combobox
+              isMultiselectable
+              isAutocomplete
+              inputValue={statusInputValue}
+              selectionValue={selectedStatuses}
+              onChange={(changes) => {
+                if (changes.selectionValue !== undefined) {
+                  const newValue = changes.selectionValue == null ? [] : (Array.isArray(changes.selectionValue) ? changes.selectionValue : []);
+                  setSelectedStatuses(newValue);
+                }
+                if (changes.inputValue !== undefined) {
+                  setStatusInputValue(changes.inputValue);
+                }
+              }}
+            >
+              {['Review', 'Scheduled', 'Implementation', 'Complete']
+                .filter(status => status.toLowerCase().includes(statusInputValue.toLowerCase()))
+                .map(status => (
+                  <Option key={status} value={status} label={status}>
+                    {status}
+                  </Option>
+                ))}
+            </Combobox>
+          </Field>
+
+          <Field style={{ marginBottom: '24px' }}>
+            <Label>Change type</Label>
             <Combobox
               isMultiselectable
               isAutocomplete
@@ -1059,9 +1237,6 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                   setTypeInputValue(changes.inputValue);
                 }
               }}
-              inputProps={{
-                onFocus: () => setIsTypeMenuOpen(true)
-              }}
             >
               {['Standard', 'Normal', 'Major', 'Emergency']
                 .filter(type => type.toLowerCase().includes(typeInputValue.toLowerCase()))
@@ -1074,7 +1249,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           </Field>
 
           <Field style={{ marginBottom: '24px' }}>
-            <Label>Risk level</Label>
+            <Label>Risk</Label>
             <Combobox
               isMultiselectable
               isAutocomplete
@@ -1089,9 +1264,6 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                   setRiskInputValue(changes.inputValue);
                 }
               }}
-              inputProps={{
-                onFocus: () => setIsRiskMenuOpen(true)
-              }}
             >
               {['Low', 'Medium', 'High']
                 .filter(level => level.toLowerCase().includes(riskInputValue.toLowerCase()))
@@ -1103,51 +1275,133 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             </Combobox>
           </Field>
 
+          {selectedView !== 'calendar' && (
           <Field style={{ marginBottom: '24px' }}>
-            <Label>Impacted assets</Label>
+            <Label>Assignee / Owner</Label>
             <Combobox
               isMultiselectable
               isAutocomplete
-              inputValue={assetsInputValue}
-              selectionValue={selectedAssets}
+              inputValue={ownerInputValue}
+              selectionValue={selectedOwners}
               onChange={(changes) => {
                 if (changes.selectionValue !== undefined) {
                   const newValue = changes.selectionValue == null ? [] : (Array.isArray(changes.selectionValue) ? changes.selectionValue : []);
-                  setSelectedAssets(newValue);
+                  setSelectedOwners(newValue);
                 }
                 if (changes.inputValue !== undefined) {
-                  setAssetsInputValue(changes.inputValue);
+                  setOwnerInputValue(changes.inputValue);
                 }
               }}
               startIcon={<SearchIcon />}
             >
-              {['API Gateway', 'Load Balancer', 'Database Cluster', 'Redis Cache', 'CDN', 'Auth Service', 'Payment Gateway', 'Email Service', 'Monitoring System', 'Network Firewall']
-                .filter(asset => asset.toLowerCase().includes(assetsInputValue.toLowerCase()))
-                .map(asset => (
-                  <Option key={asset} value={asset} label={asset}>
-                    {asset}
+              {Array.from(new Set(data.map(d => d.owner)))
+                .filter(owner => owner.toLowerCase().includes(ownerInputValue.toLowerCase()))
+                .map(owner => (
+                  <Option key={owner} value={owner} label={owner}>
+                    {owner}
+                  </Option>
+                ))}
+            </Combobox>
+          </Field>
+          )}
+
+          <Field style={{ marginBottom: '24px' }}>
+            <Label>Requestor</Label>
+            <Combobox
+              isMultiselectable
+              isAutocomplete
+              inputValue={requestorInputValue}
+              selectionValue={selectedRequestors}
+              onChange={(changes) => {
+                if (changes.selectionValue !== undefined) {
+                  const newValue = changes.selectionValue == null ? [] : (Array.isArray(changes.selectionValue) ? changes.selectionValue : []);
+                  setSelectedRequestors(newValue);
+                }
+                if (changes.inputValue !== undefined) {
+                  setRequestorInputValue(changes.inputValue);
+                }
+              }}
+              startIcon={<SearchIcon />}
+            >
+              {REQUESTOR_OPTIONS
+                .filter(r => r.toLowerCase().includes(requestorInputValue.toLowerCase()))
+                .map(r => (
+                  <Option key={r} value={r} label={r}>
+                    {r}
                   </Option>
                 ))}
             </Combobox>
           </Field>
 
+          {selectedView !== 'calendar' && (
+          <Field style={{ marginBottom: '24px' }}>
+            <Label>Template</Label>
+            <Combobox
+              isMultiselectable
+              isAutocomplete
+              inputValue={templateInputValue}
+              selectionValue={selectedTemplates}
+              onChange={(changes) => {
+                if (changes.selectionValue !== undefined) {
+                  const newValue = changes.selectionValue == null ? [] : (Array.isArray(changes.selectionValue) ? changes.selectionValue : []);
+                  setSelectedTemplates(newValue);
+                }
+                if (changes.inputValue !== undefined) {
+                  setTemplateInputValue(changes.inputValue);
+                }
+              }}
+              startIcon={<SearchIcon />}
+            >
+              {TEMPLATE_OPTIONS
+                .filter(t => t.toLowerCase().includes(templateInputValue.toLowerCase()))
+                .map(t => (
+                  <Option key={t} value={t} label={t}>
+                    {t}
+                  </Option>
+                ))}
+            </Combobox>
+          </Field>
+          )}
+
+          <FilterGroupLabel>{selectedView === 'calendar' ? 'Schedule date' : 'Planned start date'}</FilterGroupLabel>
           <div style={{ marginBottom: '12px' }}>
-            <FormsLabel>Scheduled date start</FormsLabel>
+            <FormsLabel>From</FormsLabel>
             <Input
               type="date"
               value={scheduledDateStart}
               onChange={(e) => setScheduledDateStart(e.target.value)}
             />
           </div>
-
-          <div>
-            <FormsLabel>Scheduled date end</FormsLabel>
+          <div style={{ marginBottom: '24px' }}>
+            <FormsLabel>To</FormsLabel>
             <Input
               type="date"
               value={scheduledDateEnd}
               onChange={(e) => setScheduledDateEnd(e.target.value)}
             />
           </div>
+
+          {selectedView !== 'calendar' && (
+          <>
+          <FilterGroupLabel>Planned end date</FilterGroupLabel>
+          <div style={{ marginBottom: '12px' }}>
+            <FormsLabel>From</FormsLabel>
+            <Input
+              type="date"
+              value={plannedEndStart}
+              onChange={(e) => setPlannedEndStart(e.target.value)}
+            />
+          </div>
+          <div>
+            <FormsLabel>To</FormsLabel>
+            <Input
+              type="date"
+              value={plannedEndEnd}
+              onChange={(e) => setPlannedEndEnd(e.target.value)}
+            />
+          </div>
+          </>
+          )}
         </Drawer.Body>
         <Drawer.Footer>
           <Drawer.FooterItem>
@@ -1162,9 +1416,16 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             <Button isPrimary onClick={() => {
               setAppliedTypes(selectedTypes);
               setAppliedRiskLevels(selectedRiskLevels);
-              setAppliedAssets(selectedAssets);
+              setAppliedStatuses(selectedStatuses);
+              setAppliedOwners(selectedOwners);
+              setAppliedRequestors(selectedRequestors);
+              setAppliedTemplates(selectedTemplates);
+              setAppliedTitle(titleInput);
+              setAppliedChangeId(changeIdInput);
               setAppliedDateStart(scheduledDateStart);
               setAppliedDateEnd(scheduledDateEnd);
+              setAppliedEndDateStart(plannedEndStart);
+              setAppliedEndDateEnd(plannedEndEnd);
               setIsFilterDrawerOpen(false);
             }}>
               Apply filters

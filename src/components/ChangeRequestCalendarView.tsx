@@ -18,17 +18,42 @@ const CalendarContainer = styled.div`
 `;
 
 const CalendarHeader = styled.div`
-  display: grid;
-  grid-template-columns: 1fr auto auto;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: ${p => p.theme.space.md};
   padding: ${p => p.theme.space.xs} ${p => p.theme.space.sm};
+`;
+
+const CalendarTitleGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${p => p.theme.space.md};
 `;
 
 const CalendarNav = styled.div`
   display: flex;
   gap: ${p => p.theme.space.xs};
   align-items: center;
+`;
+
+const CalendarMonthLabel = styled.span`
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: ${p => p.theme.fontWeights.bold};
+  color: ${PALETTE.grey[900]};
+`;
+
+const StatsRow = styled.div`
+  font-size: 14px;
+  line-height: 20px;
+  color: ${PALETTE.grey[700]};
+  padding: ${p => p.theme.space.xs} ${p => p.theme.space.sm} ${p => p.theme.space.md};
+`;
+
+const StatValue = styled.span`
+  font-weight: ${p => p.theme.fontWeights.bold};
+  color: ${PALETTE.grey[900]};
 `;
 
 const ViewToggle = styled.div`
@@ -87,8 +112,12 @@ const DayHeader = styled.div`
   color: ${PALETTE.grey[800]};
 `;
 
-const DayCell = styled.div<{ $isToday?: boolean; $isOtherMonth?: boolean; $hasBlackout?: boolean }>`
-  background: ${PALETTE.white};
+const DayCell = styled.div<{ $isToday?: boolean; $isOtherMonth?: boolean; $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
+  background: ${props => {
+    if (props.$hasBlackout) return PALETTE.red[100];
+    if (props.$hasMaintenance) return PALETTE.green[100];
+    return PALETTE.white;
+  }};
   padding: 0;
   position: relative;
   overflow: visible;
@@ -97,7 +126,7 @@ const DayCell = styled.div<{ $isToday?: boolean; $isOtherMonth?: boolean; $hasBl
   z-index: 1;
 `;
 
-const DateHeaderArea = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean }>`
+const DateHeaderArea = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
   height: 24px;
   min-height: 24px;
   padding: 4px;
@@ -108,7 +137,6 @@ const DateHeaderArea = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean }
   align-items: flex-start;
   flex-shrink: 0;
   background: ${props => {
-    if (props.$hasBlackout) return PALETTE.red[100];
     if (props.$isToday) return PALETTE.blue[100];
     return PALETTE.grey[100];
   }};
@@ -120,11 +148,11 @@ const EventsArea = styled.div`
   flex: 1;
   position: relative;
   min-height: 50px;
-  background: ${PALETTE.white};
+  background: transparent;
 `;
 
-const WeekDayCell = styled.div<{ $hasBlackout?: boolean }>`
-  background: ${props => props.$hasBlackout ? PALETTE.red[100] : PALETTE.white};
+const WeekDayCell = styled.div<{ $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
+  background: ${props => props.$hasBlackout ? PALETTE.red[100] : props.$hasMaintenance ? PALETTE.green[100] : PALETTE.white};
   min-height: 60px;
   padding: ${p => p.theme.space.xs};
   position: relative;
@@ -141,15 +169,6 @@ const DayNumber = styled.div<{ $isToday?: boolean }>`
   pointer-events: none;
 `;
 
-const BlackoutBadge = styled.div`
-  font-size: 9px;
-  line-height: 12px;
-  font-weight: ${p => p.theme.fontWeights.semibold};
-  padding: 1px 4px;
-  border-radius: 2px;
-  background: ${PALETTE.red[700]};
-  color: ${PALETTE.white};
-`;
 
 const EventsContainer = styled.div`
   display: flex;
@@ -217,6 +236,48 @@ const SpanningEvent = styled.div<{ $type: string; $hasConflict?: boolean; $span:
   `}
 `;
 
+// Long spanning bar for freeze / maintenance windows — same shape as SpanningEvent
+const WINDOW_BAR_STYLE = {
+  freeze: { bg: PALETTE.red[100], fg: PALETTE.red[700], border: PALETTE.red[600] },
+  maintenance: { bg: PALETTE.green[100], fg: PALETTE.green[700], border: PALETTE.green[600] },
+};
+
+const SpanningWindow = styled.div<{ $variant: 'freeze' | 'maintenance'; $span: number; $column: number }>`
+  position: absolute;
+  left: ${props => `calc((100% / 7) * ${props.$column - 1} + ${(props.$column - 1) * 1}px + 6px)`};
+  width: ${props => `calc((100% / 7) * ${props.$span} + ${(props.$span - 1) * 1}px - 12px)`};
+  height: 20px;
+  background: ${props => WINDOW_BAR_STYLE[props.$variant].bg};
+  color: ${props => WINDOW_BAR_STYLE[props.$variant].fg};
+  border: 1px solid ${props => WINDOW_BAR_STYLE[props.$variant].border};
+  border-left-width: 3px;
+  padding: 2px 8px;
+  border-radius: ${p => p.theme.borderRadii.sm};
+  cursor: pointer;
+  z-index: 10;
+  transition: box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: ${p => p.theme.fontWeights.semibold};
+  letter-spacing: 0.3px;
+  pointer-events: auto;
+
+  &:hover {
+    box-shadow: ${p => p.theme.shadows.md('0 2px 6px', '0 0 0')};
+    z-index: 20;
+  }
+`;
+
+const WindowBarName = styled.span`
+  font-weight: ${p => p.theme.fontWeights.regular};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 const ChangeBlockHeader = styled.div`
   display: flex;
   align-items: center;
@@ -263,6 +324,83 @@ const ChangeBlockMeta = styled.div`
   white-space: nowrap;
 `;
 
+const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $position?: string }>`
+  background: ${props => {
+    switch (props.$type) {
+      case 'Emergency': return PALETTE.red[100];
+      case 'Standard': return PALETTE.blue[100];
+      case 'Major': return PALETTE.purple[100];
+      case 'Normal': return PALETTE.grey[200];
+      default: return PALETTE.grey[100];
+    }
+  }};
+  border-left: 3px solid ${props => {
+    switch (props.$type) {
+      case 'Emergency': return PALETTE.red[600];
+      case 'Standard': return PALETTE.blue[600];
+      case 'Major': return PALETTE.purple[600];
+      case 'Normal': return PALETTE.grey[600];
+      default: return PALETTE.grey[500];
+    }
+  }};
+  border-radius: ${p => p.theme.borderRadii.sm};
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: ${p => p.theme.shadows.md('0 2px 6px', '0 0 0')};
+  }
+`;
+
+// Colored status dot used on-calendar (4.1)
+const STATUS_DOT_COLOR: Record<string, string> = {
+  Review: PALETTE.blue[600],
+  Scheduled: PALETTE.purple[600],
+  Implementation: PALETTE.yellow[700],
+  Complete: PALETTE.green[600],
+};
+
+const StatusDot = styled.span<{ $status: string }>`
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: ${props => STATUS_DOT_COLOR[props.$status] || PALETTE.grey[500]};
+`;
+
+// Status pill colors (light bg + readable text) per workflow status
+const STATUS_PILL_STYLE: Record<string, { bg: string; fg: string }> = {
+  Default: { bg: PALETTE.grey[200], fg: PALETTE.grey[700] },
+  Review: { bg: PALETTE.blue[100], fg: PALETTE.blue[700] },
+  Scheduled: { bg: PALETTE.purple[100], fg: PALETTE.purple[700] },
+  Implementation: { bg: PALETTE.yellow[200], fg: PALETTE.yellow[800] },
+  Complete: { bg: PALETTE.green[100], fg: PALETTE.green[700] },
+};
+
+const StatusPill = styled.span<{ $status: string }>`
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: ${p => p.theme.fontWeights.semibold};
+  padding: 0 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+  background: ${props => (STATUS_PILL_STYLE[props.$status] || STATUS_PILL_STYLE.Default).bg};
+  color: ${props => (STATUS_PILL_STYLE[props.$status] || STATUS_PILL_STYLE.Default).fg};
+`;
+
+const ChangeBlockId = styled.span`
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: ${p => p.theme.fontWeights.semibold};
+  color: ${PALETTE.grey[700]};
+  flex-shrink: 0;
+`;
+
+// Calendar legend (4.2)
+
 const FieldGrid = styled.div`
   display: grid;
   grid-template-columns: auto 1fr;
@@ -305,6 +443,28 @@ const StyledFooter = styled(Footer)`
 
 const DrawerBodyContent = styled.div``;
 
+const ChangeIdLink = styled(Anchor)`
+  display: inline-block;
+`;
+
+const DrawerTitle = styled(LG)`
+  color: ${PALETTE.grey[900]};
+  font-weight: ${p => p.theme.fontWeights.semibold};
+  margin-bottom: ${p => p.theme.space.md};
+`;
+
+const WindowTagRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${p => p.theme.space.xs};
+  margin-bottom: ${p => p.theme.space.sm};
+`;
+
+const PageDescriptionText = styled(MD)`
+  color: ${PALETTE.grey[600]};
+  margin-bottom: ${p => p.theme.space.md};
+`;
+
 const ChangeDescription = styled.div`
   margin-top: ${p => p.theme.space.md};
   margin-bottom: ${p => p.theme.space.md};
@@ -336,6 +496,8 @@ interface BlackoutWindow {
   name: string;
   startDate: string;
   endDate: string;
+  owner?: string;
+  notes?: string;
 }
 
 interface ChangeRequestCalendarViewProps {
@@ -343,11 +505,17 @@ interface ChangeRequestCalendarViewProps {
   onSelectRequest: (id: string, subject: string) => void;
 }
 
-// Mock blackout windows from policy
+// Policy-derived windows (4.2). In production these are extracted dynamically
+// from the active Change Policy; mocked here for the prototype.
 const blackoutWindows: BlackoutWindow[] = [
-  { id: 'maintenance-window', name: 'Monthly Maintenance', startDate: '2026-05-15', endDate: '2026-05-16' },
-  { id: 'security-audit', name: 'Security Audit Freeze', startDate: '2026-05-28', endDate: '2026-05-30' },
-  { id: 'holiday-freeze', name: 'Q4 Holiday Freeze', startDate: '2026-12-15', endDate: '2027-01-03' },
+  { id: 'security-audit', name: 'Security Audit Freeze', startDate: '2026-05-28', endDate: '2026-05-30', owner: 'Security team', notes: 'No changes to audited systems during the audit window.' },
+  { id: 'month-end-freeze', name: 'Month-End Freeze', startDate: '2026-06-29', endDate: '2026-06-30', owner: 'Change advisory board', notes: 'No non-emergency changes during the month-end close window.' },
+  { id: 'holiday-freeze', name: 'Q4 Holiday Freeze', startDate: '2026-12-15', endDate: '2027-01-03', owner: 'Change advisory board', notes: 'No non-emergency changes during Q4 close window.' },
+];
+
+const maintenanceWindows: BlackoutWindow[] = [
+  { id: 'monthly-maintenance', name: 'Monthly Maintenance', startDate: '2026-05-15', endDate: '2026-05-16', owner: 'IT operations', notes: 'Scheduled infrastructure maintenance window.' },
+  { id: 'weekend-patch', name: 'Weekend Patch Window', startDate: '2026-05-23', endDate: '2026-05-24', owner: 'IT operations', notes: 'Routine patching across non-critical systems.' },
 ];
 
 const getRiskLevel = (risk: number) => {
@@ -356,9 +524,39 @@ const getRiskLevel = (risk: number) => {
   return { level: 'Low', hue: 'green' as const };
 };
 
+// Format a Date to a local (not UTC) YYYY-MM-DD string, so day cells built in
+// local time line up with window date strings (avoids the off-by-one bleed).
+const toLocalDateStr = (date: Date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Format "2026-05-15 02:00 UTC" → "May 15, 2026, 2:00 AM UTC" (consistent app-wide format).
+const formatDateTime = (scheduled: string) => {
+  const match = scheduled.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s+UTC$/);
+  if (!match) return scheduled;
+  const [, year, month, day, hourStr, minute] = match;
+  const monthName = MONTHS_SHORT[parseInt(month, 10) - 1];
+  let hour = parseInt(hourStr, 10);
+  const period = hour >= 12 ? 'PM' : 'AM';
+  hour = hour % 12 || 12;
+  return `${monthName} ${parseInt(day, 10)}, ${year}, ${hour}:${minute} ${period} UTC`;
+};
+
+// Format "2026-05-15 02:00 UTC" or "2026-05-15" → "May 15, 2026".
+const formatDateOnly = (value: string) => {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return value;
+  const [, year, month, day] = match;
+  return `${MONTHS_SHORT[parseInt(month, 10) - 1]} ${parseInt(day, 10)}, ${year}`;
+};
+
 const getStatusHue = (status: string) => {
   switch (status) {
-    case 'Draft': return 'grey';
     case 'Review': return 'blue';
     case 'Scheduled': return 'purple';
     case 'Implementation': return 'orange';
@@ -371,6 +569,7 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
+  const [selectedWindow, setSelectedWindow] = useState<(BlackoutWindow & { variant: 'freeze' | 'maintenance' }) | null>(null);
 
   const goToPrevious = () => {
     const newDate = new Date(currentDate);
@@ -392,9 +591,6 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
     setCurrentDate(newDate);
   };
 
-  const goToToday = () => {
-    setCurrentDate(new Date());
-  };
 
   const getMonthDays = () => {
     const year = currentDate.getFullYear();
@@ -506,6 +702,39 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
     return events;
   };
 
+  // Compute freeze/maintenance window segments that intersect this week,
+  // rendered as long spanning bars (like change events).
+  const getWindowsForWeek = (weekDays: Date[]) => {
+    const segments: any[] = [];
+    const weekStartStr = toLocalDateStr(weekDays[0]);
+    const weekEndStr = toLocalDateStr(weekDays[6]);
+
+    const allWindows = [
+      ...blackoutWindows.map(w => ({ ...w, variant: 'freeze' as const })),
+      ...maintenanceWindows.map(w => ({ ...w, variant: 'maintenance' as const })),
+    ];
+
+    allWindows.forEach(win => {
+      // win.startDate / endDate are already YYYY-MM-DD strings — compare directly.
+      if (win.startDate > weekEndStr || win.endDate < weekStartStr) return;
+
+      let startColumn = 0;
+      let span = 0;
+      for (let i = 0; i < weekDays.length; i++) {
+        const dayStr = toLocalDateStr(weekDays[i]);
+        if (dayStr >= win.startDate && dayStr <= win.endDate) {
+          if (startColumn === 0) startColumn = i + 1;
+          span++;
+        }
+      }
+      if (span > 0) {
+        segments.push({ ...win, startColumn, span });
+      }
+    });
+
+    return segments;
+  };
+
   const getWeekDays = () => {
     const startOfWeek = new Date(currentDate);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
@@ -529,20 +758,13 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
   };
 
   const hasBlackout = (date: Date) => {
-    return blackoutWindows.some(window => {
-      const start = new Date(window.startDate);
-      const end = new Date(window.endDate);
-      return date >= start && date <= end;
-    });
+    const d = toLocalDateStr(date);
+    return blackoutWindows.some(window => d >= window.startDate && d <= window.endDate);
   };
 
-  const getBlackoutName = (date: Date) => {
-    const window = blackoutWindows.find(window => {
-      const start = new Date(window.startDate);
-      const end = new Date(window.endDate);
-      return date >= start && date <= end;
-    });
-    return window?.name;
+  const hasMaintenance = (date: Date) => {
+    const d = toLocalDateStr(date);
+    return maintenanceWindows.some(window => d >= window.startDate && d <= window.endDate);
   };
 
   const getChangeDuration = (change: ChangeRequest) => {
@@ -596,6 +818,23 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
   };
 
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  // Stats for the visible month
+  const visibleMonth = currentDate.getMonth();
+  const visibleYear = currentDate.getFullYear();
+  const inVisibleMonth = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.getMonth() === visibleMonth && d.getFullYear() === visibleYear;
+  };
+  const changesThisMonth = data.filter(c => inVisibleMonth(c.scheduled)).length;
+  const maintenanceThisMonth = maintenanceWindows.filter(w => {
+    const d = new Date(w.startDate + 'T00:00:00');
+    return d.getMonth() === visibleMonth && d.getFullYear() === visibleYear;
+  }).length;
+  const freezeThisMonth = blackoutWindows.filter(w => {
+    const d = new Date(w.startDate + 'T00:00:00');
+    return d.getMonth() === visibleMonth && d.getFullYear() === visibleYear;
+  }).length;
   const weekRange = viewMode === 'week' ? (() => {
     const days = getWeekDays();
     const start = days[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -607,7 +846,17 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
     <>
       <CalendarContainer>
         <CalendarHeader>
-          <LG isBold>{viewMode === 'month' ? monthName : weekRange}</LG>
+          <CalendarTitleGroup>
+            <CalendarMonthLabel>{viewMode === 'month' ? monthName : weekRange}</CalendarMonthLabel>
+            <CalendarNav>
+              <IconButton size="small" isBasic onClick={goToPrevious} aria-label="Previous">
+                <ChevronLeftIcon />
+              </IconButton>
+              <IconButton size="small" isBasic onClick={goToNext} aria-label="Next">
+                <ChevronRightIcon />
+              </IconButton>
+            </CalendarNav>
+          </CalendarTitleGroup>
           <ViewToggle>
             <ToggleButton
               size="small"
@@ -628,24 +877,19 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
               Week
             </ToggleButton>
           </ViewToggle>
-          <CalendarNav>
-            <IconButton size="small" isBasic onClick={goToPrevious}>
-              <ChevronLeftIcon />
-            </IconButton>
-            <Button size="small" isBasic onClick={goToToday}>
-              Today
-            </Button>
-            <IconButton size="small" isBasic onClick={goToNext}>
-              <ChevronRightIcon />
-            </IconButton>
-          </CalendarNav>
         </CalendarHeader>
+
+        <StatsRow>
+          <StatValue>{changesThisMonth + maintenanceThisMonth + freezeThisMonth}</StatValue> Total Changes: {changesThisMonth} upcoming changes, {maintenanceThisMonth} Maintenance windows, {freezeThisMonth} freeze periods
+        </StatsRow>
 
         {viewMode === 'month' ? (
           <div>
             {getMonthWeeks().map((weekDays, weekIndex) => {
+              const weekWindows = getWindowsForWeek(weekDays);
+              const windowLanes = weekWindows.length;
               const weekEvents = getEventsForWeek(weekDays);
-              const maxLanes = Math.max(...weekEvents.map(e => e.lane + 1), 0);
+              const maxLanes = Math.max(...weekEvents.map(e => e.lane + 1), 0) + windowLanes;
               const cellHeight = Math.max(90, 30 + 8 + maxLanes * 24);
               return (
                 <div key={weekIndex} style={{ position: 'relative', marginTop: weekIndex > 0 ? '-1px' : '0' }}>
@@ -659,17 +903,29 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
                         $isToday={isToday(date)}
                         $isOtherMonth={isOtherMonth(date)}
                         $hasBlackout={hasBlackout(date)}
+                        $hasMaintenance={hasMaintenance(date)}
                       >
-                        <DateHeaderArea $isToday={isToday(date)} $hasBlackout={hasBlackout(date)}>
+                        <DateHeaderArea $isToday={isToday(date)} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
                           <DayNumber $isToday={isToday(date)}>{date.getDate()}</DayNumber>
-                          {hasBlackout(date) && (
-                            <BlackoutBadge>Blackout</BlackoutBadge>
-                          )}
                         </DateHeaderArea>
                         <EventsArea />
                       </DayCell>
                     ))}
                   </CalendarGrid>
+                  {weekWindows.map((win: any, winIndex: number) => (
+                    <SpanningWindow
+                      key={win.id}
+                      $variant={win.variant}
+                      $span={win.span}
+                      $column={win.startColumn}
+                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 30 + winIndex * 24}px` }}
+                      title={win.name}
+                      onClick={() => setSelectedWindow(win)}
+                    >
+                      {win.variant === 'freeze' ? 'FREEZE' : 'MAINT.'}
+                      <WindowBarName>{win.name}</WindowBarName>
+                    </SpanningWindow>
+                  ))}
                   {weekEvents.map((event: any) => (
                     <SpanningEvent
                       key={event.id}
@@ -677,14 +933,14 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
                       $hasConflict={hasConflict(event)}
                       $span={event.span}
                       $column={event.startColumn}
-                      style={{ top: `${weekIndex === 0 ? 24 + 30 + event.lane * 24 : 1 + 30 + event.lane * 24}px` }}
+                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 30 + (windowLanes + event.lane) * 24}px` }}
                       onClick={() => handleChangeClick(event)}
                     >
                       <ChangeBlockHeader>
-                        <ChangeBlockBadge $type={event.type}>
-                          {event.type === 'Emergency' ? 'Emg' : event.type === 'Standard' ? 'Std' : event.type === 'Major' ? 'Maj' : 'Nml'}
-                        </ChangeBlockBadge>
+                        <StatusDot $status={event.status} title={event.status} />
+                        <ChangeBlockId>{event.id}</ChangeBlockId>
                         <ChangeBlockTitle>{event.subject}</ChangeBlockTitle>
+                        <StatusPill $status={event.status}>{event.status}</StatusPill>
                       </ChangeBlockHeader>
                     </SpanningEvent>
                   ))}
@@ -708,7 +964,7 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
                 {getWeekDays().map((date, dayIndex) => {
                   const changes = getChangesForDate(date);
                   return (
-                    <WeekDayCell key={dayIndex} $hasBlackout={hasBlackout(date)}>
+                    <WeekDayCell key={dayIndex} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
                       {changes.map((change: any) => (
                         <ChangeBlock
                           key={`${change.id}-${date.toISOString()}`}
@@ -719,10 +975,10 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
                         >
                           {change.isStart && (
                             <ChangeBlockHeader>
-                              <ChangeBlockBadge $type={change.type}>
-                                {change.type === 'Emergency' ? 'Emg' : change.type === 'Standard' ? 'Std' : change.type === 'Major' ? 'Maj' : 'Nml'}
-                              </ChangeBlockBadge>
+                              <StatusDot $status={change.status} title={change.status} />
+                              <ChangeBlockId>{change.id}</ChangeBlockId>
                               <ChangeBlockTitle>{change.subject}</ChangeBlockTitle>
+                              <StatusPill $status={change.status}>{change.status}</StatusPill>
                             </ChangeBlockHeader>
                           )}
                           {!change.isStart && change.duration > 1 && (
@@ -750,29 +1006,14 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
           <StyledBody>
             <DrawerBodyContent>
               <FieldGrid>
-                <FieldLabel>Subject</FieldLabel>
+                <FieldLabel>Title</FieldLabel>
                 <FieldValue>{selectedChange.subject}</FieldValue>
-
-                <FieldLabel>Description</FieldLabel>
-                <FieldValue>
-                  This change request includes updates and modifications to improve system performance and reliability.
-                </FieldValue>
 
                 <FieldLabel>Change ID</FieldLabel>
                 <FieldValue>
-                  <Anchor href="#">{selectedChange.id}</Anchor>
-                </FieldValue>
-
-                <FieldLabel>Status</FieldLabel>
-                <FieldValue>
-                  <Tag hue={getStatusHue(selectedChange.status)}>
-                    {selectedChange.status}
-                  </Tag>
-                </FieldValue>
-
-                <FieldLabel>Owner</FieldLabel>
-                <FieldValue>
-                  <Anchor href="#">{selectedChange.owner}</Anchor>
+                  <ChangeIdLink href="#" onClick={() => onSelectRequest(selectedChange.id, selectedChange.subject)}>
+                    {selectedChange.id}
+                  </ChangeIdLink>
                 </FieldValue>
 
                 <FieldLabel>Type</FieldLabel>
@@ -782,16 +1023,41 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
                   </Tag>
                 </FieldValue>
 
+                <FieldLabel>Status</FieldLabel>
+                <FieldValue>
+                  <Tag hue={getStatusHue(selectedChange.status)}>
+                    {selectedChange.status}
+                  </Tag>
+                </FieldValue>
+
+                <FieldLabel>Date / Time</FieldLabel>
+                <FieldValue>{formatDateTime(selectedChange.scheduled)}</FieldValue>
+
+                <FieldLabel>Owner</FieldLabel>
+                <FieldValue>
+                  <Anchor href="#">{selectedChange.owner}</Anchor>
+                </FieldValue>
+
+                <FieldLabel>Scheduled Date</FieldLabel>
+                <FieldValue>
+                  {formatDateOnly(selectedChange.scheduled)}
+                  {selectedChange.scheduledEnd ? ` – ${formatDateOnly(selectedChange.scheduledEnd)}` : ''}
+                </FieldValue>
+
                 <FieldLabel>Risk Level</FieldLabel>
                 <FieldValue>
                   <Tag hue={getRiskLevel(selectedChange.risk).hue}>
                     {getRiskLevel(selectedChange.risk).level}
                   </Tag>
                 </FieldValue>
-
-                <FieldLabel>Scheduled</FieldLabel>
-                <FieldValue>{new Date(selectedChange.scheduled).toLocaleString()}</FieldValue>
               </FieldGrid>
+
+              <ChangeDescription>
+                <DescriptionLabel>Summary</DescriptionLabel>
+                <DescriptionText>
+                  This change request includes updates and modifications to improve system performance and reliability.
+                </DescriptionText>
+              </ChangeDescription>
 
               <Separator />
 
@@ -817,6 +1083,49 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
           </StyledFooter>
         </Drawer>
       )}
+
+      {selectedWindow && (
+        <Drawer isOpen onClose={() => setSelectedWindow(null)}>
+          <StyledHeader>
+            <MD isBold>Preview {selectedWindow.variant === 'freeze' ? 'freeze period' : 'maintenance window'}</MD>
+            <Close aria-label="Close drawer" />
+          </StyledHeader>
+          <StyledBody>
+            <DrawerBodyContent>
+              <WindowTagRow>
+                <Tag hue={selectedWindow.variant === 'freeze' ? 'red' : 'green'}>
+                  {selectedWindow.variant === 'freeze' ? 'Freeze period' : 'Maintenance window'}
+                </Tag>
+              </WindowTagRow>
+              <DrawerTitle>{selectedWindow.name}</DrawerTitle>
+              <PageDescriptionText>Derived from the active change policy.</PageDescriptionText>
+
+              <FieldGrid>
+                <FieldLabel>Scheduled</FieldLabel>
+                <FieldValue>
+                  {formatDateOnly(selectedWindow.startDate)}
+                  {' → '}
+                  {formatDateOnly(selectedWindow.endDate)}
+                </FieldValue>
+
+                <FieldLabel>Owner</FieldLabel>
+                <FieldValue>{selectedWindow.owner || '—'}</FieldValue>
+
+                <FieldLabel>Notes</FieldLabel>
+                <FieldValue>{selectedWindow.notes || '—'}</FieldValue>
+              </FieldGrid>
+            </DrawerBodyContent>
+          </StyledBody>
+          <StyledFooter>
+            <FooterItem>
+              <Button isBasic onClick={() => setSelectedWindow(null)}>
+                Close
+              </Button>
+            </FooterItem>
+          </StyledFooter>
+        </Drawer>
+      )}
+
     </>
   );
 }

@@ -259,9 +259,23 @@ const TwoColumnGrid = styled.div`
 
 const ThreeCardGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
   align-items: stretch;
+`;
+
+const PlaybookInfoGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+`;
+
+const PlaybookInfoColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 `;
 
 const ApprovalsGrid = styled.div`
@@ -865,18 +879,18 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
         </PageTitleSection>
       </PageHeaderWithActions>
 
-      {/* Three Card Top Section */}
-      <ThreeCardGrid>
-        {/* Template Info Card */}
-        <Card>
-          <CardHeader>
-            <IconChip $hue="blue"><InfoIcon /></IconChip>
-            <div>
-              <CardTitle>Template info</CardTitle>
-              <CardDescription>Core identity of this playbook.</CardDescription>
-            </div>
-          </CardHeader>
-          <MetadataGrid>
+      {/* Playbook Info Card — full width, 3 columns */}
+      <Card>
+        <CardHeader>
+          <IconChip $hue="blue"><InfoIcon /></IconChip>
+          <div>
+            <CardTitle>Playbook info</CardTitle>
+            <CardDescription>Core identity, risk, and linked policy.</CardDescription>
+          </div>
+        </CardHeader>
+        <PlaybookInfoGrid>
+          {/* Column 1: Identity */}
+          <PlaybookInfoColumn>
             <MetadataItem>
               <MetadataLabel>TEMPLATE NAME</MetadataLabel>
               <MetadataValue>{templateData.name}</MetadataValue>
@@ -898,14 +912,6 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
               </MetadataValue>
             </MetadataItem>
             <MetadataItem>
-              <MetadataLabel>RISK LEVEL</MetadataLabel>
-              <MetadataValue>
-                <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
-                  <span>{templateData.riskLevel}</span>
-                </Tag>
-              </MetadataValue>
-            </MetadataItem>
-            <MetadataItem>
               <MetadataLabel>STATUS</MetadataLabel>
               <MetadataValue>
                 <Tag hue="green" size="medium">
@@ -913,90 +919,54 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
                 </Tag>
               </MetadataValue>
             </MetadataItem>
-          </MetadataGrid>
-        </Card>
+          </PlaybookInfoColumn>
 
-        {/* Linked Policy Card */}
-        <Card>
-          <CardHeader>
-            <IconChip $hue="purple"><ShieldIcon /></IconChip>
-            <div>
-              <CardTitle>Linked policy reference</CardTitle>
-              <CardDescription>Policy this playbook inherits from.</CardDescription>
-            </div>
-          </CardHeader>
-          <PolicyTitle>{templateData.policyReference}</PolicyTitle>
-          <PolicyLink href={templateData.policyUrl} isExternal>
-            Open policy
-            <LinkIcon />
-          </PolicyLink>
-        </Card>
-
-        {/* Risk & Impact Card */}
-        <Card>
-          <CardHeader>
-            <IconChip $hue="red"><AlertWarningIcon /></IconChip>
-            <div>
-              <CardTitle>Risk & impact</CardTitle>
-              <CardDescription>Blast radius and downtime expectations.</CardDescription>
-            </div>
-          </CardHeader>
-          <RiskMetadataRow>
-            <RiskMetadataItem>
-              <MetadataLabel>RISK LEVEL</MetadataLabel>
-              <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
-                <span>{templateData.riskLevel}</span>
-              </Tag>
-            </RiskMetadataItem>
-            <RiskMetadataItem>
-              <MetadataLabel>IMPACT LEVEL</MetadataLabel>
-              <Tag hue={getRiskColor(templateData.impactLevel)} size="medium">
-                <span>{templateData.impactLevel}</span>
-              </Tag>
-            </RiskMetadataItem>
-            <RiskMetadataItem>
+          {/* Column 2: Risk & impact */}
+          <PlaybookInfoColumn>
+            <ColumnHeader>RISK &amp; IMPACT</ColumnHeader>
+            <RiskMetadataRow>
+              <RiskMetadataItem>
+                <MetadataLabel>RISK LEVEL</MetadataLabel>
+                <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
+                  <span>{templateData.riskLevel}</span>
+                </Tag>
+              </RiskMetadataItem>
+              <RiskMetadataItem>
+                <MetadataLabel>IMPACT LEVEL</MetadataLabel>
+                <Tag hue={getRiskColor(templateData.impactLevel)} size="medium">
+                  <span>{templateData.impactLevel}</span>
+                </Tag>
+              </RiskMetadataItem>
+            </RiskMetadataRow>
+            <MetadataItem>
               <MetadataLabel>DOWNTIME EXPECTED</MetadataLabel>
               <MetadataValue style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <ClockIcon style={{ width: '16px', height: '16px' }} />
                 {templateData.downtimeExpected}
               </MetadataValue>
-            </RiskMetadataItem>
-          </RiskMetadataRow>
-          <SystemsSection>
-            <MetadataLabel>AFFECTED SYSTEMS</MetadataLabel>
-            <SystemTagsContainer>
-              {templateData.affectedSystems.map((system, index) => (
-                <Tag key={index} size="medium">
-                  <span>{system}</span>
-                </Tag>
-              ))}
-            </SystemTagsContainer>
-          </SystemsSection>
-        </Card>
-      </ThreeCardGrid>
+            </MetadataItem>
+            <MetadataItem>
+              <MetadataLabel>AFFECTED SYSTEMS</MetadataLabel>
+              <SystemTagsContainer>
+                {templateData.affectedSystems.map((system, index) => (
+                  <Tag key={index} size="medium">
+                    <span>{system}</span>
+                  </Tag>
+                ))}
+              </SystemTagsContainer>
+            </MetadataItem>
+          </PlaybookInfoColumn>
 
-      {/* Full Width Approvals Card */}
-      <Card>
-        <CardHeader>
-          <IconChip $hue="green"><UserGroupIcon /></IconChip>
-          <div>
-            <CardTitle>Approvals</CardTitle>
-            <CardDescription>Who must approve before execution.</CardDescription>
-          </div>
-        </CardHeader>
-        <MetadataLabel>REQUIRED APPROVALS</MetadataLabel>
-        <ApprovalsGrid>
-          {templateData.requiredApprovals.map((approval, index) => (
-            <FieldItem key={index}>
-              <FieldName>{approval.role}</FieldName>
-              <FieldHint>{approval.requirement}</FieldHint>
-            </FieldItem>
-          ))}
-        </ApprovalsGrid>
-        <CABRequirementSection>
-          <CABLabel>CAB REQUIREMENT</CABLabel>
-          <CABValue>{templateData.cabRequirement}</CABValue>
-        </CABRequirementSection>
+          {/* Column 3: Linked policy */}
+          <PlaybookInfoColumn>
+            <ColumnHeader>LINKED POLICY REFERENCE</ColumnHeader>
+            <PolicyTitle>{templateData.policyReference}</PolicyTitle>
+            <PolicyLink href={templateData.policyUrl} isExternal>
+              Open policy
+              <LinkIcon />
+            </PolicyLink>
+          </PlaybookInfoColumn>
+        </PlaybookInfoGrid>
       </Card>
 
       {/* Full Width Request Fields Card */}
@@ -1037,6 +1007,30 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
             ))}
           </FieldColumn>
         </ThreeColumnGrid>
+      </Card>
+
+      {/* Full Width Approvals Card */}
+      <Card>
+        <CardHeader>
+          <IconChip $hue="green"><UserGroupIcon /></IconChip>
+          <div>
+            <CardTitle>Approvals</CardTitle>
+            <CardDescription>Who must approve before execution.</CardDescription>
+          </div>
+        </CardHeader>
+        <MetadataLabel>REQUIRED APPROVALS</MetadataLabel>
+        <ApprovalsGrid>
+          {templateData.requiredApprovals.map((approval, index) => (
+            <FieldItem key={index}>
+              <FieldName>{approval.role}</FieldName>
+              <FieldHint>{approval.requirement}</FieldHint>
+            </FieldItem>
+          ))}
+        </ApprovalsGrid>
+        <CABRequirementSection>
+          <CABLabel>CAB REQUIREMENT</CABLabel>
+          <CABValue>{templateData.cabRequirement}</CABValue>
+        </CABRequirementSection>
       </Card>
 
       {/* Execution Card */}
@@ -1121,67 +1115,6 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
         </div>
       </Card>
 
-      {/* Workflow State Transitions Card */}
-      <Card>
-        <CardHeader>
-          <IconChip $hue="purple"><ShareIcon /></IconChip>
-          <div>
-            <CardTitle>Workflow state transitions</CardTitle>
-            <CardDescription>States this change moves through and what triggers each move.</CardDescription>
-          </div>
-        </CardHeader>
-
-        {/* States */}
-        <div>
-          <SectionLabel>STATES</SectionLabel>
-          <StatesRow>
-            {templateData.workflow.states.map((state, index) => (
-              <span key={state.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <Tag hue={state.hue} size="medium">
-                  <span>{state.label}</span>
-                </Tag>
-                {index < templateData.workflow.states.length - 1 && (
-                  <StateArrow>→</StateArrow>
-                )}
-              </span>
-            ))}
-          </StatesRow>
-        </div>
-
-        {/* Transitions */}
-        <div>
-          <SectionLabel>TRANSITIONS</SectionLabel>
-          <Table style={{ marginTop: '12px' }}>
-            <Table.Head>
-              <Table.HeaderRow>
-                <Table.HeaderCell width="30%">From</Table.HeaderCell>
-                <Table.HeaderCell width="30%">To</Table.HeaderCell>
-                <Table.HeaderCell width="40%">Trigger</Table.HeaderCell>
-              </Table.HeaderRow>
-            </Table.Head>
-            <Table.Body>
-              {templateData.workflow.transitions.map((transition, index) => (
-                <Table.Row key={index}>
-                  <Table.Cell>
-                    <TransitionState>{transition.from}</TransitionState>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
-                      <TransitionArrowCell>
-                        <ChevronRightIcon />
-                      </TransitionArrowCell>
-                      <TransitionState>{transition.to}</TransitionState>
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <TransitionTrigger>{transition.trigger}</TransitionTrigger>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </div>
-      </Card>
     </PageWrapper>
     </ScrollArea>
 
