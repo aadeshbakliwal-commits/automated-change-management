@@ -446,6 +446,9 @@
     S.shadow.appendChild(overlay);
     S.shadow.appendChild(toolbar);
 
+    S.ui.tip = el('<div class="dc-tip" role="tooltip" hidden></div>');
+    S.shadow.appendChild(S.ui.tip);
+
     S.ui.overlay = overlay;
     S.ui.status = toolbar.querySelector('.dc-status');
     S.ui.toggle = toolbar.querySelector('.dc-toggle');
