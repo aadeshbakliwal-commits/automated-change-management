@@ -425,6 +425,19 @@
   function normRoute(r) { r = r || '/'; return r.length > 1 ? r.replace(/\/+$/, '') : r; }
   function onThisRoute(t) { return normRoute(t.route) === normRoute(location.pathname); }
 
+  // Re-filter pins when the SPA route changes (no full reload happens, so pins
+  // would otherwise linger / follow the user to other pages).
+  var lastRoute = null;
+  function onRouteMaybeChanged() {
+    var r = normRoute(location.pathname);
+    if (r === lastRoute) return;
+    lastRoute = r;
+    closeComposer();
+    closePopover();
+    renderPins();
+    if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+  }
+
   function renderPins() {
     S.ui.overlay.innerHTML = '';
     // Pins only render on the page where they were created (avoids cross-page ghosts).
@@ -792,8 +805,24 @@
         else closePanel();
       }
     });
-    var mo = new MutationObserver(debounce(scheduleReposition, 350));
+    // Detect SPA navigations (pushState/replaceState don't fire popstate).
+    patchHistory();
+    window.addEventListener('popstate', onRouteMaybeChanged);
+    window.addEventListener('dc:locationchange', onRouteMaybeChanged);
+    var mo = new MutationObserver(debounce(function () { onRouteMaybeChanged(); scheduleReposition(); }, 200));
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+  function patchHistory() {
+    if (history.__dcPatched) return;
+    history.__dcPatched = true;
+    ['pushState', 'replaceState'].forEach(function (m) {
+      var orig = history[m];
+      history[m] = function () {
+        var rv = orig.apply(this, arguments);
+        try { window.dispatchEvent(new Event('dc:locationchange')); } catch (e) {}
+        return rv;
+      };
+    });
   }
   function debounce(fn, ms) {
     var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); };
@@ -812,6 +841,7 @@
     buildUI();
     refresh().then(openFromHash);
     attachGlobalListeners();
+    lastRoute = normRoute(location.pathname);
     if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
     console.info('[design-comments] ready (' + (S.online ? 'shared via Supabase' : 'local only') + ', project "' + S.cfg.projectKey + '")');
   }
