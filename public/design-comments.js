@@ -692,9 +692,9 @@
       } else {
         input = null;
         container.innerHTML =
-          '<div class="dc-namebar"><span class="dc-namebar__label">Commenting as</span>' +
+          '<div class="dc-namebar">' +
           '<span class="dc-namebar__name">' + esc(S.name) + '</span>' +
-          '<button class="dc-namebar__edit" type="button" data-edit>Edit</button></div>';
+          '<button class="dc-namebar__edit" type="button" data-edit>Change name</button></div>';
         container.querySelector('[data-edit]').addEventListener('click', function () {
           editing = true; paint(); if (changeCb) changeCb();
         });
