@@ -32,7 +32,7 @@
       // Local dev (localhost) always runs OFFLINE — comments stay in your browser.
       // On the deployed demo, add the Supabase creds below to make comments SHARED
       // for everyone viewing it. (The anon key is public/RLS-protected by design.)
-      window.DesignComments = {
+      window.CommentApp = {
         config: {
           projectKey: 'change-management-prototype',
           // supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
@@ -42,7 +42,7 @@
       // Cache-bust the widget so iterative changes show up without a hard refresh.
       (function () {
         var s = document.createElement('script');
-        s.src = '/design-comments.js?v=' + Date.now();
+        s.src = '/comment-app.js?v=' + Date.now();
         document.body.appendChild(s);
       })();
     </script>

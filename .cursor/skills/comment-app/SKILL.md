@@ -14,9 +14,9 @@ DOM, so it never clashes with the app's styles or code.
 
 ## Install (non-destructive: adds 1 file + 1 marked block, never edits app code)
 
-1. Copy `assets/design-comments.js` into the prototype's static directory so it is
+1. Copy `assets/comment-app.js` into the prototype's static directory so it is
    served at the site root:
-   - Vite / CRA: `public/design-comments.js`
+   - Vite / CRA: `public/comment-app.js`
    - Plain static site: next to `index.html`
 2. Add this block to `index.html`, just before `</body>`. Keep the BEGIN/END
    markers — they make removal trivial:
@@ -24,10 +24,10 @@ DOM, so it never clashes with the app's styles or code.
 ```html
 <!-- BEGIN Design Comments — delete this whole block to remove -->
 <script>
-  window.DesignComments = { config: { projectKey: 'YOUR-PROJECT-KEY' } };
+  window.CommentApp = { config: { projectKey: 'YOUR-PROJECT-KEY' } };
   (function () {
     var s = document.createElement('script');
-    s.src = '/design-comments.js?v=' + Date.now(); // cache-bust on each load
+    s.src = '/comment-app.js?v=' + Date.now(); // cache-bust on each load
     document.body.appendChild(s);
   })();
 </script>
@@ -43,7 +43,7 @@ DOM, so it never clashes with the app's styles or code.
 This skill modifies **no** app or source files, so removing it cannot break the
 prototype. It is two deletes:
 
-1. Delete `public/design-comments.js`.
+1. Delete `public/comment-app.js`.
 2. Delete the `<!-- BEGIN Design Comments -->` … `<!-- END Design Comments -->`
    block from `index.html`.
 
@@ -67,5 +67,5 @@ see the same comments, the widget needs a browser-safe backend.
 ## Notes
 
 - Single self-contained file (vanilla JS, Shadow DOM). No build step, no dependencies.
-- To update an existing install, replace the project's `design-comments.js` with the
-  newer `assets/design-comments.js` from this skill.
+- To update an existing install, replace the project's `comment-app.js` with the
+  newer `assets/comment-app.js` from this skill.

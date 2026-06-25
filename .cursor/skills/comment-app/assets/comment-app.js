@@ -6,7 +6,7 @@
  * - Works with zero setup via localStorage; set Supabase creds to go shared/online.
  *
  * Usage (script tag):
- *   <script src="design-comments.js"
+ *   <script src="comment-app.js"
  *           data-project-key="myapp"
  *           data-supabase-url="https://xxx.supabase.co"
  *           data-supabase-anon-key="eyJ..."
@@ -14,7 +14,7 @@
  *           data-branch="%BRANCH%"></script>
  *
  * Usage (programmatic):
- *   window.DesignComments.init({ projectKey: 'myapp', supabaseUrl, supabaseAnonKey, gitSha })
+ *   window.CommentApp.init({ projectKey: 'myapp', supabaseUrl, supabaseAnonKey, gitSha })
  */
 (function () {
   'use strict';
@@ -298,7 +298,7 @@
   function resolveConfig(user) {
     user = user || {};
     var d = (CURRENT_SCRIPT && CURRENT_SCRIPT.dataset) || {};
-    var w = (window.DesignComments && window.DesignComments.config) || {};
+    var w = (window.CommentApp && window.CommentApp.config) || {};
     var enabled = pick(user.enabled, w.enabled, d.enabled);
     return {
       projectKey: pick(user.projectKey, w.projectKey, d.projectKey, 'default'),
@@ -1170,7 +1170,7 @@
       ', project "' + S.cfg.projectKey + '")');
   }
 
-  window.DesignComments = Object.assign(window.DesignComments || {}, {
+  window.CommentApp = Object.assign(window.CommentApp || {}, {
     version: '0.1.0',
     init: init,
     refresh: refresh,

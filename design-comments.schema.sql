@@ -4,7 +4,7 @@
 --   1. Create a Supabase project        → https://supabase.com
 --   2. SQL Editor → paste & run this entire file
 --   3. Project Settings → API → copy the "Project URL" and the "anon public" key
---   4. Provide them to the widget (see index.html → window.DesignComments.config),
+--   4. Provide them to the widget (see index.html → window.CommentApp.config),
 --      e.g.
 --        supabaseUrl:     'https://YOUR-PROJECT.supabase.co'
 --        supabaseAnonKey: 'eyJhbGciOi...'   (anon/public key — safe in the client)
