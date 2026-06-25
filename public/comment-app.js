@@ -615,7 +615,14 @@
     if (k === lastViewKey) return;
     lastViewKey = k;
     closeComposer();
-    closePopover();
+    // Keep an open comment popover if it still belongs to the current view, so a
+    // deep-linked/just-opened comment doesn't close itself when the SPA finishes
+    // rendering and the view signature shifts. Only close once we've actually
+    // moved to a view the thread doesn't belong to.
+    if (S.ui.pop && S.activeThreadId) {
+      var openT = S.threads.find(function (x) { return x.id === S.activeThreadId; });
+      if (!openT || !onThisView(openT, currentView())) closePopover();
+    }
     renderPins();
     if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
   }
