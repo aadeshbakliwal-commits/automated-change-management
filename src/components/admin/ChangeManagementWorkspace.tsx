@@ -514,7 +514,7 @@ function ChangeManagementWorkspaceContent() {
                   href="#"
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate(`./document/${version}`);
+                    handleOpenPreviousVersion(version);
                   }}
                 >
                   {version}

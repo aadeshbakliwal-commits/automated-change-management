@@ -978,7 +978,7 @@
           '</div>' +
           '<div class="dc-list"></div>' +
           '<div class="dc-backup">' +
-            '<span class="dc-backup__txt">Saved in this browser</span>' +
+            '<span class="dc-backup__txt">Stored in this browser \u2014 Export before clearing browser data.</span>' +
             '<div class="dc-actions">' +
               '<button class="dc-b dc-b--ghost" data-export>Export</button>' +
               '<button class="dc-b dc-b--ghost" data-import>Import</button>' +

@@ -8,6 +8,7 @@ import {
   MD,
   SM,
   PALETTE,
+  getColor,
   Button,
   Well,
   Modal,
@@ -275,11 +276,11 @@ const PlaybookCard = styled.a`
   border-radius: 12px;
   box-sizing: border-box;
   text-decoration: none;
-  transition: background 0.1s ease, border-color 0.1s ease;
+  transition: background-color 0.25s ease-in-out, border-color 0.25s ease-in-out;
 
   &:hover {
-    background: ${PALETTE.grey[100]};
-    border-color: ${PALETTE.grey[400]};
+    border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
+    background-color: ${props => getColor({ theme: props.theme, variable: 'background.primaryEmphasis', transparency: props.theme.opacity[100] })};
   }
 
   & > svg {
@@ -1105,18 +1106,16 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
         <SectionSubtitle style={{ maxWidth: 'none' }}>
           Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
         </SectionSubtitle>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <CardGrid style={{ flex: 1, minWidth: 0 }}>
-            {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
-              <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()}>
-                <IconChip $bg={PALETTE.blue[100]}>
-                  <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
-                </IconChip>
-                <PlaybookName>{playbook}</PlaybookName>
-                <NewWindowIcon />
-              </PlaybookCard>
-            ))}
-          </CardGrid>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+          {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
+            <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()} style={{ flex: '1 1 180px' }}>
+              <IconChip $bg={PALETTE.blue[100]}>
+                <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
+              </IconChip>
+              <PlaybookName>{playbook}</PlaybookName>
+              <NewWindowIcon />
+            </PlaybookCard>
+          ))}
           <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0 }}>
             More playbooks
             <Button.EndIcon>
