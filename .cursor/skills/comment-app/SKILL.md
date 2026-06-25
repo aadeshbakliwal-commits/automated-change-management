@@ -26,8 +26,9 @@ DOM, so it never clashes with the app's styles or code.
 ```
 
 3. Set a unique `projectKey` per prototype (it namespaces the comments).
-4. Run the app: an **Offline** chip appears in the bottom-center toolbar. Click the
-   speech icon to drop a pin.
+4. **Don't change any other files** — only `comment-app.js` and the marked block.
+   Then reload: an **Offline** chip should appear in the bottom toolbar (click the
+   speech icon to drop a pin).
 
 ## Uninstall / revoke (fully reversible)
 
