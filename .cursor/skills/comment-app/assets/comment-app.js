@@ -200,6 +200,16 @@
     this._write(d);
     return Promise.resolve();
   };
+  LocalStore.prototype.dump = function () { return Promise.resolve(this._read()); };
+  LocalStore.prototype.load = function (data) {
+    var d = this._read();
+    var tIds = {}; d.threads.forEach(function (t) { tIds[t.id] = 1; });
+    (data.threads || []).forEach(function (t) { if (t && t.id && !tIds[t.id]) { d.threads.push(t); tIds[t.id] = 1; } });
+    var cIds = {}; d.comments.forEach(function (c) { cIds[c.id] = 1; });
+    (data.comments || []).forEach(function (c) { if (c && c.id && !cIds[c.id]) { d.comments.push(c); cIds[c.id] = 1; } });
+    this._write(d);
+    return Promise.resolve();
+  };
 
   function SupabaseStore(cfg) {
     this.base = cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1';
@@ -262,6 +272,23 @@
       this._req('/dc_threads?project_key=' + pk + '&created_by=' + old, { method: 'PATCH', body: body }),
       this._req('/dc_comments?project_key=' + pk + '&created_by=' + old, { method: 'PATCH', body: body })
     ]);
+  };
+  SupabaseStore.prototype.dump = function () {
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    return Promise.all([
+      this._req('/dc_threads?project_key=' + pk + '&order=created_at.asc'),
+      this._req('/dc_comments?project_key=' + pk + '&order=created_at.asc')
+    ]).then(function (r) { return { threads: r[0] || [], comments: r[1] || [] }; });
+  };
+  SupabaseStore.prototype.load = function (data) {
+    var self = this, pk = this.projectKey;
+    function up(path, rows) {
+      if (!rows || !rows.length) return Promise.resolve();
+      return self._req(path, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(rows) });
+    }
+    var threads = (data.threads || []).map(function (t) { return Object.assign({}, t, { project_key: pk }); });
+    var comments = (data.comments || []).map(function (c) { return Object.assign({}, c, { project_key: pk }); });
+    return up('/dc_threads', threads).then(function () { return up('/dc_comments', comments); });
   };
 
   // --------------------------------------------------------------------------
@@ -402,6 +429,8 @@
 '.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
 '.dc-empty{padding:30px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
 '.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
+'.dc-backup{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px;flex-wrap:wrap}' +
+'.dc-backup__txt{font-size:11px;color:var(--wl)}' +
 '.dc-me__txt{font-size:12px;color:#000}' +
 '.dc-me__input{flex:1;min-width:110px}' +
 '.dc-namebar{display:flex;align-items:center;gap:6px;background:#fff;padding:3px 4px 3px 7px;box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
@@ -903,6 +932,39 @@
     openPanel();
   }
   function closePanel() { if (S.ui.panel) S.ui.panel.classList.remove('open'); }
+  // Local comments live in this browser only (cleared if the user wipes site
+  // data). Export writes a JSON backup; Import merges one back in (also handy for
+  // handing comments to a teammate).
+  function exportComments() {
+    Promise.resolve(S.store.dump()).then(function (data) {
+      var payload = {
+        project_key: S.cfg.projectKey,
+        exported_at: new Date().toISOString(),
+        threads: data.threads || [],
+        comments: data.comments || []
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'comment-app-' + (S.cfg.projectKey || 'comments') + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function (e) { alert('Could not export comments: ' + e.message); });
+  }
+  function importComments(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); }
+      catch (e) { alert('That file is not valid JSON.'); return; }
+      Promise.resolve(S.store.load(data)).then(refresh).then(function () {
+        if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+      }).catch(function (e) { alert('Could not import comments: ' + e.message); });
+    };
+    reader.readAsText(file);
+  }
+
   function openPanel() {
     if (!S.ui.panel) {
       var panel = el(
@@ -915,6 +977,14 @@
             '<button data-f="version">This version</button>' +
           '</div>' +
           '<div class="dc-list"></div>' +
+          '<div class="dc-backup">' +
+            '<span class="dc-backup__txt">Saved in this browser</span>' +
+            '<div class="dc-actions">' +
+              '<button class="dc-b dc-b--ghost" data-export>Export</button>' +
+              '<button class="dc-b dc-b--ghost" data-import>Import</button>' +
+            '</div>' +
+            '<input type="file" accept="application/json,.json" data-import-file hidden />' +
+          '</div>' +
           '<div class="dc-me"></div>' +
         '</div>'
       );
@@ -923,6 +993,13 @@
       panel.querySelector('[data-close]').addEventListener('click', closePanel);
       panel.querySelectorAll('.dc-seg button').forEach(function (b) {
         b.addEventListener('click', function () { S.filter = b.dataset.f; renderPins(); renderPanel(); });
+      });
+      panel.querySelector('[data-export]').addEventListener('click', exportComments);
+      var importFile = panel.querySelector('[data-import-file]');
+      panel.querySelector('[data-import]').addEventListener('click', function () { importFile.click(); });
+      importFile.addEventListener('change', function () {
+        if (importFile.files && importFile.files[0]) importComments(importFile.files[0]);
+        importFile.value = '';
       });
     }
     renderPanel();
