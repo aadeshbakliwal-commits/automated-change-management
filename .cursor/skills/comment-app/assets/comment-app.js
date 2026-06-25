@@ -676,6 +676,12 @@
         pin.appendChild(n);
       }
       pin.dataset.id = t.id;
+      // Only show a pin when its anchored element is actually present on the
+      // current screen. Otherwise hide it (the reposition loop re-shows it if the
+      // element appears). This stops comments made on one view — e.g. the create
+      // wizard — from floating onto another view like the requests list, where
+      // their element doesn't exist.
+      if (!pos.found) pin.style.display = 'none';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
       pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
@@ -697,6 +703,11 @@
       var t = map[pin.dataset.id];
       if (!t) return;
       var pos = resolveAnchor(t.anchor);
+      // Hide the pin whenever its anchored element isn't on the current screen
+      // (and re-show it the moment it is) — keeps pins glued to real elements and
+      // off views where their target doesn't exist.
+      if (!pos.found) { pin.style.display = 'none'; return; }
+      pin.style.display = '';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
       pin.classList.toggle('dc-pin--stale', !!pos.stale);
