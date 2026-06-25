@@ -22,16 +22,7 @@ DOM, so it never clashes with the app's styles or code.
    markers — they make removal trivial:
 
 ```html
-<!-- BEGIN Design Comments — delete this whole block to remove -->
-<script>
-  window.CommentApp = { config: { projectKey: 'YOUR-PROJECT-KEY' } };
-  (function () {
-    var s = document.createElement('script');
-    s.src = '/comment-app.js?v=' + Date.now(); // cache-bust on each load
-    document.body.appendChild(s);
-  })();
-</script>
-<!-- END Design Comments -->
+<!-- BEGIN Design Comments — delete this whole block to remove --><script>window.CommentApp={config:{projectKey:'YOUR-PROJECT-KEY'}};(function(){var s=document.createElement('script');s.src='/comment-app.js?v='+Date.now();document.body.appendChild(s);})();</script><!-- END Design Comments -->
 ```
 
 3. Set a unique `projectKey` per prototype (it namespaces the comments).
