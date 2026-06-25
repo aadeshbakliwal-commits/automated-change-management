@@ -1,21 +1,38 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
-import { XXL, LG, MD } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, Anchor } from '@zendeskgarden/react-buttons';
-import { Well } from '@zendeskgarden/react-notifications';
-import { FileUpload, Field, Label, Message, File as FileComponent } from '@zendeskgarden/react-forms';
-import { Modal, Header, Body, Footer, Close as ModalClose } from '@zendeskgarden/react-modals';
-import { Alert } from '@zendeskgarden/react-notifications';
-import { Skeleton } from '@zendeskgarden/react-loaders';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Table } from '@zendeskgarden/react-tables';
+import {
+  ThemeProvider,
+  XXL,
+  LG,
+  MD,
+  PALETTE,
+  Button,
+  Anchor,
+  Well,
+  FileUpload,
+  Field,
+  File as FileComponent,
+  Modal,
+  Alert,
+  Skeleton,
+  Tag,
+  Breadcrumb,
+  Table,
+} from '@zendesk-ui/react-components';
+// No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import UploadIcon from '@zendeskgarden/svg-icons/src/16/upload-stroke.svg?react';
-import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-stroke.svg?react';
-import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
-import SparkleStrokeIcon from '@zendeskgarden/svg-icons/src/16/sparkle-stroke.svg?react';
+import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import SparkleStrokeIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
+
+// Flora exposes these as compound subcomponents of Modal / Field.
+const Header = Modal.Header;
+const Body = Modal.Body;
+const Footer = Modal.Footer;
+const ModalClose = Modal.Close;
+const Label = Field.Label;
+const Message = Field.Message;
 
 // === Standard Admin Page Layout ===
 
@@ -276,6 +293,14 @@ type WorkspacePhase = 'empty' | 'processing' | 'active';
 const DEFAULT_POLICY_DOCUMENT = 'change-management-policy-v1.pdf';
 
 export default function ChangeManagementWorkspace() {
+  return (
+    <ThemeProvider>
+      <ChangeManagementWorkspaceContent />
+    </ThemeProvider>
+  );
+}
+
+function ChangeManagementWorkspaceContent() {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -509,7 +534,7 @@ export default function ChangeManagementWorkspace() {
                     handleOpenPreviousVersion(version);
                   }}
                 >
-                  Open
+                  View
                 </Anchor>
               </Table.Cell>
             </Table.Row>
@@ -716,15 +741,15 @@ export default function ChangeManagementWorkspace() {
             </Tag>
           </VersionCardTitleRow>
           <VersionCardActions>
-            <Anchor
-              href="#"
+            <Button
+              isBasic
               onClick={(e) => {
                 e.preventDefault();
                 handleViewPolicy();
               }}
             >
-              Open
-            </Anchor>
+              View
+            </Button>
           </VersionCardActions>
         </VersionCardHeader>
 
@@ -767,16 +792,16 @@ export default function ChangeManagementWorkspace() {
               {documentName}
             </MD>
           </PolicyDocumentText>
-          <Anchor
-            href="#"
+          <Button
+            isBasic
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
               handleViewDocument();
             }}
           >
-            View document
-          </Anchor>
+            View
+          </Button>
         </PolicyDocumentCard>
 
         <SummaryCallout>

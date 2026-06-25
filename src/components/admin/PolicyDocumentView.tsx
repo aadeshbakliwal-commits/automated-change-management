@@ -1,11 +1,15 @@
 import { useParams } from 'react-router-dom';
 import styled from 'styled-components';
-import { XXL, MD } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, Anchor } from '@zendeskgarden/react-buttons';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Tag } from '@zendeskgarden/react-tags';
-import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
+import {
+  ThemeProvider,
+  XXL,
+  PALETTE,
+  Button,
+  Breadcrumb,
+  Tag,
+} from '@zendesk-ui/react-components';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+// No Flora equivalent yet — Garden fallback (per flora-check).
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 
 const PageWrapper = styled.div`
@@ -102,7 +106,15 @@ interface PolicyDocumentViewProps {
   versionId?: string;
 }
 
-export default function PolicyDocumentView({ versionId: versionIdProp }: PolicyDocumentViewProps = {}) {
+export default function PolicyDocumentView(props: PolicyDocumentViewProps = {}) {
+  return (
+    <ThemeProvider>
+      <PolicyDocumentViewContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function PolicyDocumentViewContent({ versionId: versionIdProp }: PolicyDocumentViewProps = {}) {
   const params = useParams();
   const versionId = versionIdProp ?? params.versionId;
 

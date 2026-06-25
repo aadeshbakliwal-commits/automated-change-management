@@ -1,25 +1,29 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { XXL, LG, MD, SM } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, Anchor } from '@zendeskgarden/react-buttons';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Table } from '@zendeskgarden/react-tables';
-import CopyIcon from '@zendeskgarden/svg-icons/src/16/copy-stroke.svg?react';
-import SparkleIcon from '@zendeskgarden/svg-icons/src/16/sparkle-fill.svg?react';
-import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-stroke.svg?react';
+import {
+  ThemeProvider,
+  XXL,
+  LG,
+  MD,
+  SM,
+  PALETTE,
+  Button,
+  Anchor,
+  Breadcrumb,
+  Tag,
+  Table,
+} from '@zendesk-ui/react-components';
+import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+// No Flora equivalent yet — Garden fallbacks (per flora-check).
 import ShieldIcon from '@zendeskgarden/svg-icons/src/16/shield-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
-import LinkIcon from '@zendeskgarden/svg-icons/src/16/link-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import PlayCircleIcon from '@zendeskgarden/svg-icons/src/16/play-circle-stroke.svg?react';
 import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react';
 import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
-import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
 import ShareIcon from '@zendeskgarden/svg-icons/src/16/share-stroke.svg?react';
 import ChevronRightIcon from '@zendeskgarden/svg-icons/src/12/chevron-right-stroke.svg?react';
 
@@ -771,7 +775,15 @@ interface ChangeManagementTemplateDetailProps {
   } | null;
 }
 
-export default function ChangeManagementTemplateDetail({ copilotMessageHandler }: ChangeManagementTemplateDetailProps = {}) {
+export default function ChangeManagementTemplateDetail(props: ChangeManagementTemplateDetailProps = {}) {
+  return (
+    <ThemeProvider>
+      <ChangeManagementTemplateDetailContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: ChangeManagementTemplateDetailProps = {}) {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
 
@@ -928,7 +940,6 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
           <PolicyTitle>{templateData.policyReference}</PolicyTitle>
           <PolicyLink href={templateData.policyUrl} isExternal>
             Open policy
-            <LinkIcon />
           </PolicyLink>
         </Card>
 
@@ -1187,10 +1198,10 @@ export default function ChangeManagementTemplateDetail({ copilotMessageHandler }
 
       {isEditing && (
         <ActionFooter>
-          <Button isBasic onClick={handleCancel} style={{ height: '40px', padding: '8px 16px' }}>
+          <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button isPrimary onClick={handleCancel} style={{ height: '40px', padding: '8px 16px' }}>
+          <Button isPrimary onClick={handleCancel}>
             Save Changes
           </Button>
         </ActionFooter>

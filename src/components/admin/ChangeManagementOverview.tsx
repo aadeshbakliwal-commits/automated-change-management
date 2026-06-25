@@ -1,14 +1,24 @@
 import { useState } from 'react';
 import styled from 'styled-components';
-import { XXL, LG, MD, SM } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Anchor, Button } from '@zendeskgarden/react-buttons';
-import { Field, Checkbox, Label, Hint } from '@zendeskgarden/react-forms';
-import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
+import {
+  ThemeProvider,
+  XXL,
+  LG,
+  MD,
+  SM,
+  PALETTE,
+  getColor,
+  Breadcrumb,
+  Tag,
+  Anchor,
+  Button,
+  Field,
+  Checkbox,
+} from '@zendesk-ui/react-components';
+import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
+import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+// No Flora equivalent yet — Garden fallback (per flora-check).
 import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
-import CalendarIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
 const PageWrapper = styled.div`
   padding: 32px 40px;
@@ -148,7 +158,12 @@ const StatusLink = styled(Anchor)`
   }
 `;
 
-const FlowCard = styled.div`
+const FlowCard = styled.button.attrs({ type: 'button' })`
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -156,6 +171,21 @@ const FlowCard = styled.div`
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
+  transition: border-color 0.25s ease-in-out, box-shadow 0.1s ease-in-out,
+    background-color 0.25s ease-in-out;
+
+  &:hover {
+    border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
+    background-color: ${props =>
+      getColor({ theme: props.theme, variable: 'background.primaryEmphasis', transparency: props.theme.opacity[100] })};
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
+    box-shadow: 0 0 0 3px
+      ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis', transparency: props.theme.opacity[300] })};
+  }
 `;
 
 const FlowIconChip = styled.div<{ $bg: string; $color: string }>`
@@ -249,7 +279,8 @@ export default function ChangeManagementOverview() {
   const hasChanges = isActive !== savedActive;
 
   return (
-    <OverviewRoot>
+    <ThemeProvider>
+      <OverviewRoot>
       <PageWrapper>
         <BreadcrumbSection>
           <Breadcrumb>
@@ -279,8 +310,8 @@ export default function ChangeManagementOverview() {
         <ToggleSection>
           <Field>
             <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)}>
-              <Label>Turn on Change Management</Label>
-              <Hint>If turned off, your configuration is preserved. You can reactivate it anytime.</Hint>
+              <Field.Label>Turn on Change Management</Field.Label>
+              <Field.Hint>If turned off, your configuration is preserved. You can reactivate it anytime.</Field.Hint>
             </Checkbox>
           </Field>
         </ToggleSection>
@@ -351,14 +382,15 @@ export default function ChangeManagementOverview() {
 
       {hasChanges && (
         <ActionFooter>
-          <Button isBasic onClick={() => setIsActive(savedActive)} style={{ height: '40px', padding: '8px 16px' }}>
+          <Button isBasic onClick={() => setIsActive(savedActive)}>
             Cancel
           </Button>
-          <Button isPrimary onClick={() => setSavedActive(isActive)} style={{ height: '40px', padding: '8px 16px' }}>
+          <Button isPrimary onClick={() => setSavedActive(isActive)}>
             Save
           </Button>
         </ActionFooter>
       )}
-    </OverviewRoot>
+      </OverviewRoot>
+    </ThemeProvider>
   );
 }

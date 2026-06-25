@@ -1,25 +1,37 @@
-import { useState, Fragment } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
-import { XXL, LG, MD, SM } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, Anchor } from '@zendeskgarden/react-buttons';
-import { Well } from '@zendeskgarden/react-notifications';
-import { Modal, Header, Body, Footer, Close as ModalClose } from '@zendeskgarden/react-modals';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Table } from '@zendeskgarden/react-tables';
+import {
+  ThemeProvider,
+  XXL,
+  LG,
+  MD,
+  SM,
+  PALETTE,
+  Button,
+  Well,
+  Modal,
+  Tag,
+  Breadcrumb,
+  Table,
+} from '@zendesk-ui/react-components';
+import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import CheckCircleIcon from '@zendesk-ui/assets/icons/20px/circle-check-stroke.svg?react';
+import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
+import BookIcon from '@zendesk-ui/assets/icons/20px/book-open-fill.svg?react';
+import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
+// No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
-import CalendarIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
-import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-stroke.svg?react';
-import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
-import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
-import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react';
-import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
-import BookIcon from '@zendeskgarden/svg-icons/src/16/book-open-stroke.svg?react';
-import XStrokeIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
+
+// Flora exposes these as compound subcomponents of Modal.
+const Header = Modal.Header;
+const Body = Modal.Body;
+const Footer = Modal.Footer;
+const ModalClose = Modal.Close;
 import { FileUpload, Field, Label, Message, File as FileComponent } from '@zendeskgarden/react-forms';
 import { Skeleton } from '@zendeskgarden/react-loaders';
 
@@ -312,84 +324,25 @@ const ChangeTypeDesc = styled(MD)`
   margin: 0;
 `;
 
-const Stepper = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const StepPill = styled.span<{ $complete?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 6px;
-  border-radius: 8px;
-  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  background: ${props => (props.$complete ? PALETTE.green[100] : PALETTE.grey[100])};
-  color: ${props => (props.$complete ? PALETTE.green[800] : PALETTE.grey[900])};
-`;
-
-const StepNumber = styled.span<{ $complete?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  font-size: 10px;
-  font-weight: 700;
-  flex-shrink: 0;
-  background: ${props => (props.$complete ? PALETTE.green[600] : PALETTE.grey[500])};
-  color: ${PALETTE.white};
-`;
-
-const StepChevron = styled.div`
-  display: inline-flex;
-  align-items: center;
-  color: ${PALETTE.grey[500]};
-
-  svg {
-    width: 14px;
-    height: 14px;
-  }
-`;
-
 const WORKFLOWS = [
   {
     type: 'Standard',
     color: PALETTE.green[600],
-    description: 'Pre-approved routine changes — fast path, no CAB.',
+    description: 'Pre-approved, low-risk changes that follow a documented, repeatable procedure. No CAB review is needed, so they take the fast path and can be implemented on demand.',
     steps: ['Draft', 'Auto-approved', 'Scheduled', 'In progress', 'Completed'],
   },
   {
     type: 'Normal',
     color: PALETTE.blue[600],
-    description: 'Production-impacting changes that go through CAB review.',
+    description: 'Production-impacting changes that need formal assessment before they go ahead. The Change Advisory Board (CAB) reviews each one for risk, impact, and timing, then schedules it for release.',
     steps: ['Draft', 'Peer review', 'CAB review', 'Scheduled', 'In progress', 'Validation', 'Completed'],
   },
   {
     type: 'Emergency',
     color: PALETTE.red[600],
-    description: 'Expedited path for critical incidents — executive sign-off.',
+    description: 'Urgent changes that respond to a live incident or critical vulnerability. They follow an expedited path with executive sign-off, then a post-implementation review once service is restored.',
     steps: ['Draft', 'Emergency approval', 'In progress', 'Post-implementation review', 'Completed'],
   },
-];
-
-const STATES = [
-  'Draft',
-  'Pending approval',
-  'Scheduled',
-  'In progress',
-  'Implemented',
-  'Cancelled',
-  'Rollback',
-  'Closed',
 ];
 
 const REQUIRED_FIELDS = [
@@ -504,7 +457,15 @@ interface ChangeManagementDraftProps {
   } | null;
 }
 
-export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeManagementDraftProps = {}) {
+export default function ChangeManagementDraft(props: ChangeManagementDraftProps = {}) {
+  return (
+    <ThemeProvider>
+      <ChangeManagementDraftContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagementDraftProps = {}) {
   console.log('ChangeManagementDraft mounted', { hasCopilotHandler: !!copilotMessageHandler });
   const navigate = useNavigate();
   const location = useLocation();
@@ -760,51 +721,9 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       </div>
 
       <PageContentSection>
-        <SectionTitle>Policy scope</SectionTitle>
-        {isProcessingPolicy ? (
-          <CardGrid>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-          </CardGrid>
-        ) : (
-          <CardGrid>
-            <TemplateCard>
-              <ScopeLabel>Systems</ScopeLabel>
-              <TagColumn>
-                <Tag size="medium"><span>Production infrastructure</span></Tag>
-                <Tag size="medium"><span>Customer-facing applications</span></Tag>
-                <Tag size="medium"><span>Internal APIs and databases</span></Tag>
-              </TagColumn>
-            </TemplateCard>
-
-            <TemplateCard>
-              <ScopeLabel>Environments</ScopeLabel>
-              <TagRow>
-                <Tag size="medium"><span>Production</span></Tag>
-                <Tag size="medium"><span>Pre-production / staging</span></Tag>
-              </TagRow>
-            </TemplateCard>
-
-            <TemplateCard>
-              <ScopeLabel>Out of scope</ScopeLabel>
-              <ScopeText>Developer sandboxes · Local environments</ScopeText>
-            </TemplateCard>
-          </CardGrid>
-        )}
-      </PageContentSection>
-
-      <PageContentSection>
         <SectionTitle>Change types</SectionTitle>
-        <SectionSubtitle>
-          Categories of change recognised by this policy. How each type maps to states and fields is defined in the matching{' '}
-          <Anchor href="#" onClick={(e) => e.preventDefault()}>change playbook</Anchor>.
+        <SectionSubtitle style={{ maxWidth: 'none' }}>
+          The categories of change this policy governs. Each type follows its own approval path, matched to its risk, impact, and urgency.
         </SectionSubtitle>
         {isProcessingPolicy ? (
           <CardGrid>
@@ -834,57 +753,10 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       </PageContentSection>
 
       <PageContentSection>
-        <SectionTitle>States</SectionTitle>
-        <SectionSubtitle>
-          Lifecycle states a change request can move through, as defined in this policy.
-        </SectionSubtitle>
-        {isProcessingPolicy ? (
-          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
-            <Skeleton height="60px" />
-          </div>
-        ) : (
-          <ContentCard style={{ marginBottom: 0 }}>
-            <Stepper>
-              {STATES.map((state, index) => (
-                <Fragment key={state}>
-                  <StepPill>
-                    <StepNumber>{index + 1}</StepNumber>
-                    {state}
-                  </StepPill>
-                  {index < STATES.length - 1 && (
-                    <StepChevron>
-                      <ChevronRightIcon />
-                    </StepChevron>
-                  )}
-                </Fragment>
-              ))}
-            </Stepper>
-          </ContentCard>
-        )}
-      </PageContentSection>
-
-      <PageContentSection>
-        <SectionTitle>Required fields</SectionTitle>
-        <SectionSubtitle>
-          Information the policy requires on a change request. Which fields apply to which change type is configured in the playbook.
-        </SectionSubtitle>
-        {isProcessingPolicy ? (
-          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
-            <Skeleton height="60px" />
-          </div>
-        ) : (
-          <ContentCard style={{ marginBottom: 0 }}>
-            <PillWrap>
-              {REQUIRED_FIELDS.map(field => (
-                <FieldPill key={field}>{field}</FieldPill>
-              ))}
-            </PillWrap>
-          </ContentCard>
-        )}
-      </PageContentSection>
-
-      <PageContentSection>
         <SectionTitle>Risk assessment matrix</SectionTitle>
+        <SectionSubtitle>
+          How change type and priority combine to set each request's risk level.
+        </SectionSubtitle>
         {isProcessingPolicy ? (
           <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
             <Skeleton height="200px" />
@@ -902,7 +774,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
             </Table.Head>
             <Table.Body>
               <Table.Row>
-                <Table.Cell><strong>Standard</strong></Table.Cell>
+                <Table.Cell>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <TemplateIcon $color={PALETTE.green[600]} />
+                    <strong>Standard</strong>
+                  </span>
+                </Table.Cell>
                 <Table.Cell>
                   <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
                   <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
@@ -917,7 +794,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell><strong>Normal</strong></Table.Cell>
+                <Table.Cell>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <TemplateIcon $color={PALETTE.blue[600]} />
+                    <strong>Normal</strong>
+                  </span>
+                </Table.Cell>
                 <Table.Cell>
                   <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
                   <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
@@ -932,7 +814,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell><strong>Emergency</strong></Table.Cell>
+                <Table.Cell>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <TemplateIcon $color={PALETTE.red[600]} />
+                    <strong>Emergency</strong>
+                  </span>
+                </Table.Cell>
                 <Table.Cell>
                   <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
                   <Tag hue="grey" size="small"><span>ITIL DEFAULT</span></Tag>
@@ -953,7 +840,66 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       </PageContentSection>
 
       <PageContentSection>
+        <SectionTitle>Approvals</SectionTitle>
+        <SectionSubtitle>
+          Who must sign off before each type of change can proceed.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="160px" />
+          </div>
+        ) : (
+          <TableCard>
+            <Table>
+              <Table.Head>
+                <Table.HeaderRow>
+                  <Table.HeaderCell width="40%">Change type</Table.HeaderCell>
+                  <Table.HeaderCell width="60%">Approver groups/users</Table.HeaderCell>
+                </Table.HeaderRow>
+              </Table.Head>
+              <Table.Body>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.green[600]} />
+                      Standard
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>Pre-approved (no CAB)</Table.Cell>
+                </Table.Row>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.blue[600]} />
+                      Normal
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Tag hue="grey" size="small"><span>CAB review</span></Tag>
+                  </Table.Cell>
+                </Table.Row>
+                <Table.Row>
+                  <Table.Cell>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <TemplateIcon $color={PALETTE.red[600]} />
+                      Emergency
+                    </span>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Tag hue="grey" size="small"><span>Emergency approver</span></Tag>
+                  </Table.Cell>
+                </Table.Row>
+              </Table.Body>
+            </Table>
+          </TableCard>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
         <SectionTitle>Scheduling</SectionTitle>
+        <SectionSubtitle>
+          Approved maintenance windows, CAB meeting times, and change freeze periods.
+        </SectionSubtitle>
 
         {isProcessingPolicy ? (
           <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
@@ -1041,58 +987,12 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       </PageContentSection>
 
       <PageContentSection>
-        <SectionTitle>Approvals</SectionTitle>
-        {isProcessingPolicy ? (
-          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
-            <Skeleton height="160px" />
-          </div>
-        ) : (
-          <TableCard>
-            <Table>
-              <Table.Head>
-                <Table.HeaderRow>
-                  <Table.HeaderCell width="40%">Change type</Table.HeaderCell>
-                  <Table.HeaderCell width="60%">Approver groups/users</Table.HeaderCell>
-                </Table.HeaderRow>
-              </Table.Head>
-              <Table.Body>
-                <Table.Row>
-                  <Table.Cell>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <TemplateIcon $color={PALETTE.green[600]} />
-                      Standard
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell>Pre-approved (no CAB)</Table.Cell>
-                </Table.Row>
-                <Table.Row>
-                  <Table.Cell>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <TemplateIcon $color={PALETTE.blue[600]} />
-                      Normal
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell>CAB review</Table.Cell>
-                </Table.Row>
-                <Table.Row>
-                  <Table.Cell>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                      <TemplateIcon $color={PALETTE.red[600]} />
-                      Emergency
-                    </span>
-                  </Table.Cell>
-                  <Table.Cell>Emergency approver</Table.Cell>
-                </Table.Row>
-              </Table.Body>
-            </Table>
-          </TableCard>
-        )}
-      </PageContentSection>
-
-      <PageContentSection>
         <TwoColumnRow>
           <Column>
             <SectionTitle>Post-implementation</SectionTitle>
+            <SectionSubtitle>
+              Checks to verify, monitor, and review a change once it's live.
+            </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <CheckList>
                 <CheckItem>
@@ -1113,6 +1013,9 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
 
           <Column>
             <SectionTitle>Exceptions</SectionTitle>
+            <SectionSubtitle>
+              When a change may deviate from this policy, and who can authorise it.
+            </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <CheckList>
                 <CheckItem>
@@ -1134,18 +1037,93 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
       </PageContentSection>
 
       <PageContentSection>
+        <SectionTitle>Required fields</SectionTitle>
+        <SectionSubtitle>
+          The details every change request must capture before it can be submitted.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <div style={{ padding: 20, background: 'white', borderRadius: 12, border: `1px solid ${PALETTE.grey[300]}` }}>
+            <Skeleton height="60px" />
+          </div>
+        ) : (
+          <ContentCard style={{ marginBottom: 0 }}>
+            <PillWrap>
+              {REQUIRED_FIELDS.map(field => (
+                <FieldPill key={field}>{field}</FieldPill>
+              ))}
+            </PillWrap>
+          </ContentCard>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
+        <SectionTitle>Policy scope</SectionTitle>
+        <SectionSubtitle>
+          The systems and environments this change policy applies to.
+        </SectionSubtitle>
+        {isProcessingPolicy ? (
+          <CardGrid>
+            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="120px" />
+            </div>
+            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="120px" />
+            </div>
+            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
+              <Skeleton height="120px" />
+            </div>
+          </CardGrid>
+        ) : (
+          <CardGrid>
+            <TemplateCard>
+              <ScopeLabel>Systems</ScopeLabel>
+              <TagColumn>
+                <Tag size="medium"><span>Production infrastructure</span></Tag>
+                <Tag size="medium"><span>Customer-facing applications</span></Tag>
+                <Tag size="medium"><span>Internal APIs and databases</span></Tag>
+              </TagColumn>
+            </TemplateCard>
+
+            <TemplateCard>
+              <ScopeLabel>Environments</ScopeLabel>
+              <TagRow>
+                <Tag size="medium"><span>Production</span></Tag>
+                <Tag size="medium"><span>Pre-production / staging</span></Tag>
+              </TagRow>
+            </TemplateCard>
+
+            <TemplateCard>
+              <ScopeLabel>Out of scope</ScopeLabel>
+              <ScopeText>Developer sandboxes · Local environments</ScopeText>
+            </TemplateCard>
+          </CardGrid>
+        )}
+      </PageContentSection>
+
+      <PageContentSection>
         <SectionTitle>Related playbooks</SectionTitle>
-        <CardGrid>
-          {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
-            <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()}>
-              <IconChip $bg={PALETTE.blue[100]}>
-                <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
-              </IconChip>
-              <PlaybookName>{playbook}</PlaybookName>
+        <SectionSubtitle style={{ maxWidth: 'none' }}>
+          Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
+        </SectionSubtitle>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <CardGrid style={{ flex: 1, minWidth: 0 }}>
+            {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
+              <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()}>
+                <IconChip $bg={PALETTE.blue[100]}>
+                  <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
+                </IconChip>
+                <PlaybookName>{playbook}</PlaybookName>
+                <NewWindowIcon />
+              </PlaybookCard>
+            ))}
+          </CardGrid>
+          <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0 }}>
+            More playbooks
+            <Button.EndIcon>
               <NewWindowIcon />
-            </PlaybookCard>
-          ))}
-        </CardGrid>
+            </Button.EndIcon>
+          </Button>
+        </div>
       </PageContentSection>
       </PageWrapper>
     </div>
