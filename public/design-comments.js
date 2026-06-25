@@ -375,6 +375,11 @@
 '.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
 '.dc-me__txt{font-size:12px;color:#000}' +
 '.dc-me__input{flex:1;min-width:110px}' +
+'.dc-namebar{display:flex;align-items:center;gap:6px;background:#fff;padding:3px 4px 3px 7px;box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
+'.dc-namebar__label{font-size:11px;color:var(--wl)}' +
+'.dc-namebar__name{font-size:12px;font-weight:700;color:#000;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+'.dc-namebar__edit{border:none;border-radius:0;background:var(--wf);color:#000;font-size:11px;padding:2px 8px;cursor:pointer;font-family:inherit;box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-namebar__edit:active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
 '.dc-comments::-webkit-scrollbar,.dc-panel .dc-list::-webkit-scrollbar,.dc-textarea::-webkit-scrollbar{width:16px;height:16px}' +
 '.dc-comments::-webkit-scrollbar-track,.dc-panel .dc-list::-webkit-scrollbar-track,.dc-textarea::-webkit-scrollbar-track{background:#fff}' +
 '.dc-comments::-webkit-scrollbar-thumb,.dc-panel .dc-list::-webkit-scrollbar-thumb,.dc-textarea::-webkit-scrollbar-thumb{background:var(--wf);' +
@@ -506,16 +511,56 @@
   function closeComposer() {
     if (S.ui.composer) { S.ui.composer.remove(); S.ui.composer = null; }
   }
+  // Reusable name field: editable input the first time, then a read-only field
+  // with an Edit button. Editing + changing the name propagates to past comments.
+  function createNameField(container) {
+    var editing = !S.name;
+    var changeCb = null;
+    var input = null;
+    function paint() {
+      if (editing) {
+        container.innerHTML = '<input class="dc-input dc-name" placeholder="Your name" />';
+        input = container.querySelector('.dc-name');
+        input.value = S.name || '';
+        input.addEventListener('input', function () { if (changeCb) changeCb(); });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && S.name) { e.stopPropagation(); editing = false; paint(); if (changeCb) changeCb(); }
+        });
+        setTimeout(function () { try { input.focus(); } catch (e) {} }, 0);
+      } else {
+        input = null;
+        container.innerHTML =
+          '<div class="dc-namebar"><span class="dc-namebar__label">Commenting as</span>' +
+          '<span class="dc-namebar__name">' + esc(S.name) + '</span>' +
+          '<button class="dc-namebar__edit" type="button" data-edit>Edit</button></div>';
+        container.querySelector('[data-edit]').addEventListener('click', function () {
+          editing = true; paint(); if (changeCb) changeCb();
+        });
+      }
+    }
+    paint();
+    return {
+      isValid: function () { return !!(editing ? (input && input.value.trim()) : S.name); },
+      onChange: function (cb) { changeCb = cb; },
+      commit: function () {
+        var name = editing && input ? input.value.trim() : (S.name || '');
+        if (!name || name === S.name) return Promise.resolve(S.name);
+        var old = S.name;
+        setName(name);
+        return Promise.resolve(old ? S.store.renameAuthor(old, name) : null).then(function () { return name; });
+      }
+    };
+  }
+
   function openComposer(clientX, clientY, anchor) {
     closeComposer();
     closePopover();
-    var needName = !S.name;
     var pop = el(
       '<div class="dc-pop dc-card">' +
         '<div class="dc-pop__head"><strong>New comment</strong>' +
           '<button class="dc-x" data-close>&times;</button></div>' +
         '<div class="dc-foot">' +
-          (needName ? '<input class="dc-input dc-name" placeholder="Your name" />' : '') +
+          '<div class="dc-namewrap"></div>' +
           '<textarea class="dc-textarea dc-body" placeholder="Leave feedback\u2026"></textarea>' +
           '<div class="dc-row"><span class="dc-hint">' + esc(location.pathname) +
             (S.cfg.gitSha ? ' \u00b7 ' + esc(shortSha(S.cfg.gitSha)) : '') + '</span>' +
@@ -531,13 +576,13 @@
     placeFixed(pop, clientX, clientY);
 
     var body = pop.querySelector('.dc-body');
-    var nameI = pop.querySelector('.dc-name');
+    var nameField = createNameField(pop.querySelector('.dc-namewrap'));
     var send = pop.querySelector('[data-send]');
     function validate() {
-      send.disabled = !body.value.trim() || (needName && !(nameI && nameI.value.trim()));
+      send.disabled = !body.value.trim() || !nameField.isValid();
     }
+    nameField.onChange(validate);
     body.addEventListener('input', validate);
-    if (nameI) nameI.addEventListener('input', validate);
     pop.querySelectorAll('[data-close]').forEach(function (b) {
       b.addEventListener('click', function () { closeComposer(); setCommentMode(false); });
     });
@@ -545,23 +590,24 @@
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !send.disabled) submit();
     });
     send.addEventListener('click', submit);
-    setTimeout(function () { (needName ? nameI : body).focus(); }, 0);
+    if (S.name) setTimeout(function () { body.focus(); }, 0);
+    validate();
 
     function submit() {
-      if (needName && nameI) setName(nameI.value.trim());
-      var thread = {
-        project_key: S.cfg.projectKey,
-        route: location.pathname,
-        anchor: anchor,
-        resolved: false,
-        git_sha: S.cfg.gitSha || null,
-        branch: S.cfg.branch || null,
-        deploy_url: S.cfg.deployUrl || null,
-        viewport: { w: window.innerWidth, h: window.innerHeight },
-        created_by: S.name
-      };
       send.disabled = true;
-      S.store.createThread(thread).then(function (created) {
+      nameField.commit().then(function () {
+        return S.store.createThread({
+          project_key: S.cfg.projectKey,
+          route: location.pathname,
+          anchor: anchor,
+          resolved: false,
+          git_sha: S.cfg.gitSha || null,
+          branch: S.cfg.branch || null,
+          deploy_url: S.cfg.deployUrl || null,
+          viewport: { w: window.innerWidth, h: window.innerHeight },
+          created_by: S.name
+        });
+      }).then(function (created) {
         return S.store.addComment(created.id, { body: body.value.trim(), created_by: S.name });
       }).then(function () {
         closeComposer(); setCommentMode(false);
@@ -604,7 +650,6 @@
     if (t.resolved) meta += '<span class="dc-chip dc-chip--res">Resolved</span>';
     if (posInfo.stale) meta += '<span class="dc-chip dc-chip--stale">Moved/stale</span>';
 
-    var needName = !S.name;
     var pop = el(
       '<div class="dc-pop dc-card">' +
         '<div class="dc-pop__head"><strong>Comment</strong>' +
@@ -612,7 +657,7 @@
         '<div class="dc-sub"><div class="dc-meta">' + meta + '</div></div>' +
         '<div class="dc-comments">' + comments + '</div>' +
         '<div class="dc-foot">' +
-          (needName ? '<input class="dc-input dc-name" placeholder="Your name" />' : '') +
+          '<div class="dc-namewrap"></div>' +
           '<textarea class="dc-textarea dc-reply" placeholder="Reply\u2026"></textarea>' +
           '<div class="dc-row">' +
             '<button class="dc-b dc-b--ghost" data-resolve>' + (t.resolved ? 'Reopen' : 'Resolve') + '</button>' +
@@ -628,15 +673,15 @@
     placeFixed(pop, x, y);
 
     var reply = pop.querySelector('.dc-reply');
-    var nameI = pop.querySelector('.dc-name');
+    var nameField = createNameField(pop.querySelector('.dc-namewrap'));
     var replyBtn = pop.querySelector('[data-reply]');
     var cm = pop.querySelector('.dc-comments');
     cm.scrollTop = cm.scrollHeight;
     function validate() {
-      replyBtn.disabled = !reply.value.trim() || (needName && !(nameI && nameI.value.trim()));
+      replyBtn.disabled = !reply.value.trim() || !nameField.isValid();
     }
+    nameField.onChange(validate);
     reply.addEventListener('input', validate);
-    if (nameI) nameI.addEventListener('input', validate);
     reply.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !replyBtn.disabled) doReply();
     });
@@ -654,9 +699,10 @@
     });
 
     function doReply() {
-      if (needName && nameI) setName(nameI.value.trim());
       replyBtn.disabled = true;
-      S.store.addComment(t.id, { body: reply.value.trim(), created_by: S.name }).then(function () {
+      nameField.commit().then(function () {
+        return S.store.addComment(t.id, { body: reply.value.trim(), created_by: S.name });
+      }).then(function () {
         return refresh();
       }).then(function () {
         var nt = S.threads.find(function (x) { return x.id === t.id; });
