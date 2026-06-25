@@ -153,7 +153,10 @@
     try { return JSON.parse(localStorage.getItem(this.key)) || { threads: [], comments: [] }; }
     catch (e) { return { threads: [], comments: [] }; }
   };
-  LocalStore.prototype._write = function (d) { localStorage.setItem(this.key, JSON.stringify(d)); };
+  LocalStore.prototype._write = function (d) {
+    try { localStorage.setItem(this.key, JSON.stringify(d)); }
+    catch (e) { console.warn('[design-comments] local save failed:', e && e.message); }
+  };
   LocalStore.prototype.getThreads = function () {
     var d = this._read();
     return Promise.resolve(d.threads.map(function (t) {
@@ -265,13 +268,32 @@
   // State + identity
   // --------------------------------------------------------------------------
   var S = {
-    cfg: null, store: null, online: false, name: '',
+    cfg: null, store: null, online: false, isLocal: false, name: '',
     threads: [], commentMode: false, filter: 'open',
     host: null, shadow: null, ui: {}, activeThreadId: null
   };
 
   function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
   function setName(n) { S.name = n; try { localStorage.setItem('dc:name', n); } catch (e) {} }
+
+  // Local dev always runs OFFLINE (comments stay in this browser). A deployed
+  // demo with Supabase creds runs SHARED. These are the hosts we treat as local.
+  function isLocalEnv() {
+    if (location.protocol === 'file:') return true;
+    var h = location.hostname || '';
+    return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' ||
+           h === '::1' || h === '[::1]' || /\.local$/.test(h);
+  }
+
+  // Ignore empty values, unreplaced build placeholders (%VITE_X%), and template
+  // dummies (YOUR-...), so leftover config never flips the widget into a broken
+  // "online" state pointed at invalid Supabase creds.
+  function cleanCred(v) {
+    if (v == null) return undefined;
+    v = String(v).trim();
+    if (!v || v.charAt(0) === '%' || /YOUR[-_]/i.test(v)) return undefined;
+    return v;
+  }
 
   function resolveConfig(user) {
     user = user || {};
@@ -280,8 +302,8 @@
     var enabled = pick(user.enabled, w.enabled, d.enabled);
     return {
       projectKey: pick(user.projectKey, w.projectKey, d.projectKey, 'default'),
-      supabaseUrl: pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl),
-      supabaseAnonKey: pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey),
+      supabaseUrl: cleanCred(pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl)),
+      supabaseAnonKey: cleanCred(pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey)),
       gitSha: pick(user.gitSha, w.gitSha, d.gitSha),
       branch: pick(user.branch, w.branch, d.branch),
       deployUrl: pick(user.deployUrl, w.deployUrl, d.deployUrl, location.origin),
@@ -308,6 +330,13 @@
   'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
 '.dc-toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:' + (Z + 5) + ';display:flex;gap:4px;align-items:center;background:var(--wf);padding:3px;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-status{pointer-events:auto;display:flex;align-items:center;gap:5px;height:32px;padding:0 8px;background:#fff;color:#000;font-size:11px;white-space:nowrap;cursor:default;' +
+  'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
+'.dc-status__dot{width:9px;height:9px;border:1px solid #000;background:var(--wl)}' +
+'.dc-status--online .dc-status__dot{background:#008000}' +
+'.dc-status--offline .dc-status__dot{background:#808080}' +
+'.dc-tip{position:fixed;z-index:' + (Z + 20) + ';max-width:220px;background:#ffffe1;color:#000;border:1px solid #000;padding:3px 7px;font-size:11px;line-height:1.45;pointer-events:none;box-shadow:1px 1px 0 rgba(0,0,0,.4)}' +
+'.dc-tip[hidden]{display:none}' +
 '.dc-btn{pointer-events:auto;width:32px;height:32px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
   'display:flex;align-items:center;justify-content:center;position:relative;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
@@ -409,6 +438,7 @@
     var overlay = el('<div class="dc-overlay"></div>');
     var toolbar = el(
       '<div class="dc-toolbar">' +
+        '<span class="dc-status"><span class="dc-status__dot"></span><span class="dc-status__txt"></span></span>' +
         '<button class="dc-btn dc-list" title="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
         '<button class="dc-btn dc-toggle" title="Comment mode (drop a pin)">' + ICON_CHAT + '</button>' +
       '</div>'
@@ -417,12 +447,49 @@
     S.shadow.appendChild(toolbar);
 
     S.ui.overlay = overlay;
+    S.ui.status = toolbar.querySelector('.dc-status');
     S.ui.toggle = toolbar.querySelector('.dc-toggle');
     S.ui.listBtn = toolbar.querySelector('.dc-list');
     S.ui.badge = toolbar.querySelector('.dc-badge');
 
     S.ui.toggle.addEventListener('click', function () { setCommentMode(!S.commentMode); });
     S.ui.listBtn.addEventListener('click', togglePanel);
+    S.ui.status.addEventListener('mouseenter', function () { showTip(S.ui.status.dataset.tip || '', S.ui.status); });
+    S.ui.status.addEventListener('mouseleave', hideTip);
+    applyStatus();
+  }
+
+  // Win95-style hover tooltip — replaces the native browser title on the status
+  // chip so the hint matches the widget's look.
+  function showTip(text, anchorEl) {
+    if (!S.ui.tip || !text) return;
+    S.ui.tip.textContent = text;
+    S.ui.tip.style.left = '-9999px';
+    S.ui.tip.style.top = '-9999px';
+    S.ui.tip.hidden = false;
+    var r = anchorEl.getBoundingClientRect();
+    var tw = S.ui.tip.offsetWidth, th = S.ui.tip.offsetHeight;
+    var left = clamp(r.left + r.width / 2 - tw / 2, 6, window.innerWidth - tw - 6);
+    var top = r.top - th - 6;
+    if (top < 6) top = r.bottom + 6;
+    S.ui.tip.style.left = left + 'px';
+    S.ui.tip.style.top = top + 'px';
+  }
+  function hideTip() { if (S.ui.tip) S.ui.tip.hidden = true; }
+
+  // Shows whether threads are Shared (deployed + Supabase) or Offline (local
+  // dev / no backend) in the toolbar.
+  function applyStatus() {
+    if (!S.ui.status) return;
+    var online = S.online;
+    S.ui.status.classList.toggle('dc-status--online', online);
+    S.ui.status.classList.toggle('dc-status--offline', !online);
+    var txt = S.ui.status.querySelector('.dc-status__txt');
+    if (txt) txt.textContent = online ? 'Shared' : 'Offline';
+    S.ui.status.removeAttribute('title');
+    S.ui.status.dataset.tip = online
+      ? 'Shared \u2014 everyone viewing this demo sees these comments.'
+      : 'Comments are stored locally on your computer. No one else will see them.';
   }
 
   function setCommentMode(on) {
@@ -579,6 +646,7 @@
       });
       S.ui.overlay.appendChild(pin);
     });
+    ensureRepositionLoop();
   }
 
   function repositionPins() {
@@ -784,11 +852,12 @@
       S.store.setResolved(t.id, !t.resolved).then(refresh).then(function () {
         var nt = S.threads.find(function (x) { return x.id === t.id; });
         if (nt) renderThreadPopover(nt, x, y);
-      });
+      }).catch(function (err) { alert('Could not update comment: ' + err.message); });
     });
     pop.querySelector('[data-delete]').addEventListener('click', function () {
       if (!confirm('Delete this whole thread?')) return;
-      S.store.remove(t.id).then(function () { closePopover(); return refresh(); });
+      S.store.remove(t.id).then(function () { closePopover(); return refresh(); })
+        .catch(function (err) { alert('Could not delete: ' + err.message); });
     });
 
     function doReply() {
@@ -1012,10 +1081,36 @@
     requestAnimationFrame(function () { rafPending = false; repositionPins(); });
   }
 
+  // Primary anchoring mechanism: a requestAnimationFrame loop that re-syncs every
+  // pin to its target element's live on-screen position. This tracks the element
+  // no matter what moves it — window scroll, an inner scroll container, momentum,
+  // or layout shifts — without relying on scroll events (which don't bubble and
+  // are easy to miss for nested scrollers). Runs only while pins are visible and
+  // the tab is active, then stops on its own.
+  var reposRaf = null;
+  function repositionLoop() {
+    repositionPins();
+    if (document.hidden || !S.ui.overlay || S.ui.overlay.childElementCount === 0) {
+      reposRaf = null;
+      return;
+    }
+    reposRaf = requestAnimationFrame(repositionLoop);
+  }
+  function ensureRepositionLoop() {
+    if (reposRaf == null && !document.hidden && S.ui.overlay && S.ui.overlay.childElementCount > 0) {
+      reposRaf = requestAnimationFrame(repositionLoop);
+    }
+  }
+
   function attachGlobalListeners() {
     document.addEventListener('click', onDocClickCapture, true);
-    window.addEventListener('scroll', scheduleReposition, { passive: true });
+    // Belt-and-suspenders nudges (the rAF loop above is the primary mechanism):
+    // capture phase also catches scrolls inside nested containers, and resize
+    // triggers an immediate re-sync.
+    window.addEventListener('scroll', scheduleReposition, { passive: true, capture: true });
     window.addEventListener('resize', scheduleReposition, { passive: true });
+    // Resume the loop when the tab becomes visible again.
+    document.addEventListener('visibilitychange', ensureRepositionLoop);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (S.ui.composer) closeComposer();
@@ -1058,14 +1153,18 @@
     S.cfg = resolveConfig(userConfig);
     if (!S.cfg.enabled) return;
     S.name = getName();
-    S.online = !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
+    // Local dev is always offline; a deployed demo with Supabase creds is shared.
+    S.isLocal = isLocalEnv();
+    S.online = !S.isLocal && !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
     S.store = S.online ? new SupabaseStore(S.cfg) : new LocalStore(S.cfg.projectKey);
     buildUI();
     refresh().then(openFromHash);
     attachGlobalListeners();
     lastViewKey = currentViewKey();
     if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
-    console.info('[design-comments] ready (' + (S.online ? 'shared via Supabase' : 'local only') + ', project "' + S.cfg.projectKey + '")');
+    console.info('[design-comments] ready (' +
+      (S.online ? 'shared via Supabase' : (S.isLocal ? 'offline \u2014 local dev' : 'offline \u2014 no backend')) +
+      ', project "' + S.cfg.projectKey + '")');
   }
 
   window.DesignComments = Object.assign(window.DesignComments || {}, {
