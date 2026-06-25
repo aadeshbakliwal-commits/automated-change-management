@@ -190,6 +190,13 @@
     this._write(d);
     return Promise.resolve();
   };
+  LocalStore.prototype.renameAuthor = function (oldName, newName) {
+    var d = this._read();
+    function upd(arr) { arr.forEach(function (x) { if (x.created_by === oldName) x.created_by = newName; }); }
+    upd(d.threads); upd(d.comments);
+    this._write(d);
+    return Promise.resolve();
+  };
 
   function SupabaseStore(cfg) {
     this.base = cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1';
@@ -243,6 +250,15 @@
   };
   SupabaseStore.prototype.remove = function (threadId) {
     return this._req('/dc_threads?id=eq.' + threadId, { method: 'DELETE' });
+  };
+  SupabaseStore.prototype.renameAuthor = function (oldName, newName) {
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    var old = 'eq.' + encodeURIComponent(oldName);
+    var body = JSON.stringify({ created_by: newName });
+    return Promise.all([
+      this._req('/dc_threads?project_key=' + pk + '&created_by=' + old, { method: 'PATCH', body: body }),
+      this._req('/dc_comments?project_key=' + pk + '&created_by=' + old, { method: 'PATCH', body: body })
+    ]);
   };
 
   // --------------------------------------------------------------------------
@@ -356,6 +372,9 @@
 '.dc-item__text{font-size:12px;color:#000;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
 '.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
 '.dc-empty{padding:30px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
+'.dc-me__txt{font-size:12px;color:#000}' +
+'.dc-me__input{flex:1;min-width:110px}' +
 '.dc-comments::-webkit-scrollbar,.dc-panel .dc-list::-webkit-scrollbar,.dc-textarea::-webkit-scrollbar{width:16px;height:16px}' +
 '.dc-comments::-webkit-scrollbar-track,.dc-panel .dc-list::-webkit-scrollbar-track,.dc-textarea::-webkit-scrollbar-track{background:#fff}' +
 '.dc-comments::-webkit-scrollbar-thumb,.dc-panel .dc-list::-webkit-scrollbar-thumb,.dc-textarea::-webkit-scrollbar-thumb{background:var(--wf);' +
@@ -678,6 +697,7 @@
             '<button data-f="version">This version</button>' +
           '</div>' +
           '<div class="dc-list"></div>' +
+          '<div class="dc-me"></div>' +
         '</div>'
       );
       S.shadow.appendChild(panel);
@@ -695,6 +715,7 @@
     S.ui.panel.querySelectorAll('.dc-seg button').forEach(function (b) {
       b.classList.toggle('active', b.dataset.f === S.filter);
     });
+    renderMe();
     var list = S.ui.panel.querySelector('.dc-list');
     var items = visibleThreads();
     if (!items.length) {
@@ -723,6 +744,49 @@
       item.addEventListener('click', function () { focusThread(t); });
       list.appendChild(item);
     });
+  }
+
+  // Identity row at the bottom of the panel: shows + lets you change your name.
+  function renderMe() {
+    if (!S.ui.panel) return;
+    var box = S.ui.panel.querySelector('.dc-me');
+    if (!box) return;
+    box.innerHTML =
+      '<span class="dc-me__txt">You: <b>' + esc(S.name || 'not set') + '</b></span>' +
+      '<button class="dc-b dc-b--ghost" data-rename>Change name</button>';
+    box.querySelector('[data-rename]').addEventListener('click', startRename);
+  }
+  function startRename() {
+    var box = S.ui.panel && S.ui.panel.querySelector('.dc-me');
+    if (!box) return;
+    box.innerHTML =
+      '<input class="dc-input dc-me__input" placeholder="Your name" />' +
+      '<div class="dc-actions"><button class="dc-b dc-b--ghost" data-cancel>Cancel</button>' +
+      '<button class="dc-b dc-b--primary" data-save>Save</button></div>';
+    var inp = box.querySelector('.dc-me__input');
+    inp.value = S.name || '';
+    setTimeout(function () { inp.focus(); inp.select(); }, 0);
+    box.querySelector('[data-cancel]').addEventListener('click', renderMe);
+    box.querySelector('[data-save]').addEventListener('click', function () { commitRename(inp.value); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') commitRename(inp.value);
+      else if (e.key === 'Escape') { e.stopPropagation(); renderMe(); }
+    });
+  }
+  function commitRename(val) {
+    var newName = (val || '').trim();
+    if (!newName || newName === S.name) { renderMe(); return; }
+    var old = S.name;
+    setName(newName);
+    Promise.resolve(S.store.renameAuthor(old, newName)).then(function () {
+      return refresh();
+    }).then(function () {
+      renderMe();
+      if (S.activeThreadId && S.ui.pop) {
+        var t = S.threads.find(function (x) { return x.id === S.activeThreadId; });
+        if (t) { var r = resolveAnchor(t.anchor); renderThreadPopover(t, r.x - window.scrollX, r.y - window.scrollY); }
+      }
+    }).catch(function (e) { alert('Could not change name: ' + e.message); });
   }
 
   function focusThread(t) {
