@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import TicketView from './ticket/TicketView';
+import TicketView, { type Stage } from './ticket/TicketView';
 import ChangeRequestsList from './ChangeRequestsList';
 import ChangeRequestWizard from './ChangeRequestWizard';
 
@@ -9,8 +9,16 @@ interface MainContentProps {
   onCloseTab?: (id: string) => void;
 }
 
+interface SubmittedDraft {
+  title: string;
+  changeId: string;
+  status: Stage;
+}
+
 export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: MainContentProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // A submitted draft opens the change-request detail view (in the Draft stage).
+  const [submittedDrafts, setSubmittedDrafts] = useState<Record<string, SubmittedDraft>>({});
 
   useEffect(() => {
     if (selectedTabId) {
@@ -39,16 +47,27 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
   };
 
   const handleCompleteCreate = (data: any) => {
-    console.log('Change request created:', data);
-    if (selectedId) {
-      onCloseTab?.(selectedId);
-    }
-    setSelectedId(null);
-    // Could navigate to the new change request here
+    if (!selectedId) return;
+    const changeId = `CHG-${Math.floor(1000 + Math.random() * 9000)}`;
+    const title = (data?.subject || '').trim() || 'New change request';
+    setSubmittedDrafts((prev) => ({ ...prev, [selectedId]: { title, changeId, status: 'Draft' } }));
+    // Rename the draft tab to the new change request and keep it open on the detail view.
+    onOpenTab?.(selectedId, title, changeId);
   };
 
-  // Show wizard if we're on a draft tab
+  // A submitted draft opens the detail view; an in-progress draft shows the wizard.
   if (selectedId?.startsWith('draft-')) {
+    const submitted = submittedDrafts[selectedId];
+    if (submitted) {
+      return (
+        <TicketView
+          title={submitted.title}
+          changeId={submitted.changeId}
+          status={submitted.status}
+          onBack={handleCancelCreate}
+        />
+      );
+    }
     return <ChangeRequestWizard onCancel={handleCancelCreate} onComplete={handleCompleteCreate} />;
   }
 

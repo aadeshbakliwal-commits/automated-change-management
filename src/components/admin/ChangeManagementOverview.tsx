@@ -225,7 +225,7 @@ const CONFIG_CARDS = [
   },
   {
     title: '3 playbooks ready',
-    description: 'Standard, emergency, and normal change playbooks active.',
+    description: 'Standard, Normal, and Emergency change playbooks active.',
     link: 'Create new playbook',
     action: false,
   },
@@ -298,7 +298,7 @@ export default function ChangeManagementOverview() {
         </TitleRow>
 
         <PageDescription>
-          Govern every change before it ships. Flag, review, and approve changes across your
+          Govern every change before it's deployed. Flag, review, and approve changes across your
           services so your team knows what's changing, who approved it, and when it goes live.
         </PageDescription>
 
@@ -311,7 +311,7 @@ export default function ChangeManagementOverview() {
           <Field>
             <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)}>
               <Field.Label>Turn on Change Management</Field.Label>
-              <Field.Hint>If turned off, your configuration is preserved. You can reactivate it anytime.</Field.Hint>
+              <Field.Hint>If you turn it off, your configuration is preserved. You can reactivate it anytime.</Field.Hint>
             </Checkbox>
           </Field>
         </ToggleSection>
@@ -321,7 +321,7 @@ export default function ChangeManagementOverview() {
             <Section>
               <SectionTitle>Configuration status</SectionTitle>
               <SectionSubtitle>
-                A snapshot of what's in place — jump straight to the next action from each card.
+                A snapshot of what's in place. Jump to the next action from each card.
               </SectionSubtitle>
               <CardGrid>
                 {CONFIG_CARDS.map(card => (
@@ -343,7 +343,7 @@ export default function ChangeManagementOverview() {
             <Section>
               <SectionTitle>Action flow templates</SectionTitle>
               <SectionSubtitle>
-                Keep your change records up-to-date using pre-built action flow templates.
+                Keep your change records up-to-date using prebuilt action flow templates.
               </SectionSubtitle>
               <LearnLink href="#" onClick={(e) => e.preventDefault()}>
                 Learn about action flows
@@ -365,13 +365,18 @@ export default function ChangeManagementOverview() {
             <Section>
               <SectionTitle>Resources</SectionTitle>
               <SectionSubtitle>
-                Guides and tutorials to help your team get the most out of change management.
+                Guides and tutorials to help your team get started with change management.
               </SectionSubtitle>
               <CardGrid>
                 {RESOURCES.map(resource => (
                   <FlowCard key={resource.title}>
-                    <FlowTitle>{resource.title}</FlowTitle>
-                    <FlowDesc>{resource.description}</FlowDesc>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+                        <FlowTitle>{resource.title}</FlowTitle>
+                        <FlowDesc>{resource.description}</FlowDesc>
+                      </div>
+                      <NewWindowIcon style={{ width: 16, height: 16, color: PALETTE.grey[600], flexShrink: 0 }} />
+                    </div>
                   </FlowCard>
                 ))}
               </CardGrid>

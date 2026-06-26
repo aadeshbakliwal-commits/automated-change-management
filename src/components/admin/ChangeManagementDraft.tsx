@@ -659,7 +659,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           </PageTitleRow>
           <PageDescription>
             {isRestoreMode
-              ? `Review version ${currentVersion} before publishing it as a new version`
+              ? `Review version ${currentVersion} before publishing it.`
               : isPreviousVersion
               ? `Version ${currentVersion}`
               : `Version ${nextVersion}`}
@@ -1015,21 +1015,21 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           <Column>
             <SectionTitle>Exceptions</SectionTitle>
             <SectionSubtitle>
-              When a change may deviate from this policy, and who can authorise it.
+              When a change may deviate from this policy, and who can authorize it.
             </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <CheckList>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  Freeze period override — requires VP-level approval.
+                  Freeze period override requires VP-level approval.
                 </CheckItem>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  CAB bypass — only permitted for genuine Emergency changes.
+                  CAB bypass is only permitted for genuine Emergency changes.
                 </CheckItem>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  Documentation waiver — never permitted; rollback plan is mandatory.
+                  Documentation waiver is never permitted. A rollback plan is mandatory.
                 </CheckItem>
               </CheckList>
             </ContentCard>
@@ -1135,7 +1135,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           </Header>
           <Body>
             <MD style={{ marginBottom: 16 }}>
-              Your policy document will be used to generate change templates, risk matrices, and workflow configurations.
+              Your policy document generates change templates, risk matrices, and workflow configurations.
             </MD>
             <Field>
               <Label>Policy document</Label>
@@ -1145,7 +1145,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   validation={showFileError ? 'error' : undefined}
                   onClick={handleFileUploadClick}
                 >
-                  Choose a file or drag and drop here
+                  Select a file or drag and drop here
                   <input
                     type="file"
                     accept=".pdf,.doc,.docx"
@@ -1162,7 +1162,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 </StyledFileComponent>
               )}
               {showFileError && (
-                <Message validation="error">Please select a file to upload</Message>
+                <Message validation="error">Select a file to upload</Message>
               )}
             </Field>
           </Body>

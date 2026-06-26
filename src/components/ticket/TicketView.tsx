@@ -251,12 +251,23 @@ const INITIAL_TASKS: Task[] = [
   }
 ];
 
+const STATUS_HUE: Record<Stage, string> = {
+  Draft: 'grey',
+  Review: 'blue',
+  Scheduled: 'yellow',
+  Implementation: 'green',
+  'Post-Implementation': 'green',
+};
+
 interface TicketViewProps {
   onBack?: () => void;
+  title?: string;
+  changeId?: string;
+  status?: Stage;
 }
 
-export default function TicketView({ onBack }: TicketViewProps) {
-  const currentStatus = 'Review';
+export default function TicketView({ onBack, title, changeId, status }: TicketViewProps) {
+  const currentStatus: Stage = status ?? 'Review';
   const stages: Stage[] = ['Draft', 'Review', 'Scheduled', 'Implementation', 'Post-Implementation'];
   const currentStageIndex = stages.indexOf(currentStatus as Stage);
   const [selectedTab, setSelectedTab] = useState('details');
@@ -385,11 +396,11 @@ export default function TicketView({ onBack }: TicketViewProps) {
                 <StickyHeaderWrapper>
                   <ConsolidatedHeader>
                     <HeaderLeft>
-                      <Title>Auth Service Upgrade - Q2 2026</Title>
+                      <Title>{title ?? 'Auth Service Upgrade - Q2 2026'}</Title>
                       <MetaInfo>
-                        <span>CHG-1234</span>
-                        <Tag hue="blue" size="medium">
-                          <span>Review</span>
+                        <span>{changeId ?? 'CHG-1234'}</span>
+                        <Tag hue={STATUS_HUE[currentStatus]} size="medium">
+                          <span>{currentStatus}</span>
                         </Tag>
                       </MetaInfo>
                     </HeaderLeft>

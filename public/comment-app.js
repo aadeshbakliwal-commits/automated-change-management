@@ -73,15 +73,87 @@
     return t.content.firstElementChild;
   }
 
+  // Pixel-art Clippy for the empty state — a wink at the Win9x era this widget riffs on.
+  // K = outline/brows, W = eye white, P = pupil, S = paperclip wire.
+  var CLIPPY_ART = [
+    '...KK.......KK...',
+    '..KKKKK...KKKKK..',
+    '..KWWWK...KWWWK..',
+    '..KWPWK...KWPWK..',
+    '..KWWWK...KWWWK..',
+    '..KKKKK...KKKKK..',
+    '....SSSSSSSSS....',
+    '...S..SSSSS..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..S.S.S..S...',
+    '...S..SSSSS..S...',
+    '...S.........S...',
+    '...S.........S...',
+    '....SSSSSSSSS....'
+  ];
+  function clippyArt() {
+    var colors = { K: '#2b2f33', W: '#ffffff', P: '#15181b', S: '#5f6975' };
+    var rows = CLIPPY_ART, h = rows.length, w = rows[0].length, px = 5, cells = '';
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var fill = colors[rows[y].charAt(x)];
+        if (fill) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill + '"/>';
+      }
+    }
+    // Eyelids that drop over the eye whites for the blink loop.
+    var lids = '<rect class="dc-lid" x="3" y="2" width="3" height="3" fill="#2b2f33"/>' +
+      '<rect class="dc-lid" x="11" y="2" width="3" height="3" fill="#2b2f33"/>';
+    return '<div class="dc-clippy" aria-hidden="true"><svg width="' + (w * px) + '" height="' + (h * px) +
+      '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">' +
+      cells + lids + '</svg></div>';
+  }
+
   // --------------------------------------------------------------------------
   // Anchoring — how a pin remembers WHERE it was dropped, robust to layout.
   // --------------------------------------------------------------------------
+  function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
+  function cssAttr(v) { return String(v).replace(/(["\\])/g, '\\$1'); }
+  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
+  function safeQueryAll(sel) { try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; } }
+  function isVisible(node) {
+    if (!node || !node.getBoundingClientRect) return false;
+    var r = node.getBoundingClientRect();
+    return r.width > 0 || r.height > 0;
+  }
+  function normText(s) { return (s || '').replace(/\s+/g, ' ').trim().slice(0, 120); }
+
+  // Stable attributes survive re-renders far better than styled-components' hashed
+  // class names, so we prefer them both when building and when resolving anchors.
+  var STABLE_ATTRS = ['data-testid', 'data-test-id', 'data-cy', 'name', 'aria-label', 'href', 'placeholder', 'alt', 'title', 'type', 'role'];
+
+  // A unique, stable selector for one element (its id or a stable attribute), or null.
+  function stableToken(node) {
+    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    var tag = node.tagName.toLowerCase();
+    for (var i = 0; i < STABLE_ATTRS.length; i++) {
+      var val = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (val) {
+        var sel = tag + '[' + STABLE_ATTRS[i] + '="' + cssAttr(val) + '"]';
+        if (safeCount(sel) === 1) return sel;
+      }
+    }
+    return null;
+  }
+
   function cssPath(node) {
     if (!(node instanceof Element)) return '';
-    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    var direct = stableToken(node);
+    if (direct) return direct;
     var parts = [], n = node, depth = 0;
-    while (n && n.nodeType === 1 && n !== document.body && depth < 6) {
-      if (n.id && safeCount('#' + cssEscape(n.id)) === 1) { parts.unshift('#' + cssEscape(n.id)); break; }
+    while (n && n.nodeType === 1 && n !== document.body && depth < 8) {
+      var token = stableToken(n);
+      if (token) { parts.unshift(token); break; } // anchor the path to a stable ancestor
       var seg = n.tagName.toLowerCase();
       var parent = n.parentElement;
       if (parent) {
@@ -93,53 +165,103 @@
     }
     return parts.join(' > ');
   }
-  function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
-  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
 
   function computeAnchor(node, clientX, clientY) {
     var r = node.getBoundingClientRect();
+    var attrs = {};
+    for (var i = 0; i < STABLE_ATTRS.length; i++) {
+      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (v) attrs[STABLE_ATTRS[i]] = v;
+    }
     return {
       selector: cssPath(node),
       tag: node.tagName ? node.tagName.toLowerCase() : null,
-      elementText: (node.textContent || '').trim().slice(0, 80),
+      attrs: attrs,
+      elementText: normText(node.textContent),
       relX: r.width ? clamp((clientX - r.left) / r.width, 0, 1) : 0.5,
       relY: r.height ? clamp((clientY - r.top) / r.height, 0, 1) : 0.5,
       pageRelX: (clientX + window.scrollX) / (document.documentElement.scrollWidth || 1),
       pageRelY: (clientY + window.scrollY) / (document.documentElement.scrollHeight || 1)
     };
   }
-  function findByText(tag, text) {
-    var needle = (text || '').trim();
-    if (!needle) return null;
-    var nodes = document.querySelectorAll(tag || '*');
+
+  function expectedPage(a) {
+    return {
+      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
+      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
+    };
+  }
+  function nodeCenter(node) {
+    var r = node.getBoundingClientRect();
+    return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
+  }
+  // From candidates, the visible one nearest the original drop point.
+  function nearestNode(nodes, exp) {
+    var best = null, bestD = Infinity;
     for (var i = 0; i < nodes.length; i++) {
-      if ((nodes[i].textContent || '').trim().slice(0, 80) === needle) return nodes[i];
+      if (!isVisible(nodes[i])) continue;
+      var c = nodeCenter(nodes[i]);
+      var dx = c.x - exp.x, dy = c.y - exp.y, d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = nodes[i]; }
+    }
+    return best;
+  }
+
+  // Cheap lookups (cost ~one querySelectorAll): exact selector, then stable attrs.
+  function findNodeCheap(a, exp) {
+    if (a.selector) {
+      var hits = safeQueryAll(a.selector);
+      if (hits.length === 1) { if (isVisible(hits[0])) return hits[0]; }
+      else if (hits.length > 1) { var n = nearestNode(hits, exp); if (n) return n; }
+    }
+    if (a.attrs) {
+      for (var k in a.attrs) {
+        if (!a.attrs.hasOwnProperty(k)) continue;
+        var cands = safeQueryAll((a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]');
+        if (cands.length === 1) { if (isVisible(cands[0])) return cands[0]; }
+        else if (cands.length > 1) { var nn = nearestNode(cands, exp); if (nn) return nn; }
+      }
     }
     return null;
   }
-  // Returns page coords (x,y) + whether the original element was found.
-  function resolveAnchor(a) {
-    var node = null;
-    try { if (a.selector) node = document.querySelector(a.selector); } catch (e) {}
-    if (node) {
-      var rr = node.getBoundingClientRect();
-      if (rr.width === 0 && rr.height === 0) node = null;
+  // Expensive lookup: match by visible text, preferring the tightest element
+  // (smallest subtree) and, among ties, the one nearest the original drop point.
+  function findByText(tag, text, exp) {
+    var needle = normText(text);
+    if (!needle) return null;
+    var nodes = safeQueryAll(tag || '*'), matches = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (!isVisible(nodes[i])) continue;
+      if (normText(nodes[i].textContent) === needle) matches.push(nodes[i]);
     }
-    var stale = false;
-    if (!node && a.elementText) { node = findByText(a.tag, a.elementText); if (node) stale = true; }
-    if (node) {
-      var r = node.getBoundingClientRect();
-      return {
-        x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
-        y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
-        found: true, stale: stale
-      };
-    }
+    if (!matches.length) return null;
+    matches.sort(function (a, b) { return a.getElementsByTagName('*').length - b.getElementsByTagName('*').length; });
+    var tightest = matches[0].getElementsByTagName('*').length;
+    var tight = matches.filter(function (n) { return n.getElementsByTagName('*').length === tightest; });
+    return (exp && nearestNode(tight, exp)) || tight[0];
+  }
+  function findNodeByText(a, exp) {
+    return findByText(a.tag, a.elementText, exp) || findByText('*', a.elementText, exp);
+  }
+
+  function posFromNode(node, a) {
+    var r = node.getBoundingClientRect();
     return {
-      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
-      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1),
-      found: false, stale: true
+      x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
+      y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
+      found: true, node: node
     };
+  }
+  // Returns page coords (x,y), whether the element was found, and the node itself.
+  // `allowText` gates the expensive text scan, which the per-frame loop skips.
+  function resolveAnchor(a, allowText) {
+    if (!a) return { x: 0, y: 0, found: false, node: null };
+    if (allowText === undefined) allowText = true;
+    var exp = expectedPage(a);
+    var node = findNodeCheap(a, exp);
+    if (!node && allowText) node = findNodeByText(a, exp);
+    if (node) return posFromNode(node, a);
+    return { x: exp.x, y: exp.y, found: false, node: null };
   }
 
   // --------------------------------------------------------------------------
@@ -352,7 +474,6 @@
   'border:2px solid;border-color:#fff var(--wd) var(--wd) #fff;box-shadow:3px 3px 0 rgba(0,0,0,.5)}' +
 '.dc-pin:hover{filter:brightness(1.12)}' +
 '.dc-pin:active{border-color:var(--wd) #fff #fff var(--wd)}' +
-'.dc-pin--stale{outline:2px dotted #000;outline-offset:1px}' +
 '.dc-pin__n{position:absolute;top:-8px;right:-8px;min-width:15px;height:15px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
 '.dc-toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:' + (Z + 5) + ';display:flex;gap:4px;align-items:center;background:var(--wf);padding:3px;' +
@@ -386,7 +507,6 @@
 '.dc-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}' +
 '.dc-chip{background:var(--wf);border:1px solid;border-color:var(--wh) var(--wl) var(--wl) var(--wh);padding:1px 5px;font-size:11px;color:#000;white-space:nowrap}' +
 '.dc-chip--res{background:var(--wtl);color:#fff;border-color:var(--wtl)}' +
-'.dc-chip--stale{background:#ff0;color:#000;border-color:#000}' +
 '.dc-chip--nav{background:var(--wn);color:#fff;border-color:var(--wn);cursor:pointer}' +
 '.dc-comments{max-height:280px;overflow:auto;padding:2px;margin:3px;background:#fff;' +
   'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
@@ -427,9 +547,16 @@
 '.dc-item__main{flex:1;min-width:0}' +
 '.dc-item__text{font-size:12px;color:#000;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
 '.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
-'.dc-empty{padding:30px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-clippy{image-rendering:pixelated;animation:dc-clippy-bob 2.6s ease-in-out infinite}' +
+'.dc-clippy svg{display:block;transform-origin:50% 92%;animation:dc-clippy-tilt 3.4s ease-in-out infinite}' +
+'.dc-clippy .dc-lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:dc-clippy-blink 4s ease-in-out infinite}' +
+'@keyframes dc-clippy-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}' +
+'@keyframes dc-clippy-tilt{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}' +
+'@keyframes dc-clippy-blink{0%,90%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}' +
 '.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
 '.dc-backup{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px;flex-wrap:wrap}' +
+'.dc-divider{margin:3px 6px;border-top:1px solid var(--wl);border-bottom:1px solid var(--wh)}' +
 '.dc-backup__txt{font-size:11px;color:var(--wl)}' +
 '.dc-me__txt{font-size:12px;color:#000}' +
 '.dc-me__input{flex:1;min-width:110px}' +
@@ -668,7 +795,6 @@
       var pin = el('<button class="dc-pin"></button>');
       pin.style.background = t.resolved ? '#008080' : colorFor(t.created_by);
       pin.classList.toggle('dc-pin--resolved', !!t.resolved);
-      pin.classList.toggle('dc-pin--stale', !!pos.stale);
       pin.textContent = initials(t.created_by);
       if (t.comments && t.comments.length > 1) {
         var n = el('<span class="dc-pin__n"></span>');
@@ -676,6 +802,8 @@
         pin.appendChild(n);
       }
       pin.dataset.id = t.id;
+      pin._node = pos.node;
+      pin._lastText = Date.now();
       // Only show a pin when its anchored element is actually present on the
       // current screen. Otherwise hide it (the reposition loop re-shows it if the
       // element appears). This stops comments made on one view — e.g. the create
@@ -702,7 +830,25 @@
     pins.forEach(function (pin) {
       var t = map[pin.dataset.id];
       if (!t) return;
-      var pos = resolveAnchor(t.anchor);
+      var a = t.anchor || {};
+      // Fast path: the cached element is still live on screen — just re-read its
+      // box. This runs every frame so the pin tracks scrolling and layout shifts
+      // without an expensive DOM lookup.
+      if (pin._node && document.contains(pin._node) && isVisible(pin._node)) {
+        var p = posFromNode(pin._node, a);
+        pin.style.display = '';
+        pin.style.left = (p.x - window.scrollX) + 'px';
+        pin.style.top = (p.y - window.scrollY) + 'px';
+        return;
+      }
+      // Cache miss (element re-rendered or removed). Retry with the cheap
+      // strategies every frame; gate the expensive text scan to a few times a
+      // second so a moved element can still be recovered without hurting perf.
+      var now = Date.now();
+      var allowText = (now - (pin._lastText || 0)) > 300;
+      if (allowText) pin._lastText = now;
+      var pos = resolveAnchor(a, allowText);
+      pin._node = pos.node;
       // Hide the pin whenever its anchored element isn't on the current screen
       // (and re-show it the moment it is) — keeps pins glued to real elements and
       // off views where their target doesn't exist.
@@ -710,7 +856,6 @@
       pin.style.display = '';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
-      pin.classList.toggle('dc-pin--stale', !!pos.stale);
     });
   }
 
@@ -846,7 +991,6 @@
   }
   function renderThreadPopover(t, x, y) {
     if (S.ui.pop) S.ui.pop.remove();
-    var posInfo = resolveAnchor(t.anchor);
     var comments = (t.comments || []).map(function (c) {
       return '<div class="dc-comment">' +
         '<div class="dc-avatar" style="background:' + colorFor(c.created_by) + '">' + esc(initials(c.created_by)) + '</div>' +
@@ -859,7 +1003,6 @@
     var meta = '<span class="dc-chip">' + esc(t.route || '/') + '</span>';
     if (t.git_sha) meta += '<span class="dc-chip">' + esc(shortSha(t.git_sha)) + (t.branch ? ' \u00b7 ' + esc(t.branch) : '') + '</span>';
     if (t.resolved) meta += '<span class="dc-chip dc-chip--res">Resolved</span>';
-    if (posInfo.stale) meta += '<span class="dc-chip dc-chip--stale">Moved/stale</span>';
 
     var pop = el(
       '<div class="dc-pop dc-card">' +
@@ -996,6 +1139,7 @@
             '</div>' +
             '<input type="file" accept="application/json,.json" data-import-file hidden />' +
           '</div>' +
+          '<div class="dc-divider"></div>' +
           '<div class="dc-me"></div>' +
         '</div>'
       );
@@ -1018,14 +1162,23 @@
   }
   function renderPanel() {
     if (!S.ui.panel) return;
+    var counts = {
+      open: S.threads.filter(function (t) { return !t.resolved; }).length,
+      all: S.threads.length,
+      version: S.threads.filter(function (t) { return sameVersion(t); }).length
+    };
+    var labels = { open: 'Open', all: 'All', version: 'This version' };
     S.ui.panel.querySelectorAll('.dc-seg button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.f === S.filter);
+      var f = b.dataset.f;
+      b.classList.toggle('active', f === S.filter);
+      var n = counts[f] || 0;
+      b.textContent = labels[f] + (n > 0 ? ' (' + n + ')' : '');
     });
     renderMe();
     var list = S.ui.panel.querySelector('.dc-list');
     var items = visibleThreads();
     if (!items.length) {
-      list.innerHTML = '<div class="dc-empty">No comments here yet.<br>Turn on comment mode and click anywhere on the screen.</div>';
+      list.innerHTML = '<div class="dc-empty">' + clippyArt() + '<div>No comments here yet.<br>Turn on comment mode and click anywhere on the screen.</div></div>';
       return;
     }
     list.innerHTML = '';

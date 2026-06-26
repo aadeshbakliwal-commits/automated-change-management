@@ -4,12 +4,26 @@ An interactive prototype of the Zendesk Admin Center change management experienc
 
 ## Features
 
-- **Timeline-based workflow** - Visual progression through Draft, Review, Scheduled, Implementation, and Complete stages
-- **Approval management** - Clickable approval cards with status tracking
-- **Task tracking** - Tasks organized by stage with completion tracking
-- **Comment system** - Stage-specific conversation threads with sticky input
-- **Tab interface** - Manage multiple change requests simultaneously
-- **Full Garden & Zendesk-UI integration** - Authentic Zendesk product experience
+**Admin (Admin Center)**
+
+- **Change management overview** - Active/inactive toggle, configuration status cards, and action-flow templates
+- **Change policy editor** - Change types, risk assessment matrix, approvals, scheduling, post-implementation checks, exceptions, required fields, and policy scope
+- **Policy document upload** - Generates change templates, risk matrices, and workflow configurations
+- **Versioning** - Draft and publish flows with version history
+- **Change playbooks** - Reusable templates with a dedicated detail page
+
+**Support (agent)**
+
+- **Change requests list** - Search, filters, and a calendar view
+- **Creation wizard** - Select a playbook, add the basics, then review change details (approvals, implementation, impact, and schedule) as tabs
+- **Change request detail view** - Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation) with tasks, approvals, comments, and an audit log
+- **Tabbed workspace** - Work on several change requests at once
+
+**Design review**
+
+- **Commenting widget** - Leave feedback directly on the prototype. Installable in other prototypes through the comment-app skill
+
+Built with the Flora design system, Zendesk Garden, and Zendesk-UI components.
 
 ## Quick Start
 
@@ -31,52 +45,53 @@ npm run test:ui
 
 ```
 src/
-├── App.tsx                          # Root app component
-├── main.tsx                         # Entry point
+├── App.tsx                          # Root app + version routing
+├── versions.ts                      # Version metadata for the showcase
 ├── components/
-│   ├── GlobalNav.tsx               # Navigation shell (Product, Header, Nav, Main)
-│   ├── MainContent.tsx             # Content router
-│   ├── ChangeRequestsList.tsx      # List view
-│   └── ticket/
-│       ├── TicketView.tsx          # Detail view container
-│       ├── ProgressionTimeline.tsx # Stage timeline with approvals, tasks, comments
-│       ├── StickyCommentBox.tsx    # Comment input
-│       ├── TabBar.tsx              # Tab management
-│       └── ...                      # Supporting components
+│   ├── GlobalNav.tsx               # Navigation shell (Product, Header, Nav, Main) + tabs
+│   ├── MainContent.tsx             # Content router (list, wizard, detail view)
+│   ├── ChangeRequestsList.tsx      # Change requests list
+│   ├── ChangeRequestWizard.tsx     # Multi-step creation wizard
+│   ├── ticket/
+│   │   ├── TicketView.tsx          # Change request detail view
+│   │   ├── OrchestratedWorkspace.tsx # Tabbed detail layout (Details, Comments, Audit log)
+│   │   ├── TabBar.tsx              # Header tab management
+│   │   └── ...                      # Supporting components
+│   └── admin/                      # Admin Center: Overview, Change policy, Playbooks
+public/
+└── comment-app.js                  # Design-review comment widget
 ```
 
 ## Architecture
 
-- **Global Navigation**: Zendesk-UI (`@zendesk-ui/navigation`) for Product, Header, Nav, Main
-- **Content Components**: Garden (`@zendeskgarden/react-*`) for forms, buttons, tables, etc.
-- **Styling**: styled-components with Garden theme tokens
-- **State Management**: React useState/useEffect
+- **Global navigation**: Zendesk-UI (`@zendesk-ui/navigation`) for Product, Header, Nav, Main
+- **Content components**: Flora and Garden (`@zendesk-ui/react-components`, `@zendeskgarden/react-*`) for forms, buttons, tables, and more
+- **Styling**: styled-components with Flora and Garden theme tokens
+- **State management**: React useState and useEffect
 
 ## Key Components
 
-### ProgressionTimeline
-Central component showing change progression with:
-- Stage nodes (Draft → Review → Scheduled → Implementation → Complete)
-- Approval cards (grid layout, clickable, status tags)
-- Task lists (organized by stage)
-- Comment threads (grouped by stage in Wells)
+### ChangeRequestWizard
+Multi-step creation wizard:
+- Select a playbook, add the basics, then review change details
+- Change details (approvals, implementation, impact, schedule) shown as tabs
+- Submitting opens the change request detail view in the Draft stage
 
-### StickyCommentBox
-Bottom-sticky comment input that:
-- Collapses to "Add a comment..." placeholder
-- Expands with textarea and actions
-- Auto-tags comments with current stage
+### TicketView and OrchestratedWorkspace
+Change request detail view:
+- Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation)
+- Tabs for Details, Comments, and Audit log
+- Tasks, approvals, risk, and metadata in a side panel
 
 ### TabBar
-Header-embedded tab management:
-- Shows open change requests
-- Active/inactive visual states
-- Close buttons
-- Icon + title + preview text
+Header tab management:
+- Shows open change requests with active and inactive states
+- Close buttons and an add button
+- Icon, title, and preview text
 
-## Live Demo
+## Live demo
 
-🚀 **https://literate-fiesta-qjpp5v2.pages.github.io/**
+**https://literate-fiesta-qjpp5v2.pages.github.io/**
 
 > Note: this repo is private, so the live demo is only viewable by people signed in to GitHub with access to the repository.
 
@@ -86,16 +101,20 @@ This project uses a unique **version snapshot system** that lets you maintain mu
 
 ### How It Works
 
-- **V1** → Timeline tab default, basic change management (frozen)
-- **V2** → Admin Center + Support complete (frozen)
-- **V3** → AI-First policy configuration (frozen)
-- **V4** → Templates & Versioning (current version)
+- **V1** → Change management prototype — creation wizard and detail view (frozen)
+- **V2** → Complete change management — Support and Admin Center (frozen)
+- **V3** → AI-first policy configuration (frozen)
+- **V4** → Change templates and versioning (frozen)
+- **V5** → Admin experience — Overview, Change policy, and Playbooks (frozen)
+- **V6** → Flora migration and Change policy refresh (current version)
 
 Each version lives at its own URL:
 - http://localhost:5173/v1
-- http://localhost:5173/v2  
+- http://localhost:5173/v2
 - http://localhost:5173/v3
-- http://localhost:5173/v4 or /latest
+- http://localhost:5173/v4
+- http://localhost:5173/v5
+- http://localhost:5173/v6 or /latest
 
 ### Why Use Versions?
 
@@ -290,24 +309,24 @@ Here's a complete workflow:
 **Claude:** [Shows V4 details]
 
 **You:** "Add a version 5 with title 'Smart Automation' and today's date"  
-**Claude:** ✓ Added V5 to versions.ts
+**Claude:** Added V5 to versions.ts
 
 **You:** "Show me what you added"  
 **Claude:** [Shows the new version entry]
 
 **You:** "Looks good! Commit it with message 'Add version 5'"  
-**Claude:** ✓ Committed
+**Claude:** Committed
 
 **You:** "Push to GitHub"  
-**Claude:** ✓ Pushed to main
+**Claude:** Pushed to main
 
 Done! No terminal, no code editor, just conversation.
 
 ### Tips for Success
 
 **Be specific:**
-- ✅ "Change version 4's title to 'Enhanced Workflows'"
-- ❌ "Update something"
+- Clear: "Change version 4's title to 'Enhanced Workflows'"
+- Vague: "Update something"
 
 **Ask questions:**
 - "What does this component do?"
@@ -415,7 +434,7 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 4. Add interactive elements like modals or drawers
 5. Experiment - Claude can always undo if something breaks!
 
-**Remember:** You're not writing code - you're designing and describing what you want. Claude Code + the prototype plugin handle all the technical implementation. Just focus on what you want to build! 🚀
+**Remember:** You're not writing code — you're designing and describing what you want. Claude Code and the prototype plugin handle the technical implementation. Just focus on what you want to build.
 
 ## Development Notes
 
@@ -432,4 +451,3 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 ## License
 
 Internal Zendesk prototype - not for production use
-# Trigger multi-version deployment
