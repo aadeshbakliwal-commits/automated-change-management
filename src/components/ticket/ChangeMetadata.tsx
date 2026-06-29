@@ -38,6 +38,12 @@ const InfoValue = styled.div`
   color: #293239;
 `;
 
+const TagList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+`;
+
 const ActionButtons = styled.div`
   display: flex;
   justify-content: flex-end;
@@ -256,7 +262,15 @@ export default function ChangeMetadata() {
                 <InfoRow>
                   <InfoLabel>Impacted assets</InfoLabel>
                   <InfoValue>
-                    API Gateway, Auth Service, Load Balancer
+                    <TagList>
+                      {["API Gateway", "Auth Service", "Load Balancer"].map(
+                        (asset) => (
+                          <Tag key={asset} size="small">
+                            <span>{asset}</span>
+                          </Tag>
+                        ),
+                      )}
+                    </TagList>
                   </InfoValue>
                 </InfoRow>
 
