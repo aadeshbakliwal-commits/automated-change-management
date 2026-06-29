@@ -672,7 +672,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     conflict: getScheduleConflict(slot.start.toISOString(), slot.end.toISOString()),
   }));
 
-  const isLastStep = currentStep === 2;
+  const isLastStep = currentStep === 3;
 
   return (
     <Container>
@@ -818,11 +818,10 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
-                <Stepper.Label>Details</Stepper.Label>
+                <Stepper.Label>Schedule</Stepper.Label>
                 <Stepper.Content>
             {currentStep === 2 && (
               <>
-                  <SectionTitle>Schedule</SectionTitle>
                   {changeType !== 'emergency' && (
                     <FormSection>
                       <Field>
@@ -912,8 +911,15 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       </div>
                     </ConflictBanner>
                   )}
-
-                  <SectionTitle style={{ marginTop: DEFAULT_THEME.space.lg }}>Approvals</SectionTitle>
+              </>
+            )}
+                </Stepper.Content>
+              </Stepper.Step>
+              <Stepper.Step>
+                <Stepper.Label>Approvals</Stepper.Label>
+                <Stepper.Content>
+            {currentStep === 3 && (
+              <>
                   {approvals.length === 0 ? (
                     <FormSection>
                       <Hint style={{ display: 'block' }}>
