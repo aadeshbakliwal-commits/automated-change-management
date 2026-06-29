@@ -1,4 +1,5 @@
-import styled from "styled-components";
+import { useEffect, useState } from "react";
+import styled, { keyframes } from "styled-components";
 
 import {
   Accordion,
@@ -26,6 +27,7 @@ import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import OverflowIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
+import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
 const AISummaryIcon = () => (
   <svg
     width="16"
@@ -158,6 +160,93 @@ const SummaryParagraph = styled(MD)`
   line-height: 22px;
   margin: 12px 0 0 0;
 `;
+
+const SummaryTopRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+`;
+
+const SummarySkeletons = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+`;
+
+// Shimmer skeleton lines for the summary's "generating" state.
+const summaryShimmer = keyframes`
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+`;
+
+const SummarySkeletonLine = styled.div<{ $w: string }>`
+  height: 12px;
+  width: ${(p) => p.$w};
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    ${PALETTE.grey[200]} 25%,
+    ${PALETTE.grey[300]} 50%,
+    ${PALETTE.grey[200]} 75%
+  );
+  background-size: 200% 100%;
+  animation: ${summaryShimmer} 1.4s ease-in-out infinite;
+`;
+
+// AI summary callout: shows skeletons while "generating", then the text. The
+// refresh button re-generates (skeletons again). Mounting = the user opened it.
+function AiSummary() {
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 1200);
+    return () => clearTimeout(t);
+  }, []);
+
+  const regenerate = () => {
+    setLoading(true);
+    setTimeout(() => setLoading(false), 1200);
+  };
+
+  return (
+    <SummaryCallout>
+      <SummaryTopRow>
+        <Tag hue={PALETTE.grey[200]}>
+          <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>
+            AI GENERATED
+          </span>
+        </Tag>
+        <IconButton
+          aria-label="Regenerate summary"
+          size="small"
+          isBasic
+          isPill={false}
+          onClick={regenerate}
+        >
+          <ReloadIcon />
+        </IconButton>
+      </SummaryTopRow>
+      {loading ? (
+        <SummarySkeletons aria-label="Generating summary">
+          <SummarySkeletonLine $w="100%" />
+          <SummarySkeletonLine $w="96%" />
+          <SummarySkeletonLine $w="90%" />
+          <SummarySkeletonLine $w="58%" />
+        </SummarySkeletons>
+      ) : (
+        <SummaryParagraph>
+          This change upgrades the authentication system from OAuth 1.0 to OAuth
+          2.0, affecting the API Gateway, Auth Service, and Load Balancer. The
+          deployment is scheduled during an off-peak maintenance window with zero
+          downtime using dual-mode operation. Security team approval is pending,
+          and all pre-deployment testing has been completed successfully in
+          staging.
+        </SummaryParagraph>
+      )}
+    </SummaryCallout>
+  );
+}
 
 const TabsContainer = styled.div`
   padding: 24px;
@@ -367,21 +456,7 @@ export default function OrchestratedWorkspace({
         {/* AI summary (shown on demand) */}
         {showSummary && (
           <SummarySection>
-            <SummaryCallout>
-              <Tag hue={PALETTE.grey[200]}>
-                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>
-                  AI GENERATED
-                </span>
-              </Tag>
-              <SummaryParagraph>
-                This change upgrades the authentication system from OAuth 1.0 to
-                OAuth 2.0, affecting the API Gateway, Auth Service, and Load
-                Balancer. The deployment is scheduled during an off-peak
-                maintenance window with zero downtime using dual-mode operation.
-                Security team approval is pending, and all pre-deployment testing
-                has been completed successfully in staging.
-              </SummaryParagraph>
-            </SummaryCallout>
+            <AiSummary />
           </SummarySection>
         )}
 
