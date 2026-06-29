@@ -584,7 +584,7 @@ export default function TicketView({
 
             {/* Schedule Gate */}
             <Section>
-              <ScheduleGate hasConflict={false} />
+              <ScheduleGate hasConflict={true} />
             </Section>
 
             {/* System Context */}

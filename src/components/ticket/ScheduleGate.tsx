@@ -11,6 +11,8 @@ import {
   Tag,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+import AlertWarningIcon from "@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react";
+import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -32,23 +34,33 @@ const Value = styled.div`
 
 const ConflictStatus = styled.div<{ hasConflict: boolean }>`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  padding: 10px;
+  padding: 12px;
   margin-top: 12px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: ${(props) =>
     props.hasConflict ? PALETTE.red[100] : PALETTE.green[100]};
   border: 1px solid
     ${(props) => (props.hasConflict ? PALETTE.red[300] : PALETTE.green[300])};
   color: ${(props) =>
     props.hasConflict ? PALETTE.red[700] : PALETTE.green[700]};
-  font-size: 13px;
-  font-weight: 600;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
 `;
 
-const ConflictIcon = styled.span`
-  font-size: 16px;
+const ConflictTitle = styled.div`
+  font-size: 13px;
+  font-weight: 700;
+`;
+
+const ConflictDetail = styled.div`
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
 `;
 
 const ActionButtons = styled.div`
@@ -184,10 +196,20 @@ export default function ScheduleGate({
                 </InfoRow>
 
                 <ConflictStatus hasConflict={hasConflict}>
-                  <ConflictIcon>{hasConflict ? "⚠️" : "✓"}</ConflictIcon>
-                  {hasConflict
-                    ? "Conflict detected"
-                    : "No scheduling conflicts"}
+                  {hasConflict ? <AlertWarningIcon /> : <CheckCircleIcon />}
+                  <div>
+                    <ConflictTitle>
+                      {hasConflict
+                        ? "Scheduling conflict"
+                        : "No scheduling conflicts"}
+                    </ConflictTitle>
+                    {hasConflict && (
+                      <ConflictDetail>
+                        This window overlaps with the quarterly change freeze.
+                        Pick a different slot before scheduling.
+                      </ConflictDetail>
+                    )}
+                  </div>
                 </ConflictStatus>
               </>
             )}

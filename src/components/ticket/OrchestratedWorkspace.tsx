@@ -582,9 +582,9 @@ export default function OrchestratedWorkspace({
                         totalCount > 0
                           ? Math.round((completedCount / totalCount) * 100)
                           : 0;
-                      const inProgressTasks = tasks.filter(
-                        (t) => !t.completed && t.linkedTicket,
-                      );
+                      const inProgressTasks = tasks
+                        .filter((t) => !t.completed && t.linkedTicket)
+                        .slice(0, 3);
 
                       return (
                         <>
@@ -632,7 +632,7 @@ export default function OrchestratedWorkspace({
                               size="small"
                               onClick={onOpenTasksPanel}
                             >
-                              Manage tasks
+                              View all tasks
                             </Button>
                           </div>
 
@@ -645,7 +645,7 @@ export default function OrchestratedWorkspace({
                                   color: PALETTE.grey[900],
                                 }}
                               >
-                                In-progress tickets
+                                Open tasks
                               </MD>
 
                               {inProgressTasks.map((task, index) => (
