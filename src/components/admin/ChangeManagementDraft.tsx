@@ -867,7 +867,12 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                     </span>
                   </Table.Cell>
                   <Table.Cell>
-                    <Tag hue="grey" size="small"><span>CAB review</span></Tag>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      <Tag hue="grey" size="small"><span>Line manager</span></Tag>
+                      <Tag hue="grey" size="small"><span>Change Advisory Board (CAB)</span></Tag>
+                      <Tag hue="grey" size="small"><span>Security team</span></Tag>
+                      <Tag hue="grey" size="small"><span>Infrastructure team</span></Tag>
+                    </div>
                   </Table.Cell>
                 </Table.Row>
                 <Table.Row>
