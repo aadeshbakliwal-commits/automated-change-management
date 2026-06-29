@@ -1,10 +1,10 @@
-# Zendesk Change Management Prototype
+# 🔄 Zendesk Change Management Prototype
 
 An interactive prototype of the Zendesk Admin Center change management experience — change policies, playbooks, approvals, and workflows — built with Zendesk Garden and Zendesk-UI components.
 
-## Features
+## ✨ Features
 
-**Admin (Admin Center)**
+**🛠️ Admin (Admin Center)**
 
 - **Change management overview** - Active/inactive toggle, configuration status cards, and action-flow templates
 - **Change policy editor** - Change types, risk assessment matrix, approvals, scheduling, post-implementation checks, exceptions, required fields, and policy scope
@@ -12,20 +12,20 @@ An interactive prototype of the Zendesk Admin Center change management experienc
 - **Versioning** - Draft and publish flows with version history
 - **Change playbooks** - Reusable templates with a dedicated detail page
 
-**Support (agent)**
+**🎫 Support (agent)**
 
 - **Change requests list** - Search, filters, and a calendar view
 - **Creation wizard** - Select a playbook, add the basics, then review change details (approvals, implementation, impact, and schedule) as tabs
 - **Change request detail view** - Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation) with tasks, approvals, comments, and an audit log
 - **Tabbed workspace** - Work on several change requests at once
 
-**Design review**
+**💬 Design review**
 
 - **Commenting widget** - Leave feedback directly on the prototype. Installable in other prototypes through the comment-app skill
 
 Built with the Flora design system, Zendesk Garden, and Zendesk-UI components.
 
-## Quick Start
+## 🚀 Quick Start
 
 ```bash
 # Install dependencies
@@ -41,7 +41,7 @@ npm run test
 npm run test:ui
 ```
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 src/
@@ -62,44 +62,44 @@ public/
 └── comment-app.js                  # Design-review comment widget
 ```
 
-## Architecture
+## 🏗️ Architecture
 
 - **Global navigation**: Zendesk-UI (`@zendesk-ui/navigation`) for Product, Header, Nav, Main
 - **Content components**: Flora and Garden (`@zendesk-ui/react-components`, `@zendeskgarden/react-*`) for forms, buttons, tables, and more
 - **Styling**: styled-components with Flora and Garden theme tokens
 - **State management**: React useState and useEffect
 
-## Key Components
+## 🧩 Key Components
 
-### ChangeRequestWizard
+### 🪄 ChangeRequestWizard
 Multi-step creation wizard:
 - Select a playbook, add the basics, then review change details
 - Change details (approvals, implementation, impact, schedule) shown as tabs
 - Submitting opens the change request detail view in the Draft stage
 
-### TicketView and OrchestratedWorkspace
+### 📋 TicketView and OrchestratedWorkspace
 Change request detail view:
 - Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation)
 - Tabs for Details, Comments, and Audit log
 - Tasks, approvals, risk, and metadata in a side panel
 
-### TabBar
+### 🗂️ TabBar
 Header tab management:
 - Shows open change requests with active and inactive states
 - Close buttons and an add button
 - Icon, title, and preview text
 
-## Live demo
+## 🌐 Live demo
 
-**https://literate-fiesta-qjpp5v2.pages.github.io/**
+🔗 **https://literate-fiesta-qjpp5v2.pages.github.io/**
 
-> Note: this repo is private, so the live demo is only viewable by people signed in to GitHub with access to the repository.
+> 🔒 Note: this repo is private, so the live demo is only viewable by people signed in to GitHub with access to the repository.
 
-## Version System
+## 📚 Version System
 
 This project uses a unique **version snapshot system** that lets you maintain multiple versions of the prototype simultaneously. Each version is completely isolated with its own components and styles.
 
-### How It Works
+### ⚙️ How It Works
 
 - **V1** → Change management prototype — creation wizard and detail view (frozen)
 - **V2** → Complete change management — Support and Admin Center (frozen)
@@ -116,14 +116,14 @@ Each version lives at its own URL:
 - http://localhost:5173/v5
 - http://localhost:5173/v6 or /latest
 
-### Why Use Versions?
+### 🤔 Why Use Versions?
 
 **Show evolution:** Demonstrate how the product evolved over time  
 **Compare approaches:** Show stakeholders different design directions side-by-side  
 **Preserve history:** Old versions stay exactly as they were, even as you build new ones  
 **Safe experimentation:** Build V5 without affecting V1-V4
 
-### How to Add a New Version
+### ➕ How to Add a New Version
 
 **Tell Claude what you want:**
 ```
@@ -142,7 +142,7 @@ Create a snapshot of V5 so I can start building V6
 
 Claude will copy all V5 components to `src/components/v5-snapshot/` so they're preserved forever.
 
-### How Snapshots Work
+### 📸 How Snapshots Work
 
 Each version snapshot contains **everything** from that version:
 - **Support pages** - Complete ticket/, change/ directories with all components
@@ -171,7 +171,7 @@ This means when you visit:
 
 **Technical details:** See [VERSIONING.md](VERSIONING.md) for the full strategy.
 
-### Version Showcase
+### 🖼️ Version Showcase
 
 The homepage (`/`) shows all versions with:
 - Version number and date
@@ -182,11 +182,11 @@ The homepage (`/`) shows all versions with:
 
 Users can click any version to explore it!
 
-## Getting Started for Beginners
+## 👋 Getting Started for Beginners
 
 Never used GitHub or coding before? No problem! This project is designed to work with **Claude Code** and the **Zendesk Prototype Plugin** - you just describe what you want and Claude builds it for you.
 
-### What You Need
+### 📦 What You Need
 
 You should already have **Claude Code** set up through Zendesk. If you need help with the prototype plugin:
 
@@ -199,7 +199,7 @@ You should already have **Claude Code** set up through Zendesk. If you need help
 
 That's it! No coding knowledge required.
 
-### Quick Start
+### ⚡ Quick Start
 
 **1. Clone this project:**
 ```
@@ -218,7 +218,7 @@ Install dependencies and start the dev server
 
 Claude will handle all the terminal commands. When done, you'll see a URL like `http://localhost:5173/` - open it in your browser!
 
-### Making Changes
+### ✏️ Making Changes
 
 Just tell Claude what you want in plain English:
 
@@ -234,7 +234,7 @@ Claude will:
 3. Show you what changed
 4. Your browser updates automatically!
 
-### Building New Features
+### 🧱 Building New Features
 
 Want to add something new? Use the prototype plugin:
 
@@ -245,7 +245,7 @@ Want to add something new? Use the prototype plugin:
 
 The `/prototype` skill knows how to use Garden components and Zendesk-UI patterns, so everything looks like a real Zendesk product.
 
-### Saving Your Work
+### 💾 Saving Your Work
 
 **Commit changes:**
 ```
@@ -259,7 +259,7 @@ Push to GitHub
 
 Claude handles all the git commands for you!
 
-### Understanding the Project
+### 🔍 Understanding the Project
 
 **View the structure:**
 ```
@@ -278,7 +278,7 @@ Explain how the version system works
 
 Claude can answer any questions about the code!
 
-### Using the Prototype Plugin
+### 🔌 Using the Prototype Plugin
 
 This project was built with the Zendesk prototype plugin. Use it when you want to add production-quality features:
 
@@ -301,7 +301,7 @@ Claude will create the page using Garden components.
 - Adds proper styling
 - Creates working interactive elements
 
-### Example: Adding a New Version
+### 📝 Example: Adding a New Version
 
 Here's a complete workflow:
 
@@ -322,7 +322,7 @@ Here's a complete workflow:
 
 Done! No terminal, no code editor, just conversation.
 
-### Tips for Success
+### 💡 Tips for Success
 
 **Be specific:**
 - Clear: "Change version 4's title to 'Enhanced Workflows'"
@@ -342,7 +342,7 @@ Done! No terminal, no code editor, just conversation.
 - `/prototype` for new features
 - Direct chat for quick edits
 
-### Common Tasks
+### ✅ Common Tasks
 
 **View versions:**
 ```
@@ -369,7 +369,7 @@ Start the dev server so I can see version 5
 Commit these changes with message "Updated V4 and added V5 route"
 ```
 
-### Troubleshooting
+### 🔧 Troubleshooting
 
 **Something looks wrong?**
 ```
@@ -392,7 +392,7 @@ Reset to the last commit and discard all changes
 
 Claude handles all the git recovery commands safely.
 
-### Advanced: Building Custom Features
+### 🧪 Advanced: Building Custom Features
 
 Once you're comfortable, use the prototype plugin to build complex features:
 
@@ -413,7 +413,7 @@ Once you're comfortable, use the prototype plugin to build complex features:
 
 The plugin uses Garden and Zendesk-UI components, so everything matches the Zendesk design system automatically.
 
-### Learning Resources
+### 🎓 Learning Resources
 
 **Ask Claude to explain:**
 - "How do version snapshots work?"
@@ -425,7 +425,7 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 - "Show me how the admin navigation works"
 - "Where are the icons defined?"
 
-### Next Steps
+### 👉 Next Steps
 
 **Ready to dive deeper?**
 1. Ask Claude to add a new version with your own features
@@ -436,18 +436,18 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 
 **Remember:** You're not writing code — you're designing and describing what you want. Claude Code and the prototype plugin handle the technical implementation. Just focus on what you want to build.
 
-## Development Notes
+## 🛠️ Development Notes
 
 - Uses Vite for fast hot-reload
 - TypeScript with Garden and Zendesk-UI type definitions
 - Requires jFrog authentication for `@zendesk-ui/*` packages
 - Playwright tests included for visual regression
 
-## Browser Support
+## 🌍 Browser Support
 
 - Modern browsers (Chrome, Firefox, Safari, Edge)
 - Tested at 1440px+ viewport widths
 
-## License
+## 📄 License
 
 Internal Zendesk prototype - not for production use

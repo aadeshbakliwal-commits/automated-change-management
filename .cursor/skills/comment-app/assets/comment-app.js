@@ -76,29 +76,37 @@
   // Pixel-art Clippy for the empty state — a wink at the Win9x era this widget riffs on.
   // K = outline/brows, W = eye white, P = pupil, S = paperclip wire.
   var CLIPPY_ART = [
-    '...KK.......KK...',
-    '..KKKKK...KKKKK..',
-    '..KWWWK...KWWWK..',
-    '..KWPWK...KWPWK..',
-    '..KWWWK...KWWWK..',
-    '..KKKKK...KKKKK..',
-    '....SSSSSSSSS....',
-    '...S..SSSSS..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..S.S.S..S...',
-    '...S..SSSSS..S...',
-    '...S.........S...',
-    '...S.........S...',
-    '....SSSSSSSSS....'
+    '...BB........BB...',
+    '..B............B..',
+    '...kkkk....kkkk...',
+    '..kwwwwk..kwwwwk..',
+    '..kwppwk..kwppwk..',
+    '..kwppwk..kwppwk..',
+    '..kwwwwk..kwwwwk..',
+    '...kkkk....kkkk...',
+    '......llllll......',
+    '.....l......d.....',
+    '....l..llll..d....',
+    '....l.l....d.d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..dddd..d....',
+    '....l........d....',
+    '.....l......d.....',
+    '......dddddd......',
+    '..................'
   ];
   function clippyArt() {
-    var colors = { K: '#2b2f33', W: '#ffffff', P: '#15181b', S: '#5f6975' };
+    var colors = {
+      B: '#2b2f33', k: '#2b2f33', p: '#2b2f33',
+      w: '#ffffff', c: '#ffffff',
+      l: '#9aa4af', m: '#6f7883', d: '#4b535d'
+    };
     var rows = CLIPPY_ART, h = rows.length, w = rows[0].length, px = 5, cells = '';
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
@@ -106,12 +114,9 @@
         if (fill) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill + '"/>';
       }
     }
-    // Eyelids that drop over the eye whites for the blink loop.
-    var lids = '<rect class="dc-lid" x="3" y="2" width="3" height="3" fill="#2b2f33"/>' +
-      '<rect class="dc-lid" x="11" y="2" width="3" height="3" fill="#2b2f33"/>';
     return '<div class="dc-clippy" aria-hidden="true"><svg width="' + (w * px) + '" height="' + (h * px) +
       '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">' +
-      cells + lids + '</svg></div>';
+      cells + '</svg></div>';
   }
 
   // --------------------------------------------------------------------------
@@ -548,12 +553,8 @@
 '.dc-item__text{font-size:12px;color:#000;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
 '.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
 '.dc-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
-'.dc-clippy{image-rendering:pixelated;animation:dc-clippy-bob 2.6s ease-in-out infinite}' +
-'.dc-clippy svg{display:block;transform-origin:50% 92%;animation:dc-clippy-tilt 3.4s ease-in-out infinite}' +
-'.dc-clippy .dc-lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:dc-clippy-blink 4s ease-in-out infinite}' +
-'@keyframes dc-clippy-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}' +
-'@keyframes dc-clippy-tilt{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}' +
-'@keyframes dc-clippy-blink{0%,90%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}' +
+'.dc-clippy{image-rendering:pixelated}' +
+'.dc-clippy svg{display:block}' +
 '.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
 '.dc-backup{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px;flex-wrap:wrap}' +
 '.dc-divider{margin:3px 6px;border-top:1px solid var(--wl);border-bottom:1px solid var(--wh)}' +
