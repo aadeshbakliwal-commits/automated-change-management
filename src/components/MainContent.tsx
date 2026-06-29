@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import TicketView, { type Stage } from './ticket/TicketView';
+import type { ApprovalDraft } from './ticket/ApprovalRequestsList';
 import ChangeRequestsList from './ChangeRequestsList';
 import ChangeRequestWizard from './ChangeRequestWizard';
 
@@ -13,6 +14,7 @@ interface SubmittedDraft {
   title: string;
   changeId: string;
   status: Stage;
+  approvalDraft: ApprovalDraft | null;
 }
 
 export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: MainContentProps) {
@@ -50,7 +52,15 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
     if (!selectedId) return;
     const changeId = `CHG-${Math.floor(1000 + Math.random() * 9000)}`;
     const title = (data?.subject || '').trim() || 'New change request';
-    setSubmittedDrafts((prev) => ({ ...prev, [selectedId]: { title, changeId, status: 'Draft' } }));
+    setSubmittedDrafts((prev) => ({
+      ...prev,
+      [selectedId]: {
+        title,
+        changeId,
+        status: 'Draft',
+        approvalDraft: data?.approvalDraft ?? null,
+      },
+    }));
     // Rename the draft tab to the new change request and keep it open on the detail view.
     onOpenTab?.(selectedId, title, changeId);
   };
@@ -64,6 +74,7 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
           title={submitted.title}
           changeId={submitted.changeId}
           status={submitted.status}
+          initialApprovalDraft={submitted.approvalDraft}
           onBack={handleCancelCreate}
         />
       );

@@ -4,6 +4,7 @@ import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-st
 import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
 import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 
 const Container = styled.div`
   width: 48px;
@@ -32,6 +33,8 @@ interface AppsBarProps {
   onToggleTasks: () => void;
   isApprovalsPanelOpen: boolean;
   onToggleApprovals: () => void;
+  isLinkedOpen: boolean;
+  onToggleLinked: () => void;
 }
 
 export default function AppsBar({
@@ -43,6 +46,8 @@ export default function AppsBar({
   onToggleTasks,
   isApprovalsPanelOpen,
   onToggleApprovals,
+  isLinkedOpen,
+  onToggleLinked,
 }: AppsBarProps) {
   return (
     <Container>
@@ -104,6 +109,21 @@ export default function AppsBar({
           }}
         >
           <CheckIcon />
+        </ToggleIconButton>
+      </AppButton>
+      <AppButton>
+        <ToggleIconButton
+          aria-label="Linked resources"
+          isBasic
+          isPill={false}
+          size="small"
+          isPressed={isLinkedOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleLinked();
+          }}
+        >
+          <LinkIcon />
         </ToggleIconButton>
       </AppButton>
     </Container>

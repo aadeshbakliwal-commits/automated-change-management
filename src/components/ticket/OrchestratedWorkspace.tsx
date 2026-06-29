@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 import {
@@ -6,16 +6,13 @@ import {
   Anchor,
   Avatar,
   Button,
-  Code,
   IconButton,
   Item,
   LG,
   MD,
   Menu,
   PALETTE,
-  Progress,
   SM,
-  Stepper,
   Tabs,
   Tag,
   Textarea,
@@ -23,11 +20,11 @@ import {
   XXL,
 } from "@zendesk-ui/react-components";
 
-import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
-import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import OverflowIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
+import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react";
+import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 const AISummaryIcon = () => (
   <svg
     width="16"
@@ -65,6 +62,7 @@ const TicketLinkIcon = () => (
 import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
 import type { Task, Comment, Stage } from "./TicketView";
+import type { ApprovalDraft } from "./ApprovalRequestsList";
 
 const FullHeightTabs = styled.div`
   display: flex;
@@ -124,8 +122,47 @@ const CommentsDrawerHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 12px 16px;
+  padding: 20px 20px 16px 20px;
   flex-shrink: 0;
+`;
+
+const CommentsEmpty = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 56px 24px;
+`;
+
+const CommentsEmptyIcon = styled.div`
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.grey[600]};
+  margin-bottom: 16px;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+`;
+
+const CommentsEmptyTitle = styled.div`
+  font-size: 16px;
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 4px;
+`;
+
+const CommentsEmptyText = styled.div`
+  font-size: 14px;
+  line-height: 20px;
+  color: ${PALETTE.grey[600]};
+  max-width: 320px;
 `;
 
 const TabsWrapper = styled.div`
@@ -134,16 +171,19 @@ const TabsWrapper = styled.div`
   height: 100%;
 `;
 
+const TabListContainer = styled.div`
+  padding: 0 20px;
+  background: white;
+  border-bottom: 1px solid #d8dcde;
+
+  [role="tablist"] {
+    margin-bottom: -1px;
+  }
+`;
+
 const SummarySection = styled.div`
   padding: 0 20px 16px 20px;
   background: white;
-`;
-
-const SummaryHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
 `;
 
 /* AI summary shown on demand — a light callout with just the "AI GENERATED" tag
@@ -386,11 +426,66 @@ const StepperWrapper = styled.div`
   margin-bottom: 20px;
 `;
 
-const ApprovalGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+type StageState = "complete" | "current" | "upcoming";
+
+const StageFlow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+/* Each stage is a single pill/tag holding its number + title. */
+const StagePill = styled.div<{ $state: StageState }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 100px;
+  font-size: 13px;
+  white-space: nowrap;
+
+  ${(p) =>
+    p.$state === "complete"
+      ? `background: ${PALETTE.grey[700]}; color: #fff;`
+      : p.$state === "current"
+        ? `background: ${PALETTE.blue[700]}; color: #fff;`
+        : `background: ${PALETTE.grey[100]}; color: ${PALETTE.grey[700]};`}
+`;
+
+const StagePillNumber = styled.span`
+  font-weight: 700;
+`;
+
+const StageSeparator = styled.div`
+  display: flex;
+  align-items: center;
+  color: ${PALETTE.grey[500]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const SummaryHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+`;
+
+const ActionRequired = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+`;
+
+const ApproverList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
 
 const LinkedTicketBadge = styled.div`
@@ -418,6 +513,8 @@ interface OrchestratedWorkspaceProps {
   onOpenTasksPanel: () => void;
   onOpenTasksPanelWithAdd?: () => void;
   onSelectApproval: (approvalId: string) => void;
+  onOpenApprovals?: () => void;
+  approvalDraft?: ApprovalDraft | null;
   selectedTab: string;
   setSelectedTab: (tab: string) => void;
   headerContent?: React.ReactNode;
@@ -435,6 +532,8 @@ export default function OrchestratedWorkspace({
   onOpenTasksPanel,
   onOpenTasksPanelWithAdd,
   onSelectApproval,
+  onOpenApprovals,
+  approvalDraft,
   selectedTab,
   setSelectedTab,
   headerContent,
@@ -446,6 +545,27 @@ export default function OrchestratedWorkspace({
 }: OrchestratedWorkspaceProps) {
   const currentStageIndex = stages.indexOf(currentStage);
 
+  // Plans are pre-filled from the change request but editable here.
+  const [implementationPlan, setImplementationPlan] = useState(
+    "Deploy OAuth 2.0 endpoints alongside OAuth 1.0 in dual-mode, then migrate the API Gateway, Auth Service, and Load Balancer to the new flow. Verify token issuance and validation in staging before rolling out to production during the off-peak window.",
+  );
+  const [testPlan, setTestPlan] = useState(
+    "Run the authentication test suite against OAuth 2.0 in staging, covering login, token refresh, and logout. Confirm no regression for existing OAuth 1.0 clients during dual-mode, and load-test the Auth Service at 2x expected traffic.",
+  );
+  const [backoutPlan, setBackoutPlan] = useState(
+    "If issues arise, revert to OAuth 1.0 by flipping feature flag auth.oauth2.enabled to false in LaunchDarkly. Rollback can be executed within 5 minutes. Database rollback scripts located at db/rollback/oauth_v1_revert.sql.",
+  );
+
+  const renderApprovers = (list: { name: string; isGroup: boolean }[]) => (
+    <ApproverList>
+      {list.map((approver) => (
+        <Tag key={approver.name} size="large" isPill>
+          <span>{approver.name}</span>
+        </Tag>
+      ))}
+    </ApproverList>
+  );
+
   return (
     <FullHeightTabs>
       <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
@@ -453,210 +573,136 @@ export default function OrchestratedWorkspace({
         <MainStack>
         {headerContent}
 
-        {/* AI summary (shown on demand) */}
+        {/* AI summary (shown on demand) — sits between the header and tabs */}
         {showSummary && (
           <SummarySection>
             <AiSummary />
           </SummarySection>
         )}
 
+        <TabListContainer>
+          <Tabs.TabList>
+            <Tabs.Tab item="details">Details</Tabs.Tab>
+            <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
+          </Tabs.TabList>
+        </TabListContainer>
+
         <WorkspaceContainer>
           <Tabs.TabPanel item="details">
             <TabContent>
               <TabsContainer>
                 {/* STAGE STEPPER */}
-                {/* RIGHT NOW STATUS */}
-                <CardSection>
-                  <LG isBold style={{ marginBottom: "16px" }}>
-                    Right now
-                  </LG>
-                  <MD style={{ lineHeight: "1.6", color: PALETTE.grey[900] }}>
-                    <strong>Currently in review</strong> — Waiting for security
-                    team sign-off and task completion.
-                  </MD>
-                </CardSection>
-
                 <StepperWrapper>
-                  <Stepper activeIndex={currentStageIndex} isHorizontal>
-                    {stages.map((stage, index) => (
-                      <Stepper.Step key={stage}>
-                        <Stepper.Label>{stage}</Stepper.Label>
-                      </Stepper.Step>
-                    ))}
-                  </Stepper>
+                  <StageFlow>
+                    {stages.map((stage, index) => {
+                      const state: StageState =
+                        index < currentStageIndex
+                          ? "complete"
+                          : index === currentStageIndex
+                            ? "current"
+                            : "upcoming";
+                      return (
+                        <Fragment key={stage}>
+                          {index > 0 && (
+                            <StageSeparator aria-hidden="true">
+                              <ChevronRightIcon />
+                            </StageSeparator>
+                          )}
+                          <StagePill $state={state}>
+                            <StagePillNumber>{index + 1}</StagePillNumber>
+                            {stage}
+                          </StagePill>
+                        </Fragment>
+                      );
+                    })}
+                  </StageFlow>
                 </StepperWrapper>
 
-                {/* APPROVAL REQUESTS */}
+                {/* APPROVALS SUMMARY */}
                 <CardSection>
-                  <ApprovalGrid>
-                    <Well style={{ padding: "20px" }}>
-                      <div style={{ marginBottom: "12px" }}>
-                        <Tag size="small" hue="blue">
-                          Decision pending
-                        </Tag>
-                      </div>
-                      <MD
-                        style={{
-                          fontWeight: 600,
-                          color: PALETTE.blue[700],
-                          cursor: "pointer",
-                          textDecoration: "none",
-                          marginBottom: "8px",
-                          display: "block",
-                        }}
-                        onMouseOver={(e) =>
-                          (e.currentTarget.style.textDecoration = "underline")
-                        }
-                        onMouseOut={(e) =>
-                          (e.currentTarget.style.textDecoration = "none")
-                        }
+                  <StyledWell>
+                    <SummaryHeader>
+                      <LG isBold style={{ margin: 0 }}>
+                        Approval requests
+                      </LG>
+                      <Button
+                        isBasic
+                        size="small"
+                        onClick={() => onOpenApprovals?.()}
                       >
-                        Security Team Review
-                      </MD>
-                      <SM
-                        style={{
-                          color: PALETTE.grey[700],
-                          marginBottom: "16px",
-                        }}
-                      >
-                        Security assessment for OAuth 2.0 implementation
-                      </SM>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          marginBottom: "12px",
-                        }}
-                      >
-                        <Avatar size="extraextrasmall" backgroundColor="grey">
-                          <UserGroupIcon />
-                        </Avatar>
-                        <MD style={{ color: PALETTE.grey[900] }}>
-                          Security Team
-                        </MD>
-                      </div>
-                      <SM style={{ color: PALETTE.grey[700] }}>
-                        Sent on Dec 20, 2025
-                      </SM>
-                    </Well>
+                        Edit
+                      </Button>
+                    </SummaryHeader>
 
-                    <Well style={{ padding: "20px" }}>
-                      <div style={{ marginBottom: "12px" }}>
-                        <Tag size="small" hue="green">
-                          Approved
+                    {approvalDraft ? (
+                      <>
+                        {approvalDraft.approvers.length > 0 && (
+                          <InfoRow>
+                            <InfoLabel>Approvers</InfoLabel>
+                            <InfoValue>
+                              {renderApprovers(approvalDraft.approvers)}
+                            </InfoValue>
+                          </InfoRow>
+                        )}
+                        {approvalDraft.subject && (
+                          <InfoRow>
+                            <InfoLabel>Subject</InfoLabel>
+                            <InfoValue>{approvalDraft.subject}</InfoValue>
+                          </InfoRow>
+                        )}
+                        {approvalDraft.description && (
+                          <InfoRow>
+                            <InfoLabel>Description</InfoLabel>
+                            <InfoValue>{approvalDraft.description}</InfoValue>
+                          </InfoRow>
+                        )}
+                      </>
+                    ) : currentStage === "Draft" ? (
+                      <ActionRequired>
+                        <Tag hue="yellow">
+                          <span>Action required</span>
                         </Tag>
-                      </div>
-                      <MD
-                        style={{
-                          fontWeight: 600,
-                          color: PALETTE.blue[700],
-                          cursor: "pointer",
-                          textDecoration: "none",
-                          marginBottom: "8px",
-                          display: "block",
-                        }}
-                        onMouseOver={(e) =>
-                          (e.currentTarget.style.textDecoration = "underline")
-                        }
-                        onMouseOut={(e) =>
-                          (e.currentTarget.style.textDecoration = "none")
-                        }
-                      >
-                        IT Director Approval
-                      </MD>
-                      <SM
-                        style={{
-                          color: PALETTE.grey[700],
-                          marginBottom: "16px",
-                        }}
-                      >
-                        Infrastructure capacity and resource allocation
-                      </SM>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          marginBottom: "12px",
-                        }}
-                      >
-                        <Avatar size="extraextrasmall" backgroundColor="grey">
-                          <UserIcon />
-                        </Avatar>
-                        <MD style={{ color: PALETTE.grey[900] }}>
-                          Carol Davis
-                        </MD>
-                      </div>
-                      <SM style={{ color: PALETTE.grey[700] }}>
-                        Approved on Dec 18, 2025
-                      </SM>
-                    </Well>
-
-                    <Well style={{ padding: "20px" }}>
-                      <div style={{ marginBottom: "12px" }}>
-                        <Tag size="small" hue="blue">
-                          Decision pending
-                        </Tag>
-                      </div>
-                      <MD
-                        style={{
-                          fontWeight: 600,
-                          color: PALETTE.blue[700],
-                          cursor: "pointer",
-                          textDecoration: "none",
-                          marginBottom: "8px",
-                          display: "block",
-                        }}
-                        onMouseOver={(e) =>
-                          (e.currentTarget.style.textDecoration = "underline")
-                        }
-                        onMouseOut={(e) =>
-                          (e.currentTarget.style.textDecoration = "none")
-                        }
-                      >
-                        CAB Review
-                      </MD>
-                      <SM
-                        style={{
-                          color: PALETTE.grey[700],
-                          marginBottom: "16px",
-                        }}
-                      >
-                        Change Advisory Board impact assessment
-                      </SM>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          marginBottom: "12px",
-                        }}
-                      >
-                        <Avatar size="extraextrasmall" backgroundColor="grey">
-                          <UserIcon />
-                        </Avatar>
-                        <MD style={{ color: PALETTE.grey[900] }}>David Lee</MD>
-                      </div>
-                      <SM style={{ color: PALETTE.grey[700] }}>
-                        Sent on Dec 21, 2025
-                      </SM>
-                    </Well>
-                  </ApprovalGrid>
+                        <SM style={{ color: PALETTE.grey[700] }}>
+                          Add approvers to request the sign-off this change needs
+                          before it can move forward.
+                        </SM>
+                      </ActionRequired>
+                    ) : (
+                      <>
+                        <InfoRow>
+                          <InfoLabel>Approvers</InfoLabel>
+                          <InfoValue>
+                            {renderApprovers([
+                              { name: "Security Team", isGroup: true },
+                              { name: "Carol Davis", isGroup: false },
+                              { name: "David Lee", isGroup: false },
+                            ])}
+                          </InfoValue>
+                        </InfoRow>
+                        <InfoRow>
+                          <InfoLabel>Subject</InfoLabel>
+                          <InfoValue>
+                            Approval to proceed with this change
+                          </InfoValue>
+                        </InfoRow>
+                        <InfoRow>
+                          <InfoLabel>Description</InfoLabel>
+                          <InfoValue>
+                            Sign-off is needed from the security, infrastructure,
+                            and change advisory teams before this change can be
+                            scheduled.
+                          </InfoValue>
+                        </InfoRow>
+                      </>
+                    )}
+                  </StyledWell>
                 </CardSection>
 
-                {/* TASK SUMMARY */}
+                {/* TASK SUMMARY — hidden in draft (no tasks yet) */}
+                {currentStage !== "Draft" && (
                 <CardSection>
                   <StyledWell>
                     {(() => {
-                      const completedCount = tasks.filter(
-                        (t) => t.completed,
-                      ).length;
-                      const totalCount = tasks.length;
-                      const percentage =
-                        totalCount > 0
-                          ? Math.round((completedCount / totalCount) * 100)
-                          : 0;
                       const inProgressTasks = tasks
                         .filter((t) => !t.completed && t.linkedTicket)
                         .slice(0, 3);
@@ -671,37 +717,9 @@ export default function OrchestratedWorkspace({
                               marginBottom: "16px",
                             }}
                           >
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "16px",
-                                flex: 1,
-                              }}
-                            >
-                              <LG isBold style={{ margin: 0 }}>
-                                Tasks
-                              </LG>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "8px",
-                                }}
-                              >
-                                <div style={{ width: "40px" }}>
-                                  <Progress value={percentage} size="medium" />
-                                </div>
-                                <SM
-                                  style={{
-                                    margin: 0,
-                                    color: PALETTE.grey[700],
-                                  }}
-                                >
-                                  {completedCount}/{totalCount}
-                                </SM>
-                              </div>
-                            </div>
+                            <LG isBold style={{ margin: 0 }}>
+                              Tasks
+                            </LG>
                             <Button
                               isBasic
                               size="small"
@@ -827,6 +845,49 @@ export default function OrchestratedWorkspace({
                     })()}
                   </StyledWell>
                 </CardSection>
+                )}
+
+                {/* IMPLEMENTATION PLAN */}
+                <CardSection>
+                  <StyledWell>
+                    <LG isBold style={{ marginBottom: "16px" }}>
+                      Implementation plan
+                    </LG>
+                    <Textarea
+                      value={implementationPlan}
+                      rows={5}
+                      onChange={(e) => setImplementationPlan(e.target.value)}
+                    />
+                  </StyledWell>
+                </CardSection>
+
+                {/* TEST PLAN */}
+                <CardSection>
+                  <StyledWell>
+                    <LG isBold style={{ marginBottom: "16px" }}>
+                      Test plan
+                    </LG>
+                    <Textarea
+                      value={testPlan}
+                      rows={5}
+                      onChange={(e) => setTestPlan(e.target.value)}
+                    />
+                  </StyledWell>
+                </CardSection>
+
+                {/* BACKOUT PLAN */}
+                <CardSection>
+                  <StyledWell>
+                    <LG isBold style={{ marginBottom: "16px" }}>
+                      Backout plan
+                    </LG>
+                    <Textarea
+                      value={backoutPlan}
+                      rows={5}
+                      onChange={(e) => setBackoutPlan(e.target.value)}
+                    />
+                  </StyledWell>
+                </CardSection>
 
                 {/* CHANGE DETAILS */}
                 <CardSection>
@@ -860,22 +921,6 @@ export default function OrchestratedWorkspace({
                   </StyledWell>
                 </CardSection>
 
-                {/* BACKOUT PLAN */}
-                <CardSection>
-                  <StyledWell>
-                    <LG isBold style={{ marginBottom: "16px" }}>
-                      Backout plan
-                    </LG>
-                    <MD>
-                      If issues arise, revert to OAuth 1.0 by flipping feature
-                      flag <Code>auth.oauth2.enabled</Code> to{" "}
-                      <Code>false</Code> in LaunchDarkly. Rollback can be
-                      executed within 5 minutes. Database rollback scripts
-                      located at <Code>db/rollback/oauth_v1_revert.sql</Code>.
-                    </MD>
-                  </StyledWell>
-                </CardSection>
-
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>
@@ -883,7 +928,7 @@ export default function OrchestratedWorkspace({
           <Tabs.TabPanel item="timeline">
             <TabContent>
               <TabsContainer>
-                <AuditLog />
+                <AuditLog isEmpty={currentStage === "Draft"} />
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>
@@ -893,7 +938,7 @@ export default function OrchestratedWorkspace({
           {isCommentsOpen && (
             <CommentsColumn>
               <CommentsDrawerHeader>
-                <MD isBold style={{ margin: 0 }}>
+                <MD style={{ margin: 0, fontWeight: 600 }}>
                   Comments
                 </MD>
               </CommentsDrawerHeader>
@@ -908,6 +953,18 @@ export default function OrchestratedWorkspace({
               }}
             >
               <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+                {currentStage === "Draft" ? (
+                  <CommentsEmpty>
+                    <CommentsEmptyIcon>
+                      <CommentBubbleIcon />
+                    </CommentsEmptyIcon>
+                    <CommentsEmptyTitle>No comments yet</CommentsEmptyTitle>
+                    <CommentsEmptyText>
+                      Start the conversation — leave a comment to add context,
+                      ask a question, or @mention a teammate.
+                    </CommentsEmptyText>
+                  </CommentsEmpty>
+                ) : (
                 <TabsContainer style={{ paddingBottom: "24px" }}>
                   {/* Comments list */}
                   <div
@@ -1650,6 +1707,7 @@ export default function OrchestratedWorkspace({
                     </CommentContainer>
                   </div>
                 </TabsContainer>
+                )}
               </div>
 
               {/* Add comment section - sticky at bottom */}

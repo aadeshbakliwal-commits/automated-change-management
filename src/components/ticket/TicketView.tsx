@@ -2,16 +2,11 @@ import { useState } from "react";
 import styled from "styled-components";
 import {
   getColor,
-  IconButton,
-  Item,
-  Menu,
   Stepper,
   Tag,
   ThemeProvider,
   ToggleIconButton,
 } from "@zendesk-ui/react-components";
-import OverflowIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
-import ArrowLeftIcon from "@zendeskgarden/svg-icons/src/16/arrow-left-stroke.svg?react";
 
 const AISummaryIcon = () => (
   <svg
@@ -35,20 +30,22 @@ const AISummaryIcon = () => (
 import RiskAssessmentGauge from "./RiskAssessmentGauge";
 import ChangeMetadata from "./ChangeMetadata";
 import ScheduleGate from "./ScheduleGate";
-import LinkedContextWidget from "./LinkedContextWidget";
+import LinkedResourcesPanel from "./LinkedResourcesPanel";
 import SupplementalConversation from "./SupplementalConversation";
 import StateTransitionControls from "./StateTransitionControls";
 import AppsBar from "./AppsBar";
 import CustomTasksPanel from "./CustomTasksPanel";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
-import ApprovalRequestsList from "./ApprovalRequestsList";
+import ApprovalRequestsList, {
+  type ApprovalDraft,
+} from "./ApprovalRequestsList";
 import OrchestratedWorkspace from "./OrchestratedWorkspace";
 export type Stage =
   | "Draft"
-  | "Review"
+  | "Approvals"
   | "Scheduled"
   | "Implementation"
-  | "Post-Implementation";
+  | "Closed";
 
 export interface LinkedTicket {
   ticketNumber: string;
@@ -142,12 +139,6 @@ const MetaInfo = styled.div`
   color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
 `;
 
-const AuditSubtitle = styled.div`
-  font-size: 12px;
-  margin-top: 2px;
-  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
-`;
-
 const HeaderRight = styled.div`
   display: flex;
   gap: 8px;
@@ -208,20 +199,18 @@ const INITIAL_TASKS: Task[] = [
     title: "Review security implications",
     description:
       "Assess OAuth 2.0 implementation for potential vulnerabilities.",
-    completed: true,
+    completed: false,
     isAdHoc: false,
-    stage: "Review",
-    completedAt: new Date("2026-05-15T09:30:00"),
+    stage: "Approvals",
   },
   {
     id: 2,
     title: "Obtain security team approval",
     description:
       "Security review completed. Ensure all authentication endpoints are properly secured and follow OAuth 2.0 standards.",
-    completed: true,
+    completed: false,
     isAdHoc: false,
-    stage: "Review",
-    completedAt: new Date("2026-05-15T12:00:00"),
+    stage: "Approvals",
   },
   {
     id: 3,
@@ -237,10 +226,9 @@ const INITIAL_TASKS: Task[] = [
     title: "Complete pre-deployment testing",
     description:
       "Verify all test cases pass in staging environment including unit tests, integration tests, and end-to-end authentication flows.",
-    completed: true,
+    completed: false,
     isAdHoc: false,
     stage: "Implementation",
-    completedAt: new Date("2026-05-15T16:00:00"),
   },
   {
     id: 5,
@@ -296,10 +284,10 @@ const INITIAL_TASKS: Task[] = [
 
 const STATUS_HUE: Record<Stage, string> = {
   Draft: "grey",
-  Review: "blue",
+  Approvals: "blue",
   Scheduled: "yellow",
   Implementation: "green",
-  "Post-Implementation": "green",
+  Closed: "grey",
 };
 
 interface TicketViewProps {
@@ -307,6 +295,7 @@ interface TicketViewProps {
   title?: string;
   changeId?: string;
   status?: Stage;
+  initialApprovalDraft?: ApprovalDraft | null;
 }
 
 export default function TicketView({
@@ -314,14 +303,15 @@ export default function TicketView({
   title,
   changeId,
   status,
+  initialApprovalDraft = null,
 }: TicketViewProps) {
-  const currentStatus: Stage = status ?? "Review";
+  const currentStatus: Stage = status ?? "Approvals";
   const stages: Stage[] = [
     "Draft",
-    "Review",
+    "Approvals",
     "Scheduled",
     "Implementation",
-    "Post-Implementation",
+    "Closed",
   ];
   const currentStageIndex = stages.indexOf(currentStatus as Stage);
   const [selectedTab, setSelectedTab] = useState("details");
@@ -329,8 +319,12 @@ export default function TicketView({
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
+  const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(
     null,
+  );
+  const [approvalDraft, setApprovalDraft] = useState<ApprovalDraft | null>(
+    initialApprovalDraft,
   );
   const [showSummary, setShowSummary] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
@@ -341,7 +335,7 @@ export default function TicketView({
       timestamp: new Date("2026-05-15T10:30:00"),
       content:
         "Initial assessment looks good. Security team has been notified.",
-      stage: "Review",
+      stage: "Approvals",
     },
     {
       id: "2",
@@ -349,19 +343,16 @@ export default function TicketView({
       timestamp: new Date("2026-05-15T14:15:00"),
       content:
         "Approved from infrastructure perspective. We have capacity for this deployment.",
-      stage: "Review",
+      stage: "Approvals",
     },
   ]);
 
   const handleToggleChangeManagement = () => {
-    if (!isChangeManagementOpen && isTasksPanelOpen) {
+    if (!isChangeManagementOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isChangeManagementOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
-    }
-    if (!isChangeManagementOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsChangeManagementOpen(!isChangeManagementOpen);
   };
@@ -371,34 +362,39 @@ export default function TicketView({
       setIsChangeManagementOpen(false);
       setIsTasksPanelOpen(false);
       setIsApprovalsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsCommentsPanelOpen(!isCommentsPanelOpen);
   };
 
   const handleToggleTasks = () => {
-    if (!isTasksPanelOpen && isChangeManagementOpen) {
+    if (!isTasksPanelOpen) {
       setIsChangeManagementOpen(false);
-    }
-    if (!isTasksPanelOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
-    }
-    if (!isTasksPanelOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsTasksPanelOpen(!isTasksPanelOpen);
   };
 
   const handleToggleApprovals = () => {
-    if (!isApprovalsPanelOpen && isChangeManagementOpen) {
+    if (!isApprovalsPanelOpen) {
       setIsChangeManagementOpen(false);
-    }
-    if (!isApprovalsPanelOpen && isTasksPanelOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isApprovalsPanelOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsApprovalsPanelOpen(!isApprovalsPanelOpen);
+  };
+
+  const handleToggleLinked = () => {
+    if (!isLinkedPanelOpen) {
+      setIsChangeManagementOpen(false);
+      setIsTasksPanelOpen(false);
+      setIsApprovalsPanelOpen(false);
+      setIsCommentsPanelOpen(false);
+    }
+    setIsLinkedPanelOpen(!isLinkedPanelOpen);
   };
 
   const [shouldStartAddTask, setShouldStartAddTask] = useState(false);
@@ -413,12 +409,24 @@ export default function TicketView({
     if (isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
     }
+    if (isLinkedPanelOpen) {
+      setIsLinkedPanelOpen(false);
+    }
     setIsTasksPanelOpen(true);
   };
 
   const handleOpenTasksPanelWithAdd = () => {
     handleOpenTasksPanel();
     setShouldStartAddTask(true);
+  };
+
+  const handleOpenApprovalsPanel = () => {
+    setIsChangeManagementOpen(false);
+    setIsTasksPanelOpen(false);
+    setIsCommentsPanelOpen(false);
+    setIsLinkedPanelOpen(false);
+    setSelectedApprovalId(null);
+    setIsApprovalsPanelOpen(true);
   };
 
   return (
@@ -435,38 +443,15 @@ export default function TicketView({
                   <StickyHeaderWrapper>
                     <ConsolidatedHeader>
                       <HeaderLeft>
-                        {selectedTab === "timeline" ? (
-                          <>
-                            <IconButton
-                              aria-label="Back to details"
-                              size="small"
-                              isBasic
-                              isPill={false}
-                              onClick={() => setSelectedTab("details")}
-                            >
-                              <ArrowLeftIcon />
-                            </IconButton>
-                            <div>
-                              <Title>Audit log</Title>
-                              <AuditSubtitle>
-                                {title ?? "Auth Service Upgrade - Q2 2026"} ·{" "}
-                                {changeId ?? "CHG-1234"}
-                              </AuditSubtitle>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <Title>
-                              {title ?? "Auth Service Upgrade - Q2 2026"}
-                            </Title>
-                            <MetaInfo>
-                              <span>{changeId ?? "CHG-1234"}</span>
-                              <Tag hue={STATUS_HUE[currentStatus]} size="medium">
-                                <span>{currentStatus}</span>
-                              </Tag>
-                            </MetaInfo>
-                          </>
-                        )}
+                        <Title>
+                          {title ?? "Auth Service Upgrade - Q2 2026"}
+                        </Title>
+                        <MetaInfo>
+                          <span>{changeId ?? "CHG-1234"}</span>
+                          <Tag hue={STATUS_HUE[currentStatus]} size="medium">
+                            <span>{currentStatus}</span>
+                          </Tag>
+                        </MetaInfo>
                       </HeaderLeft>
                       <HeaderRight>
                         <ToggleIconButton
@@ -482,30 +467,6 @@ export default function TicketView({
                         >
                           <AISummaryIcon />
                         </ToggleIconButton>
-                        <Menu
-                          button={(props) => (
-                            <IconButton
-                              {...props}
-                              aria-label="More"
-                              size="small"
-                              isPill={false}
-                            >
-                              <OverflowIcon />
-                            </IconButton>
-                          )}
-                          placement="bottom-end"
-                          zIndex={10}
-                        >
-                          <Item
-                            value="audit-log"
-                            onClick={() => setSelectedTab("timeline")}
-                          >
-                            Show audit log
-                          </Item>
-                          <Item value="delete" type="danger">
-                            Delete change request
-                          </Item>
-                        </Menu>
                       </HeaderRight>
                     </ConsolidatedHeader>
                   </StickyHeaderWrapper>
@@ -536,9 +497,14 @@ export default function TicketView({
                   if (isTasksPanelOpen) {
                     setIsTasksPanelOpen(false);
                   }
+                  if (isLinkedPanelOpen) {
+                    setIsLinkedPanelOpen(false);
+                  }
                   setSelectedApprovalId(approvalId);
                   setIsApprovalsPanelOpen(true);
                 }}
+                onOpenApprovals={handleOpenApprovalsPanel}
+                approvalDraft={approvalDraft}
                 isCommentsOpen={isCommentsPanelOpen}
               />
             </CenterArea>
@@ -550,6 +516,7 @@ export default function TicketView({
                 setTasks={setTasks}
                 startAddingTask={shouldStartAddTask}
                 onAddTaskStarted={() => setShouldStartAddTask(false)}
+                isDraft={currentStatus === "Draft"}
               />
             )}
 
@@ -563,6 +530,9 @@ export default function TicketView({
               ) : (
                 <ApprovalRequestsList
                   onSelectApproval={(id) => setSelectedApprovalId(id)}
+                  isDraft={currentStatus === "Draft"}
+                  savedDraft={approvalDraft}
+                  onSaveDraft={setApprovalDraft}
                 />
               ))}
 
@@ -586,12 +556,12 @@ export default function TicketView({
             <Section>
               <ScheduleGate hasConflict={true} />
             </Section>
-
-            {/* System Context */}
-            <Section>
-              <LinkedContextWidget />
-            </Section>
           </IntelligenceColumn>
+        )}
+
+        {/* Linked Resources Panel */}
+        {isLinkedPanelOpen && (
+          <LinkedResourcesPanel isDraft={currentStatus === "Draft"} />
         )}
 
         {/* Apps Dock on far right - extends to top */}
@@ -604,6 +574,8 @@ export default function TicketView({
           onToggleTasks={handleToggleTasks}
           isApprovalsPanelOpen={isApprovalsPanelOpen}
           onToggleApprovals={handleToggleApprovals}
+          isLinkedOpen={isLinkedPanelOpen}
+          onToggleLinked={handleToggleLinked}
         />
       </ContentRow>
 

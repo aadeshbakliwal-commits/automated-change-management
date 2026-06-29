@@ -5,14 +5,12 @@ import {
   Button,
   Field,
   IconButton,
-  Input,
   PALETTE,
-  Select,
-  Tag,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
 import AlertWarningIcon from "@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react";
 import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import DateTimeField from "../DateTimeField";
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -40,11 +38,11 @@ const ConflictStatus = styled.div<{ hasConflict: boolean }>`
   margin-top: 12px;
   border-radius: 6px;
   background: ${(props) =>
-    props.hasConflict ? PALETTE.red[100] : PALETTE.green[100]};
+    props.hasConflict ? PALETTE.yellow[100] : PALETTE.green[100]};
   border: 1px solid
-    ${(props) => (props.hasConflict ? PALETTE.red[300] : PALETTE.green[300])};
+    ${(props) => (props.hasConflict ? PALETTE.yellow[300] : PALETTE.green[300])};
   color: ${(props) =>
-    props.hasConflict ? PALETTE.red[700] : PALETTE.green[700]};
+    props.hasConflict ? PALETTE.yellow[800] : PALETTE.green[700]};
 
   svg {
     flex-shrink: 0;
@@ -81,10 +79,8 @@ export default function ScheduleGate({
 }: ScheduleGateProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    plannedStart: "2026-05-15 02:00 UTC",
-    plannedEnd: "2026-05-15 04:00 UTC",
-    duration: "2 hours",
-    window: "Off-Peak Hours",
+    plannedStart: "2026-05-15T02:00",
+    plannedEnd: "2026-05-15T04:00",
   });
 
   const handleSave = () => {
@@ -99,10 +95,10 @@ export default function ScheduleGate({
     <Accordion level={4} isExpandable={!isEditing}>
       <Accordion.Section>
         <Accordion.Header>
-          <Accordion.Label>Schedule gate</Accordion.Label>
+          <Accordion.Label>Schedule date</Accordion.Label>
           {!isEditing && (
             <IconButton
-              aria-label="Edit schedule gate"
+              aria-label="Edit schedule date"
               size="small"
               isBasic
               onClick={(e) => {
@@ -118,49 +114,23 @@ export default function ScheduleGate({
           <PanelContent>
             {isEditing ? (
               <>
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Planned start *</Field.Label>
-                  <Input
+                <div style={{ marginBottom: "16px" }}>
+                  <DateTimeField
+                    label="Planned start"
                     value={formData.plannedStart}
-                    onChange={(e) =>
-                      setFormData({ ...formData, plannedStart: e.target.value })
+                    onChange={(v) =>
+                      setFormData({ ...formData, plannedStart: v })
                     }
                   />
-                </Field>
+                </div>
 
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Planned end *</Field.Label>
-                  <Input
+                <div style={{ marginBottom: "16px" }}>
+                  <DateTimeField
+                    label="Planned end"
                     value={formData.plannedEnd}
-                    onChange={(e) =>
-                      setFormData({ ...formData, plannedEnd: e.target.value })
-                    }
+                    onChange={(v) => setFormData({ ...formData, plannedEnd: v })}
                   />
-                </Field>
-
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Duration</Field.Label>
-                  <Input
-                    value={formData.duration}
-                    onChange={(e) =>
-                      setFormData({ ...formData, duration: e.target.value })
-                    }
-                  />
-                </Field>
-
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Window *</Field.Label>
-                  <Select
-                    value={formData.window}
-                    onChange={(e) =>
-                      setFormData({ ...formData, window: e.target.value })
-                    }
-                  >
-                    <option>Off-Peak Hours</option>
-                    <option>Peak Hours</option>
-                    <option>Maintenance Window</option>
-                  </Select>
-                </Field>
+                </div>
 
                 <ActionButtons>
                   <Button onClick={handleCancel}>Cancel</Button>
@@ -179,20 +149,6 @@ export default function ScheduleGate({
                 <InfoRow>
                   <Label>Planned end</Label>
                   <Value>2026-05-15 04:00 UTC</Value>
-                </InfoRow>
-
-                <InfoRow>
-                  <Label>Duration</Label>
-                  <Value>2 hours</Value>
-                </InfoRow>
-
-                <InfoRow>
-                  <Label>Window</Label>
-                  <Value>
-                    <Tag size="small" hue="blue">
-                      <span>Off-Peak Hours</span>
-                    </Tag>
-                  </Value>
                 </InfoRow>
 
                 <ConflictStatus hasConflict={hasConflict}>

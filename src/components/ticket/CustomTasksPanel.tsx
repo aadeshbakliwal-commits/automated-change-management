@@ -7,7 +7,6 @@ import {
   Button,
   IconButton,
   Item,
-  LG,
   MD,
   Menu,
   Notification,
@@ -23,6 +22,7 @@ import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?
 import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
 import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
+import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 
 const TicketLinkIcon = () => (
   <svg
@@ -77,7 +77,7 @@ const HeaderContent = styled.div`
   padding: 0 0 20px 0;
 `;
 
-const HeaderTitle = styled(LG).attrs({ tag: "h1" })`
+const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
   margin: 0;
   font-weight: 600;
   color: ${PALETTE.grey[900]};
@@ -101,6 +101,45 @@ const ChecklistTitle = styled(MD).attrs({ tag: "h2" })`
 const ChecklistSubtitle = styled(SM)`
   color: ${PALETTE.grey[700]};
   margin: 0;
+`;
+
+const TasksEmpty = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 56px 24px;
+`;
+
+const TasksEmptyIcon = styled.div`
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.grey[600]};
+  margin-bottom: 16px;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+`;
+
+const TasksEmptyTitle = styled.div`
+  font-size: 16px;
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 4px;
+`;
+
+const TasksEmptyText = styled.div`
+  font-size: 14px;
+  line-height: 20px;
+  color: ${PALETTE.grey[600]};
+  max-width: 320px;
 `;
 
 const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
@@ -314,6 +353,7 @@ interface CustomTasksPanelProps {
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
   startAddingTask?: boolean;
   onAddTaskStarted?: () => void;
+  isDraft?: boolean;
 }
 
 export default function CustomTasksPanel({
@@ -321,6 +361,7 @@ export default function CustomTasksPanel({
   setTasks,
   startAddingTask,
   onAddTaskStarted,
+  isDraft = false,
 }: CustomTasksPanelProps) {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
@@ -776,6 +817,30 @@ export default function CustomTasksPanel({
     }
     return text;
   };
+
+  // In a draft there are no tasks yet — show an empty state, like the other
+  // side panels. Tasks appear once the change moves forward.
+  if (isDraft) {
+    return (
+      <Container ref={contentRef}>
+        <StickyHeader showDivider={false}>
+          <HeaderContent>
+            <HeaderTitle>Tasks</HeaderTitle>
+          </HeaderContent>
+        </StickyHeader>
+        <TasksEmpty>
+          <TasksEmptyIcon>
+            <ClipboardListIcon />
+          </TasksEmptyIcon>
+          <TasksEmptyTitle>No tasks yet</TasksEmptyTitle>
+          <TasksEmptyText>
+            Tasks to prepare and carry out this change will show up here as it
+            moves through review and implementation.
+          </TasksEmptyText>
+        </TasksEmpty>
+      </Container>
+    );
+  }
 
   return (
     <Container ref={contentRef}>

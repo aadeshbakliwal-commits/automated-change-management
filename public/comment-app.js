@@ -496,8 +496,8 @@
 '.dc-btn{pointer-events:auto;width:32px;height:32px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
   'display:flex;align-items:center;justify-content:center;position:relative;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
-'.dc-btn:active,.dc-toggle.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
-'.dc-toggle.active{background:var(--wn);color:#fff}' +
+'.dc-btn:active,.dc-btn.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-btn.active{background:var(--wn);color:#fff}' +
 '.dc-btn svg{width:16px;height:16px;display:block}' +
 '.dc-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:11px;font-weight:700;line-height:14px;text-align:center;border:1px solid #000}' +
@@ -600,10 +600,10 @@
     var overlay = el('<div class="dc-overlay"></div>');
     var toolbar = el(
       '<div class="dc-toolbar">' +
-        '<button class="dc-btn dc-hide" aria-label="Hide" data-tip="Hide">' + ICON_CHEV_DOWN + '</button>' +
-        '<span class="dc-status"><span class="dc-status__dot"></span></span>' +
+        '<button class="dc-btn dc-toggle" aria-label="Make a comment" data-tip="Make a comment (C)">' + ICON_CHAT + '</button>' +
         '<button class="dc-btn dc-list" aria-label="All comments" data-tip="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
-        '<button class="dc-btn dc-toggle" aria-label="Make a comment" data-tip="Make a comment">' + ICON_CHAT + '</button>' +
+        '<span class="dc-status"><span class="dc-status__dot"></span></span>' +
+        '<button class="dc-btn dc-hide" aria-label="Hide" data-tip="Hide (H)">' + ICON_CHEV_DOWN + '</button>' +
       '</div>'
     );
     S.shadow.appendChild(overlay);
@@ -683,15 +683,17 @@
   function applyHidden() {
     if (S.ui.toolbar) {
       if (S.hidden) {
-        // Pin the toolbar to its current left edge before collapsing so the
-        // handle stays put instead of re-centering.
-        var left = S.ui.toolbar.getBoundingClientRect().left;
-        S.ui.toolbar.style.left = left + 'px';
+        // Pin the toolbar to its current right edge before collapsing so the
+        // Hide handle (now the right-most icon) stays put instead of jumping.
+        var right = window.innerWidth - S.ui.toolbar.getBoundingClientRect().right;
+        S.ui.toolbar.style.left = 'auto';
+        S.ui.toolbar.style.right = right + 'px';
         S.ui.toolbar.style.transform = 'none';
         S.ui.toolbar.classList.add('dc-collapsed');
       } else {
         S.ui.toolbar.classList.remove('dc-collapsed');
         S.ui.toolbar.style.left = '';
+        S.ui.toolbar.style.right = '';
         S.ui.toolbar.style.transform = '';
       }
     }
@@ -699,10 +701,11 @@
     if (S.ui.hideBtn) {
       S.ui.hideBtn.innerHTML = S.hidden ? ICON_CHEV_UP : ICON_CHEV_DOWN;
       var hideLabel = S.hidden ? 'Show' : 'Hide';
+      var tipText = hideLabel + ' (H)';
       S.ui.hideBtn.setAttribute('aria-label', hideLabel);
-      S.ui.hideBtn.dataset.tip = hideLabel;
+      S.ui.hideBtn.dataset.tip = tipText;
       // Refresh the tooltip in place if it's already showing for this button.
-      if (S.ui.tip && !S.ui.tip.hidden) showTip(hideLabel, S.ui.hideBtn);
+      if (S.ui.tip && !S.ui.tip.hidden) showTip(tipText, S.ui.hideBtn);
     }
   }
   function setHidden(on) {
@@ -1192,7 +1195,10 @@
     if (S.ui.panel && S.ui.panel.classList.contains('open')) { closePanel(); return; }
     openPanel();
   }
-  function closePanel() { if (S.ui.panel) S.ui.panel.classList.remove('open'); }
+  function closePanel() {
+    if (S.ui.panel) S.ui.panel.classList.remove('open');
+    if (S.ui.listBtn) S.ui.listBtn.classList.remove('active');
+  }
   // Local comments live in this browser only (cleared if the user wipes site
   // data). Export writes a JSON backup; Import merges one back in (also handy for
   // handing comments to a teammate).
@@ -1265,6 +1271,7 @@
       });
     }
     renderPanel();
+    if (S.ui.listBtn) S.ui.listBtn.classList.add('active');
     requestAnimationFrame(function () { S.ui.panel.classList.add('open'); });
   }
   function renderPanel() {
@@ -1460,6 +1467,22 @@
     }
   }
 
+  // Drill through (possibly nested) shadow roots to the truly-focused element —
+  // focus inside our own shadow DOM surfaces as the host in document.activeElement.
+  function deepActiveEl() {
+    var a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  }
+  // True when the user is entering text (input/textarea/select/contenteditable),
+  // so single-key shortcuts like "C" never hijack typing.
+  function isTypingTarget() {
+    var a = deepActiveEl();
+    if (!a || !a.tagName) return false;
+    var tag = a.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || a.isContentEditable === true;
+  }
+
   function attachGlobalListeners() {
     document.addEventListener('click', onDocClickCapture, true);
     // Belt-and-suspenders nudges (the rAF loop above is the primary mechanism):
@@ -1475,6 +1498,21 @@
         else if (S.ui.pop) closePopover();
         else if (S.commentMode) setCommentMode(false);
         else closePanel();
+        return;
+      }
+      // Single-key shortcuts (Figma-style) — only when the user isn't typing in
+      // a field and no modifier is held, so they never hijack text entry or
+      // browser/OS shortcuts like Cmd/Ctrl+C.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget()) {
+        var k = e.key ? e.key.toLowerCase() : '';
+        if (k === 'c') {
+          if (S.hidden) return; // widget collapsed — nothing to comment with
+          e.preventDefault();
+          setCommentMode(!S.commentMode);
+        } else if (k === 'h') {
+          e.preventDefault();
+          setHidden(!S.hidden); // H both hides and shows the widget
+        }
       }
     });
     // Detect SPA navigations (pushState/replaceState don't fire popstate).

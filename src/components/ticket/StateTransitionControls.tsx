@@ -4,7 +4,6 @@ import {
   IconButton,
   Item,
   Menu,
-  PALETTE,
   SplitButton,
 } from "@zendesk-ui/react-components";
 import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
@@ -14,28 +13,12 @@ const Container = styled.div`
   border-top: 1px solid #d8dcde;
   padding: 14px 20px;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   gap: 16px;
   flex-shrink: 0;
   position: relative;
   z-index: 1000;
-`;
-
-const LeftSection = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const StatusLabel = styled.div`
-  font-size: 13px;
-  color: ${PALETTE.grey[600]};
-`;
-
-const StatusValue = styled.span`
-  font-weight: 600;
-  color: ${PALETTE.grey[800]};
 `;
 
 const Actions = styled.div`
@@ -48,11 +31,11 @@ const Actions = styled.div`
 
 type ChangeStatus =
   | "Draft"
-  | "Review"
+  | "Approvals"
   | "Scheduled"
   | "Implementation"
   | "Rollback"
-  | "Complete"
+  | "Closed"
   | "Cancelled";
 
 interface StateTransitionControlsProps {
@@ -61,21 +44,45 @@ interface StateTransitionControlsProps {
 }
 
 export default function StateTransitionControls({
-  status = "Review",
+  status = "Approvals",
   onTransition,
 }: StateTransitionControlsProps) {
   const renderActionsForStatus = () => {
     switch (status) {
       case "Draft":
         return (
-          <>
-            <Button onClick={() => onTransition?.("save")}>Save draft</Button>
+          <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("submit")}>
-              Submit for review
+              Submit for approvals
             </Button>
-          </>
+            <Menu
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPrimary
+                  isPill={false}
+                  aria-label="More actions"
+                >
+                  <ChevronDownIcon />
+                </IconButton>
+              )}
+              placement="top-end"
+              zIndex={10000}
+            >
+              <Item value="save" onClick={() => onTransition?.("save")}>
+                Save draft
+              </Item>
+              <Item
+                value="delete"
+                type="danger"
+                onClick={() => onTransition?.("delete")}
+              >
+                Delete draft
+              </Item>
+            </Menu>
+          </SplitButton>
         );
-      case "Review":
+      case "Approvals":
         return (
           <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("approve")}>
@@ -132,7 +139,7 @@ export default function StateTransitionControls({
               Initiate rollback
             </Button>
             <Button isPrimary onClick={() => onTransition?.("complete")}>
-              Complete change
+              Close change
             </Button>
           </>
         );
@@ -147,14 +154,9 @@ export default function StateTransitionControls({
             </Button>
           </>
         );
-      case "Complete":
+      case "Closed":
         return (
-          <>
-            <Button onClick={() => onTransition?.("reopen")}>Reopen</Button>
-            <Button isPrimary onClick={() => onTransition?.("verify")}>
-              Verify success
-            </Button>
-          </>
+          <Button onClick={() => onTransition?.("reopen")}>Reopen change</Button>
         );
       case "Cancelled":
         return (
@@ -169,11 +171,6 @@ export default function StateTransitionControls({
 
   return (
     <Container>
-      <LeftSection>
-        <StatusLabel>
-          Current status: <StatusValue>{status}</StatusValue>
-        </StatusLabel>
-      </LeftSection>
       <Actions>{renderActionsForStatus()}</Actions>
     </Container>
   );

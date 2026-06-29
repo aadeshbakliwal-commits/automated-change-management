@@ -21,12 +21,13 @@ import {
   Option,
   OptGroup,
   OffsetPagination as Pagination,
-  DatePicker,
 } from '@zendesk-ui/react-components';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
 import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemplates';
+import DateTimeField, { toLocalInput } from './DateTimeField';
+import { AFFECTED_SYSTEMS } from './affectedSystems';
 
 // Flora exposes forms Label / Hint / Message as compound subcomponents of Field.
 const Label = Field.Label;
@@ -123,10 +124,18 @@ const SectionTitle = styled(LG)`
 const SchedulingTiles = styled(Tiles)`
   margin-top: ${(p) => p.theme.space.xs};
 
-  /* Responsive grid so any number of recommended slots flows cleanly */
+  /* Stretch to fill the full row (same width as the date fields below), but
+     keep the content inside each tile aligned to the left. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
   gap: ${(p) => p.theme.space.sm};
+  text-align: left;
+
+  /* No tile icon is used, so remove Garden's icon indent on label/description. */
+  [data-garden-id='forms.tile_label'],
+  [data-garden-id='forms.tile_description'] {
+    margin-left: 0;
+  }
 `;
 
 const SlotTags = styled.div`
@@ -134,21 +143,6 @@ const SlotTags = styled.div`
   flex-wrap: wrap;
   gap: ${(p) => p.theme.space.xs};
   margin-top: ${(p) => p.theme.space.sm};
-`;
-
-const DateTimeRow = styled.div`
-  display: flex;
-  gap: ${(p) => p.theme.space.xs};
-  align-items: flex-start;
-`;
-
-const DatePickerWrap = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`;
-
-const TimeFieldWrap = styled.div`
-  flex: 0 0 132px;
 `;
 
 const FormSection = styled.div`
@@ -278,47 +272,9 @@ const APPROVER_GROUPS = [
 ];
 const APPROVER_USERS = ['Alex Rivera', 'Sam Taylor', 'Jordan Lee', 'Morgan Chen'];
 
-// Mock catalog for the "Affected systems" combobox. Users can pick from these or
-// type a value that isn't listed to add it as a custom tag.
-const AFFECTED_SYSTEMS = [
-  'Production Environment',
-  'Staging Environment',
-  'Auth Service',
-  'API Gateway',
-  'User Database',
-  'Payment Service',
-  'Notification Service',
-  'Load Balancer',
-  'Message Queue',
-  'CDN',
-];
-
 type BlackoutWindow = { name: string; label: string; start: Date; end: Date };
 
 // Formats a Date as a `YYYY-MM-DDTHH:mm` local string for datetime form state.
-const toLocalInput = (d: Date) => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-// 30-minute time options (value in 24h `HH:mm`, label in 12h AM/PM) for the
-// schedule time pickers.
-const TIME_OPTIONS = (() => {
-  const options: { value: string; label: string }[] = [];
-  for (let h = 0; h < 24; h += 1) {
-    for (const m of [0, 30]) {
-      const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      const hour12 = h % 12 === 0 ? 12 : h % 12;
-      const meridiem = h < 12 ? 'AM' : 'PM';
-      options.push({
-        value,
-        label: `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${meridiem}`,
-      });
-    }
-  }
-  return options;
-})();
-
 // Mock freeze / maintenance / scheduled-change windows used to detect schedule
 // conflicts. Computed relative to "now" so the demo always has a live example.
 const getBlackoutWindows = (): BlackoutWindow[] => {
@@ -359,78 +315,6 @@ interface ChangeRequestWizardProps {
   onComplete?: (data: any) => void;
 }
 
-// Date + time field built on the Flora DatePicker. The calendar handles the date
-// while a paired time input preserves the time of day (the calendar is date-only).
-function DateTimeField({
-  label,
-  value,
-  minValue,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  minValue?: Date;
-  onChange: (value: string) => void;
-}) {
-  const parsed = value ? new Date(value) : undefined;
-  const dateValue = parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined;
-  const timeValue = value ? value.slice(11, 16) : '';
-
-  return (
-    <Field>
-      <Label>{label}</Label>
-      <DateTimeRow>
-        <DatePickerWrap>
-          <DatePicker
-            value={dateValue}
-            minValue={minValue}
-            formatDate={(d) =>
-              d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-            }
-            onChange={(d) => {
-              if (!d || Number.isNaN(d.getTime())) return;
-              const next = new Date(d);
-              // The calendar only changes the date; keep the chosen time of day.
-              if (dateValue) {
-                next.setHours(dateValue.getHours(), dateValue.getMinutes(), 0, 0);
-              }
-              onChange(toLocalInput(next));
-            }}
-          >
-            <Input placeholder="Select date" />
-          </DatePicker>
-        </DatePickerWrap>
-        <TimeFieldWrap>
-          <ComboField>
-            <ComboField.Label hidden>{`${label} time`}</ComboField.Label>
-            <Combobox
-              key={timeValue || 'unset'}
-              isEditable={false}
-              listboxMaxHeight="240px"
-              placeholder="Time"
-              onChange={(changes) => {
-                if (typeof changes.selectionValue === 'string') {
-                  const datePart = value ? value.slice(0, 10) : toLocalInput(new Date()).slice(0, 10);
-                  onChange(`${datePart}T${changes.selectionValue}`);
-                }
-              }}
-            >
-              {TIME_OPTIONS.map((o) => (
-                <Option
-                  key={o.value}
-                  value={o.value}
-                  label={o.label}
-                  isSelected={o.value === timeValue}
-                />
-              ))}
-            </Combobox>
-          </ComboField>
-        </TimeFieldWrap>
-      </DateTimeRow>
-    </Field>
-  );
-}
-
 export default function ChangeRequestWizard(props: ChangeRequestWizardProps) {
   return (
     <ThemeProvider>
@@ -440,9 +324,8 @@ export default function ChangeRequestWizard(props: ChangeRequestWizardProps) {
 }
 
 function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizardProps) {
-  const [changeType, setChangeType] = useState<ChangeType | ''>('');
+  const [changeType] = useState<ChangeType | ''>('');
   const [currentStep, setCurrentStep] = useState(0);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [schedulingWindow, setSchedulingWindow] = useState<string>('off-peak');
 
   // Calculate specific scheduling windows
@@ -535,7 +418,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   );
   // Tracks whether any approver is selected so the combobox placeholder can be
   // hidden once a selection exists.
-  const [hasApprovers, setHasApprovers] = useState(false);
+  const [approvers, setApprovers] = useState<string[]>([]);
   // Validation for the required Basics fields, surfaced when Next is clicked empty.
   const [basicsErrors, setBasicsErrors] = useState<{ subject?: boolean; description?: boolean }>({});
 
@@ -559,9 +442,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   const [systemInput, setSystemInput] = useState('');
   // Selection is uncontrolled (Garden's combobox double-fires `option:click` when
   // `selectionValue` is controlled, which cancels catalog selections). We sync the
-  // selection into formData one-way via onChange, and bump this key to remount the
-  // combobox so it re-reads programmatic values (e.g. AI auto-fill) as initial tags.
-  const [systemsResetKey, setSystemsResetKey] = useState(0);
+  // selection into formData one-way via onChange.
   const selectedSystems = useMemo(
     () =>
       formData.affectedSystems
@@ -596,55 +477,25 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     }
   };
 
-  const handleGenerateDetails = async () => {
-    if (!formData.subject || !formData.description) {
-      return;
-    }
-
-    setIsGenerating(true);
-
-    // Simulate AI generation with a realistic delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    // Mock AI-generated suggestions based on the input
-    const suggestions = {
-      changeType: 'normal' as ChangeType,
-      priority: 'medium',
-      urgency: 'medium',
-      risk: 'medium',
-      implementationPlan: `1. Review current configuration\n2. Apply the changes described: ${formData.subject}\n3. Verify functionality\n4. Monitor for issues`,
-      testPlan: `1. Verify the system operates as expected after changes\n2. Test all affected workflows\n3. Confirm no regression in existing functionality`,
-      backoutPlan: `1. Document current state before changes\n2. If issues occur, revert to previous configuration\n3. Restore from backup if necessary\n4. Notify stakeholders of rollback`,
-      affectedSystems: 'Production Environment',
-      userImpact: 'Users may experience brief service interruption during deployment',
-      expectedDowntime: '15',
-      expectedDowntimeUnit: 'minutes'
-    };
-
-    // Populate the form with generated data
-    setChangeType(suggestions.changeType);
-    setFormData({
-      ...formData,
-      priority: suggestions.priority,
-      urgency: suggestions.urgency,
-      risk: suggestions.risk,
-      implementationPlan: suggestions.implementationPlan,
-      testPlan: suggestions.testPlan,
-      backoutPlan: suggestions.backoutPlan,
-      affectedSystems: suggestions.affectedSystems,
-      userImpact: suggestions.userImpact,
-      expectedDowntime: suggestions.expectedDowntime,
-      expectedDowntimeUnit: suggestions.expectedDowntimeUnit
-    });
-    // Remount the affected-systems combobox so the auto-filled value shows as a tag.
-    setSystemsResetKey((k) => k + 1);
-
-    setIsGenerating(false);
-  };
-
   const handleSubmit = () => {
-    console.log('Creating change request:', { playbook: selectedPlaybook, changeType, ...formData });
-    onComplete?.({ playbook: selectedPlaybook, changeType, ...formData });
+    const approverList = approvers.map((name) => ({
+      name,
+      isGroup: APPROVER_GROUPS.includes(name),
+    }));
+    const approvalDraft =
+      approverList.length > 0
+        ? {
+            approvers: approverList,
+            subject: approvalSubject,
+            description: approvalDescription,
+          }
+        : null;
+    onComplete?.({
+      playbook: selectedPlaybook,
+      changeType,
+      ...formData,
+      approvalDraft,
+    });
   };
 
   const approvals = getApprovals(changeType);
@@ -782,9 +633,11 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
                   <FormSection>
                     <ComboField>
-                      <ComboField.Label>Affected systems</ComboField.Label>
+                      <ComboField.Label>
+                        Affected systems
+                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                      </ComboField.Label>
                       <Combobox
-                        key={systemsResetKey}
                         isAutocomplete
                         isEditable
                         isMultiselectable
@@ -830,6 +683,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                           Select a suggested window, or set the planned start and end below
                         </Hint>
                         <SchedulingTiles
+                          isCentered={false}
                           name="scheduling-window"
                           value={schedulingWindow}
                           onChange={(e) => {
@@ -945,16 +799,19 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         </MD>
 
                         <ComboField>
-                          <ComboField.Label>Approvers</ComboField.Label>
+                          <ComboField.Label>
+                            Approvers
+                            <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                          </ComboField.Label>
                           <Combobox
                             isAutocomplete
                             isMultiselectable
                             maxTags={3}
-                            placeholder={hasApprovers ? undefined : 'Search users and groups'}
+                            placeholder={approvers.length > 0 ? undefined : 'Search users and groups'}
                             onChange={(changes) => {
                               if (changes.selectionValue !== undefined) {
                                 const v = changes.selectionValue;
-                                setHasApprovers(Array.isArray(v) ? v.length > 0 : Boolean(v));
+                                setApprovers(Array.isArray(v) ? v : v ? [v] : []);
                               }
                             }}
                           >
@@ -972,7 +829,10 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         </ComboField>
 
                         <Field>
-                          <Label>Subject</Label>
+                          <Label>
+                            Subject
+                            <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                          </Label>
                           <Hint>What you need approved</Hint>
                           <Input
                             value={approvalSubject}
@@ -981,7 +841,10 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         </Field>
 
                         <Field>
-                          <Label>Description</Label>
+                          <Label>
+                            Description
+                            <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                          </Label>
                           <Hint>The info the approver needs to make a decision</Hint>
                           <Textarea
                             value={approvalDescription}
@@ -1015,8 +878,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
           )}
           <Button
             isPrimary
-            disabled={isGenerating}
-            onClick={async () => {
+            onClick={() => {
               if (currentStep === 1) {
                 // Basics fields are required — surface inline errors instead of blocking Next.
                 const nextErrors = {
@@ -1028,8 +890,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   return;
                 }
                 setBasicsErrors({});
-                // Generate the change details when moving from Basics to Change details
-                await handleGenerateDetails();
                 setCurrentStep(currentStep + 1);
               } else if (isLastStep) {
                 handleSubmit();
@@ -1038,7 +898,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
               }
             }}
           >
-            {isGenerating ? 'Generating...' : isLastStep ? 'Create change request draft' : 'Next'}
+            {isLastStep ? 'Create change request draft' : 'Next'}
           </Button>
         </FooterGroup>
       </StickyFooter>
