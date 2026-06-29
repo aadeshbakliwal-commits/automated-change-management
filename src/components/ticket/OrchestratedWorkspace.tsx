@@ -232,47 +232,6 @@ const StyledWell = styled(Well)`
   color: ${PALETTE.grey[900]};
 `;
 
-const RecommendationCard = styled(Well)`
-  padding: 16px;
-  margin-bottom: 12px;
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  background: linear-gradient(
-    135deg,
-    rgba(226, 219, 237, 0.3) 0%,
-    rgba(208, 218, 243, 0.3) 50%,
-    rgba(246, 245, 244, 0.2) 100%
-  );
-  border: 1px solid rgba(226, 219, 237, 0.4);
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;
-
-const RecommendationContent = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const RecommendationTitle = styled(MD)`
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-  margin-bottom: 4px;
-`;
-
-const RecommendationBenefit = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  margin-bottom: 8px;
-`;
-
-const RecommendationTags = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: center;
-`;
-
 const CommentContainer = styled.div`
   display: flex;
   gap: 12px;
@@ -370,7 +329,6 @@ interface OrchestratedWorkspaceProps {
   onOpenTasksPanel: () => void;
   onOpenTasksPanelWithAdd?: () => void;
   onSelectApproval: (approvalId: string) => void;
-  onSelectRecommendation: (recommendationId: string) => void;
   selectedTab: string;
   setSelectedTab: (tab: string) => void;
   headerContent?: React.ReactNode;
@@ -388,7 +346,6 @@ export default function OrchestratedWorkspace({
   onOpenTasksPanel,
   onOpenTasksPanelWithAdd,
   onSelectApproval,
-  onSelectRecommendation,
   selectedTab,
   setSelectedTab,
   headerContent,
@@ -844,64 +801,6 @@ export default function OrchestratedWorkspace({
                   </StyledWell>
                 </CardSection>
 
-                {/* COPILOT RECOMMENDATIONS */}
-                <CardSection>
-                  <LG isBold style={{ marginBottom: "16px" }}>
-                    Copilot recommendations
-                  </LG>
-
-                  <RecommendationCard>
-                    <RecommendationContent>
-                      <RecommendationTitle>
-                        Add secondary DBA approval before proceeding
-                      </RecommendationTitle>
-                      <RecommendationBenefit>
-                        Could reduce deployment failures by 14%
-                      </RecommendationBenefit>
-                      <RecommendationTags>
-                        <Tag hue="yellow" size="small">
-                          <span>Pattern detected</span>
-                        </Tag>
-                        <Tag hue="grey" size="small">
-                          <span>Approvals</span>
-                        </Tag>
-                      </RecommendationTags>
-                    </RecommendationContent>
-                    <Button
-                      isBasic
-                      size="small"
-                      onClick={() => onSelectRecommendation("dba-approval")}
-                    >
-                      View details
-                    </Button>
-                  </RecommendationCard>
-
-                  <RecommendationCard>
-                    <RecommendationContent>
-                      <RecommendationTitle>
-                        Document manual token issuance procedures
-                      </RecommendationTitle>
-                      <RecommendationBenefit>
-                        Ensures complete backout plan coverage
-                      </RecommendationBenefit>
-                      <RecommendationTags>
-                        <Tag hue="blue" size="small">
-                          <span>Verification needed</span>
-                        </Tag>
-                        <Tag hue="grey" size="small">
-                          <span>Documentation</span>
-                        </Tag>
-                      </RecommendationTags>
-                    </RecommendationContent>
-                    <Button
-                      isBasic
-                      size="small"
-                      onClick={() => onSelectRecommendation("token-docs")}
-                    >
-                      View details
-                    </Button>
-                  </RecommendationCard>
-                </CardSection>
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>

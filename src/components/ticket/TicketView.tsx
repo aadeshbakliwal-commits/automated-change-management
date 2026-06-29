@@ -42,7 +42,6 @@ import AppsBar from "./AppsBar";
 import CustomTasksPanel from "./CustomTasksPanel";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
 import ApprovalRequestsList from "./ApprovalRequestsList";
-import RecommendationDetailsPanel from "./RecommendationDetailsPanel";
 import OrchestratedWorkspace from "./OrchestratedWorkspace";
 export type Stage =
   | "Draft"
@@ -333,11 +332,6 @@ export default function TicketView({
   const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(
     null,
   );
-  const [isRecommendationPanelOpen, setIsRecommendationPanelOpen] =
-    useState(false);
-  const [selectedRecommendationId, setSelectedRecommendationId] = useState<
-    string | null
-  >(null);
   const [showSummary, setShowSummary] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [comments, setComments] = useState<Comment[]>([
@@ -366,9 +360,6 @@ export default function TicketView({
     if (!isChangeManagementOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
     }
-    if (!isChangeManagementOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
-    }
     if (!isChangeManagementOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
     }
@@ -380,7 +371,6 @@ export default function TicketView({
       setIsChangeManagementOpen(false);
       setIsTasksPanelOpen(false);
       setIsApprovalsPanelOpen(false);
-      setIsRecommendationPanelOpen(false);
     }
     setIsCommentsPanelOpen(!isCommentsPanelOpen);
   };
@@ -391,9 +381,6 @@ export default function TicketView({
     }
     if (!isTasksPanelOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
-    }
-    if (!isTasksPanelOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
     }
     if (!isTasksPanelOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
@@ -407,9 +394,6 @@ export default function TicketView({
     }
     if (!isApprovalsPanelOpen && isTasksPanelOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isApprovalsPanelOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
     }
     if (!isApprovalsPanelOpen && isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
@@ -426,9 +410,6 @@ export default function TicketView({
     if (isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
     }
-    if (isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
-    }
     if (isCommentsPanelOpen) {
       setIsCommentsPanelOpen(false);
     }
@@ -438,23 +419,6 @@ export default function TicketView({
   const handleOpenTasksPanelWithAdd = () => {
     handleOpenTasksPanel();
     setShouldStartAddTask(true);
-  };
-
-  const handleOpenRecommendationPanel = (recommendationId: string) => {
-    if (isChangeManagementOpen) {
-      setIsChangeManagementOpen(false);
-    }
-    if (isTasksPanelOpen) {
-      setIsTasksPanelOpen(false);
-    }
-    if (isApprovalsPanelOpen) {
-      setIsApprovalsPanelOpen(false);
-    }
-    if (isCommentsPanelOpen) {
-      setIsCommentsPanelOpen(false);
-    }
-    setSelectedRecommendationId(recommendationId);
-    setIsRecommendationPanelOpen(true);
   };
 
   return (
@@ -575,7 +539,6 @@ export default function TicketView({
                   setSelectedApprovalId(approvalId);
                   setIsApprovalsPanelOpen(true);
                 }}
-                onSelectRecommendation={handleOpenRecommendationPanel}
                 isCommentsOpen={isCommentsPanelOpen}
               />
             </CenterArea>
@@ -603,64 +566,6 @@ export default function TicketView({
                 />
               ))}
 
-            {/* Recommendation Details Panel */}
-            {isRecommendationPanelOpen && selectedRecommendationId && (
-              <RecommendationDetailsPanel
-                recommendation={
-                  selectedRecommendationId === "dba-approval"
-                    ? {
-                        id: "dba-approval",
-                        title: "Add secondary DBA approval before proceeding",
-                        benefit: "Could reduce deployment failures by 14%",
-                        tags: [
-                          { label: "Pattern detected", hue: "yellow" },
-                          { label: "Approvals", hue: "grey" },
-                        ],
-                        rationale:
-                          "Analysis of 48,200 similar authentication service changes over the past 6 months shows a 14% failure rate. Changes that included a secondary DBA approval had significantly lower failure rates, particularly for database schema modifications and migration scripts.",
-                        insights: [
-                          "Authentication service changes have higher risk due to their critical nature",
-                          "Database rollback scripts require DBA expertise to validate",
-                          "Similar OAuth migrations in your organization had 3 incidents in the past quarter",
-                        ],
-                        nextSteps: [
-                          "Request approval from Database Team via the Approvals panel",
-                          "Share the rollback scripts for DBA review",
-                          "Schedule a 15-minute sync to walk through the migration plan",
-                        ],
-                        context:
-                          "48,200 authentication changes from July 16, 2025 to January 23, 2026",
-                      }
-                    : {
-                        id: "token-docs",
-                        title: "Document manual token issuance procedures",
-                        benefit: "Ensures complete backout plan coverage",
-                        tags: [
-                          { label: "Verification needed", hue: "blue" },
-                          { label: "Documentation", hue: "grey" },
-                        ],
-                        rationale:
-                          "Your backout plan references rollback scripts (db/rollback/oauth_v1_revert.sql) but doesn't specify how to handle active user sessions or issue temporary OAuth 1.0 tokens if users are locked out during rollback.",
-                        insights: [
-                          "Session invalidation could affect 12,000+ active users",
-                          "OAuth 1.0 token generation may require manual intervention post-rollback",
-                          "Similar incidents took 2-4 hours longer to resolve due to missing fallback procedures",
-                        ],
-                        nextSteps: [
-                          "Document the manual token issuance process in the runbook",
-                          "Add a section to the backout plan covering session recovery",
-                          "Verify the identity team has access to token generation tools",
-                        ],
-                        context:
-                          "Backout plan analysis and historical incident review",
-                      }
-                }
-                onClose={() => {
-                  setIsRecommendationPanelOpen(false);
-                  setSelectedRecommendationId(null);
-                }}
-              />
-            )}
           </MainContent>
         </MainArea>
 

@@ -57,30 +57,6 @@ const RiskDescription = styled.div`
   line-height: 1.5;
 `;
 
-const Factors = styled.div`
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8eaec;
-  width: 100%;
-`;
-
-const Factor = styled.div`
-  display: flex;
-  gap: 16px;
-  padding: 6px 0;
-  font-size: 14px;
-`;
-
-const FactorLabel = styled.div`
-  color: #5c6970;
-  width: 92px;
-  flex-shrink: 0;
-`;
-
-const FactorValue = styled.div`
-  color: #293239;
-`;
-
 interface RiskAssessmentGaugeProps {
   score?: number;
 }
@@ -117,24 +93,6 @@ export default function RiskAssessmentGauge({
                 historical data
               </RiskDescription>
             </GaugeContainer>
-            <Factors>
-              <Factor>
-                <FactorLabel>System Criticality</FactorLabel>
-                <FactorValue>Medium</FactorValue>
-              </Factor>
-              <Factor>
-                <FactorLabel>Change Scope</FactorLabel>
-                <FactorValue>Limited</FactorValue>
-              </Factor>
-              <Factor>
-                <FactorLabel>Timing</FactorLabel>
-                <FactorValue>Off-Peak</FactorValue>
-              </Factor>
-              <Factor>
-                <FactorLabel>Historical Success</FactorLabel>
-                <FactorValue>95%</FactorValue>
-              </Factor>
-            </Factors>
           </PanelContent>
         </Accordion.Panel>
       </Accordion.Section>

@@ -34,45 +34,46 @@ const LinkContent = styled.div`
   color: #293239;
 `;
 
-// Placeholder linked context data
-const LINKED_ITEMS = [
+// Linked resources: Jira, GitHub, Incident, and Problem — each with a status.
+const LINKED_ITEMS: {
+  type: string;
+  label: string;
+  description: string;
+  url: string;
+  status: string;
+  hue: string;
+}[] = [
   {
     type: "Jira",
     label: "AUTH-2456",
     description: "OAuth 2.0 migration tracking",
     url: "https://jira.example.com/browse/AUTH-2456",
+    status: "In progress",
+    hue: "blue",
+  },
+  {
+    type: "GitHub",
+    label: "#1234",
+    description: "feat: Add new auth endpoint",
+    url: "https://github.com/example/repo/pull/1234",
+    status: "Merged",
+    hue: "green",
   },
   {
     type: "Incident",
     label: "INC-9876",
-    description: "Auth timeout issues - Root cause",
+    description: "Auth timeout issues",
     url: "#",
-    tag: "Resolved",
+    status: "Resolved",
+    hue: "grey",
   },
   {
     type: "Problem",
     label: "PRB-4532",
     description: "OAuth token refresh vulnerability",
     url: "#",
-    tag: "Investigating",
-  },
-  {
-    type: "GitHub PR",
-    label: "#1234",
-    description: "feat: Add new auth endpoint",
-    url: "https://github.com/example/repo/pull/1234",
-  },
-  {
-    type: "Jenkins Build",
-    label: "Build #456",
-    description: "Deployment pipeline",
-    url: "https://jenkins.example.com/job/deploy/456",
-  },
-  {
-    type: "Runbook",
-    label: "Auth Service Deploy",
-    description: "Step-by-step deployment guide",
-    url: "https://wiki.example.com/runbooks/auth",
+    status: "Investigating",
+    hue: "yellow",
   },
 ];
 
@@ -81,7 +82,7 @@ export default function LinkedContextWidget() {
     <Accordion level={4} isExpandable={false}>
       <Accordion.Section>
         <Accordion.Header>
-          <Accordion.Label>Related context</Accordion.Label>
+          <Accordion.Label>Linked resources</Accordion.Label>
         </Accordion.Header>
         <Accordion.Panel>
           <PanelContent>
@@ -90,14 +91,9 @@ export default function LinkedContextWidget() {
                 <LinkItem key={index}>
                   <LinkType>
                     {item.type}
-                    {item.tag && (
-                      <Tag
-                        size="small"
-                        hue={item.tag === "Resolved" ? "green" : "yellow"}
-                      >
-                        <span>{item.tag}</span>
-                      </Tag>
-                    )}
+                    <Tag size="small" hue={item.hue}>
+                      <span>{item.status}</span>
+                    </Tag>
                   </LinkType>
                   <LinkContent>
                     <Anchor href={item.url} target="_blank" isExternal>

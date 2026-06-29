@@ -208,6 +208,16 @@ export default function ChangeMetadata() {
                 </InfoRow>
 
                 <InfoRow>
+                  <InfoLabel>Policy</InfoLabel>
+                  <InfoValue>v1.4 · default</InfoValue>
+                </InfoRow>
+
+                <InfoRow>
+                  <InfoLabel>Playbook</InfoLabel>
+                  <InfoValue>v2.1 · standard</InfoValue>
+                </InfoRow>
+
+                <InfoRow>
                   <InfoLabel>Created</InfoLabel>
                   <InfoValue>May 10, 2026</InfoValue>
                 </InfoRow>
