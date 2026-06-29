@@ -782,16 +782,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -802,16 +799,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -822,16 +816,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="grey" size="small"><span>ITIL DEFAULT</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
