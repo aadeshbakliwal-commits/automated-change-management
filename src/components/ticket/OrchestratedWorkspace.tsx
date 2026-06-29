@@ -1,4 +1,3 @@
-import { useState } from "react";
 import styled from "styled-components";
 
 import {
@@ -27,9 +26,6 @@ import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import OverflowIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
-import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
-import XIcon from "@zendeskgarden/svg-icons/src/16/x-stroke.svg?react";
-
 const AISummaryIcon = () => (
   <svg
     width="16"
@@ -92,19 +88,31 @@ const WorkspaceContainer = styled.div`
   flex-direction: column;
 `;
 
-/* Comments live in a right-side panel (opened from the apps dock) rather than a
-   tab. It overlays the workspace and has its own header + close. */
-const CommentsDrawer = styled.div`
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 380px;
+/* Row that holds the whole workspace (header + tabs + content) and the comments
+   column side by side, so opening comments pushes everything, not just the body. */
+const WorkspaceBody = styled.div`
+  display: flex;
+  flex: 1;
+  min-height: 0;
+`;
+
+const MainStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+`;
+
+/* Comments live in a right-side column (opened from the apps dock) rather than a
+   tab — it sits beside the workspace like the other context panels, with its own
+   header + close. */
+const CommentsColumn = styled.div`
+  width: 360px;
   max-width: 100%;
+  flex-shrink: 0;
   background: #ffffff;
   border-left: 1px solid #d8dcde;
-  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.08);
-  z-index: 20;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -114,8 +122,7 @@ const CommentsDrawerHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid #d8dcde;
+  padding: 16px 16px 12px 16px;
   flex-shrink: 0;
 `;
 
@@ -123,16 +130,6 @@ const TabsWrapper = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-`;
-
-const TabListContainer = styled.div`
-  padding: 0 20px;
-  background: white;
-  border-bottom: 1px solid #d8dcde;
-
-  [role="tablist"] {
-    margin-bottom: -1px;
-  }
 `;
 
 const SummarySection = styled.div`
@@ -147,50 +144,19 @@ const SummaryHeader = styled.div`
   margin-bottom: 12px;
 `;
 
-const SummaryContent = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  color: ${PALETTE.grey[900]};
-  line-height: 20px;
+/* AI summary shown on demand — a light callout with just the "AI GENERATED" tag
+   on top and the summary text (no title, icon, or divider). */
+const SummaryCallout = styled.div`
+  background: ${PALETTE.grey[100]};
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: 8px;
+  padding: 16px 20px;
 `;
 
-const SummaryTextWrapper = styled.div`
-  color: ${PALETTE.grey[700]};
-`;
-
-const SummaryText = styled.span<{ isExpanded: boolean }>`
-  ${(props) =>
-    !props.isExpanded &&
-    `
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  `}
-`;
-
-const ShowMoreButton = styled.button`
-  background: none;
-  border: none;
-  color: ${PALETTE.blue[700]};
-  cursor: pointer;
-  padding: 0;
-  font-size: inherit;
-  font-weight: 400;
-  display: inline;
-  white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`;
-
-const SummaryActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+const SummaryParagraph = styled(MD)`
+  color: ${PALETTE.grey[800]};
+  line-height: 22px;
+  margin: 12px 0 0 0;
 `;
 
 const TabsContainer = styled.div`
@@ -413,18 +379,6 @@ interface OrchestratedWorkspaceProps {
   showSummary?: boolean;
   onToggleSummary?: () => void;
   isCommentsOpen?: boolean;
-  onCloseComments?: () => void;
-}
-
-export function WorkspaceTabList() {
-  return (
-    <TabListContainer>
-      <Tabs.TabList>
-        <Tabs.Tab item="details">Details</Tabs.Tab>
-        <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
-      </Tabs.TabList>
-    </TabListContainer>
-  );
 }
 
 export default function OrchestratedWorkspace({
@@ -443,50 +397,37 @@ export default function OrchestratedWorkspace({
   showSummary = false,
   onToggleSummary,
   isCommentsOpen = false,
-  onCloseComments,
 }: OrchestratedWorkspaceProps) {
   const currentStageIndex = stages.indexOf(currentStage);
-  const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
 
   return (
     <FullHeightTabs>
       <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
+        <WorkspaceBody>
+        <MainStack>
         {headerContent}
 
-        {/* Summary Section */}
+        {/* AI summary (shown on demand) */}
         {showSummary && (
           <SummarySection>
-            <SummaryContent>
-              <div style={{ flex: 1 }}>
-                <SM style={{ margin: 0 }}>
-                  <SummaryTextWrapper>
-                    <SummaryText isExpanded={isSummaryExpanded}>
-                      This change upgrades the authentication system from OAuth
-                      1.0 to OAuth 2.0, affecting the API Gateway, Auth Service,
-                      and Load Balancer. The deployment is scheduled during an
-                      off-peak maintenance window with zero downtime using
-                      dual-mode operation. Security team approval is pending,
-                      and all pre-deployment testing has been completed
-                      successfully in staging.
-                    </SummaryText>{" "}
-                    <ShowMoreButton
-                      onClick={() => setIsSummaryExpanded(!isSummaryExpanded)}
-                    >
-                      {isSummaryExpanded ? "Show less" : "Show more"}
-                    </ShowMoreButton>
-                  </SummaryTextWrapper>
-                </SM>
-              </div>
-              <SummaryActions>
-                <IconButton aria-label="Refresh summary" size="small" isBasic>
-                  <ReloadIcon />
-                </IconButton>
-              </SummaryActions>
-            </SummaryContent>
+            <SummaryCallout>
+              <Tag hue={PALETTE.grey[200]}>
+                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>
+                  AI GENERATED
+                </span>
+              </Tag>
+              <SummaryParagraph>
+                This change upgrades the authentication system from OAuth 1.0 to
+                OAuth 2.0, affecting the API Gateway, Auth Service, and Load
+                Balancer. The deployment is scheduled during an off-peak
+                maintenance window with zero downtime using dual-mode operation.
+                Security team approval is pending, and all pre-deployment testing
+                has been completed successfully in staging.
+              </SummaryParagraph>
+            </SummaryCallout>
           </SummarySection>
         )}
 
-        <WorkspaceTabList />
         <WorkspaceContainer>
           <Tabs.TabPanel item="details">
             <TabContent>
@@ -972,21 +913,15 @@ export default function OrchestratedWorkspace({
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>
+        </WorkspaceContainer>
+        </MainStack>
 
           {isCommentsOpen && (
-            <CommentsDrawer>
+            <CommentsColumn>
               <CommentsDrawerHeader>
                 <MD isBold style={{ margin: 0 }}>
                   Comments
                 </MD>
-                <IconButton
-                  aria-label="Close comments"
-                  size="small"
-                  isBasic
-                  onClick={onCloseComments}
-                >
-                  <XIcon />
-                </IconButton>
               </CommentsDrawerHeader>
             <TabContent
               style={{
@@ -1784,9 +1719,9 @@ export default function OrchestratedWorkspace({
                 </div>
               </div>
             </TabContent>
-            </CommentsDrawer>
+            </CommentsColumn>
           )}
-        </WorkspaceContainer>
+        </WorkspaceBody>
       </Tabs>
     </FullHeightTabs>
   );

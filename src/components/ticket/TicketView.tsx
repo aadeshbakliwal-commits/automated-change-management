@@ -11,6 +11,7 @@ import {
   ToggleIconButton,
 } from "@zendesk-ui/react-components";
 import OverflowIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
+import ArrowLeftIcon from "@zendeskgarden/svg-icons/src/16/arrow-left-stroke.svg?react";
 
 const AISummaryIcon = () => (
   <svg
@@ -42,9 +43,7 @@ import CustomTasksPanel from "./CustomTasksPanel";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
 import ApprovalRequestsList from "./ApprovalRequestsList";
 import RecommendationDetailsPanel from "./RecommendationDetailsPanel";
-import OrchestratedWorkspace, {
-  WorkspaceTabList,
-} from "./OrchestratedWorkspace";
+import OrchestratedWorkspace from "./OrchestratedWorkspace";
 export type Stage =
   | "Draft"
   | "Review"
@@ -141,6 +140,12 @@ const MetaInfo = styled.div`
   gap: 8px;
   align-items: center;
   font-size: 12px;
+  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
+`;
+
+const AuditSubtitle = styled.div`
+  font-size: 12px;
+  margin-top: 2px;
   color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
 `;
 
@@ -466,15 +471,38 @@ export default function TicketView({
                   <StickyHeaderWrapper>
                     <ConsolidatedHeader>
                       <HeaderLeft>
-                        <Title>
-                          {title ?? "Auth Service Upgrade - Q2 2026"}
-                        </Title>
-                        <MetaInfo>
-                          <span>{changeId ?? "CHG-1234"}</span>
-                          <Tag hue={STATUS_HUE[currentStatus]} size="medium">
-                            <span>{currentStatus}</span>
-                          </Tag>
-                        </MetaInfo>
+                        {selectedTab === "timeline" ? (
+                          <>
+                            <IconButton
+                              aria-label="Back to details"
+                              size="small"
+                              isBasic
+                              isPill={false}
+                              onClick={() => setSelectedTab("details")}
+                            >
+                              <ArrowLeftIcon />
+                            </IconButton>
+                            <div>
+                              <Title>Audit log</Title>
+                              <AuditSubtitle>
+                                {title ?? "Auth Service Upgrade - Q2 2026"} ·{" "}
+                                {changeId ?? "CHG-1234"}
+                              </AuditSubtitle>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <Title>
+                              {title ?? "Auth Service Upgrade - Q2 2026"}
+                            </Title>
+                            <MetaInfo>
+                              <span>{changeId ?? "CHG-1234"}</span>
+                              <Tag hue={STATUS_HUE[currentStatus]} size="medium">
+                                <span>{currentStatus}</span>
+                              </Tag>
+                            </MetaInfo>
+                          </>
+                        )}
                       </HeaderLeft>
                       <HeaderRight>
                         <ToggleIconButton
@@ -504,8 +532,15 @@ export default function TicketView({
                           placement="bottom-end"
                           zIndex={10}
                         >
-                          <Item value="test1">Test Item 1</Item>
-                          <Item value="test2">Test Item 2</Item>
+                          <Item
+                            value="audit-log"
+                            onClick={() => setSelectedTab("timeline")}
+                          >
+                            Show audit log
+                          </Item>
+                          <Item value="delete" type="danger">
+                            Delete change request
+                          </Item>
                         </Menu>
                       </HeaderRight>
                     </ConsolidatedHeader>
@@ -542,7 +577,6 @@ export default function TicketView({
                 }}
                 onSelectRecommendation={handleOpenRecommendationPanel}
                 isCommentsOpen={isCommentsPanelOpen}
-                onCloseComments={() => setIsCommentsPanelOpen(false)}
               />
             </CenterArea>
 
