@@ -738,7 +738,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   <FormSection>
                     <Field>
                       <Label>
-                        Name
+                        Title
                         <RequiredIndicator aria-hidden="true">* (required)</RequiredIndicator>
                       </Label>
                       <Input
@@ -752,7 +752,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         validation={basicsErrors.subject ? 'error' : undefined}
                       />
                       {basicsErrors.subject && (
-                        <Message validation="error">Enter a name</Message>
+                        <Message validation="error">Enter a title</Message>
                       )}
                     </Field>
                   </FormSection>
