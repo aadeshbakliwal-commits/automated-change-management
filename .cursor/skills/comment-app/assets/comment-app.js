@@ -483,9 +483,12 @@
   'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
 '.dc-toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:' + (Z + 5) + ';display:flex;gap:4px;align-items:center;background:var(--wf);padding:3px;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
-'.dc-status{pointer-events:auto;display:flex;align-items:center;gap:5px;height:32px;padding:0 8px;background:#fff;color:#000;font-size:11px;white-space:nowrap;cursor:default;' +
-  'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
-'.dc-status__dot{width:9px;height:9px;border:1px solid #000;background:var(--wl)}' +
+'.dc-btn.dc-hide{align-self:flex-end;width:24px;height:18px}' +
+'.dc-btn.dc-hide svg{width:12px;height:12px}' +
+'.dc-toolbar.dc-collapsed{gap:0}' +
+'.dc-toolbar.dc-collapsed .dc-status,.dc-toolbar.dc-collapsed .dc-list,.dc-toolbar.dc-collapsed .dc-toggle{display:none}' +
+'.dc-status{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;cursor:default}' +
+'.dc-status__dot{width:14px;height:14px;border:1px solid #000;background:#808080}' +
 '.dc-status--online .dc-status__dot{background:#008000}' +
 '.dc-status--offline .dc-status__dot{background:#808080}' +
 '.dc-tip{position:fixed;z-index:' + (Z + 20) + ';max-width:220px;background:#ffffe1;color:#000;border:1px solid #000;padding:3px 7px;font-size:11px;line-height:1.45;pointer-events:none;box-shadow:1px 1px 0 rgba(0,0,0,.4)}' +
@@ -577,6 +580,8 @@
   // --------------------------------------------------------------------------
   var ICON_CHAT = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="1" y="2" width="14" height="9"/><rect x="3" y="11" width="3" height="3"/></svg>';
   var ICON_LIST = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="2" y="3" width="12" height="2"/><rect x="2" y="7" width="12" height="2"/><rect x="2" y="11" width="12" height="2"/></svg>';
+  var ICON_CHEV_DOWN = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="6" width="2" height="2"/><rect x="5" y="8" width="2" height="2"/><rect x="7" y="10" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/><rect x="11" y="6" width="2" height="2"/></svg>';
+  var ICON_CHEV_UP = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="10" width="2" height="2"/><rect x="5" y="8" width="2" height="2"/><rect x="7" y="6" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/><rect x="11" y="10" width="2" height="2"/></svg>';
 
   // --------------------------------------------------------------------------
   // UI construction
@@ -595,9 +600,10 @@
     var overlay = el('<div class="dc-overlay"></div>');
     var toolbar = el(
       '<div class="dc-toolbar">' +
-        '<span class="dc-status"><span class="dc-status__dot"></span><span class="dc-status__txt"></span></span>' +
-        '<button class="dc-btn dc-list" title="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
-        '<button class="dc-btn dc-toggle" title="Comment mode (drop a pin)">' + ICON_CHAT + '</button>' +
+        '<button class="dc-btn dc-hide" aria-label="Hide" data-tip="Hide">' + ICON_CHEV_DOWN + '</button>' +
+        '<span class="dc-status"><span class="dc-status__dot"></span></span>' +
+        '<button class="dc-btn dc-list" aria-label="All comments" data-tip="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
+        '<button class="dc-btn dc-toggle" aria-label="Make a comment" data-tip="Make a comment">' + ICON_CHAT + '</button>' +
       '</div>'
     );
     S.shadow.appendChild(overlay);
@@ -607,23 +613,43 @@
     S.shadow.appendChild(S.ui.tip);
 
     S.ui.overlay = overlay;
+    S.ui.toolbar = toolbar;
     S.ui.status = toolbar.querySelector('.dc-status');
     S.ui.toggle = toolbar.querySelector('.dc-toggle');
     S.ui.listBtn = toolbar.querySelector('.dc-list');
+    S.ui.hideBtn = toolbar.querySelector('.dc-hide');
     S.ui.badge = toolbar.querySelector('.dc-badge');
 
     S.ui.toggle.addEventListener('click', function () { setCommentMode(!S.commentMode); });
     S.ui.listBtn.addEventListener('click', togglePanel);
-    S.ui.status.addEventListener('mouseenter', function () { showTip(S.ui.status.dataset.tip || '', S.ui.status); });
+    S.ui.hideBtn.addEventListener('click', function () { setHidden(!S.hidden); });
+    S.ui.status.addEventListener('mouseenter', function () { showTip(S.ui.status.dataset.tip || '', S.ui.status, S.ui.status.dataset.tipTitle || ''); });
     S.ui.status.addEventListener('mouseleave', hideTip);
+    [S.ui.hideBtn, S.ui.listBtn, S.ui.toggle].forEach(function (btn) {
+      btn.addEventListener('mouseenter', function () { showTip(btn.dataset.tip || '', btn); });
+      btn.addEventListener('mouseleave', hideTip);
+    });
     applyStatus();
+
+    S.hidden = false;
+    try { S.hidden = localStorage.getItem('dc:hidden') === '1'; } catch (e) {}
+    applyHidden();
   }
 
   // Win95-style hover tooltip — replaces the native browser title on the status
   // chip so the hint matches the widget's look.
-  function showTip(text, anchorEl) {
+  function showTip(text, anchorEl, title) {
     if (!S.ui.tip || !text) return;
-    S.ui.tip.textContent = text;
+    if (title) {
+      S.ui.tip.textContent = '';
+      var strong = document.createElement('strong');
+      strong.textContent = title;
+      S.ui.tip.appendChild(strong);
+      S.ui.tip.appendChild(document.createElement('br'));
+      S.ui.tip.appendChild(document.createTextNode(text));
+    } else {
+      S.ui.tip.textContent = text;
+    }
     S.ui.tip.style.left = '-9999px';
     S.ui.tip.style.top = '-9999px';
     S.ui.tip.hidden = false;
@@ -644,12 +670,52 @@
     var online = S.online;
     S.ui.status.classList.toggle('dc-status--online', online);
     S.ui.status.classList.toggle('dc-status--offline', !online);
-    var txt = S.ui.status.querySelector('.dc-status__txt');
-    if (txt) txt.textContent = online ? 'Shared' : 'Offline';
     S.ui.status.removeAttribute('title');
+    S.ui.status.dataset.tipTitle = online ? 'Online' : 'Offline';
     S.ui.status.dataset.tip = online
-      ? 'Shared \u2014 everyone viewing this demo sees these comments.'
+      ? 'Comments are shared with everyone viewing this demo.'
       : 'Comments are stored locally on your computer. No one else will see them.';
+  }
+
+  // Collapse the widget down to just the toggle handle (and hide all pins). The
+  // handle keeps its on-screen spot so it never jumps; clicking it expands the
+  // toolbar again. Persisted across reloads.
+  function applyHidden() {
+    if (S.ui.toolbar) {
+      if (S.hidden) {
+        // Pin the toolbar to its current left edge before collapsing so the
+        // handle stays put instead of re-centering.
+        var left = S.ui.toolbar.getBoundingClientRect().left;
+        S.ui.toolbar.style.left = left + 'px';
+        S.ui.toolbar.style.transform = 'none';
+        S.ui.toolbar.classList.add('dc-collapsed');
+      } else {
+        S.ui.toolbar.classList.remove('dc-collapsed');
+        S.ui.toolbar.style.left = '';
+        S.ui.toolbar.style.transform = '';
+      }
+    }
+    if (S.ui.overlay) S.ui.overlay.style.display = S.hidden ? 'none' : '';
+    if (S.ui.hideBtn) {
+      S.ui.hideBtn.innerHTML = S.hidden ? ICON_CHEV_UP : ICON_CHEV_DOWN;
+      var hideLabel = S.hidden ? 'Show' : 'Hide';
+      S.ui.hideBtn.setAttribute('aria-label', hideLabel);
+      S.ui.hideBtn.dataset.tip = hideLabel;
+      // Refresh the tooltip in place if it's already showing for this button.
+      if (S.ui.tip && !S.ui.tip.hidden) showTip(hideLabel, S.ui.hideBtn);
+    }
+  }
+  function setHidden(on) {
+    S.hidden = on;
+    try { localStorage.setItem('dc:hidden', on ? '1' : ''); } catch (e) {}
+    if (on) {
+      closePanel();
+      closePopover();
+      closeComposer();
+      setCommentMode(false);
+    }
+    applyHidden();
+    if (!on) renderPins();
   }
 
   function setCommentMode(on) {
@@ -729,12 +795,43 @@
       return (parts.join(' \u00b7 ') + ' \u2016 ' + firstH2).toLowerCase().slice(0, 240);
     } catch (e) { return ''; }
   }
+  // The set of visible h1/h2 headings (in DOM order). Used for tolerant view
+  // matching: secondary UI (side panels, drawers) can add or remove their OWN
+  // headings without changing the main view, so we compare heading SETS by
+  // containment rather than demanding an identical signature.
+  function viewHeads() {
+    try {
+      var out = [], nodes = document.querySelectorAll('h1, h2'), i, t;
+      for (i = 0; i < nodes.length; i++) {
+        t = headingText(nodes[i]);
+        if (t) out.push(t.toLowerCase().slice(0, 120));
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // True when one heading set is contained in the other (either direction) — i.e.
+  // they describe the same view and only differ by a transient panel's heading.
+  function headsCompatible(a, b) {
+    var small = a.length <= b.length ? a : b;
+    var big = a.length <= b.length ? b : a;
+    var set = {}, i;
+    for (i = 0; i < big.length; i++) set[big[i]] = 1;
+    for (i = 0; i < small.length; i++) if (!set[small[i]]) return false;
+    return true;
+  }
+  // The main title of a legacy signature (the part after the separator), so older
+  // pins also ignore transient panel headings that pollute the h1 portion.
+  function sigMainTitle(sig) {
+    var idx = (sig || '').indexOf(' \u2016 ');
+    return idx >= 0 ? sig.slice(idx + 3) : (sig || '');
+  }
   function currentView() {
     return {
       pathname: location.pathname,
       search: location.search || '',
       hash: routeHash(location.hash),
-      sig: computeViewSig()
+      sig: computeViewSig(),
+      heads: viewHeads()
     };
   }
   // String form, used to detect when the *view* (not just the path) changed.
@@ -747,7 +844,7 @@
   // needs a new field/column.
   function threadView(t) { return (t && t.anchor && t.anchor.view) || null; }
   function captureView() {
-    return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig() };
+    return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig(), heads: viewHeads() };
   }
   // Does thread `t` belong to the view currently on screen?
   function onThisView(t, cv) {
@@ -757,9 +854,17 @@
     cv = cv || currentView();
     if (v.s != null && v.s !== cv.search) return false;
     if (v.h != null && v.h !== cv.hash) return false;
-    // Only enforce the DOM signature when BOTH sides are known, so a view we
-    // can't read (empty sig) falls back to route matching instead of hiding.
-    if (v.sig && cv.sig && v.sig !== cv.sig) return false;
+    // Tolerant heading-set match (new threads store `heads`): a side panel that
+    // adds its own heading must NOT hide a pin that belongs to the main view.
+    // Exclude only when both sets are non-empty AND neither contains the other
+    // (a genuinely different view).
+    if (v.heads && cv.heads) {
+      if (v.heads.length && cv.heads.length && !headsCompatible(v.heads, cv.heads)) return false;
+      return true;
+    }
+    // Legacy threads (no `heads`): compare only the main title, ignoring the h1
+    // portion that transient panels pollute. Both sides must be known to exclude.
+    if (v.sig && cv.sig && sigMainTitle(v.sig) !== sigMainTitle(cv.sig)) return false;
     return true;
   }
 
@@ -785,6 +890,7 @@
   }
 
   function renderPins() {
+    if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
     // Pins only render on the exact view where they were created (avoids
     // cross-page AND cross-view ghosts — e.g. a list pin leaking onto a detail
@@ -824,7 +930,7 @@
   }
 
   function repositionPins() {
-    if (!S.ui.overlay) return;
+    if (!S.ui.overlay || S.hidden) return;
     var pins = S.ui.overlay.querySelectorAll('.dc-pin');
     var map = {};
     S.threads.forEach(function (t) { map[t.id] = t; });

@@ -1,25 +1,46 @@
-import { useState, useRef, useEffect } from 'react';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { IconButton, Button, Anchor } from '@zendeskgarden/react-buttons';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Avatar } from '@zendeskgarden/react-avatars';
-import { Tooltip } from '@zendeskgarden/react-tooltips';
-import { Menu, Item, Separator } from '@zendeskgarden/react-dropdowns';
-import { Notification, Title as NotificationTitle, Close } from '@zendeskgarden/react-notifications';
-import { LG, MD, SM } from '@zendeskgarden/react-typography';
-import CircleIcon from '@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react';
-import CircleStrokeIcon from '@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react';
-import CheckCircleFillIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
-import OverflowVerticalIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
-import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
+import { useState, useRef, useEffect } from "react";
+import styled from "styled-components";
+
+import {
+  Anchor,
+  Avatar,
+  Button,
+  IconButton,
+  Item,
+  LG,
+  MD,
+  Menu,
+  Notification,
+  PALETTE,
+  Separator,
+  SM,
+  Tag,
+  Tooltip,
+} from "@zendesk-ui/react-components";
+
+import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
+import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
+import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
+import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
+import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
+
 const TicketLinkIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M11.3069 2.61506C11.4544 2.79082 11.4634 3.04472 11.3286 3.23042C11.2035 3.40306 11.0958 3.72372 11.0993 4.10108C11.1027 4.47071 11.2122 4.83572 11.4434 5.11133C11.6747 5.38695 12.0152 5.55815 12.3786 5.62569C12.7496 5.69459 13.0841 5.64429 13.2758 5.551C13.4821 5.45055 13.7306 5.50348 13.8781 5.67924L15.1636 7.21133C15.3411 7.42287 15.3136 7.73824 15.102 7.91574L6.67553 14.9864C6.46399 15.1639 6.14861 15.1363 5.97111 14.9248L4.68554 13.3927C4.53806 13.2169 4.52908 12.963 4.66382 12.7773C4.78899 12.6047 4.89661 12.284 4.89318 11.9067C4.88978 11.537 4.7803 11.172 4.54903 10.8964C4.31776 10.6208 3.9773 10.4496 3.61388 10.3821C3.24285 10.3132 2.90838 10.3635 2.71662 10.4568C2.51035 10.5572 2.26186 10.5043 2.11439 10.3285L0.828812 8.79643C0.651311 8.58489 0.678903 8.26951 0.89044 8.09201L9.31693 1.02134C9.52847 0.843844 9.84384 0.871436 10.0213 1.08297L11.3069 2.61506ZM4.60264 6.28251L5.2492 7.05304C5.42627 7.26447 5.39869 7.58001 5.18757 7.75746C4.97615 7.93485 4.66071 7.90703 4.48315 7.69583L3.84036 6.92978C3.83921 6.92841 3.83848 6.92606 3.83735 6.92467L1.91625 8.53666L2.6601 9.42315C3.01323 9.3358 3.41283 9.32854 3.79686 9.39991C4.33554 9.50006 4.90361 9.76327 5.31507 10.2536C5.72654 10.744 5.88711 11.3491 5.89219 11.897C5.89579 12.2876 5.81925 12.6799 5.67191 13.0125L6.41576 13.899L8.33611 12.2876L7.69709 11.5261C7.51959 11.3145 7.54718 10.9991 7.75872 10.8216C7.97025 10.6444 8.28572 10.6718 8.46313 10.8833L9.10216 11.6448L14.0762 7.47109L13.3324 6.58461C12.9792 6.67196 12.5796 6.67921 12.1956 6.60785C11.6569 6.5077 11.0888 6.24448 10.6774 5.75412C10.2659 5.26376 10.1054 4.65861 10.1003 4.11072C10.0967 3.72014 10.1732 3.32786 10.3205 2.99527L9.57669 2.10878L4.60264 6.28251ZM7.49895 9.7342C7.67602 9.94563 7.64845 10.2612 7.43732 10.4386C7.22591 10.616 6.91047 10.5882 6.73291 10.377L5.44733 8.8449C5.26983 8.63336 5.29742 8.31798 5.50896 8.14048C5.7205 7.96328 6.03597 7.99068 6.21338 8.20211L7.49895 9.7342ZM10.8229 8.25049C11 8.46191 10.9724 8.77745 10.7613 8.9549C10.5499 9.1323 10.2344 9.10447 10.0569 8.89327L7.4857 5.82909C7.3082 5.61756 7.33579 5.30218 7.54733 5.12468C7.75886 4.94748 8.07433 4.97488 8.25175 5.18631L10.8229 8.25049Z" fill="currentColor"/>
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M11.3069 2.61506C11.4544 2.79082 11.4634 3.04472 11.3286 3.23042C11.2035 3.40306 11.0958 3.72372 11.0993 4.10108C11.1027 4.47071 11.2122 4.83572 11.4434 5.11133C11.6747 5.38695 12.0152 5.55815 12.3786 5.62569C12.7496 5.69459 13.0841 5.64429 13.2758 5.551C13.4821 5.45055 13.7306 5.50348 13.8781 5.67924L15.1636 7.21133C15.3411 7.42287 15.3136 7.73824 15.102 7.91574L6.67553 14.9864C6.46399 15.1639 6.14861 15.1363 5.97111 14.9248L4.68554 13.3927C4.53806 13.2169 4.52908 12.963 4.66382 12.7773C4.78899 12.6047 4.89661 12.284 4.89318 11.9067C4.88978 11.537 4.7803 11.172 4.54903 10.8964C4.31776 10.6208 3.9773 10.4496 3.61388 10.3821C3.24285 10.3132 2.90838 10.3635 2.71662 10.4568C2.51035 10.5572 2.26186 10.5043 2.11439 10.3285L0.828812 8.79643C0.651311 8.58489 0.678903 8.26951 0.89044 8.09201L9.31693 1.02134C9.52847 0.843844 9.84384 0.871436 10.0213 1.08297L11.3069 2.61506ZM4.60264 6.28251L5.2492 7.05304C5.42627 7.26447 5.39869 7.58001 5.18757 7.75746C4.97615 7.93485 4.66071 7.90703 4.48315 7.69583L3.84036 6.92978C3.83921 6.92841 3.83848 6.92606 3.83735 6.92467L1.91625 8.53666L2.6601 9.42315C3.01323 9.3358 3.41283 9.32854 3.79686 9.39991C4.33554 9.50006 4.90361 9.76327 5.31507 10.2536C5.72654 10.744 5.88711 11.3491 5.89219 11.897C5.89579 12.2876 5.81925 12.6799 5.67191 13.0125L6.41576 13.899L8.33611 12.2876L7.69709 11.5261C7.51959 11.3145 7.54718 10.9991 7.75872 10.8216C7.97025 10.6444 8.28572 10.6718 8.46313 10.8833L9.10216 11.6448L14.0762 7.47109L13.3324 6.58461C12.9792 6.67196 12.5796 6.67921 12.1956 6.60785C11.6569 6.5077 11.0888 6.24448 10.6774 5.75412C10.2659 5.26376 10.1054 4.65861 10.1003 4.11072C10.0967 3.72014 10.1732 3.32786 10.3205 2.99527L9.57669 2.10878L4.60264 6.28251ZM7.49895 9.7342C7.67602 9.94563 7.64845 10.2612 7.43732 10.4386C7.22591 10.616 6.91047 10.5882 6.73291 10.377L5.44733 8.8449C5.26983 8.63336 5.29742 8.31798 5.50896 8.14048C5.7205 7.96328 6.03597 7.99068 6.21338 8.20211L7.49895 9.7342ZM10.8229 8.25049C11 8.46191 10.9724 8.77745 10.7613 8.9549C10.5499 9.1323 10.2344 9.10447 10.0569 8.89327L7.4857 5.82909C7.3082 5.61756 7.33579 5.30218 7.54733 5.12468C7.75886 4.94748 8.07433 4.97488 8.25175 5.18631L10.8229 8.25049Z"
+      fill="currentColor"
+    />
   </svg>
 );
-import TaskForm from './TaskForm';
-import { TASK_LIMITS, TIMING, MESSAGES } from './taskConstants';
+
+import TaskForm from "./TaskForm";
+import { TASK_LIMITS, TIMING, MESSAGES } from "./taskConstants";
 
 const Container = styled.div`
   width: 360px;
@@ -45,7 +66,8 @@ const StickyHeader = styled.div<{ showDivider: boolean }>`
   padding-top: 20px;
   padding-left: 20px;
   padding-right: 20px;
-  border-bottom: ${props => props.showDivider ? '1px solid #d8dcde' : 'none'};
+  border-bottom: ${(props) =>
+    props.showDivider ? "1px solid #d8dcde" : "none"};
 `;
 
 const HeaderContent = styled.div`
@@ -55,7 +77,7 @@ const HeaderContent = styled.div`
   padding: 0 0 20px 0;
 `;
 
-const HeaderTitle = styled(LG).attrs({ tag: 'h1' })`
+const HeaderTitle = styled(LG).attrs({ tag: "h1" })`
   margin: 0;
   font-weight: 600;
   color: ${PALETTE.grey[900]};
@@ -70,7 +92,7 @@ const ChecklistHeader = styled.div`
   padding: 0 0 12px 0;
 `;
 
-const ChecklistTitle = styled(MD).attrs({ tag: 'h2' })`
+const ChecklistTitle = styled(MD).attrs({ tag: "h2" })`
   margin: 0 0 2px 0;
   font-weight: 600;
   color: ${PALETTE.grey[900]};
@@ -83,8 +105,9 @@ const ChecklistSubtitle = styled(SM)`
 
 const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
   position: relative;
-  background-color: ${props => props.isHovered ? 'rgba(31, 115, 183, 0.08)' : 'transparent'};
-  opacity: ${props => props.isDragging ? 0.4 : 1};
+  background-color: ${(props) =>
+    props.isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
+  opacity: ${(props) => (props.isDragging ? 0.4 : 1)};
   cursor: default;
   transition: background-color 0.15s ease;
   padding-bottom: 8px;
@@ -92,7 +115,7 @@ const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
 
 const TaskContent = styled.div<{ hasDescription: boolean }>`
   display: flex;
-  align-items: ${props => props.hasDescription ? 'flex-start' : 'center'};
+  align-items: ${(props) => (props.hasDescription ? "flex-start" : "center")};
   gap: 4px;
   padding: 8px 20px;
 `;
@@ -108,28 +131,40 @@ const TaskCheckbox = styled.div`
 const TaskTextContainer = styled.div<{ lockedHeight?: number }>`
   flex: 1;
   min-width: 0;
-  ${props => props.lockedHeight && `
+  ${(props) =>
+    props.lockedHeight &&
+    `
     max-height: ${props.lockedHeight}px;
     overflow: hidden;
   `}
 `;
 
-const TaskTitle = styled(MD)<{ completed: boolean; isHovered: boolean; hasDescription: boolean; lockedLines?: number }>`
+const TaskTitle = styled(MD)<{
+  completed: boolean;
+  isHovered: boolean;
+  hasDescription: boolean;
+  lockedLines?: number;
+}>`
   margin: 0;
-  margin-bottom: ${props => props.hasDescription ? '2px' : '0'};
+  margin-bottom: ${(props) => (props.hasDescription ? "2px" : "0")};
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   line-height: 20px;
-  text-decoration: ${props => props.completed ? 'line-through' : 'none'};
+  text-decoration: ${(props) => (props.completed ? "line-through" : "none")};
 
-  ${props => props.lockedLines && `
+  ${(props) =>
+    props.lockedLines &&
+    `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: ${props.lockedLines};
   `}
 
-  ${props => props.isHovered && !props.hasDescription && `
+  ${(props) =>
+    props.isHovered &&
+    !props.hasDescription &&
+    `
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -141,7 +176,9 @@ const TaskDescription = styled(SM)<{ lockedLines?: number }>`
   color: ${PALETTE.grey[700]};
   margin: 0;
 
-  ${props => props.lockedLines && `
+  ${(props) =>
+    props.lockedLines &&
+    `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -154,7 +191,9 @@ const TaskActions = styled.div<{ isAbsolute: boolean }>`
   margin-left: 8px;
   margin-right: -8px;
 
-  ${props => props.isAbsolute && `
+  ${(props) =>
+    props.isAbsolute &&
+    `
     position: absolute;
     right: 12px;
     margin-left: 0;
@@ -172,19 +211,25 @@ const GripHandle = styled.div<{ isDragging: boolean }>`
   align-items: center;
   justify-content: center;
   color: ${PALETTE.grey[700]};
-  cursor: ${props => props.isDragging ? 'grabbing' : 'grab'};
+  cursor: ${(props) => (props.isDragging ? "grabbing" : "grab")};
   z-index: 1;
 `;
 
 const GripIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" focusable="false" viewBox="0 0 12 12">
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="12"
+    height="12"
+    focusable="false"
+    viewBox="0 0 12 12"
+  >
     <g fill="currentColor">
-      <rect width="2" height="2" x="3" y="1" rx=".5" ry=".5"/>
-      <rect width="2" height="2" x="7" y="1" rx=".5" ry=".5"/>
-      <rect width="2" height="2" x="3" y="5" rx=".5" ry=".5"/>
-      <rect width="2" height="2" x="7" y="5" rx=".5" ry=".5"/>
-      <rect width="2" height="2" x="3" y="9" rx=".5" ry=".5"/>
-      <rect width="2" height="2" x="7" y="9" rx=".5" ry=".5"/>
+      <rect width="2" height="2" x="3" y="1" rx=".5" ry=".5" />
+      <rect width="2" height="2" x="7" y="1" rx=".5" ry=".5" />
+      <rect width="2" height="2" x="3" y="5" rx=".5" ry=".5" />
+      <rect width="2" height="2" x="7" y="5" rx=".5" ry=".5" />
+      <rect width="2" height="2" x="3" y="9" rx=".5" ry=".5" />
+      <rect width="2" height="2" x="7" y="9" rx=".5" ry=".5" />
     </g>
   </svg>
 );
@@ -203,7 +248,7 @@ const NotificationContainer = styled.div`
   width: 400px;
 `;
 
-const UndoLink = styled(MD).attrs({ tag: 'a' })`
+const UndoLink = styled(MD).attrs({ tag: "a" })`
   color: ${PALETTE.blue[600]};
   text-decoration: underline;
   cursor: pointer;
@@ -216,17 +261,21 @@ const LinkedTicketBadge = styled.div`
   align-items: center;
   padding: 8px 12px;
   gap: 12px;
-  background: #FFFFFF;
-  border: 1px solid #E9EBED;
+  background: #ffffff;
+  border: 1px solid #e9ebed;
   border-radius: 4px;
   margin: 0 12px 0 48px;
 `;
 
-export type Stage = 'Review' | 'Scheduled' | 'Implementation' | 'Post-Implementation';
+export type Stage =
+  | "Review"
+  | "Scheduled"
+  | "Implementation"
+  | "Post-Implementation";
 
 export interface LinkedTicket {
   ticketNumber: string;
-  status: 'Open' | 'Pending' | 'Solved';
+  status: "Open" | "Pending" | "Solved";
   assignee: {
     name: string;
     avatarUrl: string;
@@ -267,23 +316,36 @@ interface CustomTasksPanelProps {
   onAddTaskStarted?: () => void;
 }
 
-export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onAddTaskStarted }: CustomTasksPanelProps) {
+export default function CustomTasksPanel({
+  tasks,
+  setTasks,
+  startAddingTask,
+  onAddTaskStarted,
+}: CustomTasksPanelProps) {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
-  const [taskName, setTaskName] = useState('');
-  const [taskDescription, setTaskDescription] = useState('');
+  const [taskName, setTaskName] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
   const [taskNameError, setTaskNameError] = useState(false);
   const [taskNameFocused, setTaskNameFocused] = useState(false);
   const [taskDescriptionFocused, setTaskDescriptionFocused] = useState(false);
-  const [errorNotification, setErrorNotification] = useState<NotificationData | null>(null);
-  const [successNotification, setSuccessNotification] = useState<NotificationData | null>(null);
+  const [errorNotification, setErrorNotification] =
+    useState<NotificationData | null>(null);
+  const [successNotification, setSuccessNotification] =
+    useState<NotificationData | null>(null);
   const [deletedTask, setDeletedTask] = useState<DeletedTask | null>(null);
   const [hoveredTask, setHoveredTask] = useState<number | null>(null);
-  const [lockedHeights, setLockedHeights] = useState<Record<number, LockedHeight>>({});
+  const [lockedHeights, setLockedHeights] = useState<
+    Record<number, LockedHeight>
+  >({});
   const [draggedTask, setDraggedTask] = useState<number | null>(null);
-  const [dragOverTask, setDragOverTask] = useState<number | string | null>(null);
+  const [dragOverTask, setDragOverTask] = useState<number | string | null>(
+    null,
+  );
   const [isDraggingActive, setIsDraggingActive] = useState(false);
-  const [lastCreatedTaskId, setLastCreatedTaskId] = useState<number | null>(null);
+  const [lastCreatedTaskId, setLastCreatedTaskId] = useState<number | null>(
+    null,
+  );
   const [showHeaderDivider, setShowHeaderDivider] = useState(false);
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -362,8 +424,12 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
         if (element && scrollContainer) {
           const rect = element.getBoundingClientRect();
           const containerRect = scrollContainer.getBoundingClientRect();
-          const targetScrollTop = scrollContainer.scrollTop + rect.bottom - containerRect.bottom + 20;
-          scrollContainer.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+          const targetScrollTop =
+            scrollContainer.scrollTop + rect.bottom - containerRect.bottom + 20;
+          scrollContainer.scrollTo({
+            top: targetScrollTop,
+            behavior: "smooth",
+          });
         }
       }, 100);
     }
@@ -378,8 +444,12 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
         if (element && scrollContainer) {
           const rect = element.getBoundingClientRect();
           const containerRect = scrollContainer.getBoundingClientRect();
-          const targetScrollTop = scrollContainer.scrollTop + rect.bottom - containerRect.bottom + 20;
-          scrollContainer.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+          const targetScrollTop =
+            scrollContainer.scrollTop + rect.bottom - containerRect.bottom + 20;
+          scrollContainer.scrollTo({
+            top: targetScrollTop,
+            behavior: "smooth",
+          });
         }
         setLastCreatedTaskId(null);
       }, 100);
@@ -397,15 +467,17 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
     // The Container itself is the scrollable element
     const scrollContainer = contentRef.current;
     if (scrollContainer) {
-      scrollContainer.addEventListener('scroll', handleScroll);
-      return () => scrollContainer.removeEventListener('scroll', handleScroll);
+      scrollContainer.addEventListener("scroll", handleScroll);
+      return () => scrollContainer.removeEventListener("scroll", handleScroll);
     }
   }, []);
 
   const toggleTask = (taskId: number) => {
-    setTasks(tasks.map(task =>
-      task.id === taskId ? { ...task, completed: !task.completed } : task
-    ));
+    setTasks(
+      tasks.map((task) =>
+        task.id === taskId ? { ...task, completed: !task.completed } : task,
+      ),
+    );
   };
 
   const handleCreateTask = () => {
@@ -416,39 +488,41 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
 
     if (editingTaskId) {
       // Update existing task
-      setTasks(tasks.map(task =>
-        task.id === editingTaskId
-          ? { ...task, title: taskName, description: taskDescription }
-          : task
-      ));
+      setTasks(
+        tasks.map((task) =>
+          task.id === editingTaskId
+            ? { ...task, title: taskName, description: taskDescription }
+            : task,
+        ),
+      );
       setEditingTaskId(null);
-      setSuccessNotification({ title: 'Task updated' });
+      setSuccessNotification({ title: "Task updated" });
     } else {
       // Check task limit
       if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
         setErrorNotification({
           title: MESSAGES.LIMIT_REACHED_TITLE,
-          message: MESSAGES.LIMIT_REACHED_MESSAGE
+          message: MESSAGES.LIMIT_REACHED_MESSAGE,
         });
         return;
       }
 
       // Create new task
       const newTask: Task = {
-        id: Math.max(...tasks.map(t => t.id)) + 1,
+        id: Math.max(...tasks.map((t) => t.id)) + 1,
         title: taskName,
         description: taskDescription,
         completed: false,
-        isAdHoc: true
+        isAdHoc: true,
       };
       setTasks([...tasks, newTask]);
       setLastCreatedTaskId(newTask.id);
-      setSuccessNotification({ title: 'Task added' });
+      setSuccessNotification({ title: "Task added" });
     }
 
     setIsAddingTask(false);
-    setTaskName('');
-    setTaskDescription('');
+    setTaskName("");
+    setTaskDescription("");
     setTaskNameError(false);
     setTaskNameFocused(false);
     setTaskDescriptionFocused(false);
@@ -457,8 +531,8 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   const handleCancelAddTask = () => {
     setIsAddingTask(false);
     setEditingTaskId(null);
-    setTaskName('');
-    setTaskDescription('');
+    setTaskName("");
+    setTaskDescription("");
     setTaskNameError(false);
     setTaskNameFocused(false);
     setTaskDescriptionFocused(false);
@@ -474,18 +548,18 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const handleDeleteTask = (taskId: number) => {
-    const taskIndex = tasks.findIndex(task => task.id === taskId);
+    const taskIndex = tasks.findIndex((task) => task.id === taskId);
     const taskToDelete = tasks[taskIndex];
 
     setDeletedTask({
       task: taskToDelete,
-      index: taskIndex
+      index: taskIndex,
     });
 
-    setTasks(tasks.filter(task => task.id !== taskId));
+    setTasks(tasks.filter((task) => task.id !== taskId));
     setSuccessNotification({
       title: MESSAGES.TASK_DELETED,
-      hasUndo: true
+      hasUndo: true,
     });
   };
 
@@ -500,7 +574,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const handleMoveUp = (taskId: number) => {
-    const index = tasks.findIndex(t => t.id === taskId);
+    const index = tasks.findIndex((t) => t.id === taskId);
     if (index > 0) {
       const newTasks = [...tasks];
       const temp = newTasks[index];
@@ -513,7 +587,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const handleMoveDown = (taskId: number) => {
-    const index = tasks.findIndex(t => t.id === taskId);
+    const index = tasks.findIndex((t) => t.id === taskId);
     if (index < tasks.length - 1) {
       const newTasks = [...tasks];
       const temp = newTasks[index];
@@ -526,7 +600,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const handleMouseEnter = (taskId: number) => {
-    const task = tasks.find(t => t.id === taskId);
+    const task = tasks.find((t) => t.id === taskId);
 
     if (task && (task.description || task.isAdHoc)) {
       const container = textContainerRefs.current[taskId];
@@ -536,15 +610,17 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
       if (container && title) {
         const containerHeight = container.offsetHeight;
         const titleLines = Math.ceil(title.offsetHeight / 20);
-        const descLines = description ? Math.ceil(description.offsetHeight / 19.5) : 0;
+        const descLines = description
+          ? Math.ceil(description.offsetHeight / 19.5)
+          : 0;
 
-        setLockedHeights(prev => ({
+        setLockedHeights((prev) => ({
           ...prev,
           [taskId]: {
             containerHeight,
             titleLines,
-            descLines
-          }
+            descLines,
+          },
         }));
       }
     }
@@ -552,7 +628,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const handleMouseLeave = (taskId: number) => {
-    setLockedHeights(prev => {
+    setLockedHeights((prev) => {
       const newHeights = { ...prev };
       delete newHeights[taskId];
       return newHeights;
@@ -562,13 +638,13 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
 
   const handleDragStart = (e: React.DragEvent, taskId: number) => {
     setTimeout(() => setDraggedTask(taskId), 0);
-    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.effectAllowed = "move";
 
-    const task = tasks.find(t => t.id === taskId);
+    const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
 
     // Create custom drag image
-    const dragImage = document.createElement('div');
+    const dragImage = document.createElement("div");
     dragImage.style.cssText = `
       position: absolute;
       top: -9999px;
@@ -584,12 +660,15 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
       gap: 12px;
     `;
 
-    const gripIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    gripIcon.setAttribute('width', '12');
-    gripIcon.setAttribute('height', '12');
-    gripIcon.setAttribute('viewBox', '0 0 12 12');
-    gripIcon.style.flexShrink = '0';
-    gripIcon.style.color = '#68737D';
+    const gripIcon = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg",
+    );
+    gripIcon.setAttribute("width", "12");
+    gripIcon.setAttribute("height", "12");
+    gripIcon.setAttribute("viewBox", "0 0 12 12");
+    gripIcon.style.flexShrink = "0";
+    gripIcon.style.color = "#68737D";
     gripIcon.innerHTML = `
       <g fill="currentColor">
         <rect width="2" height="2" x="3" y="1" rx=".5" ry=".5"/>
@@ -601,29 +680,29 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
       </g>
     `;
 
-    const textContainer = document.createElement('div');
-    textContainer.style.flex = '1';
-    textContainer.style.minWidth = '0';
+    const textContainer = document.createElement("div");
+    textContainer.style.flex = "1";
+    textContainer.style.minWidth = "0";
 
-    const title = document.createElement('div');
+    const title = document.createElement("div");
     title.textContent = task.title;
-    title.style.fontSize = '14px';
-    title.style.fontWeight = '600';
-    title.style.color = '#2F3941';
-    title.style.lineHeight = '20px';
-    title.style.overflow = 'hidden';
-    title.style.textOverflow = 'ellipsis';
-    title.style.whiteSpace = 'nowrap';
-    title.style.marginBottom = '4px';
+    title.style.fontSize = "14px";
+    title.style.fontWeight = "600";
+    title.style.color = "#2F3941";
+    title.style.lineHeight = "20px";
+    title.style.overflow = "hidden";
+    title.style.textOverflow = "ellipsis";
+    title.style.whiteSpace = "nowrap";
+    title.style.marginBottom = "4px";
 
-    const description = document.createElement('div');
+    const description = document.createElement("div");
     description.textContent = task.description;
-    description.style.fontSize = '13px';
-    description.style.color = '#68737D';
-    description.style.lineHeight = '1.5';
-    description.style.overflow = 'hidden';
-    description.style.textOverflow = 'ellipsis';
-    description.style.whiteSpace = 'nowrap';
+    description.style.fontSize = "13px";
+    description.style.color = "#68737D";
+    description.style.lineHeight = "1.5";
+    description.style.overflow = "hidden";
+    description.style.textOverflow = "ellipsis";
+    description.style.whiteSpace = "nowrap";
 
     textContainer.appendChild(title);
     textContainer.appendChild(description);
@@ -644,7 +723,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
 
   const handleDragOver = (e: React.DragEvent, taskId: number) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
 
     if (draggedTask && draggedTask !== taskId) {
       setDragOverTask(taskId);
@@ -661,8 +740,8 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
       return;
     }
 
-    const draggedIndex = tasks.findIndex(t => t.id === draggedTask);
-    const dropIndex = tasks.findIndex(t => t.id === dropTaskId);
+    const draggedIndex = tasks.findIndex((t) => t.id === draggedTask);
+    const dropIndex = tasks.findIndex((t) => t.id === dropTaskId);
 
     if (draggedIndex === -1 || dropIndex === -1) {
       setDraggedTask(null);
@@ -685,7 +764,7 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
   };
 
   const renderDescription = (text: string) => {
-    const parts = text.split('required documents');
+    const parts = text.split("required documents");
     if (parts.length > 1) {
       return (
         <>
@@ -704,18 +783,20 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
       {errorNotification && (
         <NotificationContainer>
           <Notification type="error">
-            <NotificationTitle>{errorNotification.title}</NotificationTitle>
+            <Notification.Title>{errorNotification.title}</Notification.Title>
             {errorNotification.message}
-            <Close aria-label="Close" onClick={() => setErrorNotification(null)} />
+            <Notification.Close
+              aria-label="Close"
+              onClick={() => setErrorNotification(null)}
+            />
           </Notification>
         </NotificationContainer>
       )}
-
       {/* Success Notification */}
       {successNotification && (
         <NotificationContainer>
           <Notification type="success">
-            <NotificationTitle>{successNotification.title}</NotificationTitle>
+            <Notification.Title>{successNotification.title}</Notification.Title>
             {successNotification.message}
             {successNotification.hasUndo && (
               <UndoLink
@@ -728,14 +809,16 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
                 Undo
               </UndoLink>
             )}
-            <Close aria-label="Close" onClick={() => {
-              setSuccessNotification(null);
-              setDeletedTask(null);
-            }} />
+            <Notification.Close
+              aria-label="Close"
+              onClick={() => {
+                setSuccessNotification(null);
+                setDeletedTask(null);
+              }}
+            />
           </Notification>
         </NotificationContainer>
       )}
-
       {/* Sticky Header */}
       <StickyHeader showDivider={showHeaderDivider}>
         <HeaderContent>
@@ -751,12 +834,12 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
                 if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
                   setErrorNotification({
                     title: MESSAGES.LIMIT_REACHED_TITLE,
-                    message: MESSAGES.LIMIT_REACHED_MESSAGE
+                    message: MESSAGES.LIMIT_REACHED_MESSAGE,
                   });
                 } else {
                   setEditingTaskId(null);
-                  setTaskName('');
-                  setTaskDescription('');
+                  setTaskName("");
+                  setTaskDescription("");
                   setTaskNameError(false);
                   setTaskNameFocused(false);
                   setTaskDescriptionFocused(false);
@@ -767,288 +850,394 @@ export default function CustomTasksPanel({ tasks, setTasks, startAddingTask, onA
               <PlusIcon />
             </IconButton>
             <Menu
-              button={props => (
-                <IconButton {...props} isPill={false} isBasic size="small" aria-label="Settings">
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPill={false}
+                  isBasic
+                  size="small"
+                  aria-label="Settings"
+                >
                   <OverflowVerticalIcon />
                 </IconButton>
               )}
               placement="bottom-end"
             >
-              <Item value="delete-list" type="danger">Delete task list</Item>
+              <Item value="delete-list" type="danger">
+                Delete task list
+              </Item>
             </Menu>
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>
-
       {/* Checklist Header */}
       <ChecklistHeader>
         <ChecklistTitle>Pre-deployment checklist</ChecklistTitle>
-        <ChecklistSubtitle>Complete all required tasks before deploying to production.</ChecklistSubtitle>
+        <ChecklistSubtitle>
+          Complete all required tasks before deploying to production.
+        </ChecklistSubtitle>
       </ChecklistHeader>
-
       {/* Tasks List */}
       <div>
-        <div style={{ margin: '0 -20px' }}>
-        {tasks.map((task, index) => {
-          const isHovered = hoveredTask === task.id;
-          const lockedData = lockedHeights[task.id];
-          const isDragging = draggedTask === task.id;
-          const isDragOver = dragOverTask === task.id;
-          const isEditing = editingTaskId === task.id;
+        <div style={{ margin: "0 -20px" }}>
+          {tasks.map((task, index) => {
+            const isHovered = hoveredTask === task.id;
+            const lockedData = lockedHeights[task.id];
+            const isDragging = draggedTask === task.id;
+            const isDragOver = dragOverTask === task.id;
+            const isEditing = editingTaskId === task.id;
 
-          // If editing this task inline, show the edit form
-          if (isEditing) {
-            return (
-              <TaskForm
-                key={task.id}
-                taskName={taskName}
-                taskDescription={taskDescription}
-                taskNameError={taskNameError}
-                taskNameFocused={taskNameFocused}
-                taskDescriptionFocused={taskDescriptionFocused}
-                nameInputRef={nameInputRef}
-                formRef={formRef}
-                onTaskNameChange={(e) => {
-                  setTaskName(e.target.value);
-                  if (taskNameError) setTaskNameError(false);
-                }}
-                onTaskDescriptionChange={(e) => setTaskDescription(e.target.value)}
-                onTaskNameFocus={() => setTaskNameFocused(true)}
-                onTaskNameBlur={() => setTaskNameFocused(false)}
-                onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
-                onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
-                onCancel={handleCancelAddTask}
-                onSave={handleCreateTask}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    handleCancelAddTask();
+            // If editing this task inline, show the edit form
+            if (isEditing) {
+              return (
+                <TaskForm
+                  key={task.id}
+                  taskName={taskName}
+                  taskDescription={taskDescription}
+                  taskNameError={taskNameError}
+                  taskNameFocused={taskNameFocused}
+                  taskDescriptionFocused={taskDescriptionFocused}
+                  nameInputRef={nameInputRef}
+                  formRef={formRef}
+                  onTaskNameChange={(e) => {
+                    setTaskName(e.target.value);
+                    if (taskNameError) setTaskNameError(false);
+                  }}
+                  onTaskDescriptionChange={(e) =>
+                    setTaskDescription(e.target.value)
                   }
-                }}
-              />
-            );
-          }
-
-          return (
-            <div
-              key={task.id}
-              onDragOver={(e) => handleDragOver(e, task.id)}
-              onDrop={(e) => handleDrop(e, task.id)}
-            >
-              {isDragOver && draggedTask && draggedTask !== task.id && (
-                <div style={{ height: '60px', margin: '0' }} />
-              )}
-              {!isDragging && (
-                <TaskItem
-                  ref={setTaskRef(task.id)}
-                  isHovered={isHovered}
-                  isDragging={isDragging}
-                  onMouseEnter={() => handleMouseEnter(task.id)}
-                  onMouseLeave={() => handleMouseLeave(task.id)}
-                  onFocusCapture={() => handleMouseEnter(task.id)}
-                  onBlurCapture={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget)) {
-                      handleMouseLeave(task.id);
+                  onTaskNameFocus={() => setTaskNameFocused(true)}
+                  onTaskNameBlur={() => setTaskNameFocused(false)}
+                  onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
+                  onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
+                  onCancel={handleCancelAddTask}
+                  onSave={handleCreateTask}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      handleCancelAddTask();
                     }
                   }}
-                >
-                  {isHovered && (
-                    <GripHandle
-                      draggable
-                      onDragStart={(e) => {
-                        setIsDraggingActive(true);
-                        handleDragStart(e, task.id);
-                      }}
-                      onDragEnd={() => {
-                        setIsDraggingActive(false);
-                        handleDragEnd();
-                      }}
-                      isDragging={isDraggingActive && draggedTask === task.id}
+                />
+              );
+            }
+
+            return (
+              <div
+                key={task.id}
+                onDragOver={(e) => handleDragOver(e, task.id)}
+                onDrop={(e) => handleDrop(e, task.id)}
+              >
+                {isDragOver && draggedTask && draggedTask !== task.id && (
+                  <div style={{ height: "60px", margin: "0" }} />
+                )}
+                {!isDragging && (
+                  <TaskItem
+                    ref={setTaskRef(task.id)}
+                    isHovered={isHovered}
+                    isDragging={isDragging}
+                    onMouseEnter={() => handleMouseEnter(task.id)}
+                    onMouseLeave={() => handleMouseLeave(task.id)}
+                    onFocusCapture={() => handleMouseEnter(task.id)}
+                    onBlurCapture={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget)) {
+                        handleMouseLeave(task.id);
+                      }
+                    }}
+                  >
+                    {isHovered && (
+                      <GripHandle
+                        draggable
+                        onDragStart={(e) => {
+                          setIsDraggingActive(true);
+                          handleDragStart(e, task.id);
+                        }}
+                        onDragEnd={() => {
+                          setIsDraggingActive(false);
+                          handleDragEnd();
+                        }}
+                        isDragging={isDraggingActive && draggedTask === task.id}
+                      >
+                        <GripIcon />
+                      </GripHandle>
+                    )}
+                    <TaskContent
+                      hasDescription={!!task.description || task.isAdHoc}
                     >
-                      <GripIcon />
-                    </GripHandle>
-                  )}
-                  <TaskContent hasDescription={!!task.description || task.isAdHoc}>
-                    <TaskCheckbox>
-                      {task.linkedTicket ? (
-                        <Tooltip content="Task completes when the linked ticket is solved">
+                      <TaskCheckbox>
+                        {task.linkedTicket ? (
+                          <Tooltip content="Task completes when the linked ticket is solved">
+                            <IconButton
+                              isBasic
+                              size="small"
+                              onClick={(e) => e.preventDefault()}
+                              aria-label="Task completes when the linked ticket is solved"
+                              style={{ cursor: "default", opacity: 0.6 }}
+                            >
+                              {task.completed ? (
+                                <CheckCircleFillIcon />
+                              ) : (
+                                <CircleStrokeIcon />
+                              )}
+                            </IconButton>
+                          </Tooltip>
+                        ) : (
                           <IconButton
                             isBasic
                             size="small"
-                            onClick={(e) => e.preventDefault()}
-                            aria-label="Task completes when the linked ticket is solved"
-                            style={{ cursor: 'default', opacity: 0.6 }}
+                            onClick={() => toggleTask(task.id)}
+                            aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
                           >
-                            {task.completed ? <CheckCircleFillIcon /> : <CircleStrokeIcon />}
+                            {task.completed ? (
+                              <CheckCircleFillIcon />
+                            ) : (
+                              <CircleIcon />
+                            )}
                           </IconButton>
-                        </Tooltip>
-                      ) : (
-                        <IconButton
-                          isBasic
-                          size="small"
-                          onClick={() => toggleTask(task.id)}
-                          aria-label={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`}
-                        >
-                          {task.completed ? <CheckCircleFillIcon /> : <CircleIcon />}
-                        </IconButton>
-                      )}
-                    </TaskCheckbox>
-                    <TaskTextContainer
-                      ref={setTextContainerRef(task.id)}
-                      lockedHeight={lockedData?.containerHeight}
-                    >
-                      <TaskTitle
-                        ref={setTitleRef(task.id)}
-                        completed={task.completed}
-                        isHovered={isHovered}
-                        hasDescription={!!task.description}
-                        lockedLines={lockedData?.titleLines}
+                        )}
+                      </TaskCheckbox>
+                      <TaskTextContainer
+                        ref={setTextContainerRef(task.id)}
+                        lockedHeight={lockedData?.containerHeight}
                       >
-                        {task.title}
-                      </TaskTitle>
-                      {task.description && (
-                        <TaskDescription
-                          ref={setDescriptionRef(task.id)}
-                          lockedLines={lockedData?.descLines}
+                        <TaskTitle
+                          ref={setTitleRef(task.id)}
+                          completed={task.completed}
+                          isHovered={isHovered}
+                          hasDescription={!!task.description}
+                          lockedLines={lockedData?.titleLines}
                         >
-                          {renderDescription(task.description)}
-                        </TaskDescription>
+                          {task.title}
+                        </TaskTitle>
+                        {task.description && (
+                          <TaskDescription
+                            ref={setDescriptionRef(task.id)}
+                            lockedLines={lockedData?.descLines}
+                          >
+                            {renderDescription(task.description)}
+                          </TaskDescription>
+                        )}
+                        {task.isAdHoc && (
+                          <div style={{ marginTop: "4px" }}>
+                            <Tag size="small">
+                              <span>Custom</span>
+                            </Tag>
+                          </div>
+                        )}
+                      </TaskTextContainer>
+                      {isHovered && (
+                        <TaskActions
+                          isAbsolute={
+                            !task.description &&
+                            !task.isAdHoc &&
+                            !task.linkedTicket
+                          }
+                        >
+                          <Menu
+                            button={(props) => (
+                              <IconButton
+                                {...props}
+                                isPill
+                                isBasic
+                                size="small"
+                                aria-label="Task options"
+                              >
+                                <OverflowVerticalIcon />
+                              </IconButton>
+                            )}
+                            placement="bottom-end"
+                          >
+                            {task.isAdHoc && (
+                              <Item
+                                value="edit"
+                                onClick={() => handleEditTask(task)}
+                              >
+                                Edit
+                              </Item>
+                            )}
+                            <Item
+                              value="link-ticket"
+                              onClick={() => console.log("Link ticket")}
+                            >
+                              Link ticket
+                            </Item>
+                            <Separator />
+                            {index > 0 && (
+                              <Item
+                                value="move-up"
+                                onClick={() => handleMoveUp(task.id)}
+                              >
+                                Move up
+                              </Item>
+                            )}
+                            {index < tasks.length - 1 && (
+                              <Item
+                                value="move-down"
+                                onClick={() => handleMoveDown(task.id)}
+                              >
+                                Move down
+                              </Item>
+                            )}
+                            {task.isAdHoc && <Separator />}
+                            {task.isAdHoc && (
+                              <Item
+                                value="delete"
+                                type="danger"
+                                onClick={() => handleDeleteTask(task.id)}
+                              >
+                                Delete
+                              </Item>
+                            )}
+                          </Menu>
+                        </TaskActions>
                       )}
-                      {task.isAdHoc && (
-                        <div style={{ marginTop: '4px' }}>
-                          <Tag size="small">
-                            <span>Custom</span>
-                          </Tag>
+                    </TaskContent>
+                    {task.linkedTicket && (
+                      <LinkedTicketBadge>
+                        <div
+                          style={{
+                            width: "16px",
+                            height: "16px",
+                            color: PALETTE.grey[700],
+                            flexShrink: 0,
+                            display: "flex",
+                            alignItems: "center",
+                          }}
+                        >
+                          <TicketLinkIcon />
                         </div>
-                      )}
-                    </TaskTextContainer>
-                    {isHovered && (
-                      <TaskActions isAbsolute={!task.description && !task.isAdHoc && !task.linkedTicket}>
-                        <Menu
-                          button={props => (
-                            <IconButton {...props} isPill isBasic size="small" aria-label="Task options">
-                              <OverflowVerticalIcon />
-                            </IconButton>
-                          )}
-                          placement="bottom-end"
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
                         >
-                          {task.isAdHoc && <Item value="edit" onClick={() => handleEditTask(task)}>Edit</Item>}
-                          <Item value="link-ticket" onClick={() => console.log('Link ticket')}>Link ticket</Item>
-                          <Separator />
-                          {index > 0 && <Item value="move-up" onClick={() => handleMoveUp(task.id)}>Move up</Item>}
-                          {index < tasks.length - 1 && <Item value="move-down" onClick={() => handleMoveDown(task.id)}>Move down</Item>}
-                          {task.isAdHoc && <Separator />}
-                          {task.isAdHoc && <Item value="delete" type="danger" onClick={() => handleDeleteTask(task.id)}>Delete</Item>}
-                        </Menu>
-                      </TaskActions>
-                    )}
-                  </TaskContent>
-                  {task.linkedTicket && (
-                    <LinkedTicketBadge>
-                      <div style={{ width: '16px', height: '16px', color: PALETTE.grey[700], flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-                        <TicketLinkIcon />
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Tag size="small" hue={task.linkedTicket.status === 'Open' ? 'red' : task.linkedTicket.status === 'Pending' ? 'blue' : 'green'}>
-                          <span>{task.linkedTicket.status}</span>
+                          <Tag
+                            size="small"
+                            hue={
+                              task.linkedTicket.status === "Open"
+                                ? "red"
+                                : task.linkedTicket.status === "Pending"
+                                  ? "blue"
+                                  : "green"
+                            }
+                          >
+                            <span>{task.linkedTicket.status}</span>
+                          </Tag>
+                          <Anchor
+                            href="#"
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 400,
+                              textDecoration: "underline",
+                            }}
+                          >
+                            {task.linkedTicket.ticketNumber}
+                          </Anchor>
+                        </div>
+                        <Tag size="medium" isPill>
+                          <Tag.Avatar>
+                            <Avatar size="extraextrasmall">
+                              <img
+                                alt={task.linkedTicket.assignee.name}
+                                src={task.linkedTicket.assignee.avatarUrl}
+                              />
+                            </Avatar>
+                          </Tag.Avatar>
+                          <span>{task.linkedTicket.assignee.name}</span>
                         </Tag>
-                        <Anchor href="#" style={{ fontSize: '12px', fontWeight: 400, textDecoration: 'underline' }}>{task.linkedTicket.ticketNumber}</Anchor>
-                      </div>
-                      <Tag size="medium" isPill>
-                        <Tag.Avatar>
-                          <Avatar size="extraextrasmall">
-                            <img alt={task.linkedTicket.assignee.name} src={task.linkedTicket.assignee.avatarUrl} />
-                          </Avatar>
-                        </Tag.Avatar>
-                        <span>{task.linkedTicket.assignee.name}</span>
-                      </Tag>
-                    </LinkedTicketBadge>
-                  )}
-                </TaskItem>
-              )}
-            </div>
-          );
-        })}
+                      </LinkedTicketBadge>
+                    )}
+                  </TaskItem>
+                )}
+              </div>
+            );
+          })}
 
-        {/* Drop zone at the end of the list */}
-        {draggedTask && (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = 'move';
-              setDragOverTask('end');
+          {/* Drop zone at the end of the list */}
+          {draggedTask && (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setDragOverTask("end");
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (draggedTask) {
+                  const draggedIndex = tasks.findIndex(
+                    (t) => t.id === draggedTask,
+                  );
+                  const newTasks = [...tasks];
+                  const [removed] = newTasks.splice(draggedIndex, 1);
+                  newTasks.push(removed);
+                  setTasks(newTasks);
+                  setDraggedTask(null);
+                  setDragOverTask(null);
+                }
+              }}
+              style={{
+                minHeight: dragOverTask === "end" ? "60px" : "20px",
+                margin: "0",
+              }}
+            />
+          )}
+        </div>
+
+        {/* Add Task Button or Inline Form */}
+        {isAddingTask && !editingTaskId ? (
+          <TaskForm
+            taskName={taskName}
+            taskDescription={taskDescription}
+            taskNameError={taskNameError}
+            taskNameFocused={taskNameFocused}
+            taskDescriptionFocused={taskDescriptionFocused}
+            nameInputRef={nameInputRef}
+            formRef={formRef}
+            onTaskNameChange={(e) => {
+              setTaskName(e.target.value);
+              if (taskNameError) setTaskNameError(false);
             }}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (draggedTask) {
-                const draggedIndex = tasks.findIndex(t => t.id === draggedTask);
-                const newTasks = [...tasks];
-                const [removed] = newTasks.splice(draggedIndex, 1);
-                newTasks.push(removed);
-                setTasks(newTasks);
-                setDraggedTask(null);
-                setDragOverTask(null);
+            onTaskDescriptionChange={(e) => setTaskDescription(e.target.value)}
+            onTaskNameFocus={() => setTaskNameFocused(true)}
+            onTaskNameBlur={() => setTaskNameFocused(false)}
+            onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
+            onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
+            onCancel={handleCancelAddTask}
+            onSave={handleCreateTask}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                handleCancelAddTask();
               }
             }}
-            style={{
-              minHeight: dragOverTask === 'end' ? '60px' : '20px',
-              margin: '0'
-            }}
+            containerStyle={{ margin: "12px 0 8px 0" }}
           />
+        ) : (
+          !editingTaskId && (
+            <div style={{ marginTop: "12px", marginLeft: "28px" }}>
+              <Button
+                onClick={() => {
+                  if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
+                    setErrorNotification({
+                      title: MESSAGES.LIMIT_REACHED_TITLE,
+                      message: MESSAGES.LIMIT_REACHED_MESSAGE,
+                    });
+                  } else {
+                    setEditingTaskId(null);
+                    setTaskName("");
+                    setTaskDescription("");
+                    setTaskNameError(false);
+                    setTaskNameFocused(false);
+                    setTaskDescriptionFocused(false);
+                    setIsAddingTask(true);
+                  }
+                }}
+              >
+                Add task
+              </Button>
+            </div>
+          )
         )}
-        </div>
-
-      {/* Add Task Button or Inline Form */}
-      {isAddingTask && !editingTaskId ? (
-        <TaskForm
-          taskName={taskName}
-          taskDescription={taskDescription}
-          taskNameError={taskNameError}
-          taskNameFocused={taskNameFocused}
-          taskDescriptionFocused={taskDescriptionFocused}
-          nameInputRef={nameInputRef}
-          formRef={formRef}
-          onTaskNameChange={(e) => {
-            setTaskName(e.target.value);
-            if (taskNameError) setTaskNameError(false);
-          }}
-          onTaskDescriptionChange={(e) => setTaskDescription(e.target.value)}
-          onTaskNameFocus={() => setTaskNameFocused(true)}
-          onTaskNameBlur={() => setTaskNameFocused(false)}
-          onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
-          onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
-          onCancel={handleCancelAddTask}
-          onSave={handleCreateTask}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              handleCancelAddTask();
-            }
-          }}
-          containerStyle={{ margin: '12px 0 8px 0' }}
-        />
-      ) : !editingTaskId && (
-        <div style={{ marginTop: '12px', marginLeft: '28px' }}>
-          <Button
-            onClick={() => {
-              if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
-                setErrorNotification({
-                  title: MESSAGES.LIMIT_REACHED_TITLE,
-                  message: MESSAGES.LIMIT_REACHED_MESSAGE
-                });
-              } else {
-                setEditingTaskId(null);
-                setTaskName('');
-                setTaskDescription('');
-                setTaskNameError(false);
-                setTaskNameFocused(false);
-                setTaskDescriptionFocused(false);
-                setIsAddingTask(true);
-              }
-            }}
-          >
-            Add task
-          </Button>
-        </div>
-      )}
       </div>
     </Container>
   );

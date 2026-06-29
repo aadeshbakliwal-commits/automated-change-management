@@ -1,12 +1,16 @@
-import { useState } from 'react';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Accordion } from '@zendeskgarden/react-accordions';
-import { Field, Label as FormLabel, Input, Select } from '@zendeskgarden/react-forms';
-import { Button, IconButton } from '@zendeskgarden/react-buttons';
-import EditIcon from '@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react';
-
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Accordion,
+  Button,
+  Field,
+  IconButton,
+  Input,
+  PALETTE,
+  Select,
+  Tag,
+} from "@zendesk-ui/react-components";
+import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -33,9 +37,12 @@ const ConflictStatus = styled.div<{ hasConflict: boolean }>`
   padding: 10px;
   margin-top: 12px;
   border-radius: 4px;
-  background: ${props => props.hasConflict ? PALETTE.red[100] : PALETTE.green[100]};
-  border: 1px solid ${props => props.hasConflict ? PALETTE.red[300] : PALETTE.green[300]};
-  color: ${props => props.hasConflict ? PALETTE.red[700] : PALETTE.green[700]};
+  background: ${(props) =>
+    props.hasConflict ? PALETTE.red[100] : PALETTE.green[100]};
+  border: 1px solid
+    ${(props) => (props.hasConflict ? PALETTE.red[300] : PALETTE.green[300])};
+  color: ${(props) =>
+    props.hasConflict ? PALETTE.red[700] : PALETTE.green[700]};
   font-size: 13px;
   font-weight: 600;
 `;
@@ -57,13 +64,15 @@ interface ScheduleGateProps {
   hasConflict?: boolean;
 }
 
-export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps) {
+export default function ScheduleGate({
+  hasConflict = false,
+}: ScheduleGateProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    plannedStart: '2026-05-15 02:00 UTC',
-    plannedEnd: '2026-05-15 04:00 UTC',
-    duration: '2 hours',
-    window: 'Off-Peak Hours'
+    plannedStart: "2026-05-15 02:00 UTC",
+    plannedEnd: "2026-05-15 04:00 UTC",
+    duration: "2 hours",
+    window: "Off-Peak Hours",
   });
 
   const handleSave = () => {
@@ -97,35 +106,43 @@ export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps)
           <PanelContent>
             {isEditing ? (
               <>
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Planned start *</FormLabel>
+                <Field style={{ marginBottom: "16px" }}>
+                  <Field.Label>Planned start *</Field.Label>
                   <Input
                     value={formData.plannedStart}
-                    onChange={(e) => setFormData({ ...formData, plannedStart: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, plannedStart: e.target.value })
+                    }
                   />
                 </Field>
 
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Planned end *</FormLabel>
+                <Field style={{ marginBottom: "16px" }}>
+                  <Field.Label>Planned end *</Field.Label>
                   <Input
                     value={formData.plannedEnd}
-                    onChange={(e) => setFormData({ ...formData, plannedEnd: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, plannedEnd: e.target.value })
+                    }
                   />
                 </Field>
 
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Duration</FormLabel>
+                <Field style={{ marginBottom: "16px" }}>
+                  <Field.Label>Duration</Field.Label>
                   <Input
                     value={formData.duration}
-                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, duration: e.target.value })
+                    }
                   />
                 </Field>
 
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Window *</FormLabel>
+                <Field style={{ marginBottom: "16px" }}>
+                  <Field.Label>Window *</Field.Label>
                   <Select
                     value={formData.window}
-                    onChange={(e) => setFormData({ ...formData, window: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, window: e.target.value })
+                    }
                   >
                     <option>Off-Peak Hours</option>
                     <option>Peak Hours</option>
@@ -135,39 +152,43 @@ export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps)
 
                 <ActionButtons>
                   <Button onClick={handleCancel}>Cancel</Button>
-                  <Button isPrimary onClick={handleSave}>Save</Button>
+                  <Button isPrimary onClick={handleSave}>
+                    Save
+                  </Button>
                 </ActionButtons>
               </>
             ) : (
               <>
-            <InfoRow>
-        <Label>Planned start</Label>
-        <Value>2026-05-15 02:00 UTC</Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Planned start</Label>
+                  <Value>2026-05-15 02:00 UTC</Value>
+                </InfoRow>
 
-      <InfoRow>
-        <Label>Planned end</Label>
-        <Value>2026-05-15 04:00 UTC</Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Planned end</Label>
+                  <Value>2026-05-15 04:00 UTC</Value>
+                </InfoRow>
 
-      <InfoRow>
-        <Label>Duration</Label>
-        <Value>2 hours</Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Duration</Label>
+                  <Value>2 hours</Value>
+                </InfoRow>
 
-      <InfoRow>
-        <Label>Window</Label>
-        <Value>
-          <Tag size="small" hue="blue">
-            <span>Off-Peak Hours</span>
-          </Tag>
-        </Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Window</Label>
+                  <Value>
+                    <Tag size="small" hue="blue">
+                      <span>Off-Peak Hours</span>
+                    </Tag>
+                  </Value>
+                </InfoRow>
 
-      <ConflictStatus hasConflict={hasConflict}>
-        <ConflictIcon>{hasConflict ? '⚠️' : '✓'}</ConflictIcon>
-        {hasConflict ? 'Conflict detected' : 'No scheduling conflicts'}
-      </ConflictStatus>
+                <ConflictStatus hasConflict={hasConflict}>
+                  <ConflictIcon>{hasConflict ? "⚠️" : "✓"}</ConflictIcon>
+                  {hasConflict
+                    ? "Conflict detected"
+                    : "No scheduling conflicts"}
+                </ConflictStatus>
               </>
             )}
           </PanelContent>

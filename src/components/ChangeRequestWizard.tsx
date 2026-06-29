@@ -6,11 +6,7 @@ import {
   Field,
   Input,
   Textarea,
-  Select,
   Tiles,
-  FileUpload,
-  File,
-  FileList,
   Tag,
   SM,
   MD,
@@ -20,8 +16,6 @@ import {
   getColor,
   DEFAULT_THEME,
   Stepper,
-  Timeline,
-  Tabs,
   Combobox,
   ComboboxField as ComboField,
   Option,
@@ -63,81 +57,6 @@ const MainColumn = styled.div`
 const ContentArea = styled.div`
   max-width: 1080px;
   margin: 0 auto;
-`;
-
-const RightColumn = styled.aside`
-  width: 320px;
-  flex-shrink: 0;
-  border-left: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
-  overflow-y: auto;
-  padding: ${(p) => p.theme.space.md};
-  padding-bottom: ${(p) => p.theme.space.base * 25}px;
-`;
-
-const SidebarTitle = styled(MD)`
-  font-weight: 700;
-  color: ${PALETTE.grey[800]};
-  margin-bottom: ${(p) => p.theme.space.base * 4}px;
-`;
-
-const PlaybookName = styled(MD)`
-  font-weight: 600;
-  color: ${PALETTE.grey[800]};
-  margin-bottom: ${(p) => p.theme.space.sm};
-`;
-
-/* Side-by-side label / value rows (grey label, dark value) per the Figma. */
-const MetaRow = styled.div`
-  display: flex;
-  gap: ${(p) => p.theme.space.base * 6}px;
-  align-items: baseline;
-  padding: ${(p) => p.theme.space.xxs} 0;
-`;
-
-const MetaLabel = styled(MD)`
-  flex: 0 0 ${(p) => p.theme.space.base * 28}px;
-  color: ${PALETTE.grey[600]};
-  margin: 0;
-`;
-
-const MetaValue = styled(MD)`
-  flex: 1;
-  color: ${PALETTE.grey[800]};
-  margin: 0;
-`;
-
-const SidebarDivider = styled.div`
-  border-top: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.subtle' })};
-  margin: ${(p) => p.theme.space.md} 0;
-`;
-
-/* Tighten Garden Timeline's default 20px vertical padding. The content and the
-   dot separator share the same vertical padding so the dot stays aligned. */
-const ExecutionTimeline = styled(Timeline)`
-  [data-garden-id='timeline.content'] {
-    padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base * 4}px;
-  }
-
-  [data-garden-id='timeline.content.separator'] {
-    padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base}px;
-  }
-`;
-
-const LifecycleState = styled(MD)`
-  display: block;
-  color: ${PALETTE.grey[800]};
-`;
-
-const LifecycleApproval = styled(SM)`
-  display: block;
-  color: ${PALETTE.grey[600]};
-`;
-
-const LifecycleTags = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
 `;
 
 const ConflictBanner = styled.div`
@@ -348,37 +267,6 @@ const getApprovals = (type: ChangeType | ''): Approval[] => {
   }
 };
 
-const capitalize = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : '');
-
-// Read-only label + description for each change type.
-const CHANGE_TYPE_META: Record<ChangeType, { label: string; description: string }> = {
-  standard: { label: 'Standard', description: 'Pre-approved, low risk changes with established procedures' },
-  normal: { label: 'Normal', description: 'Requires full Change Advisory Board review and approval' },
-  emergency: { label: 'Emergency', description: 'Critical issue requiring immediate implementation' },
-};
-
-// Status-dot color per change type, mirroring the admin "Change policy" matrix.
-const CHANGE_TYPE_COLOR: Record<ChangeType, string> = {
-  standard: PALETTE.green[600],
-  normal: PALETTE.blue[600],
-  emergency: PALETTE.red[600],
-};
-
-// Tag hue per urgency level.
-const URGENCY_HUE: Record<string, string> = {
-  low: 'green',
-  medium: 'yellow',
-  high: 'red',
-};
-
-const ChangeTypeDot = styled.span<{ $color: string }>`
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${(p) => p.$color};
-`;
-
 // Mock approver groups / users for the "Create approval request" combobox.
 // Group names align with getApprovals() so required approvers can be pre-selected.
 const APPROVER_GROUPS = [
@@ -404,20 +292,6 @@ const AFFECTED_SYSTEMS = [
   'Message Queue',
   'CDN',
 ];
-
-// Deterministic mock policy version so the same playbook always shows the same value.
-const POLICY_VERSIONS = ['v1.0', 'v1.4', 'v2.1', 'v2.3', 'v3.0'];
-const getPolicyVersion = (id: string) => {
-  if (!id) return '—';
-  const hash = id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-  return POLICY_VERSIONS[hash % POLICY_VERSIONS.length];
-};
-
-const RISK_META: Record<string, { label: string; hue: string }> = {
-  low: { label: 'Low', hue: 'green' },
-  medium: { label: 'Medium', hue: 'yellow' },
-  high: { label: 'High', hue: 'red' },
-};
 
 type BlackoutWindow = { name: string; label: string; start: Date; end: Date };
 
@@ -568,7 +442,6 @@ export default function ChangeRequestWizard(props: ChangeRequestWizardProps) {
 function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizardProps) {
   const [changeType, setChangeType] = useState<ChangeType | ''>('');
   const [currentStep, setCurrentStep] = useState(0);
-  const [detailsTab, setDetailsTab] = useState('approvals');
   const [isGenerating, setIsGenerating] = useState(false);
   const [schedulingWindow, setSchedulingWindow] = useState<string>('off-peak');
 
@@ -654,8 +527,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const [attachments, setAttachments] = useState<File[]>([]);
 
   // Approval request form — defaults are pre-filled so the requester can review/edit.
   const [approvalSubject, setApprovalSubject] = useState('Approval to proceed with this change');
@@ -776,28 +647,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     onComplete?.({ playbook: selectedPlaybook, changeType, ...formData });
   };
 
-  // Send the user back to playbook selection to start over.
-  const handleChangePlaybook = () => {
-    setSelectedPlaybook('');
-    setCurrentStep(0);
-  };
-
-  // ----- Derived context for the right sidebar -----
-  const selectedPlaybookObj = PLAYBOOKS.find((p) => p.id === selectedPlaybook);
-  const playbookName = selectedPlaybookObj?.name ?? 'Selected playbook';
-  const policyVersion = getPolicyVersion(selectedPlaybook);
   const approvals = getApprovals(changeType);
-  const riskMeta = formData.risk ? RISK_META[formData.risk] : null;
-
-  const lifecycle: { state: string; detail?: string; tags?: string[] }[] = [
-    { state: 'Draft' },
-    approvals.length
-      ? { state: 'Pending approval', tags: approvals.map((a) => a.role) }
-      : { state: 'Pending approval', detail: 'Pre-approved — no approval required' },
-    { state: 'Scheduled' },
-    { state: 'Implementation' },
-    { state: 'Completed' },
-  ];
 
   // ----- Schedule conflict detection -----
   const blackoutWindows = getBlackoutWindows();
@@ -931,230 +781,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   </FormSection>
 
                   <FormSection>
-                    <Field>
-                      <Label>Attachments</Label>
-                      <Hint>Add relevant documentation, diagrams, or supporting files for AI analysis</Hint>
-                      <div style={{ marginTop: DEFAULT_THEME.space.xxs }} onClick={() => {
-                        // Mock file attachments for demo
-                        const mockFiles = [
-                          { name: 'deployment-runbook.pdf', size: 245760, type: 'pdf' },
-                          { name: 'architecture-diagram.png', size: 1024000, type: 'image' },
-                          { name: 'rollback-procedures.docx', size: 51200, type: 'document' }
-                        ];
-                        setAttachments(mockFiles as any);
-                      }}>
-                        <FileUpload
-                          accept="*"
-                          multiple
-                          onChange={(e) => {
-                            const files = Array.from(e.target.files || []);
-                            setAttachments([...attachments, ...files]);
-                          }}
-                        >
-                          <span>Select files or drag and drop</span>
-                        </FileUpload>
-                      </div>
-                      {attachments.length > 0 && (
-                        <FileList style={{ marginTop: DEFAULT_THEME.space.sm }}>
-                          {attachments.map((file: any, index) => (
-                            <div key={index} style={{ marginBottom: index < attachments.length - 1 ? DEFAULT_THEME.space.xs : 0 }}>
-                              <File type={file.type || 'generic'}>
-                                {file.name}
-                                <File.Close
-                                  aria-label="Remove file"
-                                  onClick={() => {
-                                    setAttachments(attachments.filter((_, i) => i !== index));
-                                  }}
-                                />
-                              </File>
-                            </div>
-                          ))}
-                        </FileList>
-                      )}
-                    </Field>
-                  </FormSection>
-              </>
-            )}
-                </Stepper.Content>
-              </Stepper.Step>
-              <Stepper.Step>
-                <Stepper.Label>Change details</Stepper.Label>
-                <Stepper.Content>
-            {currentStep === 2 && (
-              <>
-                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
-                    These fields are pre-filled from the selected playbook and AI copilot. You can edit them anytime. If you leave a required field empty, you'll be notified when you move to the next execution step.
-                  </Hint>
-
-                  <Tabs selectedItem={detailsTab} onChange={setDetailsTab}>
-                    <Tabs.TabList>
-                      <Tabs.Tab item="approvals">Approvals</Tabs.Tab>
-                      <Tabs.Tab item="implementation">Implementation</Tabs.Tab>
-                      <Tabs.Tab item="impact">Impact</Tabs.Tab>
-                      <Tabs.Tab item="schedule">Schedule</Tabs.Tab>
-                    </Tabs.TabList>
-                    <Tabs.TabPanel item="approvals">
-
-                  {approvals.length === 0 ? (
-                    <FormSection>
-                      <Hint style={{ display: 'block' }}>
-                        Pre-approved. No approvals are required for this change type.
-                      </Hint>
-                    </FormSection>
-                  ) : (
-                    <FormSection>
-                      <MD style={{ fontWeight: 700, color: PALETTE.grey[800], marginBottom: DEFAULT_THEME.space.sm }}>
-                        Required approvals
-                      </MD>
-                      <TagGroup>
-                        {approvals.map((approval) => (
-                          <Tag key={approval.role} hue="grey" size="large">
-                            <span>{approval.role}</span>
-                          </Tag>
-                        ))}
-                      </TagGroup>
-
-                      <ApprovalRequestCard>
-                        <MD style={{ fontWeight: 700, color: PALETTE.grey[800] }}>
-                          Create approval request draft
-                        </MD>
-
-                        <ComboField>
-                          <ComboField.Label>Approvers</ComboField.Label>
-                          <Combobox
-                            isAutocomplete
-                            isMultiselectable
-                            maxTags={3}
-                            placeholder={hasApprovers ? undefined : 'Search users and groups'}
-                            onChange={(changes) => {
-                              if (changes.selectionValue !== undefined) {
-                                const v = changes.selectionValue;
-                                setHasApprovers(Array.isArray(v) ? v.length > 0 : Boolean(v));
-                              }
-                            }}
-                          >
-                            <OptGroup legend="Groups">
-                              {APPROVER_GROUPS.map((group) => (
-                                <Option key={group} value={group} />
-                              ))}
-                            </OptGroup>
-                            <OptGroup legend="Users">
-                              {APPROVER_USERS.map((user) => (
-                                <Option key={user} value={user} />
-                              ))}
-                            </OptGroup>
-                          </Combobox>
-                        </ComboField>
-
-                        <Field>
-                          <Label>Subject</Label>
-                          <Hint>What you need approved</Hint>
-                          <Input
-                            value={approvalSubject}
-                            onChange={(e) => setApprovalSubject(e.target.value)}
-                          />
-                        </Field>
-
-                        <Field>
-                          <Label>Description</Label>
-                          <Hint>The info the approver needs to make a decision</Hint>
-                          <Textarea
-                            value={approvalDescription}
-                            onChange={(e) => setApprovalDescription(e.target.value)}
-                            rows={4}
-                          />
-                        </Field>
-                      </ApprovalRequestCard>
-                    </FormSection>
-                  )}
-
-                    </Tabs.TabPanel>
-                    <Tabs.TabPanel item="implementation">
-
-                  <FormSection>
-                    <Field>
-                      <Label>Implementation plan</Label>
-                      <Hint>Provide detailed steps for implementation</Hint>
-                      <Textarea
-                        value={formData.implementationPlan}
-                        onChange={(e) => setFormData({ ...formData, implementationPlan: e.target.value })}
-                        placeholder="Step-by-step instructions for executing this change..."
-                        rows={8}
-                      />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Test plan</Label>
-                      <Hint>Define how to verify success</Hint>
-                      <Textarea
-                        value={formData.testPlan}
-                        onChange={(e) => setFormData({ ...formData, testPlan: e.target.value })}
-                        placeholder="How will you verify the change worked correctly..."
-                        rows={6}
-                      />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Backout plan</Label>
-                      <Hint>
-                        <strong>Required:</strong> Provide detailed rollback procedures
-                      </Hint>
-                      <Textarea
-                        value={formData.backoutPlan}
-                        onChange={(e) => setFormData({ ...formData, backoutPlan: e.target.value })}
-                        placeholder="Critical rollback instructions if something goes wrong..."
-                        rows={6}
-                      />
-                    </Field>
-                  </FormSection>
-
-                    </Tabs.TabPanel>
-                    <Tabs.TabPanel item="impact">
-
-                  <FormSection>
-                    <DowntimeRow>
-                      <Field style={{ flex: '0 0 240px' }}>
-                        <Label>Expected downtime</Label>
-                        <Input
-                          type="number"
-                          min={0}
-                          value={formData.expectedDowntime}
-                          onChange={(e) => setFormData({ ...formData, expectedDowntime: e.target.value })}
-                          placeholder="15"
-                        />
-                      </Field>
-                      <Field style={{ flex: '0 0 200px' }}>
-                        <Label>Unit</Label>
-                        <Select
-                          value={formData.expectedDowntimeUnit}
-                          onChange={(e) => setFormData({ ...formData, expectedDowntimeUnit: e.target.value })}
-                        >
-                          <option value="seconds">Seconds</option>
-                          <option value="minutes">Minutes</option>
-                          <option value="hours">Hours</option>
-                          <option value="days">Days</option>
-                        </Select>
-                      </Field>
-                    </DowntimeRow>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>User impact</Label>
-                      <Textarea
-                        value={formData.userImpact}
-                        onChange={(e) => setFormData({ ...formData, userImpact: e.target.value })}
-                        placeholder="Describe how users will be affected during and after this change..."
-                        rows={4}
-                      />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
                     <ComboField>
                       <ComboField.Label>Affected systems</ComboField.Label>
                       <Combobox
@@ -1165,11 +791,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         maxTags={3}
                         inputValue={systemInput}
                         onChange={handleSystemsChange}
-                        placeholder={
-                          selectedSystems.length > 0
-                            ? undefined
-                            : 'Auth Service, API Gateway, User Database'
-                        }
                       >
                         {showAddSystem && (
                           <Option
@@ -1192,9 +813,16 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       </Combobox>
                     </ComboField>
                   </FormSection>
-                    </Tabs.TabPanel>
-                    <Tabs.TabPanel item="schedule">
-
+              </>
+            )}
+                </Stepper.Content>
+              </Stepper.Step>
+              <Stepper.Step>
+                <Stepper.Label>Details</Stepper.Label>
+                <Stepper.Content>
+            {currentStep === 2 && (
+              <>
+                  <SectionTitle>Schedule</SectionTitle>
                   {changeType !== 'emergency' && (
                     <FormSection>
                       <Field>
@@ -1284,8 +912,80 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       </div>
                     </ConflictBanner>
                   )}
-                    </Tabs.TabPanel>
-                  </Tabs>
+
+                  <SectionTitle style={{ marginTop: DEFAULT_THEME.space.lg }}>Approvals</SectionTitle>
+                  {approvals.length === 0 ? (
+                    <FormSection>
+                      <Hint style={{ display: 'block' }}>
+                        Pre-approved. No approvals are required for this change type.
+                      </Hint>
+                    </FormSection>
+                  ) : (
+                    <FormSection>
+                      <MD style={{ fontWeight: 700, color: PALETTE.grey[800], marginBottom: DEFAULT_THEME.space.sm }}>
+                        Required approvals
+                      </MD>
+                      <TagGroup>
+                        {approvals.map((approval) => (
+                          <Tag key={approval.role} hue="grey" size="large">
+                            <span>{approval.role}</span>
+                          </Tag>
+                        ))}
+                      </TagGroup>
+
+                      <ApprovalRequestCard>
+                        <MD style={{ fontWeight: 700, color: PALETTE.grey[800] }}>
+                          Create approval request draft
+                        </MD>
+
+                        <ComboField>
+                          <ComboField.Label>Approvers</ComboField.Label>
+                          <Combobox
+                            isAutocomplete
+                            isMultiselectable
+                            maxTags={3}
+                            placeholder={hasApprovers ? undefined : 'Search users and groups'}
+                            onChange={(changes) => {
+                              if (changes.selectionValue !== undefined) {
+                                const v = changes.selectionValue;
+                                setHasApprovers(Array.isArray(v) ? v.length > 0 : Boolean(v));
+                              }
+                            }}
+                          >
+                            <OptGroup legend="Groups">
+                              {APPROVER_GROUPS.map((group) => (
+                                <Option key={group} value={group} />
+                              ))}
+                            </OptGroup>
+                            <OptGroup legend="Users">
+                              {APPROVER_USERS.map((user) => (
+                                <Option key={user} value={user} />
+                              ))}
+                            </OptGroup>
+                          </Combobox>
+                        </ComboField>
+
+                        <Field>
+                          <Label>Subject</Label>
+                          <Hint>What you need approved</Hint>
+                          <Input
+                            value={approvalSubject}
+                            onChange={(e) => setApprovalSubject(e.target.value)}
+                          />
+                        </Field>
+
+                        <Field>
+                          <Label>Description</Label>
+                          <Hint>The info the approver needs to make a decision</Hint>
+                          <Textarea
+                            value={approvalDescription}
+                            onChange={(e) => setApprovalDescription(e.target.value)}
+                            rows={4}
+                          />
+                        </Field>
+                      </ApprovalRequestCard>
+                    </FormSection>
+                  )}
               </>
             )}
                 </Stepper.Content>
@@ -1293,84 +993,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
             </Stepper>
           </ContentArea>
         </MainColumn>
-
-        {currentStep > 1 && (
-          <RightColumn>
-            <SidebarTitle>Change overview</SidebarTitle>
-
-            <PlaybookName>{playbookName}</PlaybookName>
-
-            <MetaRow>
-              <MetaLabel>Playbook ID</MetaLabel>
-              <MetaValue>{selectedPlaybook || '—'}</MetaValue>
-            </MetaRow>
-            <MetaRow>
-              <MetaLabel>Policy version</MetaLabel>
-              <MetaValue>{policyVersion}</MetaValue>
-            </MetaRow>
-            <MetaRow>
-              <MetaLabel>Change type</MetaLabel>
-              <MetaValue>
-                {changeType ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <ChangeTypeDot $color={CHANGE_TYPE_COLOR[changeType]} />
-                    {CHANGE_TYPE_META[changeType].label}
-                  </span>
-                ) : '—'}
-              </MetaValue>
-            </MetaRow>
-            <MetaRow>
-              <MetaLabel>Urgency</MetaLabel>
-              {formData.urgency ? (
-                <Tag hue={URGENCY_HUE[formData.urgency] || 'grey'} size="small">
-                  <span>{capitalize(formData.urgency)}</span>
-                </Tag>
-              ) : (
-                <MetaValue>—</MetaValue>
-              )}
-            </MetaRow>
-            <MetaRow>
-              <MetaLabel>Risk assessment</MetaLabel>
-              {riskMeta ? (
-                <Tag hue={riskMeta.hue} size="small">
-                  <span>{riskMeta.label}</span>
-                </Tag>
-              ) : (
-                <MetaValue>Not assessed</MetaValue>
-              )}
-            </MetaRow>
-
-            <Button
-              onClick={handleChangePlaybook}
-              style={{ marginTop: DEFAULT_THEME.space.sm }}
-            >
-              Change playbook
-            </Button>
-
-            <SidebarDivider />
-
-            <SidebarTitle>Execution steps</SidebarTitle>
-            <ExecutionTimeline>
-              {lifecycle.map((stage) => (
-                <Timeline.Item key={stage.state}>
-                  <Timeline.Content>
-                    <LifecycleState>{stage.state}</LifecycleState>
-                    {stage.tags && (
-                      <LifecycleTags>
-                        {stage.tags.map((role) => (
-                          <Tag key={role} hue="grey" size="small">
-                            <span>{role}</span>
-                          </Tag>
-                        ))}
-                      </LifecycleTags>
-                    )}
-                    {stage.detail && <LifecycleApproval>{stage.detail}</LifecycleApproval>}
-                  </Timeline.Content>
-                </Timeline.Item>
-              ))}
-            </ExecutionTimeline>
-          </RightColumn>
-        )}
       </ContentWrapper>
 
       <StickyFooter>
@@ -1410,7 +1032,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
               }
             }}
           >
-            {isGenerating ? 'Generating...' : isLastStep ? 'Submit change request draft' : 'Next'}
+            {isGenerating ? 'Generating...' : isLastStep ? 'Create change request draft' : 'Next'}
           </Button>
         </FooterGroup>
       </StickyFooter>

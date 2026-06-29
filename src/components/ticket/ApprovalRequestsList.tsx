@@ -1,12 +1,15 @@
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Avatar } from '@zendeskgarden/react-avatars';
-import { IconButton } from '@zendeskgarden/react-buttons';
-import { MD, SM } from '@zendeskgarden/react-typography';
-import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
+import styled from "styled-components";
+import {
+  Avatar,
+  IconButton,
+  MD,
+  PALETTE,
+  SM,
+  Tag,
+} from "@zendesk-ui/react-components";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 
 const Container = styled.div`
   width: 360px;
@@ -49,7 +52,6 @@ const ApprovalItem = styled.div`
   }
 `;
 
-
 const ApprovalContent = styled.div`
   flex: 1;
   min-width: 0;
@@ -90,7 +92,7 @@ interface ApprovalRequest {
   title: string;
   description: string;
   date: string;
-  status: 'pending' | 'withdrawn' | 'approved' | 'rejected';
+  status: "pending" | "withdrawn" | "approved" | "rejected";
   isGroup?: boolean;
 }
 
@@ -100,32 +102,34 @@ interface ApprovalRequestsListProps {
 
 const MOCK_APPROVALS: ApprovalRequest[] = [
   {
-    id: '1',
-    title: 'Security Team Review',
-    description: 'Security assessment for OAuth 2.0 implementation',
-    date: 'Dec 20, 2025',
-    status: 'pending',
-    isGroup: true
+    id: "1",
+    title: "Security Team Review",
+    description: "Security assessment for OAuth 2.0 implementation",
+    date: "Dec 20, 2025",
+    status: "pending",
+    isGroup: true,
   },
   {
-    id: '2',
-    title: 'IT Director Approval',
-    description: 'Infrastructure capacity and resource allocation',
-    date: 'Dec 18, 2025',
-    status: 'approved',
-    isGroup: false
+    id: "2",
+    title: "IT Director Approval",
+    description: "Infrastructure capacity and resource allocation",
+    date: "Dec 18, 2025",
+    status: "approved",
+    isGroup: false,
   },
   {
-    id: '3',
-    title: 'CAB Review',
-    description: 'Change Advisory Board impact assessment',
-    date: 'Dec 21, 2025',
-    status: 'pending',
-    isGroup: false
-  }
+    id: "3",
+    title: "CAB Review",
+    description: "Change Advisory Board impact assessment",
+    date: "Dec 21, 2025",
+    status: "pending",
+    isGroup: false,
+  },
 ];
 
-export default function ApprovalRequestsList({ onSelectApproval }: ApprovalRequestsListProps) {
+export default function ApprovalRequestsList({
+  onSelectApproval,
+}: ApprovalRequestsListProps) {
   return (
     <Container>
       <Header>
@@ -135,8 +139,11 @@ export default function ApprovalRequestsList({ onSelectApproval }: ApprovalReque
         </IconButton>
       </Header>
       <Content>
-        {MOCK_APPROVALS.map(approval => (
-          <ApprovalItem key={approval.id} onClick={() => onSelectApproval(approval.id)}>
+        {MOCK_APPROVALS.map((approval) => (
+          <ApprovalItem
+            key={approval.id}
+            onClick={() => onSelectApproval(approval.id)}
+          >
             <Avatar size="small" backgroundColor="grey">
               {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
             </Avatar>
@@ -147,10 +154,20 @@ export default function ApprovalRequestsList({ onSelectApproval }: ApprovalReque
               </ApprovalHeader>
               <ApprovalDescription>{approval.description}</ApprovalDescription>
               <Tag
-                hue={approval.status === 'pending' ? 'blue' : approval.status === 'approved' ? 'green' : 'grey'}
+                hue={
+                  approval.status === "pending"
+                    ? "blue"
+                    : approval.status === "approved"
+                      ? "green"
+                      : "grey"
+                }
               >
                 <span>
-                  {approval.status === 'pending' ? 'Decision pending' : approval.status === 'approved' ? 'Approved' : 'Withdrawn'}
+                  {approval.status === "pending"
+                    ? "Decision pending"
+                    : approval.status === "approved"
+                      ? "Approved"
+                      : "Withdrawn"}
                 </span>
               </Tag>
             </ApprovalContent>

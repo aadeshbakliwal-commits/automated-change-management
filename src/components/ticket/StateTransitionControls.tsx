@@ -1,8 +1,13 @@
-import styled from 'styled-components';
-import { Button, IconButton, SplitButton } from '@zendeskgarden/react-buttons';
-import { Menu, Item } from '@zendeskgarden/react-dropdowns';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
+import styled from "styled-components";
+import {
+  Button,
+  IconButton,
+  Item,
+  Menu,
+  PALETTE,
+  SplitButton,
+} from "@zendesk-ui/react-components";
+import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 
 const Container = styled.div`
   background: white;
@@ -41,7 +46,14 @@ const Actions = styled.div`
   z-index: 100;
 `;
 
-type ChangeStatus = 'Draft' | 'Review' | 'Scheduled' | 'Implementation' | 'Rollback' | 'Complete' | 'Cancelled';
+type ChangeStatus =
+  | "Draft"
+  | "Review"
+  | "Scheduled"
+  | "Implementation"
+  | "Rollback"
+  | "Complete"
+  | "Cancelled";
 
 interface StateTransitionControlsProps {
   status?: ChangeStatus;
@@ -49,95 +61,109 @@ interface StateTransitionControlsProps {
 }
 
 export default function StateTransitionControls({
-  status = 'Review',
-  onTransition
+  status = "Review",
+  onTransition,
 }: StateTransitionControlsProps) {
   const renderActionsForStatus = () => {
     switch (status) {
-      case 'Draft':
+      case "Draft":
         return (
           <>
-            <Button onClick={() => onTransition?.('save')}>Save Draft</Button>
-            <Button isPrimary onClick={() => onTransition?.('submit')}>
-              Submit for Review
+            <Button onClick={() => onTransition?.("save")}>Save draft</Button>
+            <Button isPrimary onClick={() => onTransition?.("submit")}>
+              Submit for review
             </Button>
           </>
         );
-      case 'Review':
+      case "Review":
         return (
           <SplitButton isPill={false}>
-            <Button isPrimary onClick={() => onTransition?.('approve')}>
+            <Button isPrimary onClick={() => onTransition?.("approve")}>
               Promote to scheduled
             </Button>
             <Menu
-              button={props => (
-                <IconButton {...props} isPrimary isPill={false} aria-label="More actions">
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPrimary
+                  isPill={false}
+                  aria-label="More actions"
+                >
                   <ChevronDownIcon />
                 </IconButton>
               )}
               placement="top-end"
               zIndex={10000}
             >
-              <Item value="request-changes" onClick={() => onTransition?.('request-changes')}>Request changes</Item>
-              <Item value="reject" type="danger" onClick={() => onTransition?.('reject')}>Reject</Item>
+              <Item
+                value="request-changes"
+                onClick={() => onTransition?.("request-changes")}
+              >
+                Request changes
+              </Item>
+              <Item
+                value="reject"
+                type="danger"
+                onClick={() => onTransition?.("reject")}
+              >
+                Reject
+              </Item>
             </Menu>
           </SplitButton>
         );
-      case 'Scheduled':
+      case "Scheduled":
         return (
           <>
-            <Button onClick={() => onTransition?.('reschedule')}>
+            <Button onClick={() => onTransition?.("reschedule")}>
               Reschedule
             </Button>
-            <Button isDanger onClick={() => onTransition?.('cancel')}>
+            <Button isDanger onClick={() => onTransition?.("cancel")}>
               Cancel change
             </Button>
-            <Button isPrimary onClick={() => onTransition?.('begin')}>
+            <Button isPrimary onClick={() => onTransition?.("begin")}>
               Start implementation
             </Button>
           </>
         );
-      case 'Implementation':
+      case "Implementation":
         return (
           <>
-            <Button isDanger onClick={() => onTransition?.('rollback')}>
+            <Button isDanger onClick={() => onTransition?.("rollback")}>
               Initiate rollback
             </Button>
-            <Button isPrimary onClick={() => onTransition?.('complete')}>
+            <Button isPrimary onClick={() => onTransition?.("complete")}>
               Complete change
             </Button>
           </>
         );
-      case 'Rollback':
+      case "Rollback":
         return (
           <>
-            <Button onClick={() => onTransition?.('document')}>
-              Document Incident
+            <Button onClick={() => onTransition?.("document")}>
+              Document incident
             </Button>
-            <Button isPrimary onClick={() => onTransition?.('close')}>
-              Close Change
+            <Button isPrimary onClick={() => onTransition?.("close")}>
+              Close change
             </Button>
           </>
         );
-      case 'Complete':
+      case "Complete":
         return (
           <>
-            <Button onClick={() => onTransition?.('reopen')}>
-              Reopen
-            </Button>
-            <Button isPrimary onClick={() => onTransition?.('verify')}>
-              Verify Success
+            <Button onClick={() => onTransition?.("reopen")}>Reopen</Button>
+            <Button isPrimary onClick={() => onTransition?.("verify")}>
+              Verify success
             </Button>
           </>
         );
-      case 'Cancelled':
+      case "Cancelled":
         return (
-          <Button onClick={() => onTransition?.('reopen')}>
-            Reopen Change
+          <Button onClick={() => onTransition?.("reopen")}>
+            Reopen change
           </Button>
         );
       default:
-        return <Button>View Details</Button>;
+        return <Button>View details</Button>;
     }
   };
 
@@ -145,7 +171,7 @@ export default function StateTransitionControls({
     <Container>
       <LeftSection>
         <StatusLabel>
-          Current Status: <StatusValue>{status}</StatusValue>
+          Current status: <StatusValue>{status}</StatusValue>
         </StatusLabel>
       </LeftSection>
       <Actions>{renderActionsForStatus()}</Actions>
