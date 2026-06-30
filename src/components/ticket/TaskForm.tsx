@@ -1,6 +1,5 @@
-import { Field, Label, Textarea, Message } from '@zendeskgarden/react-forms';
-import { Button } from '@zendeskgarden/react-buttons';
-import { TASK_LIMITS, FORM_ROWS } from './taskConstants';
+import { Button, Field, Textarea } from "@zendesk-ui/react-components";
+import { TASK_LIMITS, FORM_ROWS } from "./taskConstants";
 
 interface TaskFormProps {
   taskName: string;
@@ -42,21 +41,22 @@ export default function TaskForm({
   containerStyle,
 }: TaskFormProps) {
   const nameCharsRemaining = TASK_LIMITS.MAX_NAME_LENGTH - taskName.length;
-  const descCharsRemaining = TASK_LIMITS.MAX_DESCRIPTION_LENGTH - taskDescription.length;
+  const descCharsRemaining =
+    TASK_LIMITS.MAX_DESCRIPTION_LENGTH - taskDescription.length;
 
   return (
     <div
       ref={formRef}
       style={{
-        margin: '8px 20px',
-        padding: '16px 20px',
-        borderRadius: '4px',
-        border: '1px solid #E9EBED',
-        ...containerStyle
+        margin: "8px 20px",
+        padding: "16px 20px",
+        borderRadius: "4px",
+        border: "1px solid #E9EBED",
+        ...containerStyle,
       }}
     >
-      <Field style={{ marginBottom: '16px' }}>
-        <Label>Name</Label>
+      <Field style={{ marginBottom: "16px" }}>
+        <Field.Label>Name</Field.Label>
         <Textarea
           ref={nameInputRef}
           value={taskName}
@@ -66,9 +66,11 @@ export default function TaskForm({
           onBlur={onTaskNameBlur}
           validation={
             taskNameError
-              ? 'error'
-              : (taskNameFocused && nameCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD && taskName.length > 0)
-                ? 'warning'
+              ? "error"
+              : taskNameFocused &&
+                  nameCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD &&
+                  taskName.length > 0
+                ? "warning"
                 : undefined
           }
           minRows={FORM_ROWS.NAME_MIN}
@@ -77,17 +79,19 @@ export default function TaskForm({
           autoFocus
         />
         {taskNameError && (
-          <Message validation="error">Enter a name.</Message>
+          <Field.Message validation="error">Enter a name.</Field.Message>
         )}
-        {taskNameFocused && nameCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD && taskName.length > 0 && (
-          <Message validation="warning">
-            {nameCharsRemaining} character{nameCharsRemaining !== 1 ? 's' : ''} remaining
-          </Message>
-        )}
+        {taskNameFocused &&
+          nameCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD &&
+          taskName.length > 0 && (
+            <Field.Message validation="warning">
+              {nameCharsRemaining} character
+              {nameCharsRemaining !== 1 ? "s" : ""} remaining
+            </Field.Message>
+          )}
       </Field>
-
-      <Field style={{ marginBottom: '16px' }}>
-        <Label>Description (optional)</Label>
+      <Field style={{ marginBottom: "16px" }}>
+        <Field.Label>Description (optional)</Field.Label>
         <Textarea
           value={taskDescription}
           onChange={onTaskDescriptionChange}
@@ -95,24 +99,32 @@ export default function TaskForm({
           onFocus={onTaskDescriptionFocus}
           onBlur={onTaskDescriptionBlur}
           validation={
-            (taskDescriptionFocused && descCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD && taskDescription.length > 0)
-              ? 'warning'
+            taskDescriptionFocused &&
+            descCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD &&
+            taskDescription.length > 0
+              ? "warning"
               : undefined
           }
           minRows={FORM_ROWS.DESCRIPTION_MIN}
           maxRows={FORM_ROWS.DESCRIPTION_MAX}
           maxLength={TASK_LIMITS.MAX_DESCRIPTION_LENGTH}
         />
-        {taskDescriptionFocused && descCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD && taskDescription.length > 0 && (
-          <Message validation="warning">
-            {descCharsRemaining} character{descCharsRemaining !== 1 ? 's' : ''} remaining
-          </Message>
-        )}
+        {taskDescriptionFocused &&
+          descCharsRemaining <= TASK_LIMITS.WARNING_THRESHOLD &&
+          taskDescription.length > 0 && (
+            <Field.Message validation="warning">
+              {descCharsRemaining} character
+              {descCharsRemaining !== 1 ? "s" : ""} remaining
+            </Field.Message>
+          )}
       </Field>
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-        <Button isBasic onClick={onCancel} type="button">Cancel</Button>
-        <Button onClick={onSave} type="button">Save</Button>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+        <Button isBasic onClick={onCancel} type="button">
+          Cancel
+        </Button>
+        <Button onClick={onSave} type="button">
+          Save
+        </Button>
       </div>
     </div>
   );

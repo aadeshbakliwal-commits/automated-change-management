@@ -53,6 +53,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
   const handleOpenTab = (id: string, name: string, preview: string) => {
     const existingTab = tabs.find(tab => tab.id === id);
     if (existingTab) {
+      setTabs(tabs.map(tab => (tab.id === id ? { ...tab, name, preview } : tab)));
       setSelectedTabId(id);
     } else {
       setTabs([...tabs, { id, name, preview, icon: <ClipboardListIcon /> }]);
@@ -63,6 +64,13 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
   const handleNavToChangeRequests = () => {
     setSelectedNavItem('change-requests');
     setSelectedTabId(null);
+  };
+
+  const handleAddRequest = () => {
+    const draftId = `draft-${Date.now()}`;
+    setSelectedNavItem('change-requests');
+    setTabs([...tabs, { id: draftId, name: 'New change request', preview: '', icon: <ClipboardListIcon /> }]);
+    setSelectedTabId(draftId);
   };
 
   const handleProductChange = (value: string) => {
@@ -110,6 +118,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
               selectedTabId={selectedTabId}
               onSelectTab={setSelectedTabId}
               onCloseTab={handleCloseTab}
+              onAddTab={handleAddRequest}
             />
           </>
         }

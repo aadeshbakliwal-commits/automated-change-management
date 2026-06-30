@@ -1,16 +1,21 @@
-import { useState } from 'react';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, IconButton } from '@zendeskgarden/react-buttons';
-import { Avatar } from '@zendeskgarden/react-avatars';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Field, Textarea } from '@zendeskgarden/react-forms';
-import { MD, SM } from '@zendeskgarden/react-typography';
-import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react';
-import LinkIcon from '@zendeskgarden/svg-icons/src/16/link-stroke.svg?react';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
-import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Avatar,
+  Button,
+  Field,
+  IconButton,
+  MD,
+  PALETTE,
+  SM,
+  Tag,
+  Textarea,
+} from "@zendesk-ui/react-components";
+import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
+import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
+import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 
 const Container = styled.div`
   width: 360px;
@@ -53,7 +58,7 @@ const Description = styled(MD)`
   margin-bottom: 20px;
 `;
 
-const ShowMoreButton = styled(Button).attrs({ isBasic: true, size: 'small' })`
+const ShowMoreButton = styled(Button).attrs({ isBasic: true, size: "small" })`
   margin-bottom: 20px;
 `;
 
@@ -146,52 +151,65 @@ interface ApprovalRequestPanelProps {
   approvalId?: string;
 }
 
-const APPROVAL_DATA: Record<string, { title: string; description: string; approver: string; status: string; date: string; isGroup: boolean }> = {
-  '1': {
-    title: 'Security Team Review',
-    description: 'Security assessment for OAuth 2.0 implementation',
-    approver: 'Security Team',
-    status: 'pending',
-    date: 'Dec 20, 2025',
-    isGroup: true
-  },
-  '2': {
-    title: 'IT Director Approval',
-    description: 'Infrastructure capacity and resource allocation',
-    approver: 'Carol Davis',
-    status: 'approved',
-    date: 'Dec 18, 2025',
-    isGroup: false
-  },
-  '3': {
-    title: 'CAB Review',
-    description: 'Change Advisory Board impact assessment',
-    approver: 'David Lee',
-    status: 'pending',
-    date: 'Dec 21, 2025',
-    isGroup: false
+const APPROVAL_DATA: Record<
+  string,
+  {
+    title: string;
+    description: string;
+    approver: string;
+    status: string;
+    date: string;
+    isGroup: boolean;
   }
+> = {
+  "1": {
+    title: "Security Team Review",
+    description: "Security assessment for OAuth 2.0 implementation",
+    approver: "Security Team",
+    status: "pending",
+    date: "Dec 20, 2025",
+    isGroup: true,
+  },
+  "2": {
+    title: "IT Director Approval",
+    description: "Infrastructure capacity and resource allocation",
+    approver: "Carol Davis",
+    status: "approved",
+    date: "Dec 18, 2025",
+    isGroup: false,
+  },
+  "3": {
+    title: "CAB Review",
+    description: "Change Advisory Board impact assessment",
+    approver: "David Lee",
+    status: "pending",
+    date: "Dec 21, 2025",
+    isGroup: false,
+  },
 };
 
-export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRequestPanelProps) {
+export default function ApprovalRequestPanel({
+  onClose,
+  approvalId,
+}: ApprovalRequestPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState("");
 
-  const approval = approvalId ? APPROVAL_DATA[approvalId] : APPROVAL_DATA['1'];
+  const approval = approvalId ? APPROVAL_DATA[approvalId] : APPROVAL_DATA["1"];
 
   const comments = [
     {
       id: 1,
-      author: 'Don Ton',
-      time: 'Apr 11 at 5:32 AM',
-      text: 'hello'
+      author: "Don Ton",
+      time: "Apr 11 at 5:32 AM",
+      text: "hello",
     },
     {
       id: 2,
-      author: 'Don Ton',
-      time: 'Apr 11 at 5:32 AM',
-      text: 'test test'
-    }
+      author: "Don Ton",
+      time: "Apr 11 at 5:32 AM",
+      text: "test test",
+    },
   ];
 
   return (
@@ -207,7 +225,13 @@ export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRe
           </IconButton>
         </Header>
 
-        <MD style={{ fontWeight: 600, color: PALETTE.grey[900], marginBottom: '8px' }}>
+        <MD
+          style={{
+            fontWeight: 600,
+            color: PALETTE.grey[900],
+            marginBottom: "8px",
+          }}
+        >
           {approval.title}
         </MD>
 
@@ -220,7 +244,9 @@ export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRe
           </MetadataRow>
 
           <MetadataRow>
-            <MetadataLabel>{approval.status === 'approved' ? 'Approved on' : 'Sent on'}</MetadataLabel>
+            <MetadataLabel>
+              {approval.status === "approved" ? "Approved on" : "Sent on"}
+            </MetadataLabel>
             <MetadataValue>{approval.date}</MetadataValue>
           </MetadataRow>
 
@@ -237,8 +263,12 @@ export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRe
           <MetadataRow>
             <MetadataLabel>Status</MetadataLabel>
             <MetadataValue>
-              <Tag hue={approval.status === 'approved' ? 'green' : 'blue'}>
-                <span>{approval.status === 'approved' ? 'Approved' : 'Decision pending'}</span>
+              <Tag hue={approval.status === "approved" ? "green" : "blue"}>
+                <span>
+                  {approval.status === "approved"
+                    ? "Approved"
+                    : "Decision pending"}
+                </span>
               </Tag>
             </MetadataValue>
           </MetadataRow>
@@ -252,10 +282,15 @@ export default function ApprovalRequestPanel({ onClose, approvalId }: ApprovalRe
           <CommentsHeader>Comments</CommentsHeader>
 
           <CommentsList>
-            {comments.map(c => (
+            {comments.map((c) => (
               <Comment key={c.id}>
                 <Avatar size="small" backgroundColor="grey">
-                  <Avatar.Text>{c.author.split(' ').map(n => n[0]).join('')}</Avatar.Text>
+                  <Avatar.Text>
+                    {c.author
+                      .split(" ")
+                      .map((n) => n[0])
+                      .join("")}
+                  </Avatar.Text>
                 </Avatar>
                 <CommentContent>
                   <CommentMeta>

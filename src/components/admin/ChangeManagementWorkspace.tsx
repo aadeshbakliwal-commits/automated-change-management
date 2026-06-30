@@ -7,6 +7,7 @@ import {
   LG,
   MD,
   PALETTE,
+  getColor,
   Button,
   Anchor,
   Well,
@@ -214,11 +215,11 @@ const PolicyDocumentCard = styled.div`
   cursor: pointer;
   text-align: left;
   box-sizing: border-box;
-  transition: background 0.1s ease, border-color 0.1s ease;
+  transition: background-color 0.25s ease-in-out, border-color 0.25s ease-in-out;
 
   &:hover {
-    background: ${PALETTE.grey[100]};
-    border-color: ${PALETTE.grey[400]};
+    border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
+    background-color: ${props => getColor({ theme: props.theme, variable: 'background.primaryEmphasis', transparency: props.theme.opacity[100] })};
   }
 `;
 
@@ -500,7 +501,7 @@ function ChangeManagementWorkspaceContent() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center', textAlign: 'center' }}>
                   <LG style={{ color: PALETTE.grey[900], margin: 0 }}>No previous versions</LG>
                   <MD style={{ color: PALETTE.grey[600], margin: 0 }}>
-                    All versions will be stored here once you update the policy.
+                    Versions appear here once you update the policy.
                   </MD>
                 </div>
               </div>
@@ -514,7 +515,7 @@ function ChangeManagementWorkspaceContent() {
                   href="#"
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate(`./document/${version}`);
+                    handleOpenPreviousVersion(version);
                   }}
                 >
                   {version}
@@ -554,8 +555,8 @@ function ChangeManagementWorkspaceContent() {
       <Body>
         <MD style={{ marginBottom: 16 }}>
           {phase === 'active'
-            ? 'Upload a new policy document to update your change templates, risk matrices, and workflow configurations.'
-            : 'Your policy document will be used to generate change templates, risk matrices, and workflow configurations.'}
+            ? 'Upload a policy document to update your change templates, risk matrices, and workflow configurations.'
+            : 'Your policy document generates change templates, risk matrices, and workflow configurations.'}
         </MD>
         <Field>
           <Label>Policy document</Label>
@@ -565,7 +566,7 @@ function ChangeManagementWorkspaceContent() {
               validation={showFileError ? 'error' : undefined}
               onClick={handleFileUploadClick}
             >
-              Choose a file or drag and drop here
+              Select a file or drag and drop here
               <input
                 type="file"
                 accept=".pdf,.doc,.docx"
@@ -582,7 +583,7 @@ function ChangeManagementWorkspaceContent() {
             </StyledFileComponent>
           )}
           {showFileError && (
-            <Message validation="error">Please select a file to upload</Message>
+            <Message validation="error">Select a file to upload</Message>
           )}
         </Field>
       </Body>
@@ -612,7 +613,7 @@ function ChangeManagementWorkspaceContent() {
         <PageHeaderSection>
           <PageTitle>Change policy</PageTitle>
           <PageDescription>
-            Upload a new policy document to update your change templates, risk matrices, and workflow configurations.
+            Upload a policy document to update your change templates, risk matrices, and workflow configurations.
           </PageDescription>
         </PageHeaderSection>
 
@@ -624,7 +625,7 @@ function ChangeManagementWorkspaceContent() {
               validation={showFileError ? 'error' : undefined}
               onClick={handleFileUploadClick}
             >
-              Choose a file or drag and drop here
+              Select a file or drag and drop here
               <input
                 type="file"
                 accept=".pdf,.doc,.docx"
@@ -641,7 +642,7 @@ function ChangeManagementWorkspaceContent() {
             </StyledFileComponent>
           )}
           {showFileError && (
-            <Message validation="error">Please select a file to upload</Message>
+            <Message validation="error">Select a file to upload</Message>
           )}
         </Field>
 
@@ -853,7 +854,7 @@ function ChangeManagementWorkspaceContent() {
           </Header>
           <Body>
             <MD>
-              This will deactivate version {activeVersion} and move it to previous versions. You won't have an active change policy until you activate another version.
+              This deactivates version {activeVersion} and moves it to previous versions. You won't have an active change policy until you activate another version.
             </MD>
           </Body>
           <Footer style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
@@ -876,8 +877,8 @@ function ChangeManagementWorkspaceContent() {
           <Body>
             <MD>
               {activeVersion
-                ? `Activating version ${versionToActivate} will deactivate the current version (${activeVersion}) and move it to previous versions.`
-                : `Version ${versionToActivate} will be activated as your change policy.`
+                ? `Activating version ${versionToActivate} deactivates the current version (${activeVersion}) and moves it to previous versions.`
+                : `Version ${versionToActivate} becomes your change policy.`
               }
             </MD>
           </Body>

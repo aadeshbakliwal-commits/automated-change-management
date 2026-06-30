@@ -1,6 +1,7 @@
-import { IconButton } from '@zendeskgarden/react-buttons';
+import { Button, IconButton, ThemeProvider } from '@zendesk-ui/react-components';
 import styled from 'styled-components';
 import XIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
+import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
 
 const Container = styled.div`
   display: flex;
@@ -93,6 +94,14 @@ const StyledIconButton = styled(IconButton)<{ isSelected?: boolean }>`
   }
 `;
 
+const AddButton = styled(IconButton)`
+  flex-shrink: 0;
+`;
+
+const AddLabelButton = styled(Button)`
+  flex-shrink: 0;
+`;
+
 interface TabItem {
   id: string;
   name: string;
@@ -107,9 +116,10 @@ interface TabBarProps {
   selectedTabId: string | null;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
+  onAddTab?: () => void;
 }
 
-export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab }: TabBarProps) {
+export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab, onAddTab }: TabBarProps) {
   return (
     <Container>
       {tabs.map(tab => {
@@ -146,6 +156,20 @@ export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab }:
           </Tab>
         );
       })}
+      {onAddTab && (
+        <ThemeProvider>
+          {tabs.length === 0 ? (
+            <AddLabelButton isBasic onClick={onAddTab}>
+              <Button.StartIcon><PlusIcon /></Button.StartIcon>
+              Add
+            </AddLabelButton>
+          ) : (
+            <AddButton aria-label="Add change request" isBasic onClick={onAddTab}>
+              <PlusIcon />
+            </AddButton>
+          )}
+        </ThemeProvider>
+      )}
     </Container>
   );
 }

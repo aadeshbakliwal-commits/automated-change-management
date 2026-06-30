@@ -1,36 +1,55 @@
-import { useState } from 'react';
-import styled from 'styled-components';
-import { IconButton, ToggleIconButton } from '@zendeskgarden/react-buttons';
-import { Menu, Item } from '@zendeskgarden/react-dropdowns';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Stepper } from '@zendeskgarden/react-accordions';
-import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  getColor,
+  Stepper,
+  Tag,
+  ThemeProvider,
+  ToggleIconButton,
+} from "@zendesk-ui/react-components";
+
 const AISummaryIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
     <g fill="currentColor">
-      <path fillRule="evenodd" d="M1.334 5.833c0 .276.298.5.667.5h12c.368 0 .666-.224.666-.5s-.298-.5-.666-.5H2c-.369 0-.667.224-.667.5Zm0-4c0 .276.298.5.667.5h12c.368 0 .666-.224.666-.5s-.298-.5-.666-.5H2c-.369 0-.667.224-.667.5Zm0 8c0 .277.298.5.667.5h7.42c.44-.186.786-.548.95-1h-8.37c-.369 0-.667.224-.667.5Zm5.978 3.501c.133.288.335.546.607.74-.113.155-.333.26-.585.26H2.001c-.369 0-.667-.224-.667-.5s.298-.5.667-.5h5.31Zm4.89-4c-.06.354-.173.69-.33 1h1.164a3.492 3.492 0 0 1-.331-1h-.502Z" clipRule="evenodd"></path>
+      <path
+        fillRule="evenodd"
+        d="M1.334 5.833c0 .276.298.5.667.5h12c.368 0 .666-.224.666-.5s-.298-.5-.666-.5H2c-.369 0-.667.224-.667.5Zm0-4c0 .276.298.5.667.5h12c.368 0 .666-.224.666-.5s-.298-.5-.666-.5H2c-.369 0-.667.224-.667.5Zm0 8c0 .277.298.5.667.5h7.42c.44-.186.786-.548.95-1h-8.37c-.369 0-.667.224-.667.5Zm5.978 3.501c.133.288.335.546.607.74-.113.155-.333.26-.585.26H2.001c-.369 0-.667-.224-.667-.5s.298-.5.667-.5h5.31Zm4.89-4c-.06.354-.173.69-.33 1h1.164a3.492 3.492 0 0 1-.331-1h-.502Z"
+        clipRule="evenodd"
+      ></path>
       <path d="M12.231 9.09c.026-.262.41-.262.436 0a3.506 3.506 0 0 0 3.14 3.141c.263.026.263.41 0 .436a3.506 3.506 0 0 0-3.14 3.14c-.026.263-.41.263-.436 0a3.506 3.506 0 0 0-3.14-3.14c-.263-.026-.263-.41 0-.436a3.506 3.506 0 0 0 3.14-3.14Z"></path>
     </g>
   </svg>
 );
-import RiskAssessmentGauge from './RiskAssessmentGauge';
-import ChangeMetadata from './ChangeMetadata';
-import ScheduleGate from './ScheduleGate';
-import LinkedContextWidget from './LinkedContextWidget';
-import SupplementalConversation from './SupplementalConversation';
-import StateTransitionControls from './StateTransitionControls';
-import AppsBar from './AppsBar';
-import CustomTasksPanel from './CustomTasksPanel';
-import ApprovalRequestPanel from './ApprovalRequestPanel';
-import ApprovalRequestsList from './ApprovalRequestsList';
-import RecommendationDetailsPanel from './RecommendationDetailsPanel';
-import OrchestratedWorkspace, { WorkspaceTabList } from './OrchestratedWorkspace';
 
-export type Stage = 'Draft' | 'Review' | 'Scheduled' | 'Implementation' | 'Post-Implementation';
+import RiskAssessmentGauge from "./RiskAssessmentGauge";
+import ChangeMetadata from "./ChangeMetadata";
+import ScheduleGate from "./ScheduleGate";
+import LinkedResourcesPanel from "./LinkedResourcesPanel";
+import SupplementalConversation from "./SupplementalConversation";
+import StateTransitionControls from "./StateTransitionControls";
+import AppsBar from "./AppsBar";
+import CustomTasksPanel from "./CustomTasksPanel";
+import ApprovalRequestPanel from "./ApprovalRequestPanel";
+import ApprovalRequestsList, {
+  type ApprovalDraft,
+} from "./ApprovalRequestsList";
+import OrchestratedWorkspace from "./OrchestratedWorkspace";
+export type Stage =
+  | "Draft"
+  | "Approvals"
+  | "Scheduled"
+  | "Implementation"
+  | "Closed";
 
 export interface LinkedTicket {
   ticketNumber: string;
-  status: 'Open' | 'Pending' | 'Solved';
+  status: "Open" | "Pending" | "Solved";
   assignee: {
     name: string;
     avatarUrl: string;
@@ -62,6 +81,13 @@ const Container = styled.div`
   flex-direction: column;
   height: 100%;
   background: white;
+
+  /* Flora sizes icon-button glyphs at 20px; this page uses 16px Garden icons, so
+     pin them to their native size. The doubled && outranks Flora's own rule. */
+  && [data-garden-id="buttons.icon"] {
+    width: 16px;
+    height: 16px;
+  }
 `;
 
 const ContentRow = styled.div`
@@ -102,7 +128,7 @@ const Title = styled.h2`
   font-size: 16px;
   font-weight: 600;
   margin: 0;
-  color: #293239;
+  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.default" })};
 `;
 
 const MetaInfo = styled.div`
@@ -110,7 +136,7 @@ const MetaInfo = styled.div`
   gap: 8px;
   align-items: center;
   font-size: 12px;
-  color: #5c6970;
+  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
 `;
 
 const HeaderRight = styled.div`
@@ -152,13 +178,15 @@ const IntelligenceColumn = styled.div`
   flex-direction: column;
   overflow-y: auto;
   background: white;
-  border-left: 1px solid #d8dcde;
+  border-left: 1px solid
+    ${(p) => getColor({ theme: p.theme, variable: "border.default" })};
   position: relative;
   z-index: 0;
 `;
 
 const Section = styled.div`
-  border-bottom: 1px solid #d8dcde;
+  border-bottom: 1px solid
+    ${(p) => getColor({ theme: p.theme, variable: "border.default" })};
 
   &:last-child {
     border-bottom: none;
@@ -168,173 +196,205 @@ const Section = styled.div`
 const INITIAL_TASKS: Task[] = [
   {
     id: 1,
-    title: 'Review security implications',
-    description: 'Assess OAuth 2.0 implementation for potential vulnerabilities.',
-    completed: true,
+    title: "Review security implications",
+    description:
+      "Assess OAuth 2.0 implementation for potential vulnerabilities.",
+    completed: false,
     isAdHoc: false,
-    stage: 'Review',
-    completedAt: new Date('2026-05-15T09:30:00')
+    stage: "Approvals",
   },
   {
     id: 2,
-    title: 'Obtain security team approval',
-    description: 'Security review completed. Ensure all authentication endpoints are properly secured and follow OAuth 2.0 standards.',
-    completed: true,
+    title: "Obtain security team approval",
+    description:
+      "Security review completed. Ensure all authentication endpoints are properly secured and follow OAuth 2.0 standards.",
+    completed: false,
     isAdHoc: false,
-    stage: 'Review',
-    completedAt: new Date('2026-05-15T12:00:00')
+    stage: "Approvals",
   },
   {
     id: 3,
-    title: 'Schedule deployment window',
-    description: 'Coordinate with DevOps to schedule deployment during approved maintenance window. Confirm rollback procedures are in place.',
+    title: "Schedule deployment window",
+    description:
+      "Coordinate with DevOps to schedule deployment during approved maintenance window. Confirm rollback procedures are in place.",
     completed: false,
     isAdHoc: false,
-    stage: 'Scheduled'
+    stage: "Scheduled",
   },
   {
     id: 4,
-    title: 'Complete pre-deployment testing',
-    description: 'Verify all test cases pass in staging environment including unit tests, integration tests, and end-to-end authentication flows.',
-    completed: true,
+    title: "Complete pre-deployment testing",
+    description:
+      "Verify all test cases pass in staging environment including unit tests, integration tests, and end-to-end authentication flows.",
+    completed: false,
     isAdHoc: false,
-    stage: 'Implementation',
-    completedAt: new Date('2026-05-15T16:00:00')
+    stage: "Implementation",
   },
   {
     id: 5,
-    title: 'Deploy API changes to staging',
-    description: 'Deploy updated authentication API endpoints to staging environment for final validation before production rollout.',
+    title: "Deploy API changes to staging",
+    description:
+      "Deploy updated authentication API endpoints to staging environment for final validation before production rollout.",
     completed: false,
     isAdHoc: false,
-    stage: 'Implementation',
+    stage: "Implementation",
     linkedTicket: {
-      ticketNumber: '#702',
-      status: 'Pending',
+      ticketNumber: "#702",
+      status: "Pending",
       assignee: {
-        name: 'Sam Rodriguez',
-        avatarUrl: 'https://i.pravatar.cc/24?u=sam'
-      }
-    }
+        name: "Sam Rodriguez",
+        avatarUrl: "https://i.pravatar.cc/24?u=sam",
+      },
+    },
   },
   {
     id: 8,
-    title: 'Deploy to production',
-    description: 'Execute deployment runbook and monitor for errors.',
+    title: "Deploy to production",
+    description: "Execute deployment runbook and monitor for errors.",
     completed: false,
     isAdHoc: false,
-    stage: 'Implementation'
+    stage: "Implementation",
   },
   {
     id: 6,
-    title: 'Update runbook documentation',
-    description: 'Document any changes to authentication endpoints, token formats, or breaking changes for downstream consumers.',
+    title: "Update runbook documentation",
+    description:
+      "Document any changes to authentication endpoints, token formats, or breaking changes for downstream consumers.",
     completed: false,
     isAdHoc: false,
     stage: null, // No stage - appears in "General tasks"
     linkedTicket: {
-      ticketNumber: '#643',
-      status: 'Open',
+      ticketNumber: "#643",
+      status: "Open",
       assignee: {
-        name: 'Chloe Jones',
-        avatarUrl: 'https://i.pravatar.cc/24?u=chloe'
-      }
-    }
+        name: "Chloe Jones",
+        avatarUrl: "https://i.pravatar.cc/24?u=chloe",
+      },
+    },
   },
   {
     id: 7,
-    title: 'Notify stakeholders',
-    description: 'Send deployment notification to all affected teams.',
+    title: "Notify stakeholders",
+    description: "Send deployment notification to all affected teams.",
     completed: false,
     isAdHoc: false,
-    stage: null // No stage - cross-cutting concern
-  }
+    stage: null, // No stage - cross-cutting concern
+  },
 ];
+
+const STATUS_HUE: Record<Stage, string> = {
+  Draft: "grey",
+  Approvals: "blue",
+  Scheduled: "yellow",
+  Implementation: "green",
+  Closed: "grey",
+};
 
 interface TicketViewProps {
   onBack?: () => void;
+  title?: string;
+  changeId?: string;
+  status?: Stage;
+  initialApprovalDraft?: ApprovalDraft | null;
 }
 
-export default function TicketView({ onBack }: TicketViewProps) {
-  const currentStatus = 'Review';
-  const stages: Stage[] = ['Draft', 'Review', 'Scheduled', 'Implementation', 'Post-Implementation'];
+export default function TicketView({
+  onBack,
+  title,
+  changeId,
+  status,
+  initialApprovalDraft = null,
+}: TicketViewProps) {
+  const currentStatus: Stage = status ?? "Approvals";
+  const stages: Stage[] = [
+    "Draft",
+    "Approvals",
+    "Scheduled",
+    "Implementation",
+    "Closed",
+  ];
   const currentStageIndex = stages.indexOf(currentStatus as Stage);
-  const [selectedTab, setSelectedTab] = useState('details');
+  const [selectedTab, setSelectedTab] = useState("details");
   const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
-  const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(null);
-  const [isRecommendationPanelOpen, setIsRecommendationPanelOpen] = useState(false);
-  const [selectedRecommendationId, setSelectedRecommendationId] = useState<string | null>(null);
+  const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
+  const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
+  const [selectedApprovalId, setSelectedApprovalId] = useState<string | null>(
+    null,
+  );
+  const [approvalDraft, setApprovalDraft] = useState<ApprovalDraft | null>(
+    initialApprovalDraft,
+  );
   const [showSummary, setShowSummary] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [comments, setComments] = useState<Comment[]>([
     {
-      id: '1',
-      author: 'Riley Green',
-      timestamp: new Date('2026-05-15T10:30:00'),
-      content: 'Initial assessment looks good. Security team has been notified.',
-      stage: 'Review'
+      id: "1",
+      author: "Riley Green",
+      timestamp: new Date("2026-05-15T10:30:00"),
+      content:
+        "Initial assessment looks good. Security team has been notified.",
+      stage: "Approvals",
     },
     {
-      id: '2',
-      author: 'Carol Davis',
-      timestamp: new Date('2026-05-15T14:15:00'),
-      content: 'Approved from infrastructure perspective. We have capacity for this deployment.',
-      stage: 'Review'
-    }
+      id: "2",
+      author: "Carol Davis",
+      timestamp: new Date("2026-05-15T14:15:00"),
+      content:
+        "Approved from infrastructure perspective. We have capacity for this deployment.",
+      stage: "Approvals",
+    },
   ]);
 
   const handleToggleChangeManagement = () => {
-    if (!isChangeManagementOpen && isTasksPanelOpen) {
+    if (!isChangeManagementOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isChangeManagementOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
-    }
-    if (!isChangeManagementOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
+      setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsChangeManagementOpen(!isChangeManagementOpen);
   };
 
-  const handleToggleTasks = () => {
-    if (!isTasksPanelOpen && isChangeManagementOpen) {
+  const handleToggleComments = () => {
+    if (!isCommentsPanelOpen) {
       setIsChangeManagementOpen(false);
-    }
-    if (!isTasksPanelOpen && isApprovalsPanelOpen) {
+      setIsTasksPanelOpen(false);
       setIsApprovalsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
-    if (!isTasksPanelOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
+    setIsCommentsPanelOpen(!isCommentsPanelOpen);
+  };
+
+  const handleToggleTasks = () => {
+    if (!isTasksPanelOpen) {
+      setIsChangeManagementOpen(false);
+      setIsApprovalsPanelOpen(false);
+      setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsTasksPanelOpen(!isTasksPanelOpen);
   };
 
   const handleToggleApprovals = () => {
-    if (!isApprovalsPanelOpen && isChangeManagementOpen) {
+    if (!isApprovalsPanelOpen) {
       setIsChangeManagementOpen(false);
-    }
-    if (!isApprovalsPanelOpen && isTasksPanelOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isApprovalsPanelOpen && isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
+      setIsCommentsPanelOpen(false);
+      setIsLinkedPanelOpen(false);
     }
     setIsApprovalsPanelOpen(!isApprovalsPanelOpen);
   };
 
-  const handleToggleRecommendations = () => {
-    if (!isRecommendationPanelOpen && isChangeManagementOpen) {
+  const handleToggleLinked = () => {
+    if (!isLinkedPanelOpen) {
       setIsChangeManagementOpen(false);
-    }
-    if (!isRecommendationPanelOpen && isTasksPanelOpen) {
       setIsTasksPanelOpen(false);
-    }
-    if (!isRecommendationPanelOpen && isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
+      setIsCommentsPanelOpen(false);
     }
-    setIsRecommendationPanelOpen(!isRecommendationPanelOpen);
+    setIsLinkedPanelOpen(!isLinkedPanelOpen);
   };
 
   const [shouldStartAddTask, setShouldStartAddTask] = useState(false);
@@ -346,8 +406,11 @@ export default function TicketView({ onBack }: TicketViewProps) {
     if (isApprovalsPanelOpen) {
       setIsApprovalsPanelOpen(false);
     }
-    if (isRecommendationPanelOpen) {
-      setIsRecommendationPanelOpen(false);
+    if (isCommentsPanelOpen) {
+      setIsCommentsPanelOpen(false);
+    }
+    if (isLinkedPanelOpen) {
+      setIsLinkedPanelOpen(false);
     }
     setIsTasksPanelOpen(true);
   };
@@ -357,212 +420,168 @@ export default function TicketView({ onBack }: TicketViewProps) {
     setShouldStartAddTask(true);
   };
 
-  const handleOpenRecommendationPanel = (recommendationId: string) => {
-    if (isChangeManagementOpen) {
-      setIsChangeManagementOpen(false);
-    }
-    if (isTasksPanelOpen) {
-      setIsTasksPanelOpen(false);
-    }
-    if (isApprovalsPanelOpen) {
-      setIsApprovalsPanelOpen(false);
-    }
-    setSelectedRecommendationId(recommendationId);
-    setIsRecommendationPanelOpen(true);
+  const handleOpenApprovalsPanel = () => {
+    setIsChangeManagementOpen(false);
+    setIsTasksPanelOpen(false);
+    setIsCommentsPanelOpen(false);
+    setIsLinkedPanelOpen(false);
+    setSelectedApprovalId(null);
+    setIsApprovalsPanelOpen(true);
   };
 
-
   return (
-    <Container>
+    <ThemeProvider>
+      <Container>
       <ContentRow>
         <MainArea>
           {/* Main Content Area */}
           <MainContent>
-          <CenterArea>
-            {/* ORCHESTRATED WORKSPACE - Tabbed layout with Details, Validation, Timeline */}
-            <OrchestratedWorkspace
-              headerContent={
-                <StickyHeaderWrapper>
-                  <ConsolidatedHeader>
-                    <HeaderLeft>
-                      <Title>Auth Service Upgrade - Q2 2026</Title>
-                      <MetaInfo>
-                        <span>CHG-1234</span>
-                        <Tag hue="blue" size="medium">
-                          <span>Review</span>
-                        </Tag>
-                      </MetaInfo>
-                    </HeaderLeft>
-                    <HeaderRight>
-                      <ToggleIconButton
-                        aria-label={showSummary ? "Hide ticket summary" : "Show ticket summary"}
-                        size="small"
-                        isPressed={showSummary}
-                        onClick={() => setShowSummary(!showSummary)}
-                        isPill={false}
-                      >
-                        <AISummaryIcon />
-                      </ToggleIconButton>
-                      <Menu
-                        button={(props) => (
-                          <IconButton {...props} aria-label="More" size="small" isPill={false}>
-                            <OverflowIcon />
-                          </IconButton>
-                        )}
-                        placement="bottom-end"
-                        zIndex={10}
-                      >
-                        <Item value="test1">Test Item 1</Item>
-                        <Item value="test2">Test Item 2</Item>
-                      </Menu>
-                    </HeaderRight>
-                  </ConsolidatedHeader>
-                </StickyHeaderWrapper>
-              }
-              currentStage={currentStatus as Stage}
-              stages={stages}
-              tasks={tasks}
-              comments={comments}
-              selectedTab={selectedTab}
-              setSelectedTab={setSelectedTab}
-              showSummary={showSummary}
-              onToggleSummary={() => setShowSummary(!showSummary)}
-              onTaskToggle={(taskId) => {
-                setTasks(tasks.map(task =>
-                  task.id === taskId ? { ...task, completed: !task.completed } : task
-                ));
-              }}
-              onOpenTasksPanel={handleOpenTasksPanel}
-              onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
-              onSelectApproval={(approvalId) => {
-                if (isChangeManagementOpen) {
-                  setIsChangeManagementOpen(false);
+            <CenterArea>
+              {/* ORCHESTRATED WORKSPACE - Tabbed layout with Details, Validation, Timeline */}
+              <OrchestratedWorkspace
+                headerContent={
+                  <StickyHeaderWrapper>
+                    <ConsolidatedHeader>
+                      <HeaderLeft>
+                        <Title>
+                          {title ?? "Auth Service Upgrade - Q2 2026"}
+                        </Title>
+                        <MetaInfo>
+                          <span>{changeId ?? "CHG-1234"}</span>
+                          <Tag hue={STATUS_HUE[currentStatus]} size="medium">
+                            <span>{currentStatus}</span>
+                          </Tag>
+                        </MetaInfo>
+                      </HeaderLeft>
+                      <HeaderRight>
+                        <ToggleIconButton
+                          aria-label={
+                            showSummary
+                              ? "Hide ticket summary"
+                              : "Show ticket summary"
+                          }
+                          size="small"
+                          isPressed={showSummary}
+                          onClick={() => setShowSummary(!showSummary)}
+                          isPill={false}
+                        >
+                          <AISummaryIcon />
+                        </ToggleIconButton>
+                      </HeaderRight>
+                    </ConsolidatedHeader>
+                  </StickyHeaderWrapper>
                 }
-                if (isTasksPanelOpen) {
-                  setIsTasksPanelOpen(false);
-                }
-                setSelectedApprovalId(approvalId);
-                setIsApprovalsPanelOpen(true);
-              }}
-              onSelectRecommendation={handleOpenRecommendationPanel}
-            />
-          </CenterArea>
+                currentStage={currentStatus as Stage}
+                stages={stages}
+                tasks={tasks}
+                comments={comments}
+                selectedTab={selectedTab}
+                setSelectedTab={setSelectedTab}
+                showSummary={showSummary}
+                onToggleSummary={() => setShowSummary(!showSummary)}
+                onTaskToggle={(taskId) => {
+                  setTasks(
+                    tasks.map((task) =>
+                      task.id === taskId
+                        ? { ...task, completed: !task.completed }
+                        : task,
+                    ),
+                  );
+                }}
+                onOpenTasksPanel={handleOpenTasksPanel}
+                onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
+                onSelectApproval={(approvalId) => {
+                  if (isChangeManagementOpen) {
+                    setIsChangeManagementOpen(false);
+                  }
+                  if (isTasksPanelOpen) {
+                    setIsTasksPanelOpen(false);
+                  }
+                  if (isLinkedPanelOpen) {
+                    setIsLinkedPanelOpen(false);
+                  }
+                  setSelectedApprovalId(approvalId);
+                  setIsApprovalsPanelOpen(true);
+                }}
+                onOpenApprovals={handleOpenApprovalsPanel}
+                approvalDraft={approvalDraft}
+                isCommentsOpen={isCommentsPanelOpen}
+              />
+            </CenterArea>
 
-          {/* Tasks Panel */}
-          {isTasksPanelOpen && (
-            <CustomTasksPanel
-              tasks={tasks}
-              setTasks={setTasks}
-              startAddingTask={shouldStartAddTask}
-              onAddTaskStarted={() => setShouldStartAddTask(false)}
-            />
-          )}
+            {/* Tasks Panel */}
+            {isTasksPanelOpen && (
+              <CustomTasksPanel
+                tasks={tasks}
+                setTasks={setTasks}
+                startAddingTask={shouldStartAddTask}
+                onAddTaskStarted={() => setShouldStartAddTask(false)}
+                isDraft={currentStatus === "Draft"}
+              />
+            )}
 
-          {/* Approvals Panel */}
-          {isApprovalsPanelOpen && (
-            selectedApprovalId ? (
-              <ApprovalRequestPanel onClose={() => setSelectedApprovalId(null)} approvalId={selectedApprovalId} />
-            ) : (
-              <ApprovalRequestsList onSelectApproval={(id) => setSelectedApprovalId(id)} />
-            )
-          )}
+            {/* Approvals Panel */}
+            {isApprovalsPanelOpen &&
+              (selectedApprovalId ? (
+                <ApprovalRequestPanel
+                  onClose={() => setSelectedApprovalId(null)}
+                  approvalId={selectedApprovalId}
+                />
+              ) : (
+                <ApprovalRequestsList
+                  onSelectApproval={(id) => setSelectedApprovalId(id)}
+                  isDraft={currentStatus === "Draft"}
+                  savedDraft={approvalDraft}
+                  onSaveDraft={setApprovalDraft}
+                />
+              ))}
 
-          {/* Recommendation Details Panel */}
-          {isRecommendationPanelOpen && selectedRecommendationId && (
-            <RecommendationDetailsPanel
-              recommendation={
-                selectedRecommendationId === 'dba-approval' ? {
-                  id: 'dba-approval',
-                  title: 'Add secondary DBA approval before proceeding',
-                  benefit: 'Could reduce deployment failures by 14%',
-                  tags: [
-                    { label: 'Pattern detected', hue: 'yellow' },
-                    { label: 'Approvals', hue: 'grey' }
-                  ],
-                  rationale: 'Analysis of 48,200 similar authentication service changes over the past 6 months shows a 14% failure rate. Changes that included a secondary DBA approval had significantly lower failure rates, particularly for database schema modifications and migration scripts.',
-                  insights: [
-                    'Authentication service changes have higher risk due to their critical nature',
-                    'Database rollback scripts require DBA expertise to validate',
-                    'Similar OAuth migrations in your organization had 3 incidents in the past quarter'
-                  ],
-                  nextSteps: [
-                    'Request approval from Database Team via the Approvals panel',
-                    'Share the rollback scripts for DBA review',
-                    'Schedule a 15-minute sync to walk through the migration plan'
-                  ],
-                  context: '48,200 authentication changes from July 16, 2025 to January 23, 2026'
-                } : {
-                  id: 'token-docs',
-                  title: 'Document manual token issuance procedures',
-                  benefit: 'Ensures complete backout plan coverage',
-                  tags: [
-                    { label: 'Verification needed', hue: 'blue' },
-                    { label: 'Documentation', hue: 'grey' }
-                  ],
-                  rationale: 'Your backout plan references rollback scripts (db/rollback/oauth_v1_revert.sql) but doesn\'t specify how to handle active user sessions or issue temporary OAuth 1.0 tokens if users are locked out during rollback.',
-                  insights: [
-                    'Session invalidation could affect 12,000+ active users',
-                    'OAuth 1.0 token generation may require manual intervention post-rollback',
-                    'Similar incidents took 2-4 hours longer to resolve due to missing fallback procedures'
-                  ],
-                  nextSteps: [
-                    'Document the manual token issuance process in the runbook',
-                    'Add a section to the backout plan covering session recovery',
-                    'Verify the identity team has access to token generation tools'
-                  ],
-                  context: 'Backout plan analysis and historical incident review'
-                }
-              }
-              onClose={() => {
-                setIsRecommendationPanelOpen(false);
-                setSelectedRecommendationId(null);
-              }}
-            />
-          )}
-
-        </MainContent>
+          </MainContent>
         </MainArea>
 
         {/* CONTEXT PANEL (Intelligence Column) - extends to top */}
         {isChangeManagementOpen && (
           <IntelligenceColumn>
-          {/* Change Metadata - Basic Info, People, Impact */}
-          <Section>
-            <ChangeMetadata />
-          </Section>
+            {/* Change Metadata - Basic Info, People, Impact */}
+            <Section>
+              <ChangeMetadata />
+            </Section>
 
-          {/* Risk & Policy */}
-          <Section>
-            <RiskAssessmentGauge score={35} />
-          </Section>
+            {/* Risk & Policy */}
+            <Section>
+              <RiskAssessmentGauge score={35} />
+            </Section>
 
-          {/* Schedule Gate */}
-          <Section>
-            <ScheduleGate hasConflict={false} />
-          </Section>
+            {/* Schedule Gate */}
+            <Section>
+              <ScheduleGate hasConflict={true} />
+            </Section>
+          </IntelligenceColumn>
+        )}
 
-          {/* System Context */}
-          <Section>
-            <LinkedContextWidget />
-          </Section>
-        </IntelligenceColumn>
+        {/* Linked Resources Panel */}
+        {isLinkedPanelOpen && (
+          <LinkedResourcesPanel isDraft={currentStatus === "Draft"} />
         )}
 
         {/* Apps Dock on far right - extends to top */}
         <AppsBar
           isChangeManagementOpen={isChangeManagementOpen}
           onToggleChangeManagement={handleToggleChangeManagement}
+          isCommentsOpen={isCommentsPanelOpen}
+          onToggleComments={handleToggleComments}
           isTasksPanelOpen={isTasksPanelOpen}
           onToggleTasks={handleToggleTasks}
           isApprovalsPanelOpen={isApprovalsPanelOpen}
           onToggleApprovals={handleToggleApprovals}
-          isRecommendationsPanelOpen={isRecommendationPanelOpen}
-          onToggleRecommendations={handleToggleRecommendations}
+          isLinkedOpen={isLinkedPanelOpen}
+          onToggleLinked={handleToggleLinked}
         />
       </ContentRow>
 
       {/* Bottom: State Transition Controls */}
       <StateTransitionControls status={currentStatus} />
-    </Container>
+      </Container>
+    </ThemeProvider>
   );
 }

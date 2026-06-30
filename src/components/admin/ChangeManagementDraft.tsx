@@ -8,6 +8,7 @@ import {
   MD,
   SM,
   PALETTE,
+  getColor,
   Button,
   Well,
   Modal,
@@ -275,11 +276,11 @@ const PlaybookCard = styled.a`
   border-radius: 12px;
   box-sizing: border-box;
   text-decoration: none;
-  transition: background 0.1s ease, border-color 0.1s ease;
+  transition: background-color 0.25s ease-in-out, border-color 0.25s ease-in-out;
 
   &:hover {
-    background: ${PALETTE.grey[100]};
-    border-color: ${PALETTE.grey[400]};
+    border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
+    background-color: ${props => getColor({ theme: props.theme, variable: 'background.primaryEmphasis', transparency: props.theme.opacity[100] })};
   }
 
   & > svg {
@@ -658,7 +659,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           </PageTitleRow>
           <PageDescription>
             {isRestoreMode
-              ? `Review version ${currentVersion} before publishing it as a new version`
+              ? `Review version ${currentVersion} before publishing it.`
               : isPreviousVersion
               ? `Version ${currentVersion}`
               : `Version ${nextVersion}`}
@@ -781,16 +782,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -801,16 +799,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -821,16 +816,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>{' '}
-                  <Tag hue="grey" size="small"><span>ITIL DEFAULT</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>{' '}
-                  <Tag hue="blue" size="small"><span>FROM POLICY</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
@@ -875,7 +867,12 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                     </span>
                   </Table.Cell>
                   <Table.Cell>
-                    <Tag hue="grey" size="small"><span>CAB review</span></Tag>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      <Tag hue="grey" size="small"><span>Line manager</span></Tag>
+                      <Tag hue="grey" size="small"><span>Change Advisory Board (CAB)</span></Tag>
+                      <Tag hue="grey" size="small"><span>Security team</span></Tag>
+                      <Tag hue="grey" size="small"><span>Infrastructure team</span></Tag>
+                    </div>
                   </Table.Cell>
                 </Table.Row>
                 <Table.Row>
@@ -1014,21 +1011,21 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           <Column>
             <SectionTitle>Exceptions</SectionTitle>
             <SectionSubtitle>
-              When a change may deviate from this policy, and who can authorise it.
+              When a change may deviate from this policy, and who can authorize it.
             </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <CheckList>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  Freeze period override — requires VP-level approval.
+                  Freeze period override requires VP-level approval.
                 </CheckItem>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  CAB bypass — only permitted for genuine Emergency changes.
+                  CAB bypass is only permitted for genuine Emergency changes.
                 </CheckItem>
                 <CheckItem>
                   <AlertWarningIcon style={{ color: PALETTE.red[600] }} />
-                  Documentation waiver — never permitted; rollback plan is mandatory.
+                  Documentation waiver is never permitted. A rollback plan is mandatory.
                 </CheckItem>
               </CheckList>
             </ContentCard>
@@ -1105,18 +1102,16 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
         <SectionSubtitle style={{ maxWidth: 'none' }}>
           Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
         </SectionSubtitle>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <CardGrid style={{ flex: 1, minWidth: 0 }}>
-            {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
-              <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()}>
-                <IconChip $bg={PALETTE.blue[100]}>
-                  <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
-                </IconChip>
-                <PlaybookName>{playbook}</PlaybookName>
-                <NewWindowIcon />
-              </PlaybookCard>
-            ))}
-          </CardGrid>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+          {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
+            <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()} style={{ flex: '1 1 180px' }}>
+              <IconChip $bg={PALETTE.blue[100]}>
+                <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
+              </IconChip>
+              <PlaybookName>{playbook}</PlaybookName>
+              <NewWindowIcon />
+            </PlaybookCard>
+          ))}
           <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0 }}>
             More playbooks
             <Button.EndIcon>
@@ -1136,7 +1131,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           </Header>
           <Body>
             <MD style={{ marginBottom: 16 }}>
-              Your policy document will be used to generate change templates, risk matrices, and workflow configurations.
+              Your policy document generates change templates, risk matrices, and workflow configurations.
             </MD>
             <Field>
               <Label>Policy document</Label>
@@ -1146,7 +1141,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   validation={showFileError ? 'error' : undefined}
                   onClick={handleFileUploadClick}
                 >
-                  Choose a file or drag and drop here
+                  Select a file or drag and drop here
                   <input
                     type="file"
                     accept=".pdf,.doc,.docx"
@@ -1163,7 +1158,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 </StyledFileComponent>
               )}
               {showFileError && (
-                <Message validation="error">Please select a file to upload</Message>
+                <Message validation="error">Select a file to upload</Message>
               )}
             </Field>
           </Body>

@@ -1,12 +1,33 @@
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Avatar } from '@zendeskgarden/react-avatars';
-import { IconButton } from '@zendeskgarden/react-buttons';
-import { MD, SM } from '@zendeskgarden/react-typography';
-import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Avatar,
+  Button,
+  Combobox,
+  ComboboxField as ComboField,
+  Field,
+  IconButton,
+  Input,
+  MD,
+  OptGroup,
+  Option,
+  PALETTE,
+  SM,
+  Tag,
+  Textarea,
+} from "@zendesk-ui/react-components";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
+
+const APPROVER_GROUPS = [
+  "Change Advisory Board (CAB)",
+  "Emergency CAB (ECAB)",
+  "Line manager",
+  "Security team",
+  "Infrastructure team",
+];
+const APPROVER_USERS = ["Alex Rivera", "Sam Taylor", "Jordan Lee", "Morgan Chen"];
 
 const Container = styled.div`
   width: 360px;
@@ -26,7 +47,7 @@ const Header = styled.div`
 `;
 
 const Title = styled.h2`
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   margin: 0;
@@ -48,7 +69,6 @@ const ApprovalItem = styled.div`
     background-color: ${PALETTE.grey[100]};
   }
 `;
-
 
 const ApprovalContent = styled.div`
   flex: 1;
@@ -85,47 +105,173 @@ const ApprovalDescription = styled(MD)`
   white-space: nowrap;
 `;
 
+const FormBody = styled.div`
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+`;
+
+const FormRow = styled.div`
+  margin-bottom: 16px;
+`;
+
+const FormActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+`;
+
 interface ApprovalRequest {
   id: string;
   title: string;
   description: string;
   date: string;
-  status: 'pending' | 'withdrawn' | 'approved' | 'rejected';
+  status: "pending" | "withdrawn" | "approved" | "rejected";
   isGroup?: boolean;
+}
+
+export interface ApprovalDraft {
+  approvers: { name: string; isGroup: boolean }[];
+  subject: string;
+  description: string;
 }
 
 interface ApprovalRequestsListProps {
   onSelectApproval: (id: string) => void;
+  isDraft?: boolean;
+  savedDraft?: ApprovalDraft | null;
+  onSaveDraft?: (draft: ApprovalDraft) => void;
 }
 
 const MOCK_APPROVALS: ApprovalRequest[] = [
   {
-    id: '1',
-    title: 'Security Team Review',
-    description: 'Security assessment for OAuth 2.0 implementation',
-    date: 'Dec 20, 2025',
-    status: 'pending',
-    isGroup: true
+    id: "1",
+    title: "Security Team Review",
+    description: "Security assessment for OAuth 2.0 implementation",
+    date: "Dec 20, 2025",
+    status: "pending",
+    isGroup: true,
   },
   {
-    id: '2',
-    title: 'IT Director Approval',
-    description: 'Infrastructure capacity and resource allocation',
-    date: 'Dec 18, 2025',
-    status: 'approved',
-    isGroup: false
+    id: "2",
+    title: "IT Director Approval",
+    description: "Infrastructure capacity and resource allocation",
+    date: "Dec 18, 2025",
+    status: "approved",
+    isGroup: false,
   },
   {
-    id: '3',
-    title: 'CAB Review',
-    description: 'Change Advisory Board impact assessment',
-    date: 'Dec 21, 2025',
-    status: 'pending',
-    isGroup: false
-  }
+    id: "3",
+    title: "CAB Review",
+    description: "Change Advisory Board impact assessment",
+    date: "Dec 21, 2025",
+    status: "pending",
+    isGroup: false,
+  },
 ];
 
-export default function ApprovalRequestsList({ onSelectApproval }: ApprovalRequestsListProps) {
+export default function ApprovalRequestsList({
+  onSelectApproval,
+  isDraft = false,
+  savedDraft = null,
+  onSaveDraft,
+}: ApprovalRequestsListProps) {
+  const [subject, setSubject] = useState(
+    savedDraft?.subject ?? "Approval to proceed with this change",
+  );
+  const [description, setDescription] = useState(
+    savedDraft?.description ?? "",
+  );
+  const [approvers, setApprovers] = useState<string[]>(
+    savedDraft?.approvers.map((a) => a.name) ?? [],
+  );
+
+  const handleSaveDraft = () => {
+    onSaveDraft?.({
+      approvers: approvers.map((name) => ({
+        name,
+        isGroup: APPROVER_GROUPS.includes(name),
+      })),
+      subject,
+      description,
+    });
+  };
+
+  // In a draft there are no pending approvals yet — show the create form instead
+  // of the list, using the same input fields as the create-request wizard.
+  if (isDraft) {
+    return (
+      <Container>
+        <Header>
+          <Title>Approval requests</Title>
+        </Header>
+        <FormBody>
+          <FormRow>
+            <ComboField>
+              <ComboField.Label>Approvers *</ComboField.Label>
+              <Combobox
+                isAutocomplete
+                isMultiselectable
+                maxTags={3}
+                placeholder={
+                  approvers.length > 0 ? undefined : "Search users and groups"
+                }
+                onChange={(changes) => {
+                  if (changes.selectionValue !== undefined) {
+                    const v = changes.selectionValue;
+                    setApprovers(Array.isArray(v) ? v : v ? [v] : []);
+                  }
+                }}
+              >
+                <OptGroup legend="Groups">
+                  {APPROVER_GROUPS.map((group) => (
+                    <Option
+                      key={group}
+                      value={group}
+                      isSelected={approvers.includes(group)}
+                    />
+                  ))}
+                </OptGroup>
+                <OptGroup legend="Users">
+                  {APPROVER_USERS.map((user) => (
+                    <Option
+                      key={user}
+                      value={user}
+                      isSelected={approvers.includes(user)}
+                    />
+                  ))}
+                </OptGroup>
+              </Combobox>
+            </ComboField>
+          </FormRow>
+          <FormRow>
+            <Field>
+              <Field.Label>Subject *</Field.Label>
+              <Input
+                value={subject}
+                placeholder="What you need approved"
+                onChange={(e) => setSubject(e.target.value)}
+              />
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field>
+              <Field.Label>Description *</Field.Label>
+              <Textarea
+                value={description}
+                rows={4}
+                placeholder="The info the approver needs to make a decision"
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </Field>
+          </FormRow>
+          <FormActions>
+            <Button onClick={handleSaveDraft}>Save approval draft</Button>
+          </FormActions>
+        </FormBody>
+      </Container>
+    );
+  }
+
   return (
     <Container>
       <Header>
@@ -135,8 +281,11 @@ export default function ApprovalRequestsList({ onSelectApproval }: ApprovalReque
         </IconButton>
       </Header>
       <Content>
-        {MOCK_APPROVALS.map(approval => (
-          <ApprovalItem key={approval.id} onClick={() => onSelectApproval(approval.id)}>
+        {MOCK_APPROVALS.map((approval) => (
+          <ApprovalItem
+            key={approval.id}
+            onClick={() => onSelectApproval(approval.id)}
+          >
             <Avatar size="small" backgroundColor="grey">
               {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
             </Avatar>
@@ -147,10 +296,20 @@ export default function ApprovalRequestsList({ onSelectApproval }: ApprovalReque
               </ApprovalHeader>
               <ApprovalDescription>{approval.description}</ApprovalDescription>
               <Tag
-                hue={approval.status === 'pending' ? 'blue' : approval.status === 'approved' ? 'green' : 'grey'}
+                hue={
+                  approval.status === "pending"
+                    ? "blue"
+                    : approval.status === "approved"
+                      ? "green"
+                      : "grey"
+                }
               >
                 <span>
-                  {approval.status === 'pending' ? 'Decision pending' : approval.status === 'approved' ? 'Approved' : 'Withdrawn'}
+                  {approval.status === "pending"
+                    ? "Decision pending"
+                    : approval.status === "approved"
+                      ? "Approved"
+                      : "Withdrawn"}
                 </span>
               </Tag>
             </ApprovalContent>

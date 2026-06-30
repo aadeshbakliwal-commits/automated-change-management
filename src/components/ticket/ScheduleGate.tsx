@@ -1,12 +1,16 @@
-import { useState } from 'react';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Accordion } from '@zendeskgarden/react-accordions';
-import { Field, Label as FormLabel, Input, Select } from '@zendeskgarden/react-forms';
-import { Button, IconButton } from '@zendeskgarden/react-buttons';
-import EditIcon from '@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react';
-
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Accordion,
+  Button,
+  Field,
+  IconButton,
+  PALETTE,
+} from "@zendesk-ui/react-components";
+import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+import AlertWarningIcon from "@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react";
+import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import DateTimeField from "../DateTimeField";
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -28,20 +32,33 @@ const Value = styled.div`
 
 const ConflictStatus = styled.div<{ hasConflict: boolean }>`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  padding: 10px;
+  padding: 12px;
   margin-top: 12px;
-  border-radius: 4px;
-  background: ${props => props.hasConflict ? PALETTE.red[100] : PALETTE.green[100]};
-  border: 1px solid ${props => props.hasConflict ? PALETTE.red[300] : PALETTE.green[300]};
-  color: ${props => props.hasConflict ? PALETTE.red[700] : PALETTE.green[700]};
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 6px;
+  background: ${(props) =>
+    props.hasConflict ? PALETTE.yellow[100] : PALETTE.green[100]};
+  border: 1px solid
+    ${(props) => (props.hasConflict ? PALETTE.yellow[300] : PALETTE.green[300])};
+  color: ${(props) =>
+    props.hasConflict ? PALETTE.yellow[800] : PALETTE.green[700]};
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
 `;
 
-const ConflictIcon = styled.span`
-  font-size: 16px;
+const ConflictTitle = styled.div`
+  font-size: 13px;
+  font-weight: 700;
+`;
+
+const ConflictDetail = styled.div`
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
 `;
 
 const ActionButtons = styled.div`
@@ -57,13 +74,13 @@ interface ScheduleGateProps {
   hasConflict?: boolean;
 }
 
-export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps) {
+export default function ScheduleGate({
+  hasConflict = false,
+}: ScheduleGateProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    plannedStart: '2026-05-15 02:00 UTC',
-    plannedEnd: '2026-05-15 04:00 UTC',
-    duration: '2 hours',
-    window: 'Off-Peak Hours'
+    plannedStart: "2026-05-15T02:00",
+    plannedEnd: "2026-05-15T04:00",
   });
 
   const handleSave = () => {
@@ -78,10 +95,10 @@ export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps)
     <Accordion level={4} isExpandable={!isEditing}>
       <Accordion.Section>
         <Accordion.Header>
-          <Accordion.Label>Schedule gate</Accordion.Label>
+          <Accordion.Label>Schedule date</Accordion.Label>
           {!isEditing && (
             <IconButton
-              aria-label="Edit schedule gate"
+              aria-label="Edit schedule date"
               size="small"
               isBasic
               onClick={(e) => {
@@ -97,77 +114,59 @@ export default function ScheduleGate({ hasConflict = false }: ScheduleGateProps)
           <PanelContent>
             {isEditing ? (
               <>
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Planned start *</FormLabel>
-                  <Input
+                <div style={{ marginBottom: "16px" }}>
+                  <DateTimeField
+                    label="Planned start"
                     value={formData.plannedStart}
-                    onChange={(e) => setFormData({ ...formData, plannedStart: e.target.value })}
+                    onChange={(v) =>
+                      setFormData({ ...formData, plannedStart: v })
+                    }
                   />
-                </Field>
+                </div>
 
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Planned end *</FormLabel>
-                  <Input
+                <div style={{ marginBottom: "16px" }}>
+                  <DateTimeField
+                    label="Planned end"
                     value={formData.plannedEnd}
-                    onChange={(e) => setFormData({ ...formData, plannedEnd: e.target.value })}
+                    onChange={(v) => setFormData({ ...formData, plannedEnd: v })}
                   />
-                </Field>
-
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Duration</FormLabel>
-                  <Input
-                    value={formData.duration}
-                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                  />
-                </Field>
-
-                <Field style={{ marginBottom: '16px' }}>
-                  <FormLabel>Window *</FormLabel>
-                  <Select
-                    value={formData.window}
-                    onChange={(e) => setFormData({ ...formData, window: e.target.value })}
-                  >
-                    <option>Off-Peak Hours</option>
-                    <option>Peak Hours</option>
-                    <option>Maintenance Window</option>
-                  </Select>
-                </Field>
+                </div>
 
                 <ActionButtons>
                   <Button onClick={handleCancel}>Cancel</Button>
-                  <Button isPrimary onClick={handleSave}>Save</Button>
+                  <Button isPrimary onClick={handleSave}>
+                    Save
+                  </Button>
                 </ActionButtons>
               </>
             ) : (
               <>
-            <InfoRow>
-        <Label>Planned start</Label>
-        <Value>2026-05-15 02:00 UTC</Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Planned start</Label>
+                  <Value>2026-05-15 02:00 UTC</Value>
+                </InfoRow>
 
-      <InfoRow>
-        <Label>Planned end</Label>
-        <Value>2026-05-15 04:00 UTC</Value>
-      </InfoRow>
+                <InfoRow>
+                  <Label>Planned end</Label>
+                  <Value>2026-05-15 04:00 UTC</Value>
+                </InfoRow>
 
-      <InfoRow>
-        <Label>Duration</Label>
-        <Value>2 hours</Value>
-      </InfoRow>
-
-      <InfoRow>
-        <Label>Window</Label>
-        <Value>
-          <Tag size="small" hue="blue">
-            <span>Off-Peak Hours</span>
-          </Tag>
-        </Value>
-      </InfoRow>
-
-      <ConflictStatus hasConflict={hasConflict}>
-        <ConflictIcon>{hasConflict ? '⚠️' : '✓'}</ConflictIcon>
-        {hasConflict ? 'Conflict detected' : 'No scheduling conflicts'}
-      </ConflictStatus>
+                <ConflictStatus hasConflict={hasConflict}>
+                  {hasConflict ? <AlertWarningIcon /> : <CheckCircleIcon />}
+                  <div>
+                    <ConflictTitle>
+                      {hasConflict
+                        ? "Scheduling conflict"
+                        : "No scheduling conflicts"}
+                    </ConflictTitle>
+                    {hasConflict && (
+                      <ConflictDetail>
+                        This window overlaps with the quarterly change freeze.
+                        Pick a different slot before scheduling.
+                      </ConflictDetail>
+                    )}
+                  </div>
+                </ConflictStatus>
               </>
             )}
           </PanelContent>

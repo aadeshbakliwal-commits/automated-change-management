@@ -6,7 +6,7 @@
  * - Works with zero setup via localStorage; set Supabase creds to go shared/online.
  *
  * Usage (script tag):
- *   <script src="design-comments.js"
+ *   <script src="comment-app.js"
  *           data-project-key="myapp"
  *           data-supabase-url="https://xxx.supabase.co"
  *           data-supabase-anon-key="eyJ..."
@@ -14,7 +14,7 @@
  *           data-branch="%BRANCH%"></script>
  *
  * Usage (programmatic):
- *   window.DesignComments.init({ projectKey: 'myapp', supabaseUrl, supabaseAnonKey, gitSha })
+ *   window.CommentApp.init({ projectKey: 'myapp', supabaseUrl, supabaseAnonKey, gitSha })
  */
 (function () {
   'use strict';
@@ -73,15 +73,92 @@
     return t.content.firstElementChild;
   }
 
+  // Pixel-art Clippy for the empty state — a wink at the Win9x era this widget riffs on.
+  // K = outline/brows, W = eye white, P = pupil, S = paperclip wire.
+  var CLIPPY_ART = [
+    '...BB........BB...',
+    '..B............B..',
+    '...kkkk....kkkk...',
+    '..kwwwwk..kwwwwk..',
+    '..kwppwk..kwppwk..',
+    '..kwppwk..kwppwk..',
+    '..kwwwwk..kwwwwk..',
+    '...kkkk....kkkk...',
+    '......llllll......',
+    '.....l......d.....',
+    '....l..llll..d....',
+    '....l.l....d.d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..l..d..d....',
+    '....l..dddd..d....',
+    '....l........d....',
+    '.....l......d.....',
+    '......dddddd......',
+    '..................'
+  ];
+  function clippyArt() {
+    var colors = {
+      B: '#2b2f33', k: '#2b2f33', p: '#2b2f33',
+      w: '#ffffff', c: '#ffffff',
+      l: '#9aa4af', m: '#6f7883', d: '#4b535d'
+    };
+    var rows = CLIPPY_ART, h = rows.length, w = rows[0].length, px = 5, cells = '';
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var fill = colors[rows[y].charAt(x)];
+        if (fill) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + fill + '"/>';
+      }
+    }
+    return '<div class="dc-clippy" aria-hidden="true"><svg width="' + (w * px) + '" height="' + (h * px) +
+      '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">' +
+      cells + '</svg></div>';
+  }
+
   // --------------------------------------------------------------------------
   // Anchoring — how a pin remembers WHERE it was dropped, robust to layout.
   // --------------------------------------------------------------------------
+  function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
+  function cssAttr(v) { return String(v).replace(/(["\\])/g, '\\$1'); }
+  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
+  function safeQueryAll(sel) { try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; } }
+  function isVisible(node) {
+    if (!node || !node.getBoundingClientRect) return false;
+    var r = node.getBoundingClientRect();
+    return r.width > 0 || r.height > 0;
+  }
+  function normText(s) { return (s || '').replace(/\s+/g, ' ').trim().slice(0, 120); }
+
+  // Stable attributes survive re-renders far better than styled-components' hashed
+  // class names, so we prefer them both when building and when resolving anchors.
+  var STABLE_ATTRS = ['data-testid', 'data-test-id', 'data-cy', 'name', 'aria-label', 'href', 'placeholder', 'alt', 'title', 'type', 'role'];
+
+  // A unique, stable selector for one element (its id or a stable attribute), or null.
+  function stableToken(node) {
+    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    var tag = node.tagName.toLowerCase();
+    for (var i = 0; i < STABLE_ATTRS.length; i++) {
+      var val = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (val) {
+        var sel = tag + '[' + STABLE_ATTRS[i] + '="' + cssAttr(val) + '"]';
+        if (safeCount(sel) === 1) return sel;
+      }
+    }
+    return null;
+  }
+
   function cssPath(node) {
     if (!(node instanceof Element)) return '';
-    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    var direct = stableToken(node);
+    if (direct) return direct;
     var parts = [], n = node, depth = 0;
-    while (n && n.nodeType === 1 && n !== document.body && depth < 6) {
-      if (n.id && safeCount('#' + cssEscape(n.id)) === 1) { parts.unshift('#' + cssEscape(n.id)); break; }
+    while (n && n.nodeType === 1 && n !== document.body && depth < 8) {
+      var token = stableToken(n);
+      if (token) { parts.unshift(token); break; } // anchor the path to a stable ancestor
       var seg = n.tagName.toLowerCase();
       var parent = n.parentElement;
       if (parent) {
@@ -93,53 +170,103 @@
     }
     return parts.join(' > ');
   }
-  function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
-  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
 
   function computeAnchor(node, clientX, clientY) {
     var r = node.getBoundingClientRect();
+    var attrs = {};
+    for (var i = 0; i < STABLE_ATTRS.length; i++) {
+      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (v) attrs[STABLE_ATTRS[i]] = v;
+    }
     return {
       selector: cssPath(node),
       tag: node.tagName ? node.tagName.toLowerCase() : null,
-      elementText: (node.textContent || '').trim().slice(0, 80),
+      attrs: attrs,
+      elementText: normText(node.textContent),
       relX: r.width ? clamp((clientX - r.left) / r.width, 0, 1) : 0.5,
       relY: r.height ? clamp((clientY - r.top) / r.height, 0, 1) : 0.5,
       pageRelX: (clientX + window.scrollX) / (document.documentElement.scrollWidth || 1),
       pageRelY: (clientY + window.scrollY) / (document.documentElement.scrollHeight || 1)
     };
   }
-  function findByText(tag, text) {
-    var needle = (text || '').trim();
-    if (!needle) return null;
-    var nodes = document.querySelectorAll(tag || '*');
+
+  function expectedPage(a) {
+    return {
+      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
+      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
+    };
+  }
+  function nodeCenter(node) {
+    var r = node.getBoundingClientRect();
+    return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
+  }
+  // From candidates, the visible one nearest the original drop point.
+  function nearestNode(nodes, exp) {
+    var best = null, bestD = Infinity;
     for (var i = 0; i < nodes.length; i++) {
-      if ((nodes[i].textContent || '').trim().slice(0, 80) === needle) return nodes[i];
+      if (!isVisible(nodes[i])) continue;
+      var c = nodeCenter(nodes[i]);
+      var dx = c.x - exp.x, dy = c.y - exp.y, d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = nodes[i]; }
+    }
+    return best;
+  }
+
+  // Cheap lookups (cost ~one querySelectorAll): exact selector, then stable attrs.
+  function findNodeCheap(a, exp) {
+    if (a.selector) {
+      var hits = safeQueryAll(a.selector);
+      if (hits.length === 1) { if (isVisible(hits[0])) return hits[0]; }
+      else if (hits.length > 1) { var n = nearestNode(hits, exp); if (n) return n; }
+    }
+    if (a.attrs) {
+      for (var k in a.attrs) {
+        if (!a.attrs.hasOwnProperty(k)) continue;
+        var cands = safeQueryAll((a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]');
+        if (cands.length === 1) { if (isVisible(cands[0])) return cands[0]; }
+        else if (cands.length > 1) { var nn = nearestNode(cands, exp); if (nn) return nn; }
+      }
     }
     return null;
   }
-  // Returns page coords (x,y) + whether the original element was found.
-  function resolveAnchor(a) {
-    var node = null;
-    try { if (a.selector) node = document.querySelector(a.selector); } catch (e) {}
-    if (node) {
-      var rr = node.getBoundingClientRect();
-      if (rr.width === 0 && rr.height === 0) node = null;
+  // Expensive lookup: match by visible text, preferring the tightest element
+  // (smallest subtree) and, among ties, the one nearest the original drop point.
+  function findByText(tag, text, exp) {
+    var needle = normText(text);
+    if (!needle) return null;
+    var nodes = safeQueryAll(tag || '*'), matches = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (!isVisible(nodes[i])) continue;
+      if (normText(nodes[i].textContent) === needle) matches.push(nodes[i]);
     }
-    var stale = false;
-    if (!node && a.elementText) { node = findByText(a.tag, a.elementText); if (node) stale = true; }
-    if (node) {
-      var r = node.getBoundingClientRect();
-      return {
-        x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
-        y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
-        found: true, stale: stale
-      };
-    }
+    if (!matches.length) return null;
+    matches.sort(function (a, b) { return a.getElementsByTagName('*').length - b.getElementsByTagName('*').length; });
+    var tightest = matches[0].getElementsByTagName('*').length;
+    var tight = matches.filter(function (n) { return n.getElementsByTagName('*').length === tightest; });
+    return (exp && nearestNode(tight, exp)) || tight[0];
+  }
+  function findNodeByText(a, exp) {
+    return findByText(a.tag, a.elementText, exp) || findByText('*', a.elementText, exp);
+  }
+
+  function posFromNode(node, a) {
+    var r = node.getBoundingClientRect();
     return {
-      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
-      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1),
-      found: false, stale: true
+      x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
+      y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
+      found: true, node: node
     };
+  }
+  // Returns page coords (x,y), whether the element was found, and the node itself.
+  // `allowText` gates the expensive text scan, which the per-frame loop skips.
+  function resolveAnchor(a, allowText) {
+    if (!a) return { x: 0, y: 0, found: false, node: null };
+    if (allowText === undefined) allowText = true;
+    var exp = expectedPage(a);
+    var node = findNodeCheap(a, exp);
+    if (!node && allowText) node = findNodeByText(a, exp);
+    if (node) return posFromNode(node, a);
+    return { x: exp.x, y: exp.y, found: false, node: null };
   }
 
   // --------------------------------------------------------------------------
@@ -153,7 +280,10 @@
     try { return JSON.parse(localStorage.getItem(this.key)) || { threads: [], comments: [] }; }
     catch (e) { return { threads: [], comments: [] }; }
   };
-  LocalStore.prototype._write = function (d) { localStorage.setItem(this.key, JSON.stringify(d)); };
+  LocalStore.prototype._write = function (d) {
+    try { localStorage.setItem(this.key, JSON.stringify(d)); }
+    catch (e) { console.warn('[design-comments] local save failed:', e && e.message); }
+  };
   LocalStore.prototype.getThreads = function () {
     var d = this._read();
     return Promise.resolve(d.threads.map(function (t) {
@@ -194,6 +324,16 @@
     var d = this._read();
     function upd(arr) { arr.forEach(function (x) { if (x.created_by === oldName) x.created_by = newName; }); }
     upd(d.threads); upd(d.comments);
+    this._write(d);
+    return Promise.resolve();
+  };
+  LocalStore.prototype.dump = function () { return Promise.resolve(this._read()); };
+  LocalStore.prototype.load = function (data) {
+    var d = this._read();
+    var tIds = {}; d.threads.forEach(function (t) { tIds[t.id] = 1; });
+    (data.threads || []).forEach(function (t) { if (t && t.id && !tIds[t.id]) { d.threads.push(t); tIds[t.id] = 1; } });
+    var cIds = {}; d.comments.forEach(function (c) { cIds[c.id] = 1; });
+    (data.comments || []).forEach(function (c) { if (c && c.id && !cIds[c.id]) { d.comments.push(c); cIds[c.id] = 1; } });
     this._write(d);
     return Promise.resolve();
   };
@@ -260,12 +400,29 @@
       this._req('/dc_comments?project_key=' + pk + '&created_by=' + old, { method: 'PATCH', body: body })
     ]);
   };
+  SupabaseStore.prototype.dump = function () {
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    return Promise.all([
+      this._req('/dc_threads?project_key=' + pk + '&order=created_at.asc'),
+      this._req('/dc_comments?project_key=' + pk + '&order=created_at.asc')
+    ]).then(function (r) { return { threads: r[0] || [], comments: r[1] || [] }; });
+  };
+  SupabaseStore.prototype.load = function (data) {
+    var self = this, pk = this.projectKey;
+    function up(path, rows) {
+      if (!rows || !rows.length) return Promise.resolve();
+      return self._req(path, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(rows) });
+    }
+    var threads = (data.threads || []).map(function (t) { return Object.assign({}, t, { project_key: pk }); });
+    var comments = (data.comments || []).map(function (c) { return Object.assign({}, c, { project_key: pk }); });
+    return up('/dc_threads', threads).then(function () { return up('/dc_comments', comments); });
+  };
 
   // --------------------------------------------------------------------------
   // State + identity
   // --------------------------------------------------------------------------
   var S = {
-    cfg: null, store: null, online: false, name: '',
+    cfg: null, store: null, online: false, isLocal: false, name: '',
     threads: [], commentMode: false, filter: 'open',
     host: null, shadow: null, ui: {}, activeThreadId: null
   };
@@ -273,15 +430,34 @@
   function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
   function setName(n) { S.name = n; try { localStorage.setItem('dc:name', n); } catch (e) {} }
 
+  // Local dev always runs OFFLINE (comments stay in this browser). A deployed
+  // demo with Supabase creds runs SHARED. These are the hosts we treat as local.
+  function isLocalEnv() {
+    if (location.protocol === 'file:') return true;
+    var h = location.hostname || '';
+    return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' ||
+           h === '::1' || h === '[::1]' || /\.local$/.test(h);
+  }
+
+  // Ignore empty values, unreplaced build placeholders (%VITE_X%), and template
+  // dummies (YOUR-...), so leftover config never flips the widget into a broken
+  // "online" state pointed at invalid Supabase creds.
+  function cleanCred(v) {
+    if (v == null) return undefined;
+    v = String(v).trim();
+    if (!v || v.charAt(0) === '%' || /YOUR[-_]/i.test(v)) return undefined;
+    return v;
+  }
+
   function resolveConfig(user) {
     user = user || {};
     var d = (CURRENT_SCRIPT && CURRENT_SCRIPT.dataset) || {};
-    var w = (window.DesignComments && window.DesignComments.config) || {};
+    var w = (window.CommentApp && window.CommentApp.config) || {};
     var enabled = pick(user.enabled, w.enabled, d.enabled);
     return {
       projectKey: pick(user.projectKey, w.projectKey, d.projectKey, 'default'),
-      supabaseUrl: pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl),
-      supabaseAnonKey: pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey),
+      supabaseUrl: cleanCred(pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl)),
+      supabaseAnonKey: cleanCred(pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey)),
       gitSha: pick(user.gitSha, w.gitSha, d.gitSha),
       branch: pick(user.branch, w.branch, d.branch),
       deployUrl: pick(user.deployUrl, w.deployUrl, d.deployUrl, location.origin),
@@ -303,16 +479,25 @@
   'border:2px solid;border-color:#fff var(--wd) var(--wd) #fff;box-shadow:3px 3px 0 rgba(0,0,0,.5)}' +
 '.dc-pin:hover{filter:brightness(1.12)}' +
 '.dc-pin:active{border-color:var(--wd) #fff #fff var(--wd)}' +
-'.dc-pin--stale{outline:2px dotted #000;outline-offset:1px}' +
 '.dc-pin__n{position:absolute;top:-8px;right:-8px;min-width:15px;height:15px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:10px;line-height:13px;text-align:center;border:1px solid #000}' +
 '.dc-toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:' + (Z + 5) + ';display:flex;gap:4px;align-items:center;background:var(--wf);padding:3px;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
+'.dc-btn.dc-hide{align-self:flex-end;width:24px;height:18px}' +
+'.dc-btn.dc-hide svg{width:12px;height:12px}' +
+'.dc-toolbar.dc-collapsed{gap:0}' +
+'.dc-toolbar.dc-collapsed .dc-status,.dc-toolbar.dc-collapsed .dc-list,.dc-toolbar.dc-collapsed .dc-toggle{display:none}' +
+'.dc-status{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;cursor:default}' +
+'.dc-status__dot{width:14px;height:14px;border:1px solid #000;background:#808080}' +
+'.dc-status--online .dc-status__dot{background:#008000}' +
+'.dc-status--offline .dc-status__dot{background:#808080}' +
+'.dc-tip{position:fixed;z-index:' + (Z + 20) + ';max-width:220px;background:#ffffe1;color:#000;border:1px solid #000;padding:3px 7px;font-size:11px;line-height:1.45;pointer-events:none;box-shadow:1px 1px 0 rgba(0,0,0,.4)}' +
+'.dc-tip[hidden]{display:none}' +
 '.dc-btn{pointer-events:auto;width:32px;height:32px;border:none;border-radius:0;background:var(--wf);color:#000;cursor:pointer;' +
   'display:flex;align-items:center;justify-content:center;position:relative;' +
   'box-shadow:inset -1px -1px var(--wd),inset 1px 1px var(--wh),inset -2px -2px var(--wl),inset 2px 2px var(--wt)}' +
-'.dc-btn:active,.dc-toggle.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
-'.dc-toggle.active{background:var(--wn);color:#fff}' +
+'.dc-btn:active,.dc-btn.active{box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wd),inset -2px -2px var(--wt),inset 2px 2px var(--wl)}' +
+'.dc-btn.active{background:var(--wn);color:#fff}' +
 '.dc-btn svg{width:16px;height:16px;display:block}' +
 '.dc-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 2px;background:#ff0;color:#000;' +
   'font-size:11px;font-weight:700;line-height:14px;text-align:center;border:1px solid #000}' +
@@ -330,7 +515,6 @@
 '.dc-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}' +
 '.dc-chip{background:var(--wf);border:1px solid;border-color:var(--wh) var(--wl) var(--wl) var(--wh);padding:1px 5px;font-size:11px;color:#000;white-space:nowrap}' +
 '.dc-chip--res{background:var(--wtl);color:#fff;border-color:var(--wtl)}' +
-'.dc-chip--stale{background:#ff0;color:#000;border-color:#000}' +
 '.dc-chip--nav{background:var(--wn);color:#fff;border-color:var(--wn);cursor:pointer}' +
 '.dc-comments{max-height:280px;overflow:auto;padding:2px;margin:3px;background:#fff;' +
   'box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
@@ -371,8 +555,13 @@
 '.dc-item__main{flex:1;min-width:0}' +
 '.dc-item__text{font-size:12px;color:#000;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
 '.dc-item__meta{margin-top:3px;font-size:10px;color:var(--wl);display:flex;gap:4px;flex-wrap:wrap;align-items:center}' +
-'.dc-empty{padding:30px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;text-align:center;color:var(--wl);font-size:12px;line-height:1.7}' +
+'.dc-clippy{image-rendering:pixelated}' +
+'.dc-clippy svg{display:block}' +
 '.dc-me{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px 3px;flex-wrap:wrap}' +
+'.dc-backup{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px;margin:0 3px;flex-wrap:wrap}' +
+'.dc-divider{margin:3px 6px;border-top:1px solid var(--wl);border-bottom:1px solid var(--wh)}' +
+'.dc-backup__txt{font-size:11px;color:var(--wl)}' +
 '.dc-me__txt{font-size:12px;color:#000}' +
 '.dc-me__input{flex:1;min-width:110px}' +
 '.dc-namebar{display:flex;align-items:center;gap:6px;background:#fff;padding:3px 4px 3px 7px;box-shadow:inset -1px -1px var(--wh),inset 1px 1px var(--wl),inset -2px -2px var(--wt),inset 2px 2px var(--wd)}' +
@@ -391,6 +580,8 @@
   // --------------------------------------------------------------------------
   var ICON_CHAT = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="1" y="2" width="14" height="9"/><rect x="3" y="11" width="3" height="3"/></svg>';
   var ICON_LIST = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="2" y="3" width="12" height="2"/><rect x="2" y="7" width="12" height="2"/><rect x="2" y="11" width="12" height="2"/></svg>';
+  var ICON_CHEV_DOWN = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="6" width="2" height="2"/><rect x="5" y="8" width="2" height="2"/><rect x="7" y="10" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/><rect x="11" y="6" width="2" height="2"/></svg>';
+  var ICON_CHEV_UP = '<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><rect x="3" y="10" width="2" height="2"/><rect x="5" y="8" width="2" height="2"/><rect x="7" y="6" width="2" height="2"/><rect x="9" y="8" width="2" height="2"/><rect x="11" y="10" width="2" height="2"/></svg>';
 
   // --------------------------------------------------------------------------
   // UI construction
@@ -409,20 +600,125 @@
     var overlay = el('<div class="dc-overlay"></div>');
     var toolbar = el(
       '<div class="dc-toolbar">' +
-        '<button class="dc-btn dc-list" title="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
-        '<button class="dc-btn dc-toggle" title="Comment mode (drop a pin)">' + ICON_CHAT + '</button>' +
+        '<button class="dc-btn dc-toggle" aria-label="Make a comment" data-tip="Make a comment (C)">' + ICON_CHAT + '</button>' +
+        '<button class="dc-btn dc-list" aria-label="All comments" data-tip="All comments">' + ICON_LIST + '<span class="dc-badge" hidden>0</span></button>' +
+        '<span class="dc-status"><span class="dc-status__dot"></span></span>' +
+        '<button class="dc-btn dc-hide" aria-label="Hide" data-tip="Hide (H)">' + ICON_CHEV_DOWN + '</button>' +
       '</div>'
     );
     S.shadow.appendChild(overlay);
     S.shadow.appendChild(toolbar);
 
+    S.ui.tip = el('<div class="dc-tip" role="tooltip" hidden></div>');
+    S.shadow.appendChild(S.ui.tip);
+
     S.ui.overlay = overlay;
+    S.ui.toolbar = toolbar;
+    S.ui.status = toolbar.querySelector('.dc-status');
     S.ui.toggle = toolbar.querySelector('.dc-toggle');
     S.ui.listBtn = toolbar.querySelector('.dc-list');
+    S.ui.hideBtn = toolbar.querySelector('.dc-hide');
     S.ui.badge = toolbar.querySelector('.dc-badge');
 
     S.ui.toggle.addEventListener('click', function () { setCommentMode(!S.commentMode); });
     S.ui.listBtn.addEventListener('click', togglePanel);
+    S.ui.hideBtn.addEventListener('click', function () { setHidden(!S.hidden); });
+    S.ui.status.addEventListener('mouseenter', function () { showTip(S.ui.status.dataset.tip || '', S.ui.status, S.ui.status.dataset.tipTitle || ''); });
+    S.ui.status.addEventListener('mouseleave', hideTip);
+    [S.ui.hideBtn, S.ui.listBtn, S.ui.toggle].forEach(function (btn) {
+      btn.addEventListener('mouseenter', function () { showTip(btn.dataset.tip || '', btn); });
+      btn.addEventListener('mouseleave', hideTip);
+    });
+    applyStatus();
+
+    S.hidden = false;
+    try { S.hidden = localStorage.getItem('dc:hidden') === '1'; } catch (e) {}
+    applyHidden();
+  }
+
+  // Win95-style hover tooltip — replaces the native browser title on the status
+  // chip so the hint matches the widget's look.
+  function showTip(text, anchorEl, title) {
+    if (!S.ui.tip || !text) return;
+    if (title) {
+      S.ui.tip.textContent = '';
+      var strong = document.createElement('strong');
+      strong.textContent = title;
+      S.ui.tip.appendChild(strong);
+      S.ui.tip.appendChild(document.createElement('br'));
+      S.ui.tip.appendChild(document.createTextNode(text));
+    } else {
+      S.ui.tip.textContent = text;
+    }
+    S.ui.tip.style.left = '-9999px';
+    S.ui.tip.style.top = '-9999px';
+    S.ui.tip.hidden = false;
+    var r = anchorEl.getBoundingClientRect();
+    var tw = S.ui.tip.offsetWidth, th = S.ui.tip.offsetHeight;
+    var left = clamp(r.left + r.width / 2 - tw / 2, 6, window.innerWidth - tw - 6);
+    var top = r.top - th - 6;
+    if (top < 6) top = r.bottom + 6;
+    S.ui.tip.style.left = left + 'px';
+    S.ui.tip.style.top = top + 'px';
+  }
+  function hideTip() { if (S.ui.tip) S.ui.tip.hidden = true; }
+
+  // Shows whether threads are Shared (deployed + Supabase) or Offline (local
+  // dev / no backend) in the toolbar.
+  function applyStatus() {
+    if (!S.ui.status) return;
+    var online = S.online;
+    S.ui.status.classList.toggle('dc-status--online', online);
+    S.ui.status.classList.toggle('dc-status--offline', !online);
+    S.ui.status.removeAttribute('title');
+    S.ui.status.dataset.tipTitle = online ? 'Online' : 'Offline';
+    S.ui.status.dataset.tip = online
+      ? 'Comments are shared with everyone viewing this demo.'
+      : 'Comments are stored locally on your computer. No one else will see them.';
+  }
+
+  // Collapse the widget down to just the toggle handle (and hide all pins). The
+  // handle keeps its on-screen spot so it never jumps; clicking it expands the
+  // toolbar again. Persisted across reloads.
+  function applyHidden() {
+    if (S.ui.toolbar) {
+      if (S.hidden) {
+        // Pin the toolbar to its current right edge before collapsing so the
+        // Hide handle (now the right-most icon) stays put instead of jumping.
+        var right = window.innerWidth - S.ui.toolbar.getBoundingClientRect().right;
+        S.ui.toolbar.style.left = 'auto';
+        S.ui.toolbar.style.right = right + 'px';
+        S.ui.toolbar.style.transform = 'none';
+        S.ui.toolbar.classList.add('dc-collapsed');
+      } else {
+        S.ui.toolbar.classList.remove('dc-collapsed');
+        S.ui.toolbar.style.left = '';
+        S.ui.toolbar.style.right = '';
+        S.ui.toolbar.style.transform = '';
+      }
+    }
+    if (S.ui.overlay) S.ui.overlay.style.display = S.hidden ? 'none' : '';
+    if (S.ui.hideBtn) {
+      S.ui.hideBtn.innerHTML = S.hidden ? ICON_CHEV_UP : ICON_CHEV_DOWN;
+      var hideLabel = S.hidden ? 'Show' : 'Hide';
+      var tipText = hideLabel + ' (H)';
+      S.ui.hideBtn.setAttribute('aria-label', hideLabel);
+      S.ui.hideBtn.dataset.tip = tipText;
+      // Refresh the tooltip in place if it's already showing for this button.
+      if (S.ui.tip && !S.ui.tip.hidden) showTip(tipText, S.ui.hideBtn);
+    }
+  }
+  function setHidden(on) {
+    S.hidden = on;
+    try { localStorage.setItem('dc:hidden', on ? '1' : ''); } catch (e) {}
+    if (on) {
+      closePanel();
+      closePopover();
+      closeComposer();
+      setCommentMode(false);
+    }
+    applyHidden();
+    if (!on) renderPins();
   }
 
   function setCommentMode(on) {
@@ -502,12 +798,43 @@
       return (parts.join(' \u00b7 ') + ' \u2016 ' + firstH2).toLowerCase().slice(0, 240);
     } catch (e) { return ''; }
   }
+  // The set of visible h1/h2 headings (in DOM order). Used for tolerant view
+  // matching: secondary UI (side panels, drawers) can add or remove their OWN
+  // headings without changing the main view, so we compare heading SETS by
+  // containment rather than demanding an identical signature.
+  function viewHeads() {
+    try {
+      var out = [], nodes = document.querySelectorAll('h1, h2'), i, t;
+      for (i = 0; i < nodes.length; i++) {
+        t = headingText(nodes[i]);
+        if (t) out.push(t.toLowerCase().slice(0, 120));
+      }
+      return out;
+    } catch (e) { return []; }
+  }
+  // True when one heading set is contained in the other (either direction) — i.e.
+  // they describe the same view and only differ by a transient panel's heading.
+  function headsCompatible(a, b) {
+    var small = a.length <= b.length ? a : b;
+    var big = a.length <= b.length ? b : a;
+    var set = {}, i;
+    for (i = 0; i < big.length; i++) set[big[i]] = 1;
+    for (i = 0; i < small.length; i++) if (!set[small[i]]) return false;
+    return true;
+  }
+  // The main title of a legacy signature (the part after the separator), so older
+  // pins also ignore transient panel headings that pollute the h1 portion.
+  function sigMainTitle(sig) {
+    var idx = (sig || '').indexOf(' \u2016 ');
+    return idx >= 0 ? sig.slice(idx + 3) : (sig || '');
+  }
   function currentView() {
     return {
       pathname: location.pathname,
       search: location.search || '',
       hash: routeHash(location.hash),
-      sig: computeViewSig()
+      sig: computeViewSig(),
+      heads: viewHeads()
     };
   }
   // String form, used to detect when the *view* (not just the path) changed.
@@ -520,7 +847,7 @@
   // needs a new field/column.
   function threadView(t) { return (t && t.anchor && t.anchor.view) || null; }
   function captureView() {
-    return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig() };
+    return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig(), heads: viewHeads() };
   }
   // Does thread `t` belong to the view currently on screen?
   function onThisView(t, cv) {
@@ -530,9 +857,17 @@
     cv = cv || currentView();
     if (v.s != null && v.s !== cv.search) return false;
     if (v.h != null && v.h !== cv.hash) return false;
-    // Only enforce the DOM signature when BOTH sides are known, so a view we
-    // can't read (empty sig) falls back to route matching instead of hiding.
-    if (v.sig && cv.sig && v.sig !== cv.sig) return false;
+    // Tolerant heading-set match (new threads store `heads`): a side panel that
+    // adds its own heading must NOT hide a pin that belongs to the main view.
+    // Exclude only when both sets are non-empty AND neither contains the other
+    // (a genuinely different view).
+    if (v.heads && cv.heads) {
+      if (v.heads.length && cv.heads.length && !headsCompatible(v.heads, cv.heads)) return false;
+      return true;
+    }
+    // Legacy threads (no `heads`): compare only the main title, ignoring the h1
+    // portion that transient panels pollute. Both sides must be known to exclude.
+    if (v.sig && cv.sig && sigMainTitle(v.sig) !== sigMainTitle(cv.sig)) return false;
     return true;
   }
 
@@ -545,12 +880,20 @@
     if (k === lastViewKey) return;
     lastViewKey = k;
     closeComposer();
-    closePopover();
+    // Keep an open comment popover if it still belongs to the current view, so a
+    // deep-linked/just-opened comment doesn't close itself when the SPA finishes
+    // rendering and the view signature shifts. Only close once we've actually
+    // moved to a view the thread doesn't belong to.
+    if (S.ui.pop && S.activeThreadId) {
+      var openT = S.threads.find(function (x) { return x.id === S.activeThreadId; });
+      if (!openT || !onThisView(openT, currentView())) closePopover();
+    }
     renderPins();
     if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
   }
 
   function renderPins() {
+    if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
     // Pins only render on the exact view where they were created (avoids
     // cross-page AND cross-view ghosts — e.g. a list pin leaking onto a detail
@@ -562,7 +905,6 @@
       var pin = el('<button class="dc-pin"></button>');
       pin.style.background = t.resolved ? '#008080' : colorFor(t.created_by);
       pin.classList.toggle('dc-pin--resolved', !!t.resolved);
-      pin.classList.toggle('dc-pin--stale', !!pos.stale);
       pin.textContent = initials(t.created_by);
       if (t.comments && t.comments.length > 1) {
         var n = el('<span class="dc-pin__n"></span>');
@@ -570,6 +912,14 @@
         pin.appendChild(n);
       }
       pin.dataset.id = t.id;
+      pin._node = pos.node;
+      pin._lastText = Date.now();
+      // Only show a pin when its anchored element is actually present on the
+      // current screen. Otherwise hide it (the reposition loop re-shows it if the
+      // element appears). This stops comments made on one view — e.g. the create
+      // wizard — from floating onto another view like the requests list, where
+      // their element doesn't exist.
+      if (!pos.found) pin.style.display = 'none';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
       pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
@@ -579,20 +929,43 @@
       });
       S.ui.overlay.appendChild(pin);
     });
+    ensureRepositionLoop();
   }
 
   function repositionPins() {
-    if (!S.ui.overlay) return;
+    if (!S.ui.overlay || S.hidden) return;
     var pins = S.ui.overlay.querySelectorAll('.dc-pin');
     var map = {};
     S.threads.forEach(function (t) { map[t.id] = t; });
     pins.forEach(function (pin) {
       var t = map[pin.dataset.id];
       if (!t) return;
-      var pos = resolveAnchor(t.anchor);
+      var a = t.anchor || {};
+      // Fast path: the cached element is still live on screen — just re-read its
+      // box. This runs every frame so the pin tracks scrolling and layout shifts
+      // without an expensive DOM lookup.
+      if (pin._node && document.contains(pin._node) && isVisible(pin._node)) {
+        var p = posFromNode(pin._node, a);
+        pin.style.display = '';
+        pin.style.left = (p.x - window.scrollX) + 'px';
+        pin.style.top = (p.y - window.scrollY) + 'px';
+        return;
+      }
+      // Cache miss (element re-rendered or removed). Retry with the cheap
+      // strategies every frame; gate the expensive text scan to a few times a
+      // second so a moved element can still be recovered without hurting perf.
+      var now = Date.now();
+      var allowText = (now - (pin._lastText || 0)) > 300;
+      if (allowText) pin._lastText = now;
+      var pos = resolveAnchor(a, allowText);
+      pin._node = pos.node;
+      // Hide the pin whenever its anchored element isn't on the current screen
+      // (and re-show it the moment it is) — keeps pins glued to real elements and
+      // off views where their target doesn't exist.
+      if (!pos.found) { pin.style.display = 'none'; return; }
+      pin.style.display = '';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
-      pin.classList.toggle('dc-pin--stale', !!pos.stale);
     });
   }
 
@@ -621,9 +994,9 @@
       } else {
         input = null;
         container.innerHTML =
-          '<div class="dc-namebar"><span class="dc-namebar__label">Commenting as</span>' +
+          '<div class="dc-namebar">' +
           '<span class="dc-namebar__name">' + esc(S.name) + '</span>' +
-          '<button class="dc-namebar__edit" type="button" data-edit>Edit</button></div>';
+          '<button class="dc-namebar__edit" type="button" data-edit>Change name</button></div>';
         container.querySelector('[data-edit]').addEventListener('click', function () {
           editing = true; paint(); if (changeCb) changeCb();
         });
@@ -728,7 +1101,6 @@
   }
   function renderThreadPopover(t, x, y) {
     if (S.ui.pop) S.ui.pop.remove();
-    var posInfo = resolveAnchor(t.anchor);
     var comments = (t.comments || []).map(function (c) {
       return '<div class="dc-comment">' +
         '<div class="dc-avatar" style="background:' + colorFor(c.created_by) + '">' + esc(initials(c.created_by)) + '</div>' +
@@ -741,7 +1113,6 @@
     var meta = '<span class="dc-chip">' + esc(t.route || '/') + '</span>';
     if (t.git_sha) meta += '<span class="dc-chip">' + esc(shortSha(t.git_sha)) + (t.branch ? ' \u00b7 ' + esc(t.branch) : '') + '</span>';
     if (t.resolved) meta += '<span class="dc-chip dc-chip--res">Resolved</span>';
-    if (posInfo.stale) meta += '<span class="dc-chip dc-chip--stale">Moved/stale</span>';
 
     var pop = el(
       '<div class="dc-pop dc-card">' +
@@ -784,11 +1155,12 @@
       S.store.setResolved(t.id, !t.resolved).then(refresh).then(function () {
         var nt = S.threads.find(function (x) { return x.id === t.id; });
         if (nt) renderThreadPopover(nt, x, y);
-      });
+      }).catch(function (err) { alert('Could not update comment: ' + err.message); });
     });
     pop.querySelector('[data-delete]').addEventListener('click', function () {
       if (!confirm('Delete this whole thread?')) return;
-      S.store.remove(t.id).then(function () { closePopover(); return refresh(); });
+      S.store.remove(t.id).then(function () { closePopover(); return refresh(); })
+        .catch(function (err) { alert('Could not delete: ' + err.message); });
     });
 
     function doReply() {
@@ -823,7 +1195,43 @@
     if (S.ui.panel && S.ui.panel.classList.contains('open')) { closePanel(); return; }
     openPanel();
   }
-  function closePanel() { if (S.ui.panel) S.ui.panel.classList.remove('open'); }
+  function closePanel() {
+    if (S.ui.panel) S.ui.panel.classList.remove('open');
+    if (S.ui.listBtn) S.ui.listBtn.classList.remove('active');
+  }
+  // Local comments live in this browser only (cleared if the user wipes site
+  // data). Export writes a JSON backup; Import merges one back in (also handy for
+  // handing comments to a teammate).
+  function exportComments() {
+    Promise.resolve(S.store.dump()).then(function (data) {
+      var payload = {
+        project_key: S.cfg.projectKey,
+        exported_at: new Date().toISOString(),
+        threads: data.threads || [],
+        comments: data.comments || []
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'comment-app-' + (S.cfg.projectKey || 'comments') + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function (e) { alert('Could not export comments: ' + e.message); });
+  }
+  function importComments(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(reader.result); }
+      catch (e) { alert('That file is not valid JSON.'); return; }
+      Promise.resolve(S.store.load(data)).then(refresh).then(function () {
+        if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+      }).catch(function (e) { alert('Could not import comments: ' + e.message); });
+    };
+    reader.readAsText(file);
+  }
+
   function openPanel() {
     if (!S.ui.panel) {
       var panel = el(
@@ -836,6 +1244,15 @@
             '<button data-f="version">This version</button>' +
           '</div>' +
           '<div class="dc-list"></div>' +
+          '<div class="dc-backup">' +
+            '<span class="dc-backup__txt">Stored in this browser \u2014 Export before clearing browser data.</span>' +
+            '<div class="dc-actions">' +
+              '<button class="dc-b dc-b--ghost" data-export>Export</button>' +
+              '<button class="dc-b dc-b--ghost" data-import>Import</button>' +
+            '</div>' +
+            '<input type="file" accept="application/json,.json" data-import-file hidden />' +
+          '</div>' +
+          '<div class="dc-divider"></div>' +
           '<div class="dc-me"></div>' +
         '</div>'
       );
@@ -845,20 +1262,37 @@
       panel.querySelectorAll('.dc-seg button').forEach(function (b) {
         b.addEventListener('click', function () { S.filter = b.dataset.f; renderPins(); renderPanel(); });
       });
+      panel.querySelector('[data-export]').addEventListener('click', exportComments);
+      var importFile = panel.querySelector('[data-import-file]');
+      panel.querySelector('[data-import]').addEventListener('click', function () { importFile.click(); });
+      importFile.addEventListener('change', function () {
+        if (importFile.files && importFile.files[0]) importComments(importFile.files[0]);
+        importFile.value = '';
+      });
     }
     renderPanel();
+    if (S.ui.listBtn) S.ui.listBtn.classList.add('active');
     requestAnimationFrame(function () { S.ui.panel.classList.add('open'); });
   }
   function renderPanel() {
     if (!S.ui.panel) return;
+    var counts = {
+      open: S.threads.filter(function (t) { return !t.resolved; }).length,
+      all: S.threads.length,
+      version: S.threads.filter(function (t) { return sameVersion(t); }).length
+    };
+    var labels = { open: 'Open', all: 'All', version: 'This version' };
     S.ui.panel.querySelectorAll('.dc-seg button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.f === S.filter);
+      var f = b.dataset.f;
+      b.classList.toggle('active', f === S.filter);
+      var n = counts[f] || 0;
+      b.textContent = labels[f] + (n > 0 ? ' (' + n + ')' : '');
     });
     renderMe();
     var list = S.ui.panel.querySelector('.dc-list');
     var items = visibleThreads();
     if (!items.length) {
-      list.innerHTML = '<div class="dc-empty">No comments here yet.<br>Turn on comment mode and click anywhere on the screen.</div>';
+      list.innerHTML = '<div class="dc-empty">' + clippyArt() + '<div>No comments here yet.<br>Turn on comment mode and click anywhere on the screen.</div></div>';
       return;
     }
     list.innerHTML = '';
@@ -1012,16 +1446,73 @@
     requestAnimationFrame(function () { rafPending = false; repositionPins(); });
   }
 
+  // Primary anchoring mechanism: a requestAnimationFrame loop that re-syncs every
+  // pin to its target element's live on-screen position. This tracks the element
+  // no matter what moves it — window scroll, an inner scroll container, momentum,
+  // or layout shifts — without relying on scroll events (which don't bubble and
+  // are easy to miss for nested scrollers). Runs only while pins are visible and
+  // the tab is active, then stops on its own.
+  var reposRaf = null;
+  function repositionLoop() {
+    repositionPins();
+    if (document.hidden || !S.ui.overlay || S.ui.overlay.childElementCount === 0) {
+      reposRaf = null;
+      return;
+    }
+    reposRaf = requestAnimationFrame(repositionLoop);
+  }
+  function ensureRepositionLoop() {
+    if (reposRaf == null && !document.hidden && S.ui.overlay && S.ui.overlay.childElementCount > 0) {
+      reposRaf = requestAnimationFrame(repositionLoop);
+    }
+  }
+
+  // Drill through (possibly nested) shadow roots to the truly-focused element —
+  // focus inside our own shadow DOM surfaces as the host in document.activeElement.
+  function deepActiveEl() {
+    var a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  }
+  // True when the user is entering text (input/textarea/select/contenteditable),
+  // so single-key shortcuts like "C" never hijack typing.
+  function isTypingTarget() {
+    var a = deepActiveEl();
+    if (!a || !a.tagName) return false;
+    var tag = a.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || a.isContentEditable === true;
+  }
+
   function attachGlobalListeners() {
     document.addEventListener('click', onDocClickCapture, true);
-    window.addEventListener('scroll', scheduleReposition, { passive: true });
+    // Belt-and-suspenders nudges (the rAF loop above is the primary mechanism):
+    // capture phase also catches scrolls inside nested containers, and resize
+    // triggers an immediate re-sync.
+    window.addEventListener('scroll', scheduleReposition, { passive: true, capture: true });
     window.addEventListener('resize', scheduleReposition, { passive: true });
+    // Resume the loop when the tab becomes visible again.
+    document.addEventListener('visibilitychange', ensureRepositionLoop);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (S.ui.composer) closeComposer();
         else if (S.ui.pop) closePopover();
         else if (S.commentMode) setCommentMode(false);
         else closePanel();
+        return;
+      }
+      // Single-key shortcuts (Figma-style) — only when the user isn't typing in
+      // a field and no modifier is held, so they never hijack text entry or
+      // browser/OS shortcuts like Cmd/Ctrl+C.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget()) {
+        var k = e.key ? e.key.toLowerCase() : '';
+        if (k === 'c') {
+          if (S.hidden) return; // widget collapsed — nothing to comment with
+          e.preventDefault();
+          setCommentMode(!S.commentMode);
+        } else if (k === 'h') {
+          e.preventDefault();
+          setHidden(!S.hidden); // H both hides and shows the widget
+        }
       }
     });
     // Detect SPA navigations (pushState/replaceState don't fire popstate).
@@ -1058,17 +1549,21 @@
     S.cfg = resolveConfig(userConfig);
     if (!S.cfg.enabled) return;
     S.name = getName();
-    S.online = !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
+    // Local dev is always offline; a deployed demo with Supabase creds is shared.
+    S.isLocal = isLocalEnv();
+    S.online = !S.isLocal && !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
     S.store = S.online ? new SupabaseStore(S.cfg) : new LocalStore(S.cfg.projectKey);
     buildUI();
     refresh().then(openFromHash);
     attachGlobalListeners();
     lastViewKey = currentViewKey();
     if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
-    console.info('[design-comments] ready (' + (S.online ? 'shared via Supabase' : 'local only') + ', project "' + S.cfg.projectKey + '")');
+    console.info('[design-comments] ready (' +
+      (S.online ? 'shared via Supabase' : (S.isLocal ? 'offline \u2014 local dev' : 'offline \u2014 no backend')) +
+      ', project "' + S.cfg.projectKey + '")');
   }
 
-  window.DesignComments = Object.assign(window.DesignComments || {}, {
+  window.CommentApp = Object.assign(window.CommentApp || {}, {
     version: '0.1.0',
     init: init,
     refresh: refresh,

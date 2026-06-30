@@ -153,7 +153,7 @@ interface Playbook {
   lastUpdated: string;
 }
 
-const defaultPlaybooks: Playbook[] = [
+export const defaultPlaybooks: Playbook[] = [
   {
     id: 'CHG-ACCESS-001',
     name: 'User Access Provisioning',

@@ -1,10 +1,14 @@
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { MD, LG, SM } from '@zendeskgarden/react-typography';
-import { Button } from '@zendeskgarden/react-buttons';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Accordion } from '@zendeskgarden/react-accordions';
-import { Well } from '@zendeskgarden/react-notifications';
+import styled from "styled-components";
+import {
+  Accordion,
+  Button,
+  LG,
+  MD,
+  PALETTE,
+  SM,
+  Tag,
+  Well,
+} from "@zendesk-ui/react-components";
 
 const PanelContainer = styled.div`
   width: 360px;
@@ -98,20 +102,18 @@ interface RecommendationDetailsPanelProps {
 
 export default function RecommendationDetailsPanel({
   recommendation,
-  onClose
+  onClose,
 }: RecommendationDetailsPanelProps) {
   return (
     <PanelContainer>
       <PanelHeader>
-        <LG isBold>
-          Recommendation details
-        </LG>
+        <LG isBold>Recommendation details</LG>
       </PanelHeader>
 
       <PanelContent>
         <TopPaddedSection>
           <Section>
-            <LG isBold style={{ marginBottom: '12px' }}>
+            <LG isBold style={{ marginBottom: "12px" }}>
               {recommendation.title}
             </LG>
             <BenefitBox>
@@ -130,7 +132,7 @@ export default function RecommendationDetailsPanel({
 
           <Section>
             <SectionTitle>Rationale</SectionTitle>
-            <MD style={{ color: PALETTE.grey[700], lineHeight: '20px' }}>
+            <MD style={{ color: PALETTE.grey[700], lineHeight: "20px" }}>
               {recommendation.rationale}
             </MD>
           </Section>
@@ -146,9 +148,11 @@ export default function RecommendationDetailsPanel({
             <Accordion.Panel>
               <AccordionContent>
                 <MD style={{ color: PALETTE.grey[700] }}>
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                  <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
                     {recommendation.insights.map((insight, index) => (
-                      <li key={index} style={{ marginBottom: '8px' }}>{insight}</li>
+                      <li key={index} style={{ marginBottom: "8px" }}>
+                        {insight}
+                      </li>
                     ))}
                   </ul>
                 </MD>
@@ -163,9 +167,11 @@ export default function RecommendationDetailsPanel({
             <Accordion.Panel>
               <AccordionContent>
                 <MD style={{ color: PALETTE.grey[700] }}>
-                  <ol style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+                  <ol style={{ margin: 0, padding: 0, listStyle: "none" }}>
                     {recommendation.nextSteps.map((step, index) => (
-                      <li key={index} style={{ marginBottom: '8px' }}>{step}</li>
+                      <li key={index} style={{ marginBottom: "8px" }}>
+                        {step}
+                      </li>
                     ))}
                   </ol>
                 </MD>
@@ -177,7 +183,7 @@ export default function RecommendationDetailsPanel({
         <PaddedSection>
           <Section>
             <Well>
-              <SM style={{ color: PALETTE.grey[600], marginBottom: '4px' }}>
+              <SM style={{ color: PALETTE.grey[600], marginBottom: "4px" }}>
                 Based on analysis of
               </SM>
               <MD>{recommendation.context}</MD>

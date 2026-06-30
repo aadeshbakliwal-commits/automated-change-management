@@ -1,17 +1,21 @@
-import { useState } from 'react';
-import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { IconButton, Button } from '@zendeskgarden/react-buttons';
-import { Avatar } from '@zendeskgarden/react-avatars';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Timeline } from '@zendeskgarden/react-accordions';
-import { Well } from '@zendeskgarden/react-notifications';
-import { MD, SM } from '@zendeskgarden/react-typography';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
-import CircleIcon from '@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react';
-import CheckCircleFillIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
-import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Avatar,
+  Button,
+  IconButton,
+  MD,
+  PALETTE,
+  SM,
+  Tag,
+  Timeline,
+  Well,
+} from "@zendesk-ui/react-components";
+import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
+import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
+import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 
 const Container = styled.div`
   margin-bottom: 24px;
@@ -26,22 +30,21 @@ const Header = styled.h3`
   color: ${PALETTE.grey[800]};
 `;
 
-
 const ItemHeader = styled.div<{ isClickable?: boolean }>`
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
-  cursor: ${props => props.isClickable ? 'pointer' : 'default'};
+  cursor: ${(props) => (props.isClickable ? "pointer" : "default")};
 
   &:hover {
-    opacity: ${props => props.isClickable ? 0.8 : 1};
+    opacity: ${(props) => (props.isClickable ? 0.8 : 1)};
   }
 `;
 
 const StatusName = styled(MD)<{ isActive?: boolean }>`
-  font-weight: ${props => props.isActive ? 600 : 500};
-  color: ${props => props.isActive ? PALETTE.blue[700] : PALETTE.grey[800]};
+  font-weight: ${(props) => (props.isActive ? 600 : 500)};
+  color: ${(props) => (props.isActive ? PALETTE.blue[700] : PALETTE.grey[800])};
 `;
 
 const StatusTime = styled(SM)`
@@ -53,7 +56,8 @@ const ExpandIcon = styled.div<{ isExpanded: boolean }>`
   align-items: center;
   color: ${PALETTE.grey[600]};
   transition: transform 0.2s;
-  transform: ${props => props.isExpanded ? 'rotate(180deg)' : 'rotate(0deg)'};
+  transform: ${(props) =>
+    props.isExpanded ? "rotate(180deg)" : "rotate(0deg)"};
 `;
 
 const ItemDetails = styled(MD)`
@@ -71,8 +75,6 @@ const ApprovalGrid = styled.div`
   gap: 12px;
   margin-bottom: 16px;
 `;
-
-
 
 const TaskList = styled.div`
   display: flex;
@@ -114,7 +116,7 @@ const TaskTitle = styled(MD)<{ completed?: boolean }>`
   font-weight: 600;
   color: ${PALETTE.grey[800]};
   line-height: 20px;
-  text-decoration: ${props => props.completed ? 'line-through' : 'none'};
+  text-decoration: ${(props) => (props.completed ? "line-through" : "none")};
 `;
 
 const TaskDescription = styled(SM)`
@@ -162,42 +164,41 @@ const CommentText = styled.div`
   border-radius: 8px;
 `;
 
-
 // Stage data with embedded approvals and tasks
 const APPROVAL_GROUPS = [
   {
-    id: '1',
-    name: 'Security Team Review',
-    description: 'Security assessment for OAuth 2.0 implementation',
-    status: 'pending',
-    approver: 'Security Team',
+    id: "1",
+    name: "Security Team Review",
+    description: "Security assessment for OAuth 2.0 implementation",
+    status: "pending",
+    approver: "Security Team",
     isGroup: true,
-    date: 'Dec 20, 2025',
-    timestamp: new Date('2026-05-15T11:00:00')
+    date: "Dec 20, 2025",
+    timestamp: new Date("2026-05-15T11:00:00"),
   },
   {
-    id: '2',
-    name: 'IT Director Approval',
-    description: 'Infrastructure capacity and resource allocation',
-    status: 'approved',
-    approver: 'Carol Davis',
+    id: "2",
+    name: "IT Director Approval",
+    description: "Infrastructure capacity and resource allocation",
+    status: "approved",
+    approver: "Carol Davis",
     isGroup: false,
-    date: 'Dec 18, 2025',
-    timestamp: new Date('2026-05-15T13:00:00')
+    date: "Dec 18, 2025",
+    timestamp: new Date("2026-05-15T13:00:00"),
   },
   {
-    id: '3',
-    name: 'CAB Review',
-    description: 'Change Advisory Board impact assessment',
-    status: 'pending',
-    approver: 'David Lee',
+    id: "3",
+    name: "CAB Review",
+    description: "Change Advisory Board impact assessment",
+    status: "pending",
+    approver: "David Lee",
     isGroup: false,
-    date: 'Dec 21, 2025',
-    timestamp: new Date('2026-05-15T15:00:00')
-  }
+    date: "Dec 21, 2025",
+    timestamp: new Date("2026-05-15T15:00:00"),
+  },
 ];
 
-type Stage = 'Review' | 'Scheduled' | 'Implementation' | 'Post-Implementation';
+type Stage = "Review" | "Scheduled" | "Implementation" | "Post-Implementation";
 
 interface Task {
   id: number;
@@ -226,37 +227,78 @@ interface ProgressionTimelineProps {
   onSelectApproval?: (approvalId: string) => void;
 }
 
-export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onOpenTasksPanel, onSelectApproval }: ProgressionTimelineProps) {
-  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({
-    Review: true, // Current stage expanded by default
-    Implementation: true,
-    General: true
-  });
+export default function ProgressionTimeline({
+  tasks,
+  comments,
+  onTaskToggle,
+  onOpenTasksPanel,
+  onSelectApproval,
+}: ProgressionTimelineProps) {
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>(
+    {
+      Review: true, // Current stage expanded by default
+      Implementation: true,
+      General: true,
+    },
+  );
 
   const toggleStage = (status: string) => {
-    setExpandedStages(prev => ({
+    setExpandedStages((prev) => ({
       ...prev,
-      [status]: !prev[status]
+      [status]: !prev[status],
     }));
   };
 
   // Filter tasks by stage
   const getTasksForStage = (stage: Stage | null) => {
-    return tasks.filter(task => task.stage === stage);
+    return tasks.filter((task) => task.stage === stage);
   };
 
-  const reviewTasks = getTasksForStage('Review');
-  const scheduledTasks = getTasksForStage('Scheduled');
-  const implementationTasks = getTasksForStage('Implementation');
+  const reviewTasks = getTasksForStage("Review");
+  const scheduledTasks = getTasksForStage("Scheduled");
+  const implementationTasks = getTasksForStage("Implementation");
   const generalTasks = getTasksForStage(null);
 
   // Create timeline events for stages only
-  const timelineEvents: Array<{ type: 'stage'; stage: string; timestamp: Date; description: string; isActive?: boolean }> = [
-    { type: 'stage', stage: 'Draft', timestamp: new Date('2026-05-15T08:00:00'), description: 'Change request created by Riley Green' },
-    { type: 'stage', stage: 'Review', timestamp: new Date('2026-05-15T09:00:00'), description: 'Pending approval from governance groups', isActive: true },
-    { type: 'stage', stage: 'Scheduled', timestamp: new Date('2026-05-16T00:00:00'), description: 'Change scheduled for deployment window (2026-05-15 02:00 UTC)' },
-    { type: 'stage', stage: 'Implementation', timestamp: new Date('2026-05-17T00:00:00'), description: 'Executing deployment tasks' },
-    { type: 'stage', stage: 'Complete', timestamp: new Date('2026-05-18T00:00:00'), description: 'Change successfully deployed and verified' }
+  const timelineEvents: Array<{
+    type: "stage";
+    stage: string;
+    timestamp: Date;
+    description: string;
+    isActive?: boolean;
+  }> = [
+    {
+      type: "stage",
+      stage: "Draft",
+      timestamp: new Date("2026-05-15T08:00:00"),
+      description: "Change request created by Riley Green",
+    },
+    {
+      type: "stage",
+      stage: "Review",
+      timestamp: new Date("2026-05-15T09:00:00"),
+      description: "Pending approval from governance groups",
+      isActive: true,
+    },
+    {
+      type: "stage",
+      stage: "Scheduled",
+      timestamp: new Date("2026-05-16T00:00:00"),
+      description:
+        "Change scheduled for deployment window (2026-05-15 02:00 UTC)",
+    },
+    {
+      type: "stage",
+      stage: "Implementation",
+      timestamp: new Date("2026-05-17T00:00:00"),
+      description: "Executing deployment tasks",
+    },
+    {
+      type: "stage",
+      stage: "Complete",
+      timestamp: new Date("2026-05-18T00:00:00"),
+      description: "Change successfully deployed and verified",
+    },
   ];
 
   const formatRelativeTime = (date: Date) => {
@@ -266,25 +308,33 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
 
     if (diffHours < 1) {
       const diffMins = Math.floor(diffMs / (1000 * 60));
-      return `${diffMins} ${diffMins === 1 ? 'minute' : 'minutes'} ago`;
+      return `${diffMins} ${diffMins === 1 ? "minute" : "minutes"} ago`;
     }
     if (diffHours < 24) {
-      return `${diffHours} ${diffHours === 1 ? 'hour' : 'hours'} ago`;
+      return `${diffHours} ${diffHours === 1 ? "hour" : "hours"} ago`;
     }
     const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago`;
+    return `${diffDays} ${diffDays === 1 ? "day" : "days"} ago`;
   };
 
   const renderStageComments = (stage: string) => {
-    const stageComments = comments.filter(c => c.stage === stage).sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    const stageComments = comments
+      .filter((c) => c.stage === stage)
+      .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
     if (stageComments.length === 0) return null;
 
     return (
-      <Well style={{ marginTop: '16px', padding: '20px' }}>
-        <MD style={{ fontWeight: 600, color: PALETTE.grey[800], marginBottom: '16px' }}>
+      <Well style={{ marginTop: "16px", padding: "20px" }}>
+        <MD
+          style={{
+            fontWeight: 600,
+            color: PALETTE.grey[800],
+            marginBottom: "16px",
+          }}
+        >
           Conversation
         </MD>
-        {stageComments.map(comment => (
+        {stageComments.map((comment) => (
           <CommentBubble key={comment.id}>
             <Avatar size="extraextrasmall" backgroundColor="grey">
               <UserIcon />
@@ -292,7 +342,9 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
             <CommentBody>
               <CommentHeader>
                 <CommentAuthor>{comment.author}</CommentAuthor>
-                <CommentTime>• {formatRelativeTime(comment.timestamp)}</CommentTime>
+                <CommentTime>
+                  • {formatRelativeTime(comment.timestamp)}
+                </CommentTime>
               </CommentHeader>
               <CommentText>{comment.content}</CommentText>
             </CommentBody>
@@ -302,16 +354,30 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
     );
   };
 
-  const renderTimelineItem = (event: { type: 'stage'; stage: string; timestamp: Date; description: string; isActive?: boolean }) => {
+  const renderTimelineItem = (event: {
+    type: "stage";
+    stage: string;
+    timestamp: Date;
+    description: string;
+    isActive?: boolean;
+  }) => {
     const stage = event.stage;
-    const isReviewStage = stage === 'Review';
-    const isScheduledStage = stage === 'Scheduled';
-    const isImplementationStage = stage === 'Implementation';
+    const isReviewStage = stage === "Review";
+    const isScheduledStage = stage === "Scheduled";
+    const isImplementationStage = stage === "Implementation";
 
     return (
       <Timeline.Item key={`stage-${stage}`}>
         <Timeline.Content>
-          <ItemHeader isClickable={isReviewStage || isScheduledStage || isImplementationStage} onClick={() => (isReviewStage || isScheduledStage || isImplementationStage) && toggleStage(stage)}>
+          <ItemHeader
+            isClickable={
+              isReviewStage || isScheduledStage || isImplementationStage
+            }
+            onClick={() =>
+              (isReviewStage || isScheduledStage || isImplementationStage) &&
+              toggleStage(stage)
+            }
+          >
             <StatusName isActive={event.isActive}>{stage}</StatusName>
             <StatusTime>• {formatRelativeTime(event.timestamp)}</StatusTime>
             {event.isActive && (
@@ -331,46 +397,67 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
           {isReviewStage && expandedStages.Review && (
             <ExpandedContent>
               <ApprovalGrid>
-                {APPROVAL_GROUPS.map(group => (
-                  <Well key={group.id} style={{ padding: '20px' }}>
-                    <div style={{ marginBottom: '12px' }}>
-                      <Tag size="small" hue={group.status === 'approved' ? 'green' : 'blue'}>
-                        {group.status === 'approved' ? 'Approved' : 'Decision pending'}
+                {APPROVAL_GROUPS.map((group) => (
+                  <Well key={group.id} style={{ padding: "20px" }}>
+                    <div style={{ marginBottom: "12px" }}>
+                      <Tag
+                        size="small"
+                        hue={group.status === "approved" ? "green" : "blue"}
+                      >
+                        {group.status === "approved"
+                          ? "Approved"
+                          : "Decision pending"}
                       </Tag>
                     </div>
                     <MD
                       style={{
                         fontWeight: 600,
                         color: PALETTE.blue[700],
-                        cursor: 'pointer',
-                        textDecoration: 'none',
-                        marginBottom: '8px',
-                        display: 'block'
+                        cursor: "pointer",
+                        textDecoration: "none",
+                        marginBottom: "8px",
+                        display: "block",
                       }}
                       onClick={() => onSelectApproval?.(group.id)}
-                      onMouseOver={(e) => e.currentTarget.style.textDecoration = 'underline'}
-                      onMouseOut={(e) => e.currentTarget.style.textDecoration = 'none'}
+                      onMouseOver={(e) =>
+                        (e.currentTarget.style.textDecoration = "underline")
+                      }
+                      onMouseOut={(e) =>
+                        (e.currentTarget.style.textDecoration = "none")
+                      }
                     >
                       {group.name}
                     </MD>
-                    <SM style={{ color: PALETTE.grey[700], marginBottom: '16px' }}>
+                    <SM
+                      style={{ color: PALETTE.grey[700], marginBottom: "16px" }}
+                    >
                       {group.description}
                     </SM>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginBottom: "12px",
+                      }}
+                    >
                       <Avatar size="extraextrasmall" backgroundColor="grey">
                         {group.isGroup ? <UserGroupIcon /> : <UserIcon />}
                       </Avatar>
-                      <MD style={{ color: PALETTE.grey[800] }}>{group.approver}</MD>
+                      <MD style={{ color: PALETTE.grey[800] }}>
+                        {group.approver}
+                      </MD>
                     </div>
                     <SM style={{ color: PALETTE.grey[600] }}>
-                      {group.status === 'approved' ? 'Approved on' : 'Sent on'} {group.date}
+                      {group.status === "approved" ? "Approved on" : "Sent on"}{" "}
+                      {group.date}
                     </SM>
                   </Well>
                 ))}
               </ApprovalGrid>
 
               {reviewTasks.length > 0 && (
-                <Well style={{ marginTop: '16px', padding: '0 0 20px 0' }}>
+                <Well style={{ marginTop: "16px", padding: "0 0 20px 0" }}>
                   <TasksHeader>
                     <span>Tasks</span>
                     {onOpenTasksPanel && (
@@ -380,22 +467,30 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
                     )}
                   </TasksHeader>
                   <TaskList>
-                    {reviewTasks.map(task => (
+                    {reviewTasks.map((task) => (
                       <TaskItem key={task.id}>
                         <TaskCheckbox>
                           <IconButton
                             isBasic
                             size="small"
                             onClick={() => onTaskToggle(task.id)}
-                            aria-label={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`}
+                            aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
                           >
-                            {task.completed ? <CheckCircleFillIcon /> : <CircleIcon />}
+                            {task.completed ? (
+                              <CheckCircleFillIcon />
+                            ) : (
+                              <CircleIcon />
+                            )}
                           </IconButton>
                         </TaskCheckbox>
                         <TaskDetails>
-                          <TaskTitle completed={task.completed}>{task.title}</TaskTitle>
+                          <TaskTitle completed={task.completed}>
+                            {task.title}
+                          </TaskTitle>
                           {task.description && (
-                            <TaskDescription>{task.description}</TaskDescription>
+                            <TaskDescription>
+                              {task.description}
+                            </TaskDescription>
                           )}
                         </TaskDetails>
                       </TaskItem>
@@ -404,7 +499,7 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
                 </Well>
               )}
 
-              {renderStageComments('Review')}
+              {renderStageComments("Review")}
             </ExpandedContent>
           )}
 
@@ -412,41 +507,49 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
           {isScheduledStage && expandedStages.Scheduled && (
             <ExpandedContent>
               {scheduledTasks.length > 0 && (
-              <Well style={{ padding: '0 0 20px 0' }}>
-                <TasksHeader>
-                  <span>Tasks</span>
-                  {onOpenTasksPanel && (
-                    <Button isBasic size="small" onClick={onOpenTasksPanel}>
-                      Manage
-                    </Button>
-                  )}
-                </TasksHeader>
-                <TaskList>
-                  {scheduledTasks.map(task => (
-                    <TaskItem key={task.id}>
-                      <TaskCheckbox>
-                        <IconButton
-                          isBasic
-                          size="small"
-                          onClick={() => onTaskToggle(task.id)}
-                          aria-label={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`}
-                        >
-                          {task.completed ? <CheckCircleFillIcon /> : <CircleIcon />}
-                        </IconButton>
-                      </TaskCheckbox>
-                      <TaskDetails>
-                        <TaskTitle completed={task.completed}>{task.title}</TaskTitle>
-                        {task.description && (
-                          <TaskDescription>{task.description}</TaskDescription>
-                        )}
-                      </TaskDetails>
-                    </TaskItem>
-                  ))}
-                </TaskList>
-              </Well>
+                <Well style={{ padding: "0 0 20px 0" }}>
+                  <TasksHeader>
+                    <span>Tasks</span>
+                    {onOpenTasksPanel && (
+                      <Button isBasic size="small" onClick={onOpenTasksPanel}>
+                        Manage
+                      </Button>
+                    )}
+                  </TasksHeader>
+                  <TaskList>
+                    {scheduledTasks.map((task) => (
+                      <TaskItem key={task.id}>
+                        <TaskCheckbox>
+                          <IconButton
+                            isBasic
+                            size="small"
+                            onClick={() => onTaskToggle(task.id)}
+                            aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
+                          >
+                            {task.completed ? (
+                              <CheckCircleFillIcon />
+                            ) : (
+                              <CircleIcon />
+                            )}
+                          </IconButton>
+                        </TaskCheckbox>
+                        <TaskDetails>
+                          <TaskTitle completed={task.completed}>
+                            {task.title}
+                          </TaskTitle>
+                          {task.description && (
+                            <TaskDescription>
+                              {task.description}
+                            </TaskDescription>
+                          )}
+                        </TaskDetails>
+                      </TaskItem>
+                    ))}
+                  </TaskList>
+                </Well>
               )}
 
-              {renderStageComments('Scheduled')}
+              {renderStageComments("Scheduled")}
             </ExpandedContent>
           )}
 
@@ -454,41 +557,49 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
           {isImplementationStage && expandedStages.Implementation && (
             <ExpandedContent>
               {implementationTasks.length > 0 && (
-              <Well style={{ padding: '0 0 20px 0' }}>
-                <TasksHeader>
-                  <span>Tasks</span>
-                  {onOpenTasksPanel && (
-                    <Button isBasic size="small" onClick={onOpenTasksPanel}>
-                      Manage
-                    </Button>
-                  )}
-                </TasksHeader>
-                <TaskList>
-                  {implementationTasks.map(task => (
-                    <TaskItem key={task.id}>
-                      <TaskCheckbox>
-                        <IconButton
-                          isBasic
-                          size="small"
-                          onClick={() => onTaskToggle(task.id)}
-                          aria-label={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`}
-                        >
-                          {task.completed ? <CheckCircleFillIcon /> : <CircleIcon />}
-                        </IconButton>
-                      </TaskCheckbox>
-                      <TaskDetails>
-                        <TaskTitle completed={task.completed}>{task.title}</TaskTitle>
-                        {task.description && (
-                          <TaskDescription>{task.description}</TaskDescription>
-                        )}
-                      </TaskDetails>
-                    </TaskItem>
-                  ))}
-                </TaskList>
-              </Well>
+                <Well style={{ padding: "0 0 20px 0" }}>
+                  <TasksHeader>
+                    <span>Tasks</span>
+                    {onOpenTasksPanel && (
+                      <Button isBasic size="small" onClick={onOpenTasksPanel}>
+                        Manage
+                      </Button>
+                    )}
+                  </TasksHeader>
+                  <TaskList>
+                    {implementationTasks.map((task) => (
+                      <TaskItem key={task.id}>
+                        <TaskCheckbox>
+                          <IconButton
+                            isBasic
+                            size="small"
+                            onClick={() => onTaskToggle(task.id)}
+                            aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
+                          >
+                            {task.completed ? (
+                              <CheckCircleFillIcon />
+                            ) : (
+                              <CircleIcon />
+                            )}
+                          </IconButton>
+                        </TaskCheckbox>
+                        <TaskDetails>
+                          <TaskTitle completed={task.completed}>
+                            {task.title}
+                          </TaskTitle>
+                          {task.description && (
+                            <TaskDescription>
+                              {task.description}
+                            </TaskDescription>
+                          )}
+                        </TaskDetails>
+                      </TaskItem>
+                    ))}
+                  </TaskList>
+                </Well>
               )}
 
-              {renderStageComments('Implementation')}
+              {renderStageComments("Implementation")}
             </ExpandedContent>
           )}
         </Timeline.Content>
@@ -505,19 +616,21 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
 
       {/* General Tasks - Not tied to specific stage */}
       {generalTasks.length > 0 && (
-        <div style={{ marginTop: '24px' }}>
-          <ItemHeader isClickable onClick={() => toggleStage('General')}>
-            <Header style={{ fontSize: '16px', margin: 0 }}>General tasks</Header>
+        <div style={{ marginTop: "24px" }}>
+          <ItemHeader isClickable onClick={() => toggleStage("General")}>
+            <Header style={{ fontSize: "16px", margin: 0 }}>
+              General tasks
+            </Header>
             <ExpandIcon isExpanded={expandedStages.General || false}>
               <ChevronDownIcon />
             </ExpandIcon>
           </ItemHeader>
-          <ItemDetails style={{ marginTop: '8px' }}>Tasks not tied to a specific stage</ItemDetails>
+          <ItemDetails style={{ marginTop: "8px" }}>
+            Tasks not tied to a specific stage
+          </ItemDetails>
 
           {expandedStages.General && (
-            <Well
-              style={{ marginTop: '16px', padding: '0 0 20px 0' }}
-            >
+            <Well style={{ marginTop: "16px", padding: "0 0 20px 0" }}>
               <TasksHeader>
                 <span>Tasks</span>
                 {onOpenTasksPanel && (
@@ -527,24 +640,28 @@ export default function ProgressionTimeline({ tasks, comments, onTaskToggle, onO
                 )}
               </TasksHeader>
               <TaskList>
-                {generalTasks.map(task => (
+                {generalTasks.map((task) => (
                   <TaskItem key={task.id}>
                     <TaskCheckbox>
                       <IconButton
                         isBasic
                         size="small"
                         onClick={() => onTaskToggle(task.id)}
-                        aria-label={`Mark ${task.title} as ${task.completed ? 'incomplete' : 'complete'}`}
+                        aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
                       >
-                        {task.completed ? <CheckCircleFillIcon /> : <CircleIcon />}
+                        {task.completed ? (
+                          <CheckCircleFillIcon />
+                        ) : (
+                          <CircleIcon />
+                        )}
                       </IconButton>
                     </TaskCheckbox>
                     <TaskDetails>
-                      <TaskTitle completed={task.completed}>{task.title}</TaskTitle>
+                      <TaskTitle completed={task.completed}>
+                        {task.title}
+                      </TaskTitle>
                       {task.description && (
-                        <TaskDescription>
-                          {task.description}
-                        </TaskDescription>
+                        <TaskDescription>{task.description}</TaskDescription>
                       )}
                     </TaskDetails>
                   </TaskItem>
