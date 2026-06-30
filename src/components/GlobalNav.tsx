@@ -7,6 +7,7 @@ import {
   Main,
   ProfileMenu,
 } from '@zendesk-ui/navigation';
+import { PALETTE } from '@zendesk-ui/react-components';
 import TabBar from './ticket/TabBar';
 import ClipboardListIcon from '@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react';
 
@@ -20,6 +21,7 @@ import FoldersIcon from '@zendesk-ui/assets/icons/20px/folders-fill.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
+import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
 
 // Import product icons for product tray
 import ProductSupportIcon from '@zendesk-ui/assets/icons/20px/product-support.svg?react';
@@ -85,7 +87,24 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
       <Header
         startChildren={
           <>
-            <Header.Separator />
+            <Header.Menu
+              button={(props) => (
+                <Header.Button {...props}>
+                  <PlusIcon style={{ width: 20, height: 20, color: PALETTE.grey[700] }} />
+                  <span style={{ paddingInlineStart: 4, textTransform: 'capitalize', color: PALETTE.grey[700] }}>
+                    Add
+                  </span>
+                </Header.Button>
+              )}
+            >
+              <Header.MenuItemGroup legend="New">
+                <Header.MenuItem value="ticket">Ticket</Header.MenuItem>
+                <Header.MenuItem value="user">User</Header.MenuItem>
+                <Header.MenuItem value="organization">Organization</Header.MenuItem>
+                <Header.MenuItem value="search">Search</Header.MenuItem>
+                <Header.MenuItem value="it-asset">IT asset</Header.MenuItem>
+              </Header.MenuItemGroup>
+            </Header.Menu>
             <TabBar
               tabs={tabs}
               selectedTabId={selectedTabId}

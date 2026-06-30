@@ -1,19 +1,32 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { XXL, LG, MD } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Button, Anchor, IconButton } from '@zendeskgarden/react-buttons';
-import { Breadcrumb } from '@zendeskgarden/react-breadcrumbs';
-import { Table } from '@zendeskgarden/react-tables';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Menu, Item } from '@zendeskgarden/react-dropdowns';
-import { Tabs, TabList, Tab, TabPanel } from '@zendeskgarden/react-tabs';
-import { Field, Label, Input } from '@zendeskgarden/react-forms';
+import {
+  ThemeProvider,
+  XXL,
+  LG,
+  MD,
+  PALETTE,
+  Button,
+  Anchor,
+  IconButton,
+  Breadcrumb,
+  Table,
+  Tag,
+  Menu,
+  Item,
+  Tabs,
+  Field,
+  Input,
+} from '@zendesk-ui/react-components';
+import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
+// No Flora equivalent yet — Garden fallbacks (per flora-check).
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
-import ExternalLinkIcon from '@zendeskgarden/svg-icons/src/16/link-stroke.svg?react';
-import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
+
+// Flora exposes these as compound subcomponents.
+const Label = Field.Label;
+const { TabList, Tab } = Tabs;
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
@@ -46,10 +59,6 @@ const PageTitleSection = styled.div``;
 const NewPlaybookButton = styled(Button)`
   flex-shrink: 0;
   white-space: nowrap;
-  padding-top: 0;
-  padding-bottom: 0;
-  padding-left: 15px;
-  padding-right: 15px;
 `;
 
 const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
@@ -211,6 +220,14 @@ const defaultPlaybooks: Playbook[] = [
 ];
 
 export default function ChangeManagementTemplates() {
+  return (
+    <ThemeProvider>
+      <ChangeManagementTemplatesContent />
+    </ThemeProvider>
+  );
+}
+
+function ChangeManagementTemplatesContent() {
   const navigate = useNavigate();
   const [playbooks] = useState<Playbook[]>(defaultPlaybooks);
   const [selectedTab, setSelectedTab] = useState('all');
@@ -290,7 +307,6 @@ export default function ChangeManagementTemplates() {
           </PageDescription>
           <LearnMoreLink href="#" isExternal>
             Learn about Change playbooks
-            <ExternalLinkIcon />
           </LearnMoreLink>
         </PageTitleSection>
         <NewPlaybookButton isPrimary>

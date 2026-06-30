@@ -1,43 +1,190 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import styled from 'styled-components';
-import { Button } from '@zendeskgarden/react-buttons';
-import { Field, Label, Input, Textarea, Select, Hint, Tiles, FileUpload, File, FileList } from '@zendeskgarden/react-forms';
-import { Tag } from '@zendeskgarden/react-tags';
-import { MD, SM, LG, XXL } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Stepper } from '@zendeskgarden/react-accordions';
-import PaperclipIcon from '@zendeskgarden/svg-icons/src/16/paperclip.svg?react';
-import XIcon from '@zendeskgarden/svg-icons/src/12/x-stroke.svg?react';
+import {
+  ThemeProvider,
+  Button,
+  Field,
+  Input,
+  Textarea,
+  Select,
+  Tiles,
+  FileUpload,
+  File,
+  FileList,
+  Tag,
+  SM,
+  MD,
+  LG,
+  XXL,
+  PALETTE,
+  getColor,
+  DEFAULT_THEME,
+  Stepper,
+  Timeline,
+  Table,
+  Combobox,
+  ComboboxField as ComboField,
+  Option,
+  OptGroup,
+  OffsetPagination as Pagination,
+  DatePicker,
+} from '@zendesk-ui/react-components';
+// No Flora 20px equivalent yet — Garden fallback (per flora-check).
+import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
+
+// Flora exposes forms Label / Hint / Message as compound subcomponents of Field.
+const Label = Field.Label;
+const Hint = Field.Hint;
+const Message = Field.Message;
 
 const Container = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f8f9f9;
+  background: ${(p) => getColor({ theme: p.theme, variable: 'background.subtle' })};
 `;
-
 
 const ContentWrapper = styled.div`
   display: flex;
   flex: 1;
   overflow: hidden;
-  background: white;
+  background: ${PALETTE.white};
 `;
 
 const MainColumn = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 40px;
+  padding: ${(p) => p.theme.space.xl};
   padding-bottom: 100px;
 `;
 
-const SheetContainer = styled.div`
-  width: 420px;
+const ContentArea = styled.div`
+  max-width: 1080px;
+  margin: 0 auto;
+`;
+
+const RightColumn = styled.aside`
+  width: 320px;
   flex-shrink: 0;
-  border-left: 1px solid ${PALETTE.grey[300]};
+  border-left: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
   overflow-y: auto;
-  padding: 32px;
-  padding-bottom: 100px;
+  padding: ${(p) => p.theme.space.md};
+  padding-bottom: ${(p) => p.theme.space.base * 25}px;
+`;
+
+const SidebarTitle = styled(MD)`
+  font-weight: 700;
+  color: ${PALETTE.grey[800]};
+  margin-bottom: ${(p) => p.theme.space.base * 4}px;
+`;
+
+const PlaybookName = styled(MD)`
+  font-weight: 600;
+  color: ${PALETTE.grey[800]};
+  margin-bottom: ${(p) => p.theme.space.sm};
+`;
+
+/* Side-by-side label / value rows (grey label, dark value) per the Figma. */
+const MetaRow = styled.div`
+  display: flex;
+  gap: ${(p) => p.theme.space.base * 6}px;
+  align-items: baseline;
+  padding: ${(p) => p.theme.space.xxs} 0;
+`;
+
+const MetaLabel = styled(MD)`
+  flex: 0 0 ${(p) => p.theme.space.base * 28}px;
+  color: ${PALETTE.grey[600]};
+  margin: 0;
+`;
+
+const MetaValue = styled(MD)`
+  flex: 1;
+  color: ${PALETTE.grey[800]};
+  margin: 0;
+`;
+
+const SidebarDivider = styled.div`
+  border-top: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.subtle' })};
+  margin: ${(p) => p.theme.space.md} 0;
+`;
+
+/* Classification table styled like the admin "Change policy" risk matrix:
+   a plain Garden Table inside a rounded, padded card (admin TableCard). */
+const RiskMatrixCard = styled.div`
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: ${(p) => p.theme.space.base * 3}px;
+  overflow: hidden;
+  padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base * 4}px;
+
+  tbody tr:last-child,
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+`;
+
+/* Tighten Garden Timeline's default 20px vertical padding. The content and the
+   dot separator share the same vertical padding so the dot stays aligned. */
+const ExecutionTimeline = styled(Timeline)`
+  [data-garden-id='timeline.content'] {
+    padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base * 4}px;
+  }
+
+  [data-garden-id='timeline.content.separator'] {
+    padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base}px;
+  }
+`;
+
+const LifecycleState = styled(MD)`
+  display: block;
+  color: ${PALETTE.grey[800]};
+`;
+
+const LifecycleApproval = styled(SM)`
+  display: block;
+  color: ${PALETTE.grey[600]};
+`;
+
+const ConflictBanner = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: ${(p) => p.theme.space.sm};
+  margin-top: ${(p) => p.theme.space.md};
+  padding: ${(p) => p.theme.space.sm} ${(p) => p.theme.space.md};
+  border: 1px solid ${PALETTE.yellow[300]};
+  background: ${PALETTE.yellow[100]};
+  border-radius: ${(p) => p.theme.borderRadii.md};
+  color: ${PALETTE.yellow[800]};
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: ${PALETTE.yellow[700]};
+  }
+`;
+
+const TagGroup = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${(p) => p.theme.space.xs};
+`;
+
+const ApprovalRequestCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${(p) => p.theme.space.md};
+  margin-top: ${(p) => p.theme.space.md};
+  padding: ${(p) => p.theme.space.md};
+  border: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
+  border-radius: ${(p) => p.theme.borderRadii.md};
+  background: ${(p) => getColor({ theme: p.theme, variable: 'background.subtle' })};
+`;
+
+const FooterGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${(p) => p.theme.space.sm};
 `;
 
 const StickyFooter = styled.div`
@@ -45,9 +192,9 @@ const StickyFooter = styled.div`
   bottom: 0;
   left: 56px;
   right: 0;
-  background: white;
-  border-top: 1px solid ${PALETTE.grey[300]};
-  padding: 20px 40px;
+  background: ${PALETTE.white};
+  border-top: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
+  padding: ${(p) => p.theme.space.md} ${(p) => p.theme.space.xl};
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -56,75 +203,384 @@ const StickyFooter = styled.div`
 
 const SectionTitle = styled(LG)`
   font-weight: 600;
-  margin-bottom: 24px;
+  margin-bottom: ${(p) => p.theme.space.base * 6}px;
   color: ${PALETTE.grey[800]};
 `;
 
-const StyledTiles = styled(Tiles)`
-  margin-top: 8px;
-
-  /* Grid layout for tiles */
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-`;
-
 const SchedulingTiles = styled(Tiles)`
-  margin-top: 8px;
+  margin-top: ${(p) => p.theme.space.xs};
 
-  /* Grid layout for scheduling tiles */
+  /* Responsive grid so any number of recommended slots flows cleanly */
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: ${(p) => p.theme.space.sm};
 `;
 
-const FormSection = styled.div`
-  margin-bottom: 32px;
-`;
-
-const OverviewSection = styled.div`
-  margin-bottom: 24px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;
-
-const OverviewItem = styled.div`
-  margin-bottom: 16px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;
-
-const ProcessList = styled.div`
+const SlotTags = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: ${(p) => p.theme.space.xs};
+  margin-top: ${(p) => p.theme.space.sm};
 `;
 
-const ProcessItem = styled.div`
+const DateTimeRow = styled.div`
   display: flex;
-  gap: 12px;
+  gap: ${(p) => p.theme.space.xs};
   align-items: flex-start;
 `;
 
+const DatePickerWrap = styled.div`
+  flex: 1 1 auto;
+  min-width: 0;
+`;
 
+const TimeFieldWrap = styled.div`
+  flex: 0 0 132px;
+`;
 
+const FormSection = styled.div`
+  margin-bottom: ${(p) => p.theme.space.lg};
+`;
+
+const RequiredIndicator = styled.span`
+  margin-left: ${(p) => p.theme.space.xxs};
+`;
+
+/* ---- Playbook selection (step 1) ---- */
+
+const FilterRow = styled.div`
+  display: flex;
+  gap: ${(p) => p.theme.space.base * 4}px;
+  align-items: flex-end;
+  margin-bottom: ${(p) => p.theme.space.base * 4}px;
+`;
+
+const PaginationWrap = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: ${(p) => p.theme.space.lg};
+`;
+
+const PlaybookTiles = styled(Tiles)`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: ${(p) => p.theme.space.base * 4}px;
+  text-align: left;
+
+  /* No tile icon is used, so remove Garden's icon indent on the description */
+  [data-garden-id='forms.tile_description'] {
+    margin-left: 0;
+  }
+`;
+
+const TileHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: ${(p) => p.theme.space.xs};
+  margin-bottom: ${(p) => p.theme.space.xs};
+`;
+
+const TileTitle = styled.span`
+  font-weight: 700;
+  line-height: 1.3;
+  min-width: 0;
+`;
+
+const Badge = styled(Tag)`
+  flex-shrink: 0;
+`;
+
+const EmptyState = styled.div`
+  padding: ${(p) => p.theme.space.base * 6}px 0;
+  color: ${PALETTE.grey[600]};
+`;
+
+const TwoColRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: ${(p) => p.theme.space.base * 6}px;
+`;
+
+const DowntimeRow = styled.div`
+  display: flex;
+  gap: ${(p) => p.theme.space.sm};
+  align-items: flex-end;
+`;
+
+type Playbook = {
+  id: string;
+  name: string;
+  badge: 'Standard' | 'Normal' | 'Emergency';
+  description: string;
+  successRate: number | null;
+};
+
+// Change models offered when starting a change request. Default is listed first.
+const PLAYBOOKS: Playbook[] = [
+  { id: 'default', name: 'Default', badge: 'Normal', description: 'Default change model.', successRate: null },
+  { id: 'change-registration', name: 'Change Registration', badge: 'Standard', description: 'This model is customized. Intend to capture low-risk changes. There are no approvals associated with this change model.', successRate: null },
+  { id: 'cloud-infrastructure', name: 'Cloud Infrastructure', badge: 'Normal', description: 'This model can be used for provisioning and decommissioning cloud infrastructure services', successRate: 100 },
+  { id: 'emergency', name: 'Emergency', badge: 'Emergency', description: 'ITIL Mode 1 Emergency Change', successRate: null },
+  { id: 'network', name: 'Network', badge: 'Normal', description: 'This model can be used to create the Changes associated to network.', successRate: 95 },
+  { id: 'normal', name: 'Normal', badge: 'Normal', description: 'ITIL Mode 1 Normal Change', successRate: 90 },
+  { id: 'ot-change-advanced', name: 'OT Change - Advanced', badge: 'Normal', description: 'OT Change process with approvals', successRate: null },
+  { id: 'ot-change-basic', name: 'OT Change - Basic', badge: 'Standard', description: 'OT Change process without approvals', successRate: null },
+  { id: 'ot-change-remediation', name: 'OT Change - Remediation', badge: 'Normal', description: 'For remediation of vulnerable items', successRate: null },
+  { id: 'add-network-switch', name: 'Add network switch to datacenter cabinet', badge: 'Standard', description: 'This standard change template describes adding a new network switch to a datacenter cabinet', successRate: 100 },
+  { id: 'reboot-windows-server', name: 'Reboot Windows Server', badge: 'Standard', description: 'Reboot a Windows Server (after patching or to clear a fault) making sure that it is removed from monitoring alerts, that network attached storage is detached, and that it is gracefully restarted.', successRate: 100 },
+  { id: 'microsoft-monthly-patching', name: 'Microsoft Monthly Patching Cycle', badge: 'Standard', description: 'Microsoft Monthly Patching Cycle', successRate: null },
+  { id: 'decommission-domain-controller', name: 'Decommission local office Domain Controller', badge: 'Standard', description: 'Decommission a server from use including removal from backup, systems management and monitoring systems and disposal of hardware', successRate: 100 },
+];
+
+const BADGE_HUE: Record<Playbook['badge'], string> = {
+  'Standard': 'green',
+  'Normal': 'blue',
+  'Emergency': 'red',
+};
+
+// Number of playbook tiles shown per pagination page.
+const ITEMS_PER_PAGE = 12;
+
+type ChangeType = 'standard' | 'normal' | 'emergency';
+
+type Approval = { role: string; requirement: string };
+
+// Approvals overview is derived from the change type. These are generic ITIL
+// roles already used elsewhere in the prototype (Manager / CAB / ECAB).
+const getApprovals = (type: ChangeType | ''): Approval[] => {
+  switch (type) {
+    case 'standard':
+      return [];
+    case 'emergency':
+      return [{ role: 'Emergency CAB (ECAB)', requirement: 'Post-implementation review' }];
+    case 'normal':
+    default:
+      return [
+        { role: 'Line manager', requirement: 'Required' },
+        { role: 'Change Advisory Board (CAB)', requirement: 'Required' },
+      ];
+  }
+};
+
+const getApprovalSummary = (type: ChangeType | '') => {
+  const approvals = getApprovals(type);
+  if (approvals.length === 0) return 'Pre-approved — no approval required';
+  return approvals.map((a) => a.role).join(' · ');
+};
+
+const capitalize = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : '');
+
+// Read-only label + description for each change type, shown in Classification.
+const CHANGE_TYPE_META: Record<ChangeType, { label: string; description: string }> = {
+  standard: { label: 'Standard', description: 'Pre-approved, low risk changes with established procedures' },
+  normal: { label: 'Normal', description: 'Requires full Change Advisory Board review and approval' },
+  emergency: { label: 'Emergency', description: 'Critical issue requiring immediate implementation' },
+};
+
+type RiskLevel = 'low' | 'medium' | 'high';
+
+const PRIORITY_COLUMNS = ['low', 'medium', 'high'] as const;
+
+// Risk classification matrix (change type × priority), mirrored from the policy
+// risk matrix in admin/GeneratedProcedure.
+const RISK_MATRIX: { type: ChangeType; cells: { risk: RiskLevel; source: 'policy' | 'itil' }[] }[] = [
+  { type: 'standard', cells: [{ risk: 'low', source: 'policy' }, { risk: 'low', source: 'policy' }, { risk: 'medium', source: 'policy' }] },
+  { type: 'normal', cells: [{ risk: 'low', source: 'policy' }, { risk: 'medium', source: 'policy' }, { risk: 'high', source: 'policy' }] },
+  { type: 'emergency', cells: [{ risk: 'medium', source: 'itil' }, { risk: 'high', source: 'policy' }, { risk: 'high', source: 'policy' }] },
+];
+
+// Mock approver groups / users for the "Create approval request" combobox.
+// Group names align with getApprovals() so required approvers can be pre-selected.
+const APPROVER_GROUPS = [
+  'Change Advisory Board (CAB)',
+  'Emergency CAB (ECAB)',
+  'Line manager',
+  'Security team',
+  'Infrastructure team',
+];
+const APPROVER_USERS = ['Alex Rivera', 'Sam Taylor', 'Jordan Lee', 'Morgan Chen'];
+
+// Mock catalog for the "Affected systems" combobox. Users can pick from these or
+// type a value that isn't listed to add it as a custom tag.
+const AFFECTED_SYSTEMS = [
+  'Production Environment',
+  'Staging Environment',
+  'Auth Service',
+  'API Gateway',
+  'User Database',
+  'Payment Service',
+  'Notification Service',
+  'Load Balancer',
+  'Message Queue',
+  'CDN',
+];
+
+// Deterministic mock policy version so the same playbook always shows the same value.
+const POLICY_VERSIONS = ['v1.0', 'v1.4', 'v2.1', 'v2.3', 'v3.0'];
+const getPolicyVersion = (id: string) => {
+  if (!id) return '—';
+  const hash = id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  return POLICY_VERSIONS[hash % POLICY_VERSIONS.length];
+};
+
+const RISK_META: Record<string, { label: string; hue: string }> = {
+  low: { label: 'Low', hue: 'green' },
+  medium: { label: 'Medium', hue: 'yellow' },
+  high: { label: 'High', hue: 'red' },
+};
+
+type BlackoutWindow = { name: string; label: string; start: Date; end: Date };
+
+// Formats a Date as a `YYYY-MM-DDTHH:mm` local string for datetime form state.
+const toLocalInput = (d: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+// 30-minute time options (value in 24h `HH:mm`, label in 12h AM/PM) for the
+// schedule time pickers.
+const TIME_OPTIONS = (() => {
+  const options: { value: string; label: string }[] = [];
+  for (let h = 0; h < 24; h += 1) {
+    for (const m of [0, 30]) {
+      const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      const meridiem = h < 12 ? 'AM' : 'PM';
+      options.push({
+        value,
+        label: `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${meridiem}`,
+      });
+    }
+  }
+  return options;
+})();
+
+// Mock freeze / maintenance / scheduled-change windows used to detect schedule
+// conflicts. Computed relative to "now" so the demo always has a live example.
+const getBlackoutWindows = (): BlackoutWindow[] => {
+  const now = new Date();
+
+  // Upcoming weekend — change freeze (Sat 00:00 through Sun 23:59).
+  const freezeStart = new Date(now);
+  const daysUntilSat = (6 - freezeStart.getDay() + 7) % 7 || 7;
+  freezeStart.setDate(freezeStart.getDate() + daysUntilSat);
+  freezeStart.setHours(0, 0, 0, 0);
+  const freezeEnd = new Date(freezeStart);
+  freezeEnd.setDate(freezeEnd.getDate() + 1);
+  freezeEnd.setHours(23, 59, 59, 0);
+
+  // Datacenter maintenance window — five days out, overnight.
+  const maintStart = new Date(now);
+  maintStart.setDate(maintStart.getDate() + 5);
+  maintStart.setHours(1, 0, 0, 0);
+  const maintEnd = new Date(maintStart);
+  maintEnd.setHours(5, 0, 0, 0);
+
+  // An already-scheduled change — four days out, evening.
+  const schedStart = new Date(now);
+  schedStart.setDate(schedStart.getDate() + 4);
+  schedStart.setHours(22, 0, 0, 0);
+  const schedEnd = new Date(schedStart);
+  schedEnd.setHours(23, 30, 0, 0);
+
+  return [
+    { name: 'the quarterly change freeze window', label: 'Quarterly change freeze', start: freezeStart, end: freezeEnd },
+    { name: 'a datacenter maintenance window', label: 'Datacenter maintenance', start: maintStart, end: maintEnd },
+    { name: 'scheduled change CHG-2087 (database upgrade)', label: 'Scheduled change CHG-2087', start: schedStart, end: schedEnd },
+  ];
+};
 
 interface ChangeRequestWizardProps {
   onCancel: () => void;
   onComplete?: (data: any) => void;
 }
 
-type ChangeType = 'standard' | 'normal' | 'emergency';
+// Date + time field built on the Flora DatePicker. The calendar handles the date
+// while a paired time input preserves the time of day (the calendar is date-only).
+function DateTimeField({
+  label,
+  value,
+  minValue,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  minValue?: Date;
+  onChange: (value: string) => void;
+}) {
+  const parsed = value ? new Date(value) : undefined;
+  const dateValue = parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined;
+  const timeValue = value ? value.slice(11, 16) : '';
 
-export default function ChangeRequestWizard({ onCancel, onComplete }: ChangeRequestWizardProps) {
+  return (
+    <Field>
+      <Label>{label}</Label>
+      <DateTimeRow>
+        <DatePickerWrap>
+          <DatePicker
+            value={dateValue}
+            minValue={minValue}
+            formatDate={(d) =>
+              d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            }
+            onChange={(d) => {
+              if (!d || Number.isNaN(d.getTime())) return;
+              const next = new Date(d);
+              // The calendar only changes the date; keep the chosen time of day.
+              if (dateValue) {
+                next.setHours(dateValue.getHours(), dateValue.getMinutes(), 0, 0);
+              }
+              onChange(toLocalInput(next));
+            }}
+          >
+            <Input placeholder="Select date" />
+          </DatePicker>
+        </DatePickerWrap>
+        <TimeFieldWrap>
+          <ComboField>
+            <ComboField.Label hidden>{`${label} time`}</ComboField.Label>
+            <Combobox
+              key={timeValue || 'unset'}
+              isEditable={false}
+              listboxMaxHeight="240px"
+              placeholder="Time"
+              onChange={(changes) => {
+                if (typeof changes.selectionValue === 'string') {
+                  const datePart = value ? value.slice(0, 10) : toLocalInput(new Date()).slice(0, 10);
+                  onChange(`${datePart}T${changes.selectionValue}`);
+                }
+              }}
+            >
+              {TIME_OPTIONS.map((o) => (
+                <Option
+                  key={o.value}
+                  value={o.value}
+                  label={o.label}
+                  isSelected={o.value === timeValue}
+                />
+              ))}
+            </Combobox>
+          </ComboField>
+        </TimeFieldWrap>
+      </DateTimeRow>
+    </Field>
+  );
+}
+
+export default function ChangeRequestWizard(props: ChangeRequestWizardProps) {
+  return (
+    <ThemeProvider>
+      <ChangeRequestWizardContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizardProps) {
   const [changeType, setChangeType] = useState<ChangeType | ''>('');
   const [currentStep, setCurrentStep] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [schedulingWindow, setSchedulingWindow] = useState<'off-peak' | 'weekend' | 'business' | 'custom'>('off-peak');
+  const [schedulingWindow, setSchedulingWindow] = useState<string>('off-peak');
 
   // Calculate specific scheduling windows
   const getSchedulingWindows = () => {
@@ -170,15 +626,11 @@ export default function ChangeRequestWizard({ onCancel, onComplete }: ChangeRequ
 
   const windows = getSchedulingWindows();
 
-  const formatWindowTime = (start: Date, end: Date) => {
-    const options: Intl.DateTimeFormatOptions = {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    };
+  // Start of today — used to disable past dates in the schedule date pickers.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
+  const formatWindowTime = (start: Date, end: Date) => {
     return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} - ${end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} EST`;
   };
 
@@ -187,88 +639,112 @@ export default function ChangeRequestWizard({ onCancel, onComplete }: ChangeRequ
     description: '',
     priority: '',
     urgency: '',
+    risk: '',
     implementationPlan: '',
     testPlan: '',
     backoutPlan: '',
     plannedStart: '',
     plannedEnd: '',
     expectedDowntime: '',
+    expectedDowntimeUnit: 'minutes',
     userImpact: '',
     affectedSystems: '',
     emergencyReason: ''
   });
 
+  // Pre-fill the default recommended window so the schedule always has concrete
+  // dates even if the requester never opens the slot tiles.
+  useEffect(() => {
+    if (!formData.plannedStart && !formData.plannedEnd) {
+      setFormData((prev) => ({
+        ...prev,
+        plannedStart: toLocalInput(windows.tonight),
+        plannedEnd: toLocalInput(windows.tonightEnd),
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
 
-  // Mock template data
-  const TEMPLATES = [
-    {
-      id: 'database-patch',
-      name: 'Database Patch Template',
-      description: 'Pre-approved process for routine database updates with automated rollback and 2-hour maintenance window.',
-      keywords: ['database', 'patch', 'sql', 'migration', 'schema']
-    },
-    {
-      id: 'auth-update',
-      name: 'Auth Service Update',
-      description: 'Standard change for authentication system updates with security review and zero-downtime rolling deployment.',
-      keywords: ['auth', 'authentication', 'security', 'oauth', 'login', 'identity']
-    },
-    {
-      id: 'infrastructure',
-      name: 'Infrastructure Change',
-      description: 'Normal change requiring CAB approval for infrastructure modifications with full impact assessment.',
-      keywords: ['infrastructure', 'server', 'network', 'cloud', 'aws', 'kubernetes']
-    },
-    {
-      id: 'api-deployment',
-      name: 'API Deployment',
-      description: 'Standard deployment template with automated testing, canary deployment, and instant rollback capability.',
-      keywords: ['api', 'endpoint', 'service', 'microservice', 'deployment']
-    },
-    {
-      id: 'emergency-patch',
-      name: 'Emergency Security Patch',
-      description: 'Emergency change for critical security vulnerabilities requiring expedited approval and immediate deployment.',
-      keywords: ['emergency', 'critical', 'security', 'vulnerability', 'hotfix', 'urgent']
+  // Approval request form — defaults are pre-filled so the requester can review/edit.
+  const [approvalSubject, setApprovalSubject] = useState('Approval to proceed with this change');
+  const [approvalDescription, setApprovalDescription] = useState(
+    'Please review the change details, risk assessment, and implementation and rollback plans, then approve so we can schedule the implementation window.'
+  );
+  // Tracks whether any approver is selected so the combobox placeholder can be
+  // hidden once a selection exists.
+  const [hasApprovers, setHasApprovers] = useState(false);
+  // Validation for the required Basics fields, surfaced when Next is clicked empty.
+  const [basicsErrors, setBasicsErrors] = useState<{ subject?: boolean; description?: boolean }>({});
+
+  // Step 1 — playbook selection. "Default" is pre-selected and can only be
+  // switched (radio tiles can't be unselected), so Next is always available.
+  const [selectedPlaybook, setSelectedPlaybook] = useState<string>('default');
+  const [playbookSearch, setPlaybookSearch] = useState('');
+  const filteredPlaybooks = PLAYBOOKS.filter((p) => {
+    const q = playbookSearch.trim().toLowerCase();
+    return q === '' || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q);
+  });
+
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Return to the first page whenever the search changes.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [playbookSearch]);
+
+  // Paginate the real playbooks, up to ITEMS_PER_PAGE per page. The page count
+  // adjusts to the (filtered) result set.
+  const totalPages = Math.max(1, Math.ceil(filteredPlaybooks.length / ITEMS_PER_PAGE));
+  const pageItems = filteredPlaybooks.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Step 2 — "Affected systems" multiselect combobox. The selection is stored
+  // back into formData.affectedSystems as a comma-separated string so the rest
+  // of the flow keeps its existing data model. Memoized to keep stable array
+  // references for the controlled combobox.
+  const [systemInput, setSystemInput] = useState('');
+  // Selection is uncontrolled (Garden's combobox double-fires `option:click` when
+  // `selectionValue` is controlled, which cancels catalog selections). We sync the
+  // selection into formData one-way via onChange, and bump this key to remount the
+  // combobox so it re-reads programmatic values (e.g. AI auto-fill) as initial tags.
+  const [systemsResetKey, setSystemsResetKey] = useState(0);
+  const selectedSystems = useMemo(
+    () =>
+      formData.affectedSystems
+        ? formData.affectedSystems.split(',').map((s) => s.trim()).filter(Boolean)
+        : [],
+    [formData.affectedSystems]
+  );
+  const systemOptions = useMemo(
+    () => Array.from(new Set([...AFFECTED_SYSTEMS, ...selectedSystems])),
+    [selectedSystems]
+  );
+  const trimmedSystemInput = systemInput.trim();
+  const showAddSystem =
+    trimmedSystemInput.length > 0 &&
+    !systemOptions.some((o) => o.toLowerCase() === trimmedSystemInput.toLowerCase());
+
+  const handleSystemsChange = (changes: {
+    type: string;
+    selectionValue?: string | string[] | null;
+    inputValue?: string;
+  }) => {
+    if (changes.selectionValue !== undefined) {
+      const next = Array.isArray(changes.selectionValue)
+        ? changes.selectionValue
+        : changes.selectionValue
+          ? [changes.selectionValue]
+          : [];
+      setFormData((prev) => ({ ...prev, affectedSystems: next.join(', ') }));
+      setSystemInput('');
+    } else if (changes.inputValue !== undefined) {
+      setSystemInput(changes.inputValue);
     }
-  ];
-
-  // Smart template recommendations based on input
-  const recommendedTemplates = useMemo(() => {
-    const searchText = `${formData.subject} ${formData.description}`.toLowerCase();
-
-    if (!searchText.trim()) {
-      // Default recommendations when nothing is typed
-      return TEMPLATES.slice(0, 3);
-    }
-
-    // Score templates based on keyword matches
-    const scored = TEMPLATES.map(template => {
-      const score = template.keywords.reduce((acc, keyword) => {
-        return acc + (searchText.includes(keyword) ? 1 : 0);
-      }, 0);
-      return { ...template, score };
-    });
-
-    // Sort by score and return top 3
-    return scored
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-  }, [formData.subject, formData.description]);
-
-  // Calculate risk level based on form data
-  const calculateRiskLevel = (): 'low' | 'medium' | 'high' => {
-    if (changeType === 'emergency') return 'high';
-    if (formData.affectedSystems.toLowerCase().includes('database')) return 'high';
-    if (formData.priority === 'critical' || formData.urgency === 'urgent') return 'high';
-    if (changeType === 'standard') return 'low';
-    if (formData.priority === 'high' || formData.urgency === 'high') return 'medium';
-    return 'low';
   };
-
-  const riskLevel = calculateRiskLevel();
 
   const handleGenerateDetails = async () => {
     if (!formData.subject || !formData.description) {
@@ -285,12 +761,14 @@ export default function ChangeRequestWizard({ onCancel, onComplete }: ChangeRequ
       changeType: 'normal' as ChangeType,
       priority: 'medium',
       urgency: 'medium',
+      risk: 'medium',
       implementationPlan: `1. Review current configuration\n2. Apply the changes described: ${formData.subject}\n3. Verify functionality\n4. Monitor for issues`,
       testPlan: `1. Verify the system operates as expected after changes\n2. Test all affected workflows\n3. Confirm no regression in existing functionality`,
       backoutPlan: `1. Document current state before changes\n2. If issues occur, revert to previous configuration\n3. Restore from backup if necessary\n4. Notify stakeholders of rollback`,
       affectedSystems: 'Production Environment',
       userImpact: 'Users may experience brief service interruption during deployment',
-      expectedDowntime: '15 minutes'
+      expectedDowntime: '15',
+      expectedDowntimeUnit: 'minutes'
     };
 
     // Populate the form with generated data
@@ -299,589 +777,677 @@ export default function ChangeRequestWizard({ onCancel, onComplete }: ChangeRequ
       ...formData,
       priority: suggestions.priority,
       urgency: suggestions.urgency,
+      risk: suggestions.risk,
       implementationPlan: suggestions.implementationPlan,
       testPlan: suggestions.testPlan,
       backoutPlan: suggestions.backoutPlan,
       affectedSystems: suggestions.affectedSystems,
       userImpact: suggestions.userImpact,
-      expectedDowntime: suggestions.expectedDowntime
+      expectedDowntime: suggestions.expectedDowntime,
+      expectedDowntimeUnit: suggestions.expectedDowntimeUnit
     });
+    // Remount the affected-systems combobox so the auto-filled value shows as a tag.
+    setSystemsResetKey((k) => k + 1);
 
     setIsGenerating(false);
   };
 
   const handleSubmit = () => {
-    console.log('Creating change request:', { changeType, ...formData });
-    onComplete?.({ changeType, ...formData });
+    console.log('Creating change request:', { playbook: selectedPlaybook, changeType, ...formData });
+    onComplete?.({ playbook: selectedPlaybook, changeType, ...formData });
   };
+
+  // Send the user back to playbook selection to start over.
+  const handleChangePlaybook = () => {
+    setSelectedPlaybook('');
+    setCurrentStep(0);
+  };
+
+  // ----- Derived context for the right sidebar -----
+  const selectedPlaybookObj = PLAYBOOKS.find((p) => p.id === selectedPlaybook);
+  const playbookName = selectedPlaybookObj?.name ?? 'Selected playbook';
+  const policyVersion = getPolicyVersion(selectedPlaybook);
+  const approvals = getApprovals(changeType);
+  const riskMeta = formData.risk ? RISK_META[formData.risk] : null;
+
+  // Only the selected change type + priority cell from the policy risk matrix.
+  const selectedMatrixRow = RISK_MATRIX.find((row) => row.type === changeType);
+  const selectedPriorityIndex = PRIORITY_COLUMNS.findIndex((col) => col === formData.priority);
+  const selectedRiskCell =
+    selectedMatrixRow && selectedPriorityIndex >= 0
+      ? selectedMatrixRow.cells[selectedPriorityIndex]
+      : null;
+
+  const lifecycle: { state: string; detail?: string }[] = [
+    { state: 'Draft' },
+    { state: 'Pending approval', detail: getApprovalSummary(changeType) },
+    { state: 'Scheduled' },
+    { state: 'Implementation' },
+    { state: 'Completed' },
+  ];
+
+  // ----- Schedule conflict detection -----
+  const blackoutWindows = getBlackoutWindows();
+  const getScheduleConflict = (startStr: string, endStr: string): BlackoutWindow | null => {
+    if (!startStr || !endStr) return null;
+    const start = new Date(startStr).getTime();
+    const end = new Date(endStr).getTime();
+    if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return null;
+    return blackoutWindows.find((w) => start < w.end.getTime() && w.start.getTime() < end) ?? null;
+  };
+  const scheduleConflict = getScheduleConflict(formData.plannedStart, formData.plannedEnd);
+
+  // Recommended scheduling windows. This list is data-driven, so any number of
+  // slots can be offered; each is checked against blackout windows so conflicts
+  // surface directly on the tile.
+  const recommendations = [
+    { id: 'off-peak', label: 'Off-peak hours', start: windows.tonight, end: windows.tonightEnd, recommended: true },
+    { id: 'weekend', label: 'Weekend', start: windows.weekend, end: windows.weekendEnd, recommended: false },
+    { id: 'business', label: 'Business hours', start: windows.business, end: windows.businessEnd, recommended: false },
+  ].map((slot) => ({
+    ...slot,
+    conflict: getScheduleConflict(slot.start.toISOString(), slot.end.toISOString()),
+  }));
+
+  const isLastStep = currentStep === 3;
 
   return (
     <Container>
       <ContentWrapper>
         <MainColumn>
-          <XXL style={{ marginBottom: 8 }}>Create change request</XXL>
-          <MD style={{ color: PALETTE.grey[600], marginBottom: 32 }}>
-            Complete the form below to create a new change request. All changes will be reviewed according to your organization's change management policy.
-          </MD>
+          <ContentArea>
+            <XXL style={{ marginBottom: DEFAULT_THEME.space.xs }}>Create change request</XXL>
+            <MD style={{ color: PALETTE.grey[600], marginBottom: DEFAULT_THEME.space.lg }}>
+              Complete the form below to create a new change request. All changes will be reviewed according to your organization's change management policy.
+            </MD>
 
-          <Stepper activeIndex={currentStep}>
-            {/* Step 0: Basics */}
-            <Stepper.Step>
-              <Stepper.Label>Basics</Stepper.Label>
-              <Stepper.Content>
-              <FormSection>
-                <Field>
-                  <Label>Name</Label>
-                  <Input
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    placeholder="Brief summary of the change"
-                  />
-                </Field>
-              </FormSection>
-
-              <FormSection>
-                <Field>
-                  <Label>Description</Label>
-                  <Textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Detailed explanation of what is changing and why..."
-                    rows={6}
-                  />
-                </Field>
-              </FormSection>
-
-              <FormSection>
-                <Field>
-                  <Label>Attachments</Label>
-                  <Hint>Add relevant documentation, diagrams, or supporting files for AI analysis</Hint>
-                  <div style={{ marginTop: '4px' }} onClick={() => {
-                    // Mock file attachments for demo
-                    const mockFiles = [
-                      { name: 'deployment-runbook.pdf', size: 245760, type: 'pdf' },
-                      { name: 'architecture-diagram.png', size: 1024000, type: 'image' },
-                      { name: 'rollback-procedures.docx', size: 51200, type: 'document' }
-                    ];
-                    setAttachments(mockFiles as any);
-                  }}>
-                    <FileUpload
-                      accept="*"
-                      multiple
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files || []);
-                        setAttachments([...attachments, ...files]);
-                      }}
-                    >
-                      <span>Choose files or drag and drop</span>
-                    </FileUpload>
-                  </div>
-                  {attachments.length > 0 && (
-                    <FileList style={{ marginTop: '12px' }}>
-                      {attachments.map((file: any, index) => (
-                        <div key={index} style={{ marginBottom: index < attachments.length - 1 ? '8px' : 0 }}>
-                          <File type={file.type || 'generic'}>
-                            {file.name}
-                            <File.Close
-                              aria-label="Remove file"
-                              onClick={() => {
-                                setAttachments(attachments.filter((_, i) => i !== index));
-                              }}
-                            />
-                          </File>
-                        </div>
-                      ))}
-                    </FileList>
-                  )}
-                </Field>
-              </FormSection>
-
-              </Stepper.Content>
-            </Stepper.Step>
-
-            {/* Step 1: Type & Priority */}
-            <Stepper.Step>
-              <Stepper.Label>Type & priority</Stepper.Label>
-              <Stepper.Content>
-              <SectionTitle>Classification</SectionTitle>
-
-              <FormSection>
-                <Field>
-                  <Label>Change type</Label>
-                  <StyledTiles
-                    name="change-type"
-                    value={changeType as string}
-                    onChange={(e) => setChangeType(e.target.value as ChangeType)}
-                  >
-                  <Tiles.Tile value="standard">
-                    <Tiles.Label>Standard</Tiles.Label>
-                    <Tiles.Description>
-                      Pre-approved, low risk changes with established procedures
-                    </Tiles.Description>
-                  </Tiles.Tile>
-                  <Tiles.Tile value="normal">
-                    <Tiles.Label>Normal</Tiles.Label>
-                    <Tiles.Description>
-                      Requires full Change Advisory Board review and approval
-                    </Tiles.Description>
-                  </Tiles.Tile>
-                  <Tiles.Tile value="emergency">
-                    <Tiles.Label>Emergency</Tiles.Label>
-                    <Tiles.Description>
-                      Critical issue requiring immediate implementation
-                    </Tiles.Description>
-                  </Tiles.Tile>
-                </StyledTiles>
-                </Field>
-              </FormSection>
-
-              {changeType === 'emergency' && (
-                <FormSection>
-                  <Field>
-                    <Label>Reason for emergency</Label>
-                    <Textarea
-                      value={formData.emergencyReason}
-                      onChange={(e) => setFormData({ ...formData, emergencyReason: e.target.value })}
-                      placeholder="Explain why this requires immediate action..."
-                      rows={4}
-                    />
-                    <Hint>
-                      Required to justify bypass of normal approval process
-                    </Hint>
-                  </Field>
-                </FormSection>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                <Field>
-                  <Label>Priority</Label>
-                  <Select
-                    value={formData.priority}
-                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                  >
-                    <option value="">Select priority</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                  </Select>
-                </Field>
-
-                <Field>
-                  <Label>Urgency</Label>
-                  <Select
-                    value={formData.urgency}
-                    onChange={(e) => setFormData({ ...formData, urgency: e.target.value })}
-                  >
-                    <option value="">Select urgency</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </Select>
-                </Field>
-              </div>
-              </Stepper.Content>
-            </Stepper.Step>
-
-            {/* Step 2: Change Plan */}
-            <Stepper.Step>
-              <Stepper.Label>Change plan</Stepper.Label>
-              <Stepper.Content>
-              <SectionTitle>Implementation details</SectionTitle>
-
-              <FormSection>
-                <Field>
-                  <Label>Implementation plan</Label>
-                  <Hint>Provide detailed steps for implementation</Hint>
-                  <Textarea
-                    value={formData.implementationPlan}
-                    onChange={(e) => setFormData({ ...formData, implementationPlan: e.target.value })}
-                    placeholder="Step-by-step instructions for executing this change..."
-                    rows={8}
-                  />
-                </Field>
-              </FormSection>
-
-              <FormSection>
-                <Field>
-                  <Label>Test plan</Label>
-                  <Hint>Define how to verify success</Hint>
-                  <Textarea
-                    value={formData.testPlan}
-                    onChange={(e) => setFormData({ ...formData, testPlan: e.target.value })}
-                    placeholder="How will you verify the change worked correctly..."
-                    rows={6}
-                  />
-                </Field>
-              </FormSection>
-
-              <FormSection>
-                <Field>
-                  <Label>Backout plan</Label>
-                  <Hint>
-                    <strong>Required:</strong> Provide detailed rollback procedures
+            <Stepper activeIndex={currentStep}>
+              {/* Step 0: Select playbook */}
+              <Stepper.Step>
+                <Stepper.Label>Select playbook</Stepper.Label>
+                <Stepper.Content>
+                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
+                    Choose a change model to base this request on.
                   </Hint>
-                  <Textarea
-                    value={formData.backoutPlan}
-                    onChange={(e) => setFormData({ ...formData, backoutPlan: e.target.value })}
-                    placeholder="Critical rollback instructions if something goes wrong..."
-                    rows={6}
-                  />
-                </Field>
-              </FormSection>
-              </Stepper.Content>
-            </Stepper.Step>
 
-            {/* Step 3: Scope & Schedule */}
-            <Stepper.Step>
-              <Stepper.Label>Scope & schedule</Stepper.Label>
-              <Stepper.Content>
-              <SectionTitle>Scheduling</SectionTitle>
+                  <FilterRow>
+                    <Field style={{ width: 400 }}>
+                      <Label>Search</Label>
+                      <Input
+                        value={playbookSearch}
+                        onChange={(e) => setPlaybookSearch(e.target.value)}
+                        placeholder="Search playbooks"
+                      />
+                    </Field>
+                  </FilterRow>
 
-              {changeType !== 'emergency' && (
-                <>
+                  {pageItems.length === 0 ? (
+                    <EmptyState>No playbooks match your search.</EmptyState>
+                  ) : (
+                    <PlaybookTiles
+                      name="playbook"
+                      isCentered={false}
+                      value={selectedPlaybook}
+                      onChange={(e) => setSelectedPlaybook(e.target.value)}
+                    >
+                      {pageItems.map((playbook) => (
+                        <Tiles.Tile key={playbook.id} value={playbook.id}>
+                          <TileHeader>
+                            <TileTitle>{playbook.name}</TileTitle>
+                            <Badge hue={BADGE_HUE[playbook.badge]} size="small">
+                              <span>{playbook.badge}</span>
+                            </Badge>
+                          </TileHeader>
+                          <Tiles.Description>{playbook.description}</Tiles.Description>
+                        </Tiles.Tile>
+                      ))}
+                    </PlaybookTiles>
+                  )}
+
+                  {totalPages > 1 && (
+                    <PaginationWrap>
+                      <Pagination
+                        totalPages={totalPages}
+                        currentPage={currentPage}
+                        onChange={(page) => setCurrentPage(page)}
+                      />
+                    </PaginationWrap>
+                  )}
+                </Stepper.Content>
+              </Stepper.Step>
+
+              {/* Step 1: Basics */}
+              <Stepper.Step>
+                <Stepper.Label>Basics</Stepper.Label>
+                <Stepper.Content>
                   <FormSection>
                     <Field>
-                      <Label>Recommended window</Label>
-                      <Hint style={{ marginBottom: 8 }}>
-                        Select a recommended time window or choose custom
-                      </Hint>
-                      <SchedulingTiles
-                        name="scheduling-window"
-                        value={schedulingWindow}
+                      <Label>
+                        Name
+                        <RequiredIndicator aria-hidden="true">* (required)</RequiredIndicator>
+                      </Label>
+                      <Input
+                        value={formData.subject}
                         onChange={(e) => {
-                          const value = e.target.value as typeof schedulingWindow;
-                          setSchedulingWindow(value);
-
-                          // Auto-populate dates when selecting a preset window
-                          if (value === 'off-peak') {
-                            setFormData({
-                              ...formData,
-                              plannedStart: windows.tonight.toISOString().slice(0, 16),
-                              plannedEnd: windows.tonightEnd.toISOString().slice(0, 16)
-                            });
-                          } else if (value === 'weekend') {
-                            setFormData({
-                              ...formData,
-                              plannedStart: windows.weekend.toISOString().slice(0, 16),
-                              plannedEnd: windows.weekendEnd.toISOString().slice(0, 16)
-                            });
-                          } else if (value === 'business') {
-                            setFormData({
-                              ...formData,
-                              plannedStart: windows.business.toISOString().slice(0, 16),
-                              plannedEnd: windows.businessEnd.toISOString().slice(0, 16)
-                            });
-                          }
+                          setFormData({ ...formData, subject: e.target.value });
+                          if (basicsErrors.subject) setBasicsErrors((p) => ({ ...p, subject: false }));
                         }}
-                      >
-                        <Tiles.Tile value="off-peak">
-                          <Tiles.Label>Off-peak hours (Recommended)</Tiles.Label>
-                          <Tiles.Description>
-                            {formatWindowTime(windows.tonight, windows.tonightEnd)}
-                          </Tiles.Description>
-                        </Tiles.Tile>
-                        <Tiles.Tile value="weekend">
-                          <Tiles.Label>Weekend</Tiles.Label>
-                          <Tiles.Description>
-                            {formatWindowTime(windows.weekend, windows.weekendEnd)}
-                          </Tiles.Description>
-                        </Tiles.Tile>
-                        <Tiles.Tile value="business">
-                          <Tiles.Label>Business hours</Tiles.Label>
-                          <Tiles.Description>
-                            {formatWindowTime(windows.business, windows.businessEnd)}
-                          </Tiles.Description>
-                        </Tiles.Tile>
-                        <Tiles.Tile value="custom">
-                          <Tiles.Label>Custom window</Tiles.Label>
-                          <Tiles.Description>
-                            Define specific times
-                          </Tiles.Description>
-                        </Tiles.Tile>
-                      </SchedulingTiles>
+                        placeholder="Brief summary of the change"
+                        aria-required="true"
+                        validation={basicsErrors.subject ? 'error' : undefined}
+                      />
+                      {basicsErrors.subject && (
+                        <Message validation="error">Enter a name</Message>
+                      )}
                     </Field>
                   </FormSection>
 
-                  {schedulingWindow === 'custom' && (
+                  <FormSection>
+                    <Field>
+                      <Label>
+                        Description
+                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                      </Label>
+                      <Textarea
+                        value={formData.description}
+                        onChange={(e) => {
+                          setFormData({ ...formData, description: e.target.value });
+                          if (basicsErrors.description) setBasicsErrors((p) => ({ ...p, description: false }));
+                        }}
+                        placeholder="Detailed explanation of what is changing and why..."
+                        rows={6}
+                        aria-required="true"
+                        validation={basicsErrors.description ? 'error' : undefined}
+                      />
+                      {basicsErrors.description && (
+                        <Message validation="error">Enter a description</Message>
+                      )}
+                    </Field>
+                  </FormSection>
+
+                  <FormSection>
+                    <Field>
+                      <Label>Attachments</Label>
+                      <Hint>Add relevant documentation, diagrams, or supporting files for AI analysis</Hint>
+                      <div style={{ marginTop: DEFAULT_THEME.space.xxs }} onClick={() => {
+                        // Mock file attachments for demo
+                        const mockFiles = [
+                          { name: 'deployment-runbook.pdf', size: 245760, type: 'pdf' },
+                          { name: 'architecture-diagram.png', size: 1024000, type: 'image' },
+                          { name: 'rollback-procedures.docx', size: 51200, type: 'document' }
+                        ];
+                        setAttachments(mockFiles as any);
+                      }}>
+                        <FileUpload
+                          accept="*"
+                          multiple
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            setAttachments([...attachments, ...files]);
+                          }}
+                        >
+                          <span>Choose files or drag and drop</span>
+                        </FileUpload>
+                      </div>
+                      {attachments.length > 0 && (
+                        <FileList style={{ marginTop: DEFAULT_THEME.space.sm }}>
+                          {attachments.map((file: any, index) => (
+                            <div key={index} style={{ marginBottom: index < attachments.length - 1 ? DEFAULT_THEME.space.xs : 0 }}>
+                              <File type={file.type || 'generic'}>
+                                {file.name}
+                                <File.Close
+                                  aria-label="Remove file"
+                                  onClick={() => {
+                                    setAttachments(attachments.filter((_, i) => i !== index));
+                                  }}
+                                />
+                              </File>
+                            </div>
+                          ))}
+                        </FileList>
+                      )}
+                    </Field>
+                  </FormSection>
+                </Stepper.Content>
+              </Stepper.Step>
+
+              {/* Step 2: Change details */}
+              <Stepper.Step>
+                <Stepper.Label>Change details</Stepper.Label>
+                <Stepper.Content>
+                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
+                    Standard and custom fields below were pre-filled from the "{playbookName}" playbook and your description. Review and adjust as needed.
+                  </Hint>
+
+                  <SectionTitle>Classification</SectionTitle>
+
+                  <FormSection>
+                    {changeType && selectedRiskCell ? (
+                      <>
+                        <RiskMatrixCard>
+                          <Table>
+                            <Table.Head>
+                              <Table.HeaderRow>
+                                <Table.HeaderCell>Change type</Table.HeaderCell>
+                                <Table.HeaderCell>Priority</Table.HeaderCell>
+                                <Table.HeaderCell>Notes</Table.HeaderCell>
+                              </Table.HeaderRow>
+                            </Table.Head>
+                            <Table.Body>
+                              <Table.Row>
+                                <Table.Cell>
+                                  <strong>{CHANGE_TYPE_META[changeType].label}</strong>
+                                </Table.Cell>
+                                <Table.Cell>
+                                  <Tag hue={RISK_META[selectedRiskCell.risk].hue} size="small">
+                                    <span>{RISK_META[selectedRiskCell.risk].label} risk</span>
+                                  </Tag>{' '}
+                                  <Tag hue={selectedRiskCell.source === 'policy' ? 'blue' : 'grey'} size="small">
+                                    <span>{selectedRiskCell.source === 'policy' ? 'FROM POLICY' : 'ITIL DEFAULT'}</span>
+                                  </Tag>
+                                </Table.Cell>
+                                <Table.Cell>
+                                  {CHANGE_TYPE_META[changeType].description} · {capitalize(formData.urgency) || '—'} urgency.
+                                </Table.Cell>
+                              </Table.Row>
+                            </Table.Body>
+                          </Table>
+                        </RiskMatrixCard>
+                      </>
+                    ) : (
+                      <Hint style={{ display: 'block' }}>
+                        Risk is auto-assessed from the change type and priority per policy.
+                      </Hint>
+                    )}
+                  </FormSection>
+
+                  <SectionTitle style={{ marginTop: DEFAULT_THEME.space.xl }}>Required approvals</SectionTitle>
+
+                  {approvals.length === 0 ? (
                     <FormSection>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                      <Hint style={{ display: 'block' }}>
+                        Pre-approved — no approvals required for this change type.
+                      </Hint>
+                    </FormSection>
+                  ) : (
+                    <FormSection>
+                      <TagGroup>
+                        {approvals.map((approval) => (
+                          <Tag key={approval.role} hue="grey" size="large">
+                            <span>{approval.role}</span>
+                          </Tag>
+                        ))}
+                      </TagGroup>
+
+                      <ApprovalRequestCard>
+                        <MD style={{ fontWeight: 700, color: PALETTE.grey[800] }}>
+                          Create approval request
+                        </MD>
+
+                        <ComboField>
+                          <ComboField.Label>Approvers</ComboField.Label>
+                          <Combobox
+                            isAutocomplete
+                            isMultiselectable
+                            maxTags={3}
+                            placeholder={hasApprovers ? undefined : 'Search users and groups'}
+                            onChange={(changes) => {
+                              if (changes.selectionValue !== undefined) {
+                                const v = changes.selectionValue;
+                                setHasApprovers(Array.isArray(v) ? v.length > 0 : Boolean(v));
+                              }
+                            }}
+                          >
+                            <OptGroup legend="Groups">
+                              {APPROVER_GROUPS.map((group) => (
+                                <Option key={group} value={group} />
+                              ))}
+                            </OptGroup>
+                            <OptGroup legend="Users">
+                              {APPROVER_USERS.map((user) => (
+                                <Option key={user} value={user} />
+                              ))}
+                            </OptGroup>
+                          </Combobox>
+                        </ComboField>
+
                         <Field>
-                          <Label>Planned start</Label>
+                          <Label>Subject</Label>
+                          <Hint>What you need approved</Hint>
                           <Input
-                            type="datetime-local"
-                            value={formData.plannedStart}
-                            onChange={(e) => setFormData({ ...formData, plannedStart: e.target.value })}
+                            value={approvalSubject}
+                            onChange={(e) => setApprovalSubject(e.target.value)}
                           />
                         </Field>
 
                         <Field>
-                          <Label>Planned end</Label>
-                          <Input
-                            type="datetime-local"
-                            value={formData.plannedEnd}
-                            onChange={(e) => setFormData({ ...formData, plannedEnd: e.target.value })}
+                          <Label>Description</Label>
+                          <Hint>The info the approver needs to make a decision</Hint>
+                          <Textarea
+                            value={approvalDescription}
+                            onChange={(e) => setApprovalDescription(e.target.value)}
+                            rows={4}
                           />
                         </Field>
-                      </div>
+                      </ApprovalRequestCard>
                     </FormSection>
                   )}
-                </>
-              )}
 
-              <SectionTitle style={{ marginTop: 40 }}>Impact assessment</SectionTitle>
+                  <SectionTitle style={{ marginTop: DEFAULT_THEME.space.xl }}>Implementation details</SectionTitle>
 
-              <FormSection>
-                <Field>
-                  <Label>Expected downtime</Label>
-                  <Input
-                    value={formData.expectedDowntime}
-                    onChange={(e) => setFormData({ ...formData, expectedDowntime: e.target.value })}
-                    placeholder="e.g., None (rolling deployment), 15 minutes"
-                  />
-                </Field>
-              </FormSection>
+                  <FormSection>
+                    <Field>
+                      <Label>Implementation plan</Label>
+                      <Hint>Provide detailed steps for implementation</Hint>
+                      <Textarea
+                        value={formData.implementationPlan}
+                        onChange={(e) => setFormData({ ...formData, implementationPlan: e.target.value })}
+                        placeholder="Step-by-step instructions for executing this change..."
+                        rows={8}
+                      />
+                    </Field>
+                  </FormSection>
 
-              <FormSection>
-                <Field>
-                  <Label>User impact</Label>
-                  <Textarea
-                    value={formData.userImpact}
-                    onChange={(e) => setFormData({ ...formData, userImpact: e.target.value })}
-                    placeholder="Describe how users will be affected during and after this change..."
-                    rows={4}
-                  />
-                </Field>
-              </FormSection>
+                  <FormSection>
+                    <Field>
+                      <Label>Test plan</Label>
+                      <Hint>Define how to verify success</Hint>
+                      <Textarea
+                        value={formData.testPlan}
+                        onChange={(e) => setFormData({ ...formData, testPlan: e.target.value })}
+                        placeholder="How will you verify the change worked correctly..."
+                        rows={6}
+                      />
+                    </Field>
+                  </FormSection>
 
-              <FormSection>
-                <Field>
-                  <Label>Affected systems</Label>
-                  <Input
-                    value={formData.affectedSystems}
-                    onChange={(e) => setFormData({ ...formData, affectedSystems: e.target.value })}
-                    placeholder="e.g., Auth Service, API Gateway, User Database"
-                  />
-                  <Hint>Enter system names separated by commas</Hint>
-                </Field>
-              </FormSection>
-              </Stepper.Content>
-            </Stepper.Step>
-          </Stepper>
+                  <FormSection>
+                    <Field>
+                      <Label>Backout plan</Label>
+                      <Hint>
+                        <strong>Required:</strong> Provide detailed rollback procedures
+                      </Hint>
+                      <Textarea
+                        value={formData.backoutPlan}
+                        onChange={(e) => setFormData({ ...formData, backoutPlan: e.target.value })}
+                        placeholder="Critical rollback instructions if something goes wrong..."
+                        rows={6}
+                      />
+                    </Field>
+                  </FormSection>
+
+                  <SectionTitle style={{ marginTop: DEFAULT_THEME.space.xl }}>Impact</SectionTitle>
+
+                  <FormSection>
+                    <DowntimeRow>
+                      <Field style={{ flex: '0 0 160px' }}>
+                        <Label>Expected downtime</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={formData.expectedDowntime}
+                          onChange={(e) => setFormData({ ...formData, expectedDowntime: e.target.value })}
+                          placeholder="e.g., 15"
+                        />
+                      </Field>
+                      <Field style={{ flex: '0 0 200px' }}>
+                        <Label>Unit</Label>
+                        <Select
+                          value={formData.expectedDowntimeUnit}
+                          onChange={(e) => setFormData({ ...formData, expectedDowntimeUnit: e.target.value })}
+                        >
+                          <option value="seconds">Seconds</option>
+                          <option value="minutes">Minutes</option>
+                          <option value="hours">Hours</option>
+                          <option value="days">Days</option>
+                        </Select>
+                      </Field>
+                    </DowntimeRow>
+                  </FormSection>
+
+                  <FormSection>
+                    <Field>
+                      <Label>User impact</Label>
+                      <Textarea
+                        value={formData.userImpact}
+                        onChange={(e) => setFormData({ ...formData, userImpact: e.target.value })}
+                        placeholder="Describe how users will be affected during and after this change..."
+                        rows={4}
+                      />
+                    </Field>
+                  </FormSection>
+
+                  <FormSection>
+                    <ComboField>
+                      <ComboField.Label>Affected systems</ComboField.Label>
+                      <Combobox
+                        key={systemsResetKey}
+                        isAutocomplete
+                        isEditable
+                        isMultiselectable
+                        maxTags={3}
+                        inputValue={systemInput}
+                        onChange={handleSystemsChange}
+                        placeholder={
+                          selectedSystems.length > 0
+                            ? undefined
+                            : 'e.g., Auth Service, API Gateway, User Database'
+                        }
+                      >
+                        {showAddSystem && (
+                          <Option
+                            type="add"
+                            value={trimmedSystemInput}
+                            label={`Add "${trimmedSystemInput}"`}
+                          />
+                        )}
+                        {systemOptions.map((system) => (
+                          <Option
+                            key={system}
+                            value={system}
+                            isSelected={selectedSystems.includes(system)}
+                            isHidden={
+                              trimmedSystemInput.length > 0 &&
+                              !system.toLowerCase().includes(trimmedSystemInput.toLowerCase())
+                            }
+                          />
+                        ))}
+                      </Combobox>
+                    </ComboField>
+                  </FormSection>
+                </Stepper.Content>
+              </Stepper.Step>
+
+              {/* Step 3: Schedule */}
+              <Stepper.Step>
+                <Stepper.Label>Schedule</Stepper.Label>
+                <Stepper.Content>
+                  <SectionTitle>Scheduling</SectionTitle>
+
+                  {changeType !== 'emergency' && (
+                    <FormSection>
+                      <Field>
+                        <Label>Recommended slots</Label>
+                        <Hint style={{ marginBottom: DEFAULT_THEME.space.xs }}>
+                          Pick a suggested window, or set the planned start and end below
+                        </Hint>
+                        <SchedulingTiles
+                          name="scheduling-window"
+                          value={schedulingWindow}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setSchedulingWindow(value);
+
+                            // Auto-populate dates when selecting a preset window
+                            const rec = recommendations.find((r) => r.id === value);
+                            if (rec) {
+                              setFormData({
+                                ...formData,
+                                plannedStart: toLocalInput(rec.start),
+                                plannedEnd: toLocalInput(rec.end),
+                              });
+                            }
+                          }}
+                        >
+                          {recommendations.map((rec) => (
+                            <Tiles.Tile value={rec.id} key={rec.id}>
+                              <Tiles.Label>{rec.label}</Tiles.Label>
+                              <Tiles.Description>
+                                {formatWindowTime(rec.start, rec.end)}
+                              </Tiles.Description>
+                              <SlotTags>
+                                {rec.recommended && (
+                                  <Tag hue="blue" size="small">
+                                    <span>Recommended</span>
+                                  </Tag>
+                                )}
+                                {rec.conflict ? (
+                                  <Tag hue="yellow" size="small">
+                                    <span>Conflict</span>
+                                  </Tag>
+                                ) : (
+                                  <Tag hue="green" size="small">
+                                    <span>Available</span>
+                                  </Tag>
+                                )}
+                              </SlotTags>
+                            </Tiles.Tile>
+                          ))}
+                        </SchedulingTiles>
+                      </Field>
+                    </FormSection>
+                  )}
+
+                  <FormSection>
+                    <TwoColRow>
+                      <DateTimeField
+                        label="Planned start"
+                        value={formData.plannedStart}
+                        minValue={today}
+                        onChange={(v) => {
+                          // A manual edit means this is no longer a preset window.
+                          setSchedulingWindow('');
+                          setFormData((prev) => ({ ...prev, plannedStart: v }));
+                        }}
+                      />
+                      <DateTimeField
+                        label="Planned end"
+                        value={formData.plannedEnd}
+                        minValue={today}
+                        onChange={(v) => {
+                          setSchedulingWindow('');
+                          setFormData((prev) => ({ ...prev, plannedEnd: v }));
+                        }}
+                      />
+                    </TwoColRow>
+                  </FormSection>
+
+                  {scheduleConflict && (
+                    <ConflictBanner role="alert">
+                      <AlertWarningIcon />
+                      <div>
+                        <SM style={{ fontWeight: 700, display: 'block' }}>Scheduling conflict</SM>
+                        <SM>
+                          This time overlaps with {scheduleConflict.name}. Choose a different slot or adjust the planned start and end.
+                        </SM>
+                      </div>
+                    </ConflictBanner>
+                  )}
+                </Stepper.Content>
+              </Stepper.Step>
+            </Stepper>
+          </ContentArea>
         </MainColumn>
 
-        {/* Overview Panel */}
-        <SheetContainer>
-          {currentStep === 0 ? (
-            <>
-              <MD isBold style={{ marginBottom: 24 }}>Templates</MD>
+        {currentStep > 0 && (
+          <RightColumn>
+            <SidebarTitle>Change overview</SidebarTitle>
 
-              {/* Recommended Templates */}
-              {recommendedTemplates.length > 0 && (
-                <div style={{ marginBottom: 32 }}>
-                  <SM isBold style={{ display: 'block', marginBottom: 12, color: PALETTE.blue[700] }}>
-                    Recommended for you
-                  </SM>
-                  <Tiles
-                    name="sheet-template-recommended"
-                    value={selectedTemplate}
-                    onChange={(e) => {
-                      setSelectedTemplate(e.target.value === selectedTemplate ? '' : e.target.value);
-                    }}
-                  >
-                    {recommendedTemplates.map(template => (
-                      <Tiles.Tile key={template.id} value={template.id} style={{ marginBottom: 12 }}>
-                        <Tiles.Label>{template.name}</Tiles.Label>
-                        <Tiles.Description>
-                          {template.description}
-                        </Tiles.Description>
-                      </Tiles.Tile>
-                    ))}
-                  </Tiles>
-                </div>
+            <PlaybookName>{playbookName}</PlaybookName>
+
+            <MetaRow>
+              <MetaLabel>Playbook ID</MetaLabel>
+              <MetaValue>{selectedPlaybook || '—'}</MetaValue>
+            </MetaRow>
+            <MetaRow>
+              <MetaLabel>Policy version</MetaLabel>
+              <MetaValue>{policyVersion}</MetaValue>
+            </MetaRow>
+            <MetaRow>
+              <MetaLabel>Risk assessment</MetaLabel>
+              {riskMeta ? (
+                <Tag hue={riskMeta.hue} size="small">
+                  <span>{riskMeta.label}</span>
+                </Tag>
+              ) : (
+                <MetaValue>Not assessed</MetaValue>
               )}
+            </MetaRow>
 
-              {/* All Other Templates */}
-              <div>
-                <SM isBold style={{ display: 'block', marginBottom: 12 }}>
-                  All other templates
-                </SM>
-                <Tiles
-                  name="sheet-template-all"
-                  value={selectedTemplate}
-                  onChange={(e) => {
-                    setSelectedTemplate(e.target.value === selectedTemplate ? '' : e.target.value);
-                  }}
-                >
-                  {TEMPLATES.filter(t => !recommendedTemplates.find(r => r.id === t.id)).map(template => (
-                    <Tiles.Tile key={template.id} value={template.id} style={{ marginBottom: 12 }}>
-                      <Tiles.Label>{template.name}</Tiles.Label>
-                      <Tiles.Description>
-                        {template.description}
-                      </Tiles.Description>
-                    </Tiles.Tile>
-                  ))}
-                </Tiles>
-              </div>
-            </>
-          ) : (
-            <>
-              <MD isBold style={{ marginBottom: 24 }}>Change overview</MD>
-
-              {/* Selected Template */}
-              {selectedTemplate && (
-                <OverviewSection>
-                  <SM isBold style={{ display: 'block', marginBottom: 8 }}>Template</SM>
-                  <MD>{TEMPLATES.find(t => t.id === selectedTemplate)?.name}</MD>
-                  <Button
-                    isBasic
-                    size="small"
-                    style={{ marginTop: 8 }}
-                    onClick={() => setSelectedTemplate('')}
-                  >
-                    Clear template
-                  </Button>
-                </OverviewSection>
-              )}
-
-          {/* Risk Assessment */}
-          <OverviewSection>
-            <SM isBold style={{ display: 'block', marginBottom: 8 }}>Risk assessment</SM>
-            <Tag
-              hue={riskLevel === 'high' ? 'red' : riskLevel === 'medium' ? 'orange' : 'green'}
+            <Button
+              onClick={handleChangePlaybook}
+              style={{ marginTop: DEFAULT_THEME.space.sm }}
             >
-              <span>{riskLevel === 'high' ? 'High risk' : riskLevel === 'medium' ? 'Medium risk' : 'Low risk'}</span>
-            </Tag>
-            {formData.affectedSystems.toLowerCase().includes('database') && (
-              <SM style={{ display: 'block', marginTop: 8, color: PALETTE.grey[600] }}>
-                Database changes require additional DBA approval
-              </SM>
-            )}
-          </OverviewSection>
+              Change playbook
+            </Button>
 
-          {/* Change Details Summary */}
-          {(changeType || formData.priority || formData.urgency || formData.affectedSystems) && (
-            <OverviewSection>
-              <SM isBold style={{ display: 'block', marginBottom: 12 }}>Details</SM>
-              {changeType && (
-                <OverviewItem>
-                  <SM style={{ display: 'block', color: PALETTE.grey[600], marginBottom: 4 }}>Type</SM>
-                  <SM isBold style={{ textTransform: 'capitalize' }}>{changeType}</SM>
-                </OverviewItem>
-              )}
-              {formData.priority && (
-                <OverviewItem>
-                  <SM style={{ display: 'block', color: PALETTE.grey[600], marginBottom: 4 }}>Priority</SM>
-                  <SM isBold style={{ textTransform: 'capitalize' }}>{formData.priority}</SM>
-                </OverviewItem>
-              )}
-              {formData.urgency && (
-                <OverviewItem>
-                  <SM style={{ display: 'block', color: PALETTE.grey[600], marginBottom: 4 }}>Urgency</SM>
-                  <SM isBold style={{ textTransform: 'capitalize' }}>{formData.urgency}</SM>
-                </OverviewItem>
-              )}
-              {formData.affectedSystems && (
-                <OverviewItem>
-                  <SM style={{ display: 'block', color: PALETTE.grey[600], marginBottom: 4 }}>Affected systems</SM>
-                  <SM>{formData.affectedSystems}</SM>
-                </OverviewItem>
-              )}
-            </OverviewSection>
-          )}
+            <SidebarDivider />
 
-          {/* Approval Process */}
-          {changeType && (
-            <OverviewSection>
-              <SM isBold style={{ display: 'block', marginBottom: 16 }}>Approval process</SM>
-              <ProcessList>
-                <ProcessItem>
-                  <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>1.</SM>
-                  <div>
-                    <SM isBold style={{ display: 'block' }}>Submit request</SM>
-                    <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Create and submit for review</SM>
-                  </div>
-                </ProcessItem>
-                {changeType === 'standard' ? (
-                  <ProcessItem>
-                    <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>2.</SM>
-                    <div>
-                      <SM isBold style={{ display: 'block' }}>Auto-approved</SM>
-                      <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Ready for implementation</SM>
-                    </div>
-                  </ProcessItem>
-                ) : changeType === 'emergency' ? (
-                  <>
-                    <ProcessItem>
-                      <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>2.</SM>
-                      <div>
-                        <SM isBold style={{ display: 'block' }}>Emergency approval</SM>
-                        <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Manager review required</SM>
-                      </div>
-                    </ProcessItem>
-                    <ProcessItem>
-                      <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>3.</SM>
-                      <div>
-                        <SM isBold style={{ display: 'block' }}>Post-implementation review</SM>
-                        <SM style={{ display: 'block', color: PALETTE.grey[600] }}>CAB reviews after deployment</SM>
-                      </div>
-                    </ProcessItem>
-                  </>
-                ) : (
-                  <>
-                    <ProcessItem>
-                      <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>2.</SM>
-                      <div>
-                        <SM isBold style={{ display: 'block' }}>CAB review</SM>
-                        <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Change Advisory Board assessment</SM>
-                      </div>
-                    </ProcessItem>
-                    <ProcessItem>
-                      <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>3.</SM>
-                      <div>
-                        <SM isBold style={{ display: 'block' }}>Approval decision</SM>
-                        <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Approved or rejected</SM>
-                      </div>
-                    </ProcessItem>
-                    <ProcessItem>
-                      <SM style={{ color: PALETTE.grey[600], minWidth: 20 }}>4.</SM>
-                      <div>
-                        <SM isBold style={{ display: 'block' }}>Implementation</SM>
-                        <SM style={{ display: 'block', color: PALETTE.grey[600] }}>Execute approved change</SM>
-                      </div>
-                    </ProcessItem>
-                  </>
-                )}
-              </ProcessList>
-            </OverviewSection>
-              )}
-            </>
-          )}
-        </SheetContainer>
+            <SidebarTitle>Execution steps</SidebarTitle>
+            <ExecutionTimeline>
+              {lifecycle.map((stage) => (
+                <Timeline.Item key={stage.state}>
+                  <Timeline.Content>
+                    <LifecycleState>{stage.state}</LifecycleState>
+                    {stage.detail && <LifecycleApproval>{stage.detail}</LifecycleApproval>}
+                  </Timeline.Content>
+                </Timeline.Item>
+              ))}
+            </ExecutionTimeline>
+          </RightColumn>
+        )}
       </ContentWrapper>
 
       <StickyFooter>
-        <Button isBasic onClick={currentStep === 0 ? onCancel : () => setCurrentStep(currentStep - 1)}>
-          {currentStep === 0 ? 'Cancel' : 'Back'}
-        </Button>
-        <Button
-          isPrimary
-          disabled={currentStep === 0 && (!formData.subject || !formData.description) || isGenerating}
-          onClick={async () => {
-            if (currentStep === 0) {
-              // Generate AI details when moving from Step 0 to Step 1
-              await handleGenerateDetails();
-              setCurrentStep(currentStep + 1);
-            } else if (currentStep === 3) {
-              handleSubmit();
-            } else {
-              setCurrentStep(currentStep + 1);
-            }
-          }}
-        >
-          {isGenerating ? 'Generating...' : currentStep === 3 ? 'Create change request' : 'Next'}
-        </Button>
+        <FooterGroup>
+          <Button isBasic onClick={onCancel}>
+            Cancel
+          </Button>
+        </FooterGroup>
+        <FooterGroup>
+          {currentStep > 0 && (
+            <Button isBasic onClick={() => setCurrentStep(currentStep - 1)}>
+              Back
+            </Button>
+          )}
+          <Button
+            isPrimary
+            disabled={isGenerating}
+            onClick={async () => {
+              if (currentStep === 1) {
+                // Basics fields are required — surface inline errors instead of blocking Next.
+                const nextErrors = {
+                  subject: !formData.subject.trim(),
+                  description: !formData.description.trim(),
+                };
+                if (nextErrors.subject || nextErrors.description) {
+                  setBasicsErrors(nextErrors);
+                  return;
+                }
+                setBasicsErrors({});
+                // Generate the change details when moving from Basics to Change details
+                await handleGenerateDetails();
+                setCurrentStep(currentStep + 1);
+              } else if (isLastStep) {
+                handleSubmit();
+              } else {
+                setCurrentStep(currentStep + 1);
+              }
+            }}
+          >
+            {isGenerating ? 'Generating...' : isLastStep ? 'Submit change request' : 'Next'}
+          </Button>
+        </FooterGroup>
       </StickyFooter>
     </Container>
   );

@@ -395,7 +395,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
           </FooterItem>
           <FooterItem>
             <Button isPrimary onClick={() => onSelectRequest(selectedChange.id, selectedChange.subject)}>
-              Open ticket
+              Open request
             </Button>
           </FooterItem>
         </StyledFooter>

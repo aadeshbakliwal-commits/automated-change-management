@@ -1,32 +1,50 @@
 import { useState, Fragment } from 'react';
 import styled from 'styled-components';
-import { Button, Anchor, IconButton, ToggleIconButton } from '@zendeskgarden/react-buttons';
-import { Table } from '@zendeskgarden/react-tables';
-import { Input, Label as FormsLabel, Checkbox } from '@zendeskgarden/react-forms';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Combobox, Field, Label, Option } from '@zendeskgarden/react-dropdowns';
-import { XXL, MD, SM } from '@zendeskgarden/react-typography';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Drawer } from '@zendeskgarden/react-modals';
+import {
+  ThemeProvider,
+  Button,
+  Anchor,
+  IconButton,
+  ToggleIconButton,
+  Table,
+  Input,
+  Checkbox,
+  Field as FormsField,
+  Tag,
+  Combobox,
+  ComboboxField,
+  Option,
+  XXL,
+  MD,
+  PALETTE,
+  getColor,
+  DEFAULT_THEME,
+  Drawer,
+} from '@zendesk-ui/react-components';
 import ChangeRequestCreationModal from './ticket/ChangeRequestCreationModal';
-import ChangeRequestKanbanView from './ChangeRequestKanbanView';
 import ChangeRequestCalendarView from './ChangeRequestCalendarView';
+import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+// No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react';
 import FilterIcon from '@zendeskgarden/svg-icons/src/16/adjust-stroke.svg?react';
 import ListIcon from '@zendeskgarden/svg-icons/src/16/list-bullet-stroke.svg?react';
-import CalendarIconSvg from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
+
+// Flora: forms label + combobox field/label are compound subcomponents.
+const FormsLabel = FormsField.Label;
+const Field = ComboboxField;
+const Label = ComboboxField.Label;
 
 const Container = styled.div`
   display: flex;
   height: 100%;
-  background: #f8f9f9;
+  background: ${(p) => getColor({ theme: p.theme, variable: 'background.subtle' })};
 `;
 
 const Sidebar = styled.aside`
   width: 331px;
-  background: white;
-  border-right: 1px solid #d8dcde;
+  background: ${PALETTE.white};
+  border-right: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
   overflow-y: auto;
   padding: 7px 0 0;
 `;
@@ -36,17 +54,17 @@ const SidebarInner = styled.div`
 `;
 
 const SidebarHeader = styled.div`
-  padding: 20px 0 8px;
-  margin: 0 16px;
+  padding: ${(p) => p.theme.space.md} 0 ${(p) => p.theme.space.xs};
+  margin: 0 ${(p) => p.theme.space.base * 4}px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  border-bottom: 1px solid rgb(216, 220, 222);
+  border-bottom: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
 `;
 
 const SidebarTitle = styled(MD)`
-  color: rgb(41, 50, 57);
-  margin: 0 16px;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
+  margin: 0 ${(p) => p.theme.space.base * 4}px;
   font-weight: 600;
   font-size: 14px;
 `;
@@ -63,7 +81,7 @@ const SidebarNav = styled.nav`
 const ViewsList = styled.ul`
   list-style: none;
   margin: 0;
-  padding: 16px;
+  padding: ${(p) => p.theme.space.base * 4}px;
 `;
 
 const ViewItem = styled.li.withConfig({
@@ -71,40 +89,36 @@ const ViewItem = styled.li.withConfig({
 })<{ isActive?: boolean }>`
   margin: 0;
   padding: 0;
-  background: ${p => p.isActive ? 'rgba(31, 115, 183, 0.16)' : 'rgb(255, 255, 255)'};
-  border-radius: 4px;
+  background: ${(p) => p.isActive
+    ? getColor({ theme: p.theme, hue: 'blue', shade: 600, transparency: p.theme.opacity[200] })
+    : PALETTE.white};
+  border-radius: ${(p) => p.theme.borderRadii.md};
   transition: box-shadow 0.1s ease-in-out;
   list-style: none;
 
   &:hover {
-    background: ${p => p.isActive ? 'rgba(31, 115, 183, 0.16)' : 'rgba(31, 115, 183, 0.08)'};
+    background: ${(p) => p.isActive
+      ? getColor({ theme: p.theme, hue: 'blue', shade: 600, transparency: p.theme.opacity[200] })
+      : getColor({ theme: p.theme, hue: 'blue', shade: 600, transparency: p.theme.opacity[100] })};
   }
 `;
 
-const ViewLink = styled.a<{ isActive?: boolean }>`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  color: rgb(41, 50, 57);
+const ViewLink = styled(Anchor).withConfig({
+  shouldForwardProp: (prop) => prop !== 'isActive'
+})<{ isActive?: boolean }>`
+  display: block;
+  padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base * 4}px;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
   text-decoration: none;
   cursor: pointer;
   font-size: 14px;
   line-height: 18px;
-  font-weight: ${p => p.isActive ? 600 : 400};
+  font-weight: ${(p) => p.isActive ? 600 : 400};
 
-  svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
+  &:hover {
+    text-decoration: none;
+    color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
   }
-`;
-
-const ViewDivider = styled.li`
-  list-style: none;
-  height: 1px;
-  margin: 8px 0;
-  background: ${PALETTE.grey[300]};
 `;
 
 const MainArea = styled.div`
@@ -112,15 +126,15 @@ const MainArea = styled.div`
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: 40px 30px;
-  background: white;
+  padding: ${(p) => p.theme.space.xl} 30px;
+  background: ${PALETTE.white};
 `;
 
 const Header = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 20px;
+  margin-bottom: ${(p) => p.theme.space.md};
 `;
 
 const HeaderLeft = styled.div`
@@ -133,18 +147,18 @@ const HeaderRight = styled.div`
 `;
 
 const SearchSection = styled.div`
-  margin-bottom: 12px;
+  margin-bottom: ${(p) => p.theme.space.sm};
 `;
 
 const SearchRow = styled.div`
   display: flex;
-  gap: 12px;
+  gap: ${(p) => p.theme.space.sm};
   align-items: center;
 `;
 
 const ViewSwitcher = styled.div`
   display: flex;
-  gap: 4px;
+  gap: ${(p) => p.theme.space.xxs};
   margin-left: auto;
 `;
 
@@ -156,7 +170,7 @@ const SearchInputWrapper = styled.div`
 
 const SearchIconWrapper = styled.div`
   position: absolute;
-  left: 12px;
+  left: ${(p) => p.theme.space.sm};
   top: 50%;
   transform: translateY(-50%);
   color: ${PALETTE.grey[600]};
@@ -166,7 +180,7 @@ const SearchIconWrapper = styled.div`
 `;
 
 const StyledSearchInput = styled(Input)`
-  padding-left: 36px;
+  padding-left: ${(p) => p.theme.space.base * 9}px;
 `;
 
 const StyledHeaderCell = styled(Table.HeaderCell)`
@@ -178,27 +192,27 @@ const StyledHeaderCell = styled(Table.HeaderCell)`
 
 const StyledTableHead = styled(Table.Head)`
   && {
-    background: white !important;
+    background: ${PALETTE.white} !important;
   }
 
   && tr {
-    background: white !important;
+    background: ${PALETTE.white} !important;
     position: sticky;
     top: 0;
     z-index: 10;
-    box-shadow: 0 -40px 0 0 white;
+    box-shadow: 0 -40px 0 0 ${PALETTE.white};
   }
 
   && th {
-    background: white !important;
+    background: ${PALETTE.white} !important;
   }
 `;
 
 const FilterTagsSection = styled.div`
-  margin-top: 12px;
-  margin-bottom: 12px;
+  margin-top: ${(p) => p.theme.space.sm};
+  margin-bottom: ${(p) => p.theme.space.sm};
   display: flex;
-  gap: 8px;
+  gap: ${(p) => p.theme.space.xs};
   flex-wrap: wrap;
   align-items: center;
 `;
@@ -216,12 +230,12 @@ const FilterTag = styled(Tag)`
 
 const FilterLabel = styled.span`
   font-weight: 600;
-  margin-right: 4px;
+  margin-right: ${(p) => p.theme.space.xxs};
 `;
 
 const ResultsCount = styled(MD)`
-  margin-top: 16px;
-  margin-bottom: 16px;
+  margin-top: ${(p) => p.theme.space.base * 4}px;
+  margin-bottom: ${(p) => p.theme.space.base * 4}px;
   color: ${PALETTE.grey[700]};
 `;
 
@@ -229,7 +243,14 @@ const FilterGroupLabel = styled.div`
   font-size: 14px;
   font-weight: 600;
   color: ${PALETTE.grey[800]};
-  margin-bottom: 8px;
+  margin-bottom: ${(p) => p.theme.space.xs};
+`;
+
+const ViewDivider = styled.li`
+  list-style: none;
+  height: 1px;
+  margin: ${(p) => p.theme.space.xs} 0;
+  background: ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
 `;
 
 // Mocked option lists + derivations for filters without a backing field yet.
@@ -604,10 +625,18 @@ interface ChangeRequestsListProps {
   onCreateRequest?: () => void;
 }
 
-export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }: ChangeRequestsListProps) {
+export default function ChangeRequestsList(props: ChangeRequestsListProps) {
+  return (
+    <ThemeProvider>
+      <ChangeRequestsListContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeRequestsListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedView, setSelectedView] = useState('assigned-to-me');
-  const [viewType, setViewType] = useState<'list' | 'kanban' | 'calendar'>('list');
+  const [viewType, setViewType] = useState<'list' | 'calendar'>('list');
   const [data] = useState<ChangeRequest[]>(MOCK_DATA);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -720,7 +749,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
     } else if (selectedView === 'completed') {
       matchesView = item.status === 'Complete';
     }
-    // 'all' view shows everything
+    // 'all' and 'calendar' views show everything
 
     return matchesSearch && matchesTitle && matchesChangeId && matchesType && matchesRisk && matchesStatus && matchesOwner && matchesRequestor && matchesTemplate && matchesScheduledDate && matchesEndDate && matchesView;
   });
@@ -848,7 +877,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             <XXL tag="h1" style={{ margin: 0 }}>Change Calendar</XXL>
           ) : (
             <>
-              <XXL tag="h1" style={{ margin: '0 0 8px 0' }}>Change requests</XXL>
+              <XXL tag="h1" style={{ margin: `0 0 ${DEFAULT_THEME.space.xs} 0` }}>Change requests</XXL>
               <Anchor href="#" isExternal>Manage and track change requests across your services</Anchor>
             </>
           )}
@@ -861,7 +890,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
       </Header>
 
       <SearchSection>
-        <MD style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Search change requests</MD>
+        <MD style={{ display: 'block', marginBottom: DEFAULT_THEME.space.xs, fontWeight: 600 }}>Search change requests</MD>
         <SearchRow>
           <SearchInputWrapper>
             <SearchIconWrapper>
@@ -958,7 +987,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           ))}
           {appliedTemplates.map(t => (
             <FilterTag key={`template-${t}`} size="large" isRegular>
-              <FilterLabel>Template</FilterLabel> {t}
+              <FilterLabel>Playbook</FilterLabel> {t}
               <Tag.Close
                 onClick={() => {
                   const next = appliedTemplates.filter(x => x !== t);
@@ -1059,17 +1088,13 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
         <ResultsCount>{totalCount} {totalCount === 1 ? 'change request' : 'change requests'}</ResultsCount>
       )}
 
-      {viewType === 'kanban' && (
-        <ChangeRequestKanbanView data={filteredData} onSelectRequest={onSelectRequest} />
-      )}
-
       {viewType === 'calendar' && (
         <ChangeRequestCalendarView data={filteredData} onSelectRequest={onSelectRequest} />
       )}
 
       {viewType === 'list' && (
         <>
-        <Table style={{ marginTop: '40px' }}>
+        <Table style={{ marginTop: DEFAULT_THEME.space.xl }}>
         <StyledTableHead isSticky>
           <Table.HeaderRow>
             <StyledHeaderCell width="10%">
@@ -1174,7 +1199,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
         <Drawer.Body>
           {selectedView === 'calendar' && (
             <>
-              <Field style={{ marginBottom: '24px' }}>
+              <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
                 <Label>Title</Label>
                 <Input
                   placeholder="Filter by title"
@@ -1183,7 +1208,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
                 />
               </Field>
 
-              <Field style={{ marginBottom: '24px' }}>
+              <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
                 <Label>Change ID</Label>
                 <Input
                   placeholder="Filter by change ID"
@@ -1194,7 +1219,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             </>
           )}
 
-          <Field style={{ marginBottom: '24px' }}>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
             <Label>Status</Label>
             <Combobox
               isMultiselectable
@@ -1221,7 +1246,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             </Combobox>
           </Field>
 
-          <Field style={{ marginBottom: '24px' }}>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
             <Label>Change type</Label>
             <Combobox
               isMultiselectable
@@ -1248,7 +1273,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
             </Combobox>
           </Field>
 
-          <Field style={{ marginBottom: '24px' }}>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
             <Label>Risk</Label>
             <Combobox
               isMultiselectable
@@ -1276,8 +1301,8 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           </Field>
 
           {selectedView !== 'calendar' && (
-          <Field style={{ marginBottom: '24px' }}>
-            <Label>Assignee / Owner</Label>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
+            <Label>Assignee</Label>
             <Combobox
               isMultiselectable
               isAutocomplete
@@ -1305,7 +1330,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           </Field>
           )}
 
-          <Field style={{ marginBottom: '24px' }}>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
             <Label>Requestor</Label>
             <Combobox
               isMultiselectable
@@ -1334,8 +1359,8 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           </Field>
 
           {selectedView !== 'calendar' && (
-          <Field style={{ marginBottom: '24px' }}>
-            <Label>Template</Label>
+          <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
+            <Label>Playbook</Label>
             <Combobox
               isMultiselectable
               isAutocomplete
@@ -1364,7 +1389,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           )}
 
           <FilterGroupLabel>{selectedView === 'calendar' ? 'Schedule date' : 'Planned start date'}</FilterGroupLabel>
-          <div style={{ marginBottom: '12px' }}>
+          <div style={{ marginBottom: DEFAULT_THEME.space.sm }}>
             <FormsLabel>From</FormsLabel>
             <Input
               type="date"
@@ -1372,7 +1397,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
               onChange={(e) => setScheduledDateStart(e.target.value)}
             />
           </div>
-          <div style={{ marginBottom: '24px' }}>
+          <div style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
             <FormsLabel>To</FormsLabel>
             <Input
               type="date"
@@ -1384,7 +1409,7 @@ export default function ChangeRequestsList({ onSelectRequest, onCreateRequest }:
           {selectedView !== 'calendar' && (
           <>
           <FilterGroupLabel>Planned end date</FilterGroupLabel>
-          <div style={{ marginBottom: '12px' }}>
+          <div style={{ marginBottom: DEFAULT_THEME.space.sm }}>
             <FormsLabel>From</FormsLabel>
             <Input
               type="date"

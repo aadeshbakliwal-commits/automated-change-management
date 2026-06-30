@@ -13,11 +13,21 @@ export const versions: Version[] = [
   {
     id: 'v6',
     version: '6.0',
-    date: '2026-06-23',
-    title: 'Work in progress',
-    description: 'New iteration starting from the V5 baseline.',
+    date: '2026-06-25',
+    title: 'Flora migration & Change policy refresh',
+    description: 'New iteration starting from the V5 baseline. Removed the admin copilot and upgraded the components to the Flora design system.',
     changes: [
       'Starting point: full V5 feature set',
+      'Removed the admin copilot (policy refine suggestions and copilot panel)',
+      'Upgraded components to the Flora design system',
+
+      // Change policy refinements
+      'Reordered the Change policy sections (Change types, Risk assessment matrix, Approvals, Scheduling, Post-implementation, Required fields, Policy scope)',
+      'Rewrote the Change types descriptions and tightened the section copy',
+      'Added an explainer for Related playbooks and a "More playbooks" action, with the playbook cards on a single row',
+      'Risk assessment matrix change types now use colored status dots (green / blue / red)',
+      'Approvals shown as tags',
+      'Policy document actions and previous-version table actions restyled for consistency',
     ],
     interactions: [],
     isLatest: true,

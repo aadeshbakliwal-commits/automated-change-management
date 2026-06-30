@@ -1,14 +1,22 @@
 import { useState } from 'react';
 import styled from 'styled-components';
-import { PALETTE } from '@zendeskgarden/react-theming';
-import { Tag } from '@zendeskgarden/react-tags';
-import { Button, IconButton, ToggleButton, Anchor } from '@zendeskgarden/react-buttons';
-import { Drawer, Body, Header, Close, Footer, FooterItem } from '@zendeskgarden/react-modals';
-import { LG, MD, SM } from '@zendeskgarden/react-typography';
-import { Alert, Title as AlertTitle } from '@zendeskgarden/react-notifications';
+import {
+  ThemeProvider,
+  PALETTE,
+  Tag,
+  Button,
+  IconButton,
+  ToggleButton,
+  Anchor,
+  Drawer,
+  LG,
+  MD,
+  SM,
+  Alert,
+} from '@zendesk-ui/react-components';
+// No Flora equivalent yet — Garden fallbacks (per flora-check).
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react';
 import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
-import XStrokeIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
 
 const CalendarContainer = styled.div`
   display: flex;
@@ -427,16 +435,16 @@ const Separator = styled.div`
   margin: ${p => p.theme.space.sm} 0;
 `;
 
-const StyledHeader = styled(Header)`
+const StyledHeader = styled(Drawer.Header)`
   padding-left: 20px !important;
   padding-right: 20px !important;
 `;
 
-const StyledBody = styled(Body)`
+const StyledBody = styled(Drawer.Body)`
   padding: 20px !important;
 `;
 
-const StyledFooter = styled(Footer)`
+const StyledFooter = styled(Drawer.Footer)`
   border-top: 1px solid ${PALETTE.grey[300]};
   padding: 20px !important;
 `;
@@ -565,7 +573,15 @@ const getStatusHue = (status: string) => {
   }
 };
 
-export default function ChangeRequestCalendarView({ data, onSelectRequest }: ChangeRequestCalendarViewProps) {
+export default function ChangeRequestCalendarView(props: ChangeRequestCalendarViewProps) {
+  return (
+    <ThemeProvider>
+      <ChangeRequestCalendarViewContent {...props} />
+    </ThemeProvider>
+  );
+}
+
+function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeRequestCalendarViewProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
@@ -1001,7 +1017,7 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
         <Drawer isOpen onClose={() => setSelectedChange(null)}>
           <StyledHeader>
             <MD isBold>Preview change request</MD>
-            <Close aria-label="Close drawer" />
+            <Drawer.Close aria-label="Close drawer" />
           </StyledHeader>
           <StyledBody>
             <DrawerBodyContent>
@@ -1063,23 +1079,23 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
 
               {hasConflict(selectedChange) && (
                 <Alert type="warning">
-                  <AlertTitle>Conflict Detected</AlertTitle>
+                  <strong>Conflict Detected</strong><br />
                   This change overlaps with a blackout window
                 </Alert>
               )}
             </DrawerBodyContent>
           </StyledBody>
           <StyledFooter>
-            <FooterItem>
+            <Drawer.FooterItem>
               <Button isBasic onClick={() => setSelectedChange(null)}>
                 Close
               </Button>
-            </FooterItem>
-            <FooterItem>
+            </Drawer.FooterItem>
+            <Drawer.FooterItem>
               <Button isPrimary onClick={() => onSelectRequest(selectedChange.id, selectedChange.subject)}>
-                Open ticket
+                Open request
               </Button>
-            </FooterItem>
+            </Drawer.FooterItem>
           </StyledFooter>
         </Drawer>
       )}
@@ -1088,7 +1104,7 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
         <Drawer isOpen onClose={() => setSelectedWindow(null)}>
           <StyledHeader>
             <MD isBold>Preview {selectedWindow.variant === 'freeze' ? 'freeze period' : 'maintenance window'}</MD>
-            <Close aria-label="Close drawer" />
+            <Drawer.Close aria-label="Close drawer" />
           </StyledHeader>
           <StyledBody>
             <DrawerBodyContent>
@@ -1117,11 +1133,11 @@ export default function ChangeRequestCalendarView({ data, onSelectRequest }: Cha
             </DrawerBodyContent>
           </StyledBody>
           <StyledFooter>
-            <FooterItem>
+            <Drawer.FooterItem>
               <Button isBasic onClick={() => setSelectedWindow(null)}>
                 Close
               </Button>
-            </FooterItem>
+            </Drawer.FooterItem>
           </StyledFooter>
         </Drawer>
       )}
