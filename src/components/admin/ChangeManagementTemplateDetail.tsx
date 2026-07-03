@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
+  LG,
   MD,
   SM,
   PALETTE,
@@ -624,6 +625,19 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       copilotMessageHandler.openCopilot();
       copilotMessageHandler.sendMessage(`Clone the "${templateData.name}" playbook`);
     }
+  };
+
+  const handleEditWithCopilot = () => {
+    setIsEditing(true);
+    if (copilotMessageHandler) {
+      copilotMessageHandler.openCopilot();
+    }
+  };
+
+  const handlePillMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--glow-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--glow-y', `${e.clientY - rect.top}px`);
   };
 
   const getRiskColor = (risk: string) => {

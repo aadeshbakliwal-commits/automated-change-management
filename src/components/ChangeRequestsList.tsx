@@ -5,7 +5,6 @@ import {
   Button,
   Anchor,
   IconButton,
-  ToggleIconButton,
   Table,
   Input,
   Checkbox,
@@ -29,7 +28,6 @@ import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?rea
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react';
 import FilterIcon from '@zendeskgarden/svg-icons/src/16/adjust-stroke.svg?react';
-import ListIcon from '@zendeskgarden/svg-icons/src/16/list-bullet-stroke.svg?react';
 
 // Flora: forms label + combobox field/label are compound subcomponents.
 const FormsLabel = FormsField.Label;
@@ -155,12 +153,6 @@ const SearchRow = styled.div`
   display: flex;
   gap: ${(p) => p.theme.space.sm};
   align-items: center;
-`;
-
-const ViewSwitcher = styled.div`
-  display: flex;
-  gap: ${(p) => p.theme.space.xxs};
-  margin-left: auto;
 `;
 
 const SearchInputWrapper = styled.div`
@@ -944,20 +936,6 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
             </Button.StartIcon>
             Filters
           </Button>
-          {selectedView !== 'calendar' && (
-            <ViewSwitcher>
-              <ToggleIconButton
-                size="small"
-                isBasic
-                isPill={false}
-                isPressed={viewType === 'list'}
-                aria-label="List view"
-                onClick={() => setViewType('list')}
-              >
-                <ListIcon />
-              </ToggleIconButton>
-            </ViewSwitcher>
-          )}
         </SearchRow>
       </SearchSection>
 

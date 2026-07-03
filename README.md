@@ -106,7 +106,8 @@ This project uses a unique **version snapshot system** that lets you maintain mu
 - **V3** → AI-first policy configuration (frozen)
 - **V4** → Change templates and versioning (frozen)
 - **V5** → Admin experience — Overview, Change policy, and Playbooks (frozen)
-- **V6** → Flora migration and Change policy refresh (current version)
+- **V6** → Flora migration and Change policy refresh (frozen)
+- **V7** → Change Playbooks refinements (current version)
 
 Each version lives at its own URL:
 - http://localhost:5173/v1
@@ -114,7 +115,8 @@ Each version lives at its own URL:
 - http://localhost:5173/v3
 - http://localhost:5173/v4
 - http://localhost:5173/v5
-- http://localhost:5173/v6 or /latest
+- http://localhost:5173/v6
+- http://localhost:5173/v7 or /latest
 
 ### 🤔 Why Use Versions?
 

@@ -86,4 +86,6 @@ git show COMMIT_HASH:src/components/admin/AdminNav.tsx > src/components/v2-snaps
 | V2      | Frozen   | `src/components/v2-snapshot/`      | Admin + Support complete        |
 | V3      | Frozen   | `src/components/v3-snapshot/`      | AI-First policy configuration   |
 | V4      | Frozen   | `src/components/v4-snapshot/`      | Templates & versioning (handoff baseline) |
-| V5      | **Current** | `src/components/admin/` (main)     | Ready for new features          |
+| V5      | Frozen   | `src/components/v5-snapshot/`      | Admin experience: Overview, Policies, Playbooks |
+| V6      | Frozen   | `src/components/v6-snapshot/`      | Flora migration & Change policy refresh |
+| V7      | **Current** | `src/components/admin/` (main)     | Change Playbooks refinements    |

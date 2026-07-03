@@ -136,10 +136,20 @@ const SearchWrapper = styled.div`
   }
 `;
 
-const TabCount = styled.span`
+const TabCount = styled.span<{ $active?: boolean }>`
   margin-left: 8px;
-  color: ${PALETTE.grey[600]};
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  background: ${(p) => (p.$active ? PALETTE.blue[600] : PALETTE.grey[200])};
+  color: ${(p) => (p.$active ? PALETTE.white : PALETTE.grey[700])};
 `;
 
 
@@ -499,16 +509,16 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
             <Tab item="all">
-              All<TabCount>({counts.all})</TabCount>
+              All<TabCount $active={selectedTab === 'all'}>{counts.all}</TabCount>
             </Tab>
             <Tab item="standard">
-              Standard<TabCount>({counts.standard})</TabCount>
+              Standard<TabCount $active={selectedTab === 'standard'}>{counts.standard}</TabCount>
             </Tab>
             <Tab item="normal">
-              Normal<TabCount>({counts.normal})</TabCount>
+              Normal<TabCount $active={selectedTab === 'normal'}>{counts.normal}</TabCount>
             </Tab>
             <Tab item="emergency">
-              Emergency<TabCount>({counts.emergency})</TabCount>
+              Emergency<TabCount $active={selectedTab === 'emergency'}>{counts.emergency}</TabCount>
             </Tab>
           </TabList>
         </Tabs>

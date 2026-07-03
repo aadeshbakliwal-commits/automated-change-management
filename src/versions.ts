@@ -11,6 +11,22 @@ export type Version = {
 
 export const versions: Version[] = [
   {
+    id: 'v7',
+    version: '7.0',
+    date: '2026-07-03',
+    title: 'Change Playbooks refinements',
+    description: 'New working iteration starting from the V6 baseline, incorporating collaborator updates to Change Playbooks and interface refinements.',
+    changes: [
+      'Starting point: full V6 feature set',
+      'Merged collaborator updates to Change Playbooks (draft state, status actions, and detail refinements)',
+      'Renamed the playbook creation action to "Create new playbook" and removed its leading + icon',
+      'Change Playbooks tabs: counts shown as rounded Flora badges (blue when the tab is active, light grey when inactive)',
+      'Removed the list/view toggle icon from the change requests list header',
+    ],
+    interactions: [],
+    isLatest: true,
+  },
+  {
     id: 'v6',
     version: '6.0',
     date: '2026-06-25',
@@ -30,7 +46,7 @@ export const versions: Version[] = [
       'Policy document actions and previous-version table actions restyled for consistency',
     ],
     interactions: [],
-    isLatest: true,
+    isLatest: false,
   },
   {
     id: 'v5',

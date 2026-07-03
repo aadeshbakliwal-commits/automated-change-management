@@ -8,6 +8,7 @@ import MainContentV2 from './components/v2-snapshot/MainContent';
 import MainContentV3 from './components/v3-snapshot/MainContent';
 import MainContentV4 from './components/v4-snapshot/MainContent';
 import MainContentV5 from './components/v5-snapshot/MainContent';
+import MainContentV6 from './components/v6-snapshot/MainContent';
 import VersionShowcase from './components/VersionShowcase';
 import VersionIndicator, { VersionButton } from './components/VersionIndicator';
 import AdminCenter from './pages/AdminCenter';
@@ -15,6 +16,7 @@ import AdminCenterV2 from './pages/v2-snapshot/AdminCenter';
 import AdminCenterV3 from './pages/v3-snapshot/AdminCenter';
 import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
 import AdminCenterV5 from './pages/v5-snapshot/AdminCenter';
+import AdminCenterV6 from './pages/v6-snapshot/AdminCenter';
 import { getLatestVersion, getVersion } from './versions';
 
 function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
@@ -44,6 +46,7 @@ function AppVersion({ versionId, view = 'support' }: { versionId: string; view?:
     versionId === 'v3' && view === 'admin' ? AdminCenterV3 :
     versionId === 'v4' && view === 'admin' ? AdminCenterV4 :
     versionId === 'v5' && view === 'admin' ? AdminCenterV5 :
+    versionId === 'v6' && view === 'admin' ? AdminCenterV6 :
     AdminCenter;
   const ContentComponent =
     versionId === 'v1' ? MainContentV1 :
@@ -51,6 +54,7 @@ function AppVersion({ versionId, view = 'support' }: { versionId: string; view?:
     versionId === 'v3' ? MainContentV3 :
     versionId === 'v4' ? MainContentV4 :
     versionId === 'v5' ? MainContentV5 :
+    versionId === 'v6' ? MainContentV6 :
     MainContent;
 
   const versionButtonComponent = <VersionButton version={version} onOpenModal={() => setIsVersionModalOpen(true)} />;
@@ -96,6 +100,8 @@ function App() {
           <Route path="/v5/admin/*" element={<AppVersion versionId="v5" view="admin" />} />
           <Route path="/v6" element={<AppVersion versionId="v6" view="support" />} />
           <Route path="/v6/admin/*" element={<AppVersion versionId="v6" view="admin" />} />
+          <Route path="/v7" element={<AppVersion versionId="v7" view="support" />} />
+          <Route path="/v7/admin/*" element={<AppVersion versionId="v7" view="admin" />} />
           <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
           {/* Add more version routes as needed */}
         </Routes>
