@@ -1,4 +1,4 @@
-import { IconButton, ThemeProvider } from '@zendesk-ui/react-components';
+import { IconButton, Item, ItemGroup, Menu, ThemeProvider } from '@zendesk-ui/react-components';
 import styled from 'styled-components';
 import XIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
 import PlusIcon from '@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react';
@@ -107,15 +107,21 @@ interface TabItem {
   isActive?: boolean;
 }
 
+interface AddMenuItem {
+  value: string;
+  label: string;
+}
+
 interface TabBarProps {
   tabs: TabItem[];
   selectedTabId: string | null;
   onSelectTab: (id: string) => void;
   onCloseTab: (id: string) => void;
-  onAddTab?: () => void;
+  addMenuItems?: AddMenuItem[];
+  onAddSelect?: (value: string) => void;
 }
 
-export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab, onAddTab }: TabBarProps) {
+export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab, addMenuItems, onAddSelect }: TabBarProps) {
   return (
     <Container>
       {tabs.map(tab => {
@@ -152,11 +158,28 @@ export default function TabBar({ tabs, selectedTabId, onSelectTab, onCloseTab, o
           </Tab>
         );
       })}
-      {onAddTab && tabs.length > 0 && (
+      {addMenuItems && addMenuItems.length > 0 && tabs.length > 0 && (
         <ThemeProvider>
-          <AddButton aria-label="Add change request" isBasic onClick={onAddTab}>
-            <PlusIcon />
-          </AddButton>
+          <Menu
+            button={(props) => (
+              <AddButton {...props} aria-label="Add change request" isBasic>
+                <PlusIcon />
+              </AddButton>
+            )}
+            placement="bottom-start"
+          >
+            <ItemGroup legend="New">
+              {addMenuItems.map((item) => (
+                <Item
+                  key={item.value}
+                  value={item.value}
+                  onClick={() => onAddSelect?.(item.value)}
+                >
+                  {item.label}
+                </Item>
+              ))}
+            </ItemGroup>
+          </Menu>
         </ThemeProvider>
       )}
     </Container>

@@ -97,7 +97,7 @@ export default function TechnicalContextPanel() {
           <Label>Category</Label>
           <Value>
             <Tag size="small">
-              <span>Standard Change</span>
+              <span>Standard</span>
             </Tag>
           </Value>
 

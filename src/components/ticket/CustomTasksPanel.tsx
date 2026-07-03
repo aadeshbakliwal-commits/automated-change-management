@@ -63,7 +63,7 @@ const StickyHeader = styled.div<{ showDivider: boolean }>`
   margin-top: -20px;
   margin-left: -20px;
   margin-right: -20px;
-  padding-top: 20px;
+  padding-top: 24px;
   padding-left: 20px;
   padding-right: 20px;
   border-bottom: ${(props) =>
@@ -80,6 +80,7 @@ const HeaderContent = styled.div`
 const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
   margin: 0;
   font-weight: 600;
+  font-size: 16px;
   color: ${PALETTE.grey[900]};
 `;
 
@@ -353,7 +354,6 @@ interface CustomTasksPanelProps {
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
   startAddingTask?: boolean;
   onAddTaskStarted?: () => void;
-  isDraft?: boolean;
 }
 
 export default function CustomTasksPanel({
@@ -361,7 +361,6 @@ export default function CustomTasksPanel({
   setTasks,
   startAddingTask,
   onAddTaskStarted,
-  isDraft = false,
 }: CustomTasksPanelProps) {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
@@ -550,7 +549,7 @@ export default function CustomTasksPanel({
 
       // Create new task
       const newTask: Task = {
-        id: Math.max(...tasks.map((t) => t.id)) + 1,
+        id: (tasks.length > 0 ? Math.max(...tasks.map((t) => t.id)) : 0) + 1,
         title: taskName,
         description: taskDescription,
         completed: false,
@@ -577,6 +576,23 @@ export default function CustomTasksPanel({
     setTaskNameError(false);
     setTaskNameFocused(false);
     setTaskDescriptionFocused(false);
+  };
+
+  const openAddTaskForm = () => {
+    if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
+      setErrorNotification({
+        title: MESSAGES.LIMIT_REACHED_TITLE,
+        message: MESSAGES.LIMIT_REACHED_MESSAGE,
+      });
+      return;
+    }
+    setEditingTaskId(null);
+    setTaskName("");
+    setTaskDescription("");
+    setTaskNameError(false);
+    setTaskNameFocused(false);
+    setTaskDescriptionFocused(false);
+    setIsAddingTask(true);
   };
 
   const handleEditTask = (task: Task) => {
@@ -818,30 +834,6 @@ export default function CustomTasksPanel({
     return text;
   };
 
-  // In a draft there are no tasks yet — show an empty state, like the other
-  // side panels. Tasks appear once the change moves forward.
-  if (isDraft) {
-    return (
-      <Container ref={contentRef}>
-        <StickyHeader showDivider={false}>
-          <HeaderContent>
-            <HeaderTitle>Tasks</HeaderTitle>
-          </HeaderContent>
-        </StickyHeader>
-        <TasksEmpty>
-          <TasksEmptyIcon>
-            <ClipboardListIcon />
-          </TasksEmptyIcon>
-          <TasksEmptyTitle>No tasks yet</TasksEmptyTitle>
-          <TasksEmptyText>
-            Tasks to prepare and carry out this change will show up here as it
-            moves through review and implementation.
-          </TasksEmptyText>
-        </TasksEmpty>
-      </Container>
-    );
-  }
-
   return (
     <Container ref={contentRef}>
       {/* Error Notification */}
@@ -896,52 +888,40 @@ export default function CustomTasksPanel({
               aria-label="Add task"
               onClick={(e) => {
                 e.stopPropagation();
-                if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
-                  setErrorNotification({
-                    title: MESSAGES.LIMIT_REACHED_TITLE,
-                    message: MESSAGES.LIMIT_REACHED_MESSAGE,
-                  });
-                } else {
-                  setEditingTaskId(null);
-                  setTaskName("");
-                  setTaskDescription("");
-                  setTaskNameError(false);
-                  setTaskNameFocused(false);
-                  setTaskDescriptionFocused(false);
-                  setIsAddingTask(true);
-                }
+                openAddTaskForm();
               }}
             >
               <PlusIcon />
             </IconButton>
-            <Menu
-              button={(props) => (
-                <IconButton
-                  {...props}
-                  isPill={false}
-                  isBasic
-                  size="small"
-                  aria-label="Settings"
-                >
-                  <OverflowVerticalIcon />
-                </IconButton>
-              )}
-              placement="bottom-end"
-            >
-              <Item value="delete-list" type="danger">
-                Delete task list
-              </Item>
-            </Menu>
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>
+      {tasks.length === 0 && !isAddingTask ? (
+        /* Empty state — no tasks yet, but the requester can add their own */
+        <TasksEmpty>
+          <TasksEmptyIcon>
+            <ClipboardListIcon />
+          </TasksEmptyIcon>
+          <TasksEmptyTitle>No tasks yet</TasksEmptyTitle>
+          <TasksEmptyText>
+            Add tasks to prepare and carry out this change. They'll move with it
+            through the next steps.
+          </TasksEmptyText>
+          <div style={{ marginTop: "16px" }}>
+            <Button onClick={openAddTaskForm}>Add task</Button>
+          </div>
+        </TasksEmpty>
+      ) : (
+        <>
       {/* Checklist Header */}
-      <ChecklistHeader>
-        <ChecklistTitle>Pre-deployment checklist</ChecklistTitle>
-        <ChecklistSubtitle>
-          Complete all required tasks before deploying to production.
-        </ChecklistSubtitle>
-      </ChecklistHeader>
+      {tasks.length > 0 && (
+        <ChecklistHeader>
+          <ChecklistTitle>Pre-deployment checklist</ChecklistTitle>
+          <ChecklistSubtitle>
+            Complete all required tasks before deploying to production.
+          </ChecklistSubtitle>
+        </ChecklistHeader>
+      )}
       {/* Tasks List */}
       <div>
         <div style={{ margin: "0 -20px" }}>
@@ -1280,30 +1260,13 @@ export default function CustomTasksPanel({
         ) : (
           !editingTaskId && (
             <div style={{ marginTop: "12px", marginLeft: "28px" }}>
-              <Button
-                onClick={() => {
-                  if (tasks.length >= TASK_LIMITS.MAX_TASKS) {
-                    setErrorNotification({
-                      title: MESSAGES.LIMIT_REACHED_TITLE,
-                      message: MESSAGES.LIMIT_REACHED_MESSAGE,
-                    });
-                  } else {
-                    setEditingTaskId(null);
-                    setTaskName("");
-                    setTaskDescription("");
-                    setTaskNameError(false);
-                    setTaskNameFocused(false);
-                    setTaskDescriptionFocused(false);
-                    setIsAddingTask(true);
-                  }
-                }}
-              >
-                Add task
-              </Button>
+              <Button onClick={openAddTaskForm}>Add task</Button>
             </div>
           )
         )}
       </div>
+        </>
+      )}
     </Container>
   );
 }

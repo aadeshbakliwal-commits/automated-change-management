@@ -1,6 +1,15 @@
 import styled from "styled-components";
-import { Anchor, MD, PALETTE, Tag } from "@zendesk-ui/react-components";
+import {
+  Anchor,
+  IconButton,
+  Item,
+  MD,
+  Menu,
+  PALETTE,
+  Tag,
+} from "@zendesk-ui/react-components";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
+import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 
 const Container = styled.div`
   width: 360px;
@@ -11,7 +20,7 @@ const Container = styled.div`
   overflow-y: auto;
   background: white;
   border-left: 1px solid #d8dcde;
-  padding: 20px;
+  padding: 24px 20px 20px;
 `;
 
 const Header = styled.div`
@@ -25,6 +34,7 @@ const Header = styled.div`
 const HeaderTitle = styled(MD).attrs({ tag: "h2" })`
   margin: 0;
   font-weight: 600;
+  font-size: 16px;
   color: ${PALETTE.grey[900]};
 `;
 
@@ -104,7 +114,7 @@ const EmptyText = styled.div`
   max-width: 320px;
 `;
 
-const LINKED_ITEMS: {
+export const LINKED_ITEMS: {
   type: string;
   label: string;
   description: string;
@@ -155,6 +165,26 @@ export default function LinkedResourcesPanel({
     <Container>
       <Header>
         <HeaderTitle>Linked resources</HeaderTitle>
+        <Menu
+          button={(props) => (
+            <IconButton
+              {...props}
+              isPill={false}
+              isBasic
+              size="small"
+              aria-label="Link a resource"
+            >
+              <PlusIcon />
+            </IconButton>
+          )}
+          placement="bottom-end"
+        >
+          <Item value="jira">Jira</Item>
+          <Item value="github">GitHub</Item>
+          <Item value="incident">Incident</Item>
+          <Item value="problem">Problem</Item>
+          <Item value="custom-url">Custom URL</Item>
+        </Menu>
       </Header>
       {isDraft ? (
         <Empty>

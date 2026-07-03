@@ -1,16 +1,17 @@
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
   PALETTE,
   Button,
+  IconButton,
   Breadcrumb,
   Tag,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 // No Flora equivalent yet — Garden fallback (per flora-check).
-import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
+import ArrowLeftIcon from '@zendeskgarden/svg-icons/src/16/arrow-left-stroke.svg?react';
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
@@ -116,6 +117,7 @@ export default function PolicyDocumentView(props: PolicyDocumentViewProps = {}) 
 
 function PolicyDocumentViewContent({ versionId: versionIdProp }: PolicyDocumentViewProps = {}) {
   const params = useParams();
+  const navigate = useNavigate();
   const versionId = versionIdProp ?? params.versionId;
 
   const filename = versionId
@@ -135,6 +137,14 @@ function PolicyDocumentViewContent({ versionId: versionIdProp }: PolicyDocumentV
 
       <PageHeader>
         <TitleRow>
+          <IconButton
+            aria-label="Back"
+            isBasic
+            isPill={false}
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeftIcon />
+          </IconButton>
           <TitleIconWrap>
             <FileDocumentIcon style={{ width: 20, height: 20, color: PALETTE.blue[600] }} />
           </TitleIconWrap>
@@ -145,12 +155,7 @@ function PolicyDocumentViewContent({ versionId: versionIdProp }: PolicyDocumentV
             </Tag>
           )}
         </TitleRow>
-        <Button isPrimary>
-          <Button.StartIcon>
-            <DownloadIcon />
-          </Button.StartIcon>
-          Download policy
-        </Button>
+        <Button isPrimary>Download policy</Button>
       </PageHeader>
 
       <DocumentCard>

@@ -105,9 +105,19 @@ const MetaText = styled(SM)`
 
 const PurpleSparkleIcon = () => (
   <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M9.1315 0.593875C9.02575 0.241392 8.70133 0 8.33333 0C7.96533 0 7.64092 0.241392 7.53517 0.593875C6.93567 2.59205 6.15863 4.01702 5.08782 5.08782C4.01702 6.15863 2.59205 6.93567 0.593875 7.53517C0.241392 7.64092 0 7.96533 0 8.33333C0 8.70133 0.241392 9.02575 0.593875 9.1315C2.59205 9.731 4.01702 10.508 5.08782 11.5788C6.15863 12.6497 6.93567 14.0746 7.53517 16.0728C7.64092 16.4253 7.96533 16.6667 8.33333 16.6667C8.70133 16.6667 9.02575 16.4253 9.1315 16.0728C9.731 14.0746 10.508 12.6497 11.5788 11.5788C12.6497 10.508 14.0746 9.731 16.0728 9.1315C16.4253 9.02575 16.6667 8.70133 16.6667 8.33333C16.6667 7.96533 16.4253 7.64092 16.0728 7.53517C14.0746 6.93567 12.6497 6.15863 11.5788 5.08782C10.508 4.01702 9.731 2.59205 9.1315 0.593875Z" fill="#8D59B1"/>
+    <path d="M9.1315 0.593875C9.02575 0.241392 8.70133 0 8.33333 0C7.96533 0 7.64092 0.241392 7.53517 0.593875C6.93567 2.59205 6.15863 4.01702 5.08782 5.08782C4.01702 6.15863 2.59205 6.93567 0.593875 7.53517C0.241392 7.64092 0 7.96533 0 8.33333C0 8.70133 0.241392 9.02575 0.593875 9.1315C2.59205 9.731 4.01702 10.508 5.08782 11.5788C6.15863 12.6497 6.93567 14.0746 7.53517 16.0728C7.64092 16.4253 7.96533 16.6667 8.33333 16.6667C8.70133 16.6667 9.02575 16.4253 9.1315 16.0728C9.731 14.0746 10.508 12.6497 11.5788 11.5788C12.6497 10.508 14.0746 9.731 16.0728 9.1315C16.4253 9.02575 16.6667 8.70133 16.6667 8.33333C16.6667 7.96533 16.4253 7.64092 16.0728 7.53517C14.0746 6.93567 12.6497 6.15863 11.5788 5.08782C10.508 4.01702 9.731 2.59205 9.1315 0.593875Z" fill={PALETTE.purple[700]}/>
   </svg>
 );
+
+// Flora palette colors are hex — this derives the rgba() needed for the glow
+// effect below from PALETTE + theme.opacity, instead of hardcoding rgba().
+const hexToRgba = (hex: string, alpha: number) => {
+  const value = hex.replace('#', '');
+  const r = parseInt(value.substring(0, 2), 16);
+  const g = parseInt(value.substring(2, 4), 16);
+  const b = parseInt(value.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
 
 const AISuggestionsSection = styled.div`
   margin-bottom: 32px;
@@ -139,23 +149,12 @@ const AISuggestionPills = styled.div`
   flex-wrap: wrap;
 `;
 
-const AISuggestionPill = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+const AISuggestionPill = styled(Button)`
   height: 40px;
-  padding: 10px 16px;
-  background: rgba(100, 104, 100, 0.08);
+  background: ${hexToRgba(PALETTE.grey[700], 0.08)};
   border: none;
-  border-radius: 99px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  letter-spacing: -0.154px;
   color: ${PALETTE.grey[900]};
-  cursor: pointer;
+  font-weight: 400;
   white-space: nowrap;
   position: relative;
   overflow: hidden;
@@ -170,8 +169,8 @@ const AISuggestionPill = styled.button`
     height: 120px;
     background: radial-gradient(
       circle,
-      rgba(141, 89, 177, 0.4) 0%,
-      rgba(141, 89, 177, 0.16) 100%
+      ${hexToRgba(PALETTE.purple[700], 0.4)} 0%,
+      ${hexToRgba(PALETTE.purple[700], 0.16)} 100%
     );
     border-radius: 50%;
     opacity: 0;
@@ -183,13 +182,17 @@ const AISuggestionPill = styled.button`
     transition: opacity 600ms ease-out;
   }
 
+  &:hover {
+    background: ${hexToRgba(PALETTE.grey[700], 0.08)};
+  }
+
   &:hover::before {
     opacity: 0.5;
     transition: opacity 300ms ease-in;
   }
 
   &:active {
-    background: rgba(141, 89, 177, 0.24);
+    background: ${hexToRgba(PALETTE.purple[700], 0.24)};
   }
 
   &:active::before {
@@ -204,12 +207,7 @@ const AISuggestionPill = styled.button`
   }
 `;
 
-const ShowMoreButton = styled.button`
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
+const ShowMoreButton = styled(Anchor)`
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   padding: 10px 8px;
@@ -708,13 +706,19 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           Your change process is well-structured. Consider refining approval requirements and rollback procedures.
         </AISummaryText>
         <AISuggestionPills>
-          <AISuggestionPill onMouseMove={handlePillMouseMove} onClick={handleClone}>
+          <AISuggestionPill isBasic onMouseMove={handlePillMouseMove} onClick={handleClone}>
             <span>Clone</span>
           </AISuggestionPill>
-          <AISuggestionPill onMouseMove={handlePillMouseMove} onClick={handleEditWithCopilot}>
+          <AISuggestionPill isBasic onMouseMove={handlePillMouseMove} onClick={handleEditWithCopilot}>
             <span>Edit with admin copilot</span>
           </AISuggestionPill>
-          <ShowMoreButton onClick={() => copilotMessageHandler?.openCopilot()}>
+          <ShowMoreButton
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              copilotMessageHandler?.openCopilot();
+            }}
+          >
             Show more
           </ShowMoreButton>
         </AISuggestionPills>

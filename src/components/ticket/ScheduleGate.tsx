@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Accordion,
+  Alert,
   Button,
   Field,
   IconButton,
-  PALETTE,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
-import AlertWarningIcon from "@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react";
-import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import DateTimeField from "../DateTimeField";
+import { formatPlanned } from "../scheduleConflicts";
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -30,35 +29,8 @@ const Value = styled.div`
   color: #293239;
 `;
 
-const ConflictStatus = styled.div<{ hasConflict: boolean }>`
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px;
+const ConflictAlert = styled(Alert)`
   margin-top: 12px;
-  border-radius: 6px;
-  background: ${(props) =>
-    props.hasConflict ? PALETTE.yellow[100] : PALETTE.green[100]};
-  border: 1px solid
-    ${(props) => (props.hasConflict ? PALETTE.yellow[300] : PALETTE.green[300])};
-  color: ${(props) =>
-    props.hasConflict ? PALETTE.yellow[800] : PALETTE.green[700]};
-
-  svg {
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
-`;
-
-const ConflictTitle = styled.div`
-  font-size: 13px;
-  font-weight: 700;
-`;
-
-const ConflictDetail = styled.div`
-  font-size: 12px;
-  font-weight: 400;
-  margin-top: 2px;
 `;
 
 const ActionButtons = styled.div`
@@ -71,23 +43,52 @@ const ActionButtons = styled.div`
 `;
 
 interface ScheduleGateProps {
+  plannedStart: string;
+  plannedEnd: string;
   hasConflict?: boolean;
+  conflictName?: string;
+  onSave?: (plannedStart: string, plannedEnd: string) => void;
+  startEditing?: boolean;
+  onEditStarted?: () => void;
+  readOnly?: boolean;
 }
 
 export default function ScheduleGate({
+  plannedStart,
+  plannedEnd,
   hasConflict = false,
+  conflictName,
+  onSave,
+  startEditing,
+  onEditStarted,
+  readOnly = false,
 }: ScheduleGateProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    plannedStart: "2026-05-15T02:00",
-    plannedEnd: "2026-05-15T04:00",
-  });
+  const [formData, setFormData] = useState({ plannedStart, plannedEnd });
+
+  // Keep the draft in sync with the saved schedule whenever it's not being edited.
+  useEffect(() => {
+    if (!isEditing) {
+      setFormData({ plannedStart, plannedEnd });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plannedStart, plannedEnd]);
+
+  // Let the Details "Edit" button open this section straight into edit mode.
+  useEffect(() => {
+    if (startEditing) {
+      setIsEditing(true);
+      onEditStarted?.();
+    }
+  }, [startEditing, onEditStarted]);
 
   const handleSave = () => {
+    onSave?.(formData.plannedStart, formData.plannedEnd);
     setIsEditing(false);
   };
 
   const handleCancel = () => {
+    setFormData({ plannedStart, plannedEnd });
     setIsEditing(false);
   };
 
@@ -95,8 +96,8 @@ export default function ScheduleGate({
     <Accordion level={4} isExpandable={!isEditing}>
       <Accordion.Section>
         <Accordion.Header>
-          <Accordion.Label>Schedule date</Accordion.Label>
-          {!isEditing && (
+          <Accordion.Label>Scheduled dates</Accordion.Label>
+          {!isEditing && !readOnly && (
             <IconButton
               aria-label="Edit schedule date"
               size="small"
@@ -142,31 +143,24 @@ export default function ScheduleGate({
             ) : (
               <>
                 <InfoRow>
-                  <Label>Planned start</Label>
-                  <Value>2026-05-15 02:00 UTC</Value>
+                  <Label>Start</Label>
+                  <Value>{formatPlanned(plannedStart)}</Value>
                 </InfoRow>
 
                 <InfoRow>
-                  <Label>Planned end</Label>
-                  <Value>2026-05-15 04:00 UTC</Value>
+                  <Label>End</Label>
+                  <Value>{formatPlanned(plannedEnd)}</Value>
                 </InfoRow>
 
-                <ConflictStatus hasConflict={hasConflict}>
-                  {hasConflict ? <AlertWarningIcon /> : <CheckCircleIcon />}
-                  <div>
-                    <ConflictTitle>
-                      {hasConflict
-                        ? "Scheduling conflict"
-                        : "No scheduling conflicts"}
-                    </ConflictTitle>
-                    {hasConflict && (
-                      <ConflictDetail>
-                        This window overlaps with the quarterly change freeze.
-                        Pick a different slot before scheduling.
-                      </ConflictDetail>
-                    )}
-                  </div>
-                </ConflictStatus>
+                {hasConflict && (
+                  <ConflictAlert type="warning">
+                    <Alert.Title>Scheduling conflict</Alert.Title>
+                    <Alert.Paragraph>
+                      This window overlaps with {conflictName || "another scheduled window"}.
+                      Pick a different slot before scheduling.
+                    </Alert.Paragraph>
+                  </ConflictAlert>
+                )}
               </>
             )}
           </PanelContent>

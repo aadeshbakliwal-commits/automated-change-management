@@ -88,12 +88,6 @@ const MetadataValue = styled(MD)`
   flex: 1;
 `;
 
-const ActionSection = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 32px;
-`;
-
 const CommentsSection = styled.div`
   border-top: 1px solid ${PALETTE.grey[300]};
   margin-left: -20px;
@@ -149,6 +143,9 @@ const CommentInput = styled.div`
 interface ApprovalRequestPanelProps {
   onClose: () => void;
   approvalId?: string;
+  // Label shown next to the back button (e.g. "Comments" when drilled in from a
+  // comment). Defaults to "Approval request".
+  backLabel?: string;
 }
 
 const APPROVAL_DATA: Record<
@@ -191,9 +188,14 @@ const APPROVAL_DATA: Record<
 export default function ApprovalRequestPanel({
   onClose,
   approvalId,
+  backLabel,
 }: ApprovalRequestPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [comment, setComment] = useState("");
+
+  // When the panel is drilled into from a comment thread, hide the share link
+  // and withdraw action — those belong to the standalone approval view.
+  const inComments = backLabel === "Comments";
 
   const approval = approvalId ? APPROVAL_DATA[approvalId] : APPROVAL_DATA["1"];
 
@@ -219,10 +221,12 @@ export default function ApprovalRequestPanel({
           <IconButton isBasic size="small" onClick={onClose}>
             <ChevronLeftIcon />
           </IconButton>
-          <Title>Approval request</Title>
-          <IconButton isBasic size="small">
-            <LinkIcon />
-          </IconButton>
+          <Title>{backLabel ?? "Approval request"}</Title>
+          {!inComments && (
+            <IconButton isBasic size="small">
+              <LinkIcon />
+            </IconButton>
+          )}
         </Header>
 
         <MD
@@ -274,9 +278,6 @@ export default function ApprovalRequestPanel({
           </MetadataRow>
         </MetadataSection>
 
-        <ActionSection>
-          <Button isBasic>Withdraw request</Button>
-        </ActionSection>
 
         <CommentsSection>
           <CommentsHeader>Comments</CommentsHeader>

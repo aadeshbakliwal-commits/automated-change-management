@@ -23,6 +23,7 @@ import {
 } from '@zendesk-ui/react-components';
 import ChangeRequestCreationModal from './ticket/ChangeRequestCreationModal';
 import ChangeRequestCalendarView from './ChangeRequestCalendarView';
+import { getStageTagColors } from './stageColors';
 import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
@@ -275,10 +276,19 @@ interface ChangeRequest {
 
 const MOCK_DATA: ChangeRequest[] = [
   {
+    id: 'CHG-1270',
+    subject: 'VPN gateway firmware update',
+    type: 'Standard',
+    status: 'Draft',
+    risk: 20,
+    scheduled: '2026-07-30 02:00 UTC',
+    owner: 'Alex Smith'
+  },
+  {
     id: 'CHG-1234',
     subject: 'Auth Service Upgrade - Q2 2026',
     type: 'Standard',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 35,
     scheduled: '2026-05-15 02:00 UTC',
     owner: 'Alex Smith'
@@ -286,7 +296,7 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1235',
     subject: 'Database Migration - Prod',
-    type: 'Major',
+    type: 'Normal',
     status: 'Scheduled',
     risk: 75,
     scheduled: '2026-05-20 01:00 UTC',
@@ -297,7 +307,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1236',
     subject: 'SSL Certificate Renewal',
     type: 'Standard',
-    status: 'Implementation',
+    status: 'Implemented',
     risk: 15,
     scheduled: '2026-05-14 03:00 UTC',
     owner: 'Sam Taylor'
@@ -306,7 +316,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1237',
     subject: 'Load Balancer Configuration Update',
     type: 'Normal',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 45,
     scheduled: '2026-05-22 02:30 UTC',
     owner: 'Riley Green'
@@ -315,7 +325,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1238',
     subject: 'API Gateway Patch',
     type: 'Standard',
-    status: 'Complete',
+    status: 'Closed',
     risk: 25,
     scheduled: '2026-05-10 01:00 UTC',
     owner: 'Casey Brown'
@@ -323,8 +333,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1239',
     subject: 'Redis Cache Cluster Expansion',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 55,
     scheduled: '2026-05-18 04:00 UTC',
     owner: 'Morgan Chen'
@@ -342,7 +352,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1241',
     subject: 'Security Patch - Web Application Firewall',
     type: 'Emergency',
-    status: 'Implementation',
+    status: 'Implemented',
     risk: 85,
     scheduled: '2026-05-14 06:00 UTC',
     owner: 'Alex Smith'
@@ -350,8 +360,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1242',
     subject: 'Kubernetes Cluster Upgrade to v1.28',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 70,
     scheduled: '2026-05-25 03:00 UTC',
     owner: 'Jordan Lee'
@@ -360,7 +370,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1243',
     subject: 'Email Service Provider Migration',
     type: 'Standard',
-    status: 'Complete',
+    status: 'Closed',
     risk: 40,
     scheduled: '2026-05-08 02:00 UTC',
     owner: 'Casey Brown'
@@ -369,7 +379,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1244',
     subject: 'Network Firewall Rule Update',
     type: 'Normal',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 20,
     scheduled: '2026-05-16 01:30 UTC',
     owner: 'Sam Taylor'
@@ -386,8 +396,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1246',
     subject: 'Payment Gateway Integration - Stripe API v2',
-    type: 'Major',
-    status: 'Implementation',
+    type: 'Normal',
+    status: 'Implemented',
     risk: 60,
     scheduled: '2026-05-14 07:00 UTC',
     owner: 'Morgan Chen'
@@ -396,7 +406,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1247',
     subject: 'Backup System Verification and Testing',
     type: 'Standard',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 15,
     scheduled: '2026-05-23 04:00 UTC',
     owner: 'Taylor Kim'
@@ -405,7 +415,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1248',
     subject: 'DNS Records Update - New Subdomain',
     type: 'Normal',
-    status: 'Complete',
+    status: 'Closed',
     risk: 5,
     scheduled: '2026-05-09 01:00 UTC',
     owner: 'Alex Smith'
@@ -414,7 +424,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1249',
     subject: 'Application Performance Optimization - Backend Services',
     type: 'Standard',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 35,
     scheduled: '2026-05-17 03:00 UTC',
     owner: 'Jordan Lee'
@@ -422,7 +432,7 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1250',
     subject: 'Data Retention Policy Implementation',
-    type: 'Major',
+    type: 'Normal',
     status: 'Scheduled',
     risk: 50,
     scheduled: '2026-05-24 02:00 UTC',
@@ -433,7 +443,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1251',
     subject: 'Log Aggregation Service Deployment',
     type: 'Standard',
-    status: 'Implementation',
+    status: 'Implemented',
     risk: 25,
     scheduled: '2026-05-14 08:00 UTC',
     owner: 'Sam Taylor'
@@ -459,8 +469,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1254',
     subject: 'Frontend Framework Upgrade - React 19',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 65,
     scheduled: '2026-06-02 08:00 UTC',
     owner: 'Jordan Lee'
@@ -478,7 +488,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1256',
     subject: 'Mobile App Push Notification Service',
     type: 'Standard',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 40,
     scheduled: '2026-06-10 06:00 UTC',
     owner: 'Riley Green'
@@ -496,7 +506,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1258',
     subject: 'Critical Security Patch - Authentication',
     type: 'Emergency',
-    status: 'Implementation',
+    status: 'Implemented',
     risk: 90,
     scheduled: '2026-06-15 01:00 UTC',
     owner: 'Morgan Chen'
@@ -504,8 +514,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1259',
     subject: 'Cloud Infrastructure Migration - Phase 2',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 80,
     scheduled: '2026-06-18 00:00 UTC',
     scheduledEnd: '2026-06-21 23:00 UTC',
@@ -515,7 +525,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1260',
     subject: 'Monitoring Dashboard Updates',
     type: 'Normal',
-    status: 'Complete',
+    status: 'Closed',
     risk: 10,
     scheduled: '2026-06-20 04:00 UTC',
     owner: 'Casey Brown'
@@ -533,8 +543,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1262',
     subject: 'User Profile Service Refactoring',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 55,
     scheduled: '2026-07-01 03:00 UTC',
     owner: 'Sam Taylor'
@@ -543,7 +553,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1263',
     subject: 'Content Delivery Network Configuration',
     type: 'Standard',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 30,
     scheduled: '2026-07-05 02:00 UTC',
     owner: 'Riley Green'
@@ -560,8 +570,8 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1265',
     subject: 'Quarterly Security Audit Remediation',
-    type: 'Major',
-    status: 'Implementation',
+    type: 'Normal',
+    status: 'Implemented',
     risk: 70,
     scheduled: '2026-07-12 01:00 UTC',
     owner: 'Morgan Chen'
@@ -570,7 +580,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1266',
     subject: 'Email Template System Update',
     type: 'Normal',
-    status: 'Review',
+    status: 'Pending approval',
     risk: 12,
     scheduled: '2026-07-15 04:00 UTC',
     owner: 'Taylor Kim'
@@ -588,7 +598,7 @@ const MOCK_DATA: ChangeRequest[] = [
     id: 'CHG-1268',
     subject: 'Backup System Validation Test',
     type: 'Normal',
-    status: 'Complete',
+    status: 'Closed',
     risk: 8,
     scheduled: '2026-07-22 03:00 UTC',
     owner: 'Jordan Lee'
@@ -596,20 +606,45 @@ const MOCK_DATA: ChangeRequest[] = [
   {
     id: 'CHG-1269',
     subject: 'API Gateway Load Balancer Update',
-    type: 'Major',
-    status: 'Review',
+    type: 'Normal',
+    status: 'Pending approval',
     risk: 75,
     scheduled: '2026-07-28 02:00 UTC',
     owner: 'Sam Taylor'
   }
 ];
 
+// Change-type dot colors, matching the admin change-policy view.
+const TypeCell = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const TypeDot = styled.span<{ $color: string }>`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${(p) => p.$color};
+  flex-shrink: 0;
+`;
+
+const getTypeDotColor = (type: string) => {
+  switch (type) {
+    case 'Standard': return PALETTE.green[600];
+    case 'Normal': return PALETTE.blue[600];
+    case 'Emergency': return PALETTE.red[600];
+    default: return PALETTE.grey[600];
+  }
+};
+
 const getStatusHue = (status: string) => {
   switch (status) {
-    case 'Review': return 'blue';
+    case 'Draft': return 'grey';
+    case 'Pending approval': return 'blue';
     case 'Scheduled': return 'purple';
-    case 'Implementation': return 'orange';
-    case 'Complete': return 'green';
+    case 'Implemented': return 'orange';
+    case 'Closed': return 'green';
     default: return 'grey';
   }
 };
@@ -621,7 +656,7 @@ const getRiskLevel = (risk: number) => {
 };
 
 interface ChangeRequestsListProps {
-  onSelectRequest: (id: string, subject: string) => void;
+  onSelectRequest: (id: string, subject: string, status?: string) => void;
   onCreateRequest?: () => void;
 }
 
@@ -739,15 +774,15 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
     if (selectedView === 'assigned-to-me') {
       matchesView = item.owner === currentUser;
     } else if (selectedView === 'pending-approval') {
-      matchesView = item.status === 'Review';
+      matchesView = item.status === 'Pending approval';
     } else if (selectedView === 'open') {
-      matchesView = item.status !== 'Complete';
+      matchesView = item.status !== 'Closed';
     } else if (selectedView === 'scheduled') {
       matchesView = item.status === 'Scheduled';
     } else if (selectedView === 'in-progress') {
-      matchesView = item.status === 'Implementation';
+      matchesView = item.status === 'Implemented';
     } else if (selectedView === 'completed') {
-      matchesView = item.status === 'Complete';
+      matchesView = item.status === 'Closed';
     }
     // 'all' and 'calendar' views show everything
 
@@ -830,7 +865,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
 
   const views = [
     { id: 'assigned-to-me', label: 'My changes', count: data.filter(d => d.owner === currentUser).length },
-    { id: 'pending-approval', label: 'Pending approval', count: data.filter(d => d.status === 'Review').length },
+    { id: 'pending-approval', label: 'Pending approval', count: data.filter(d => d.status === 'Pending approval').length },
     { id: 'scheduled', label: 'Scheduled', count: data.filter(d => d.status === 'Scheduled').length },
     { id: 'all', label: 'All changes', count: data.length },
     { id: 'calendar', label: 'Change Calendar', count: data.length },
@@ -878,7 +913,8 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
           ) : (
             <>
               <XXL tag="h1" style={{ margin: `0 0 ${DEFAULT_THEME.space.xs} 0` }}>Change requests</XXL>
-              <Anchor href="#" isExternal>Manage and track change requests across your services</Anchor>
+              <MD style={{ marginBottom: DEFAULT_THEME.space.xxs }}>Manage and create requests to track your changes to policies, software, databases and more.</MD>
+              <Anchor href="#" isExternal>Learn about change management</Anchor>
             </>
           )}
         </HeaderLeft>
@@ -1164,19 +1200,24 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                 <Table.Cell style={{ verticalAlign: 'middle' }}>
                   <Anchor onClick={(e) => {
                     e.stopPropagation();
-                    onSelectRequest(item.id, item.subject);
+                    onSelectRequest(item.id, item.subject, item.status);
                   }}>
                     {item.subject}
                   </Anchor>
                 </Table.Cell>
-                <Table.Cell style={{ verticalAlign: 'middle' }}>{item.type}</Table.Cell>
+                <Table.Cell style={{ verticalAlign: 'middle' }}>
+                  <TypeCell>
+                    <TypeDot $color={getTypeDotColor(item.type)} />
+                    {item.type}
+                  </TypeCell>
+                </Table.Cell>
                 <Table.Cell style={{ verticalAlign: 'middle' }}>
                   <Tag hue={riskInfo.hue}>
                     <span>{riskInfo.level}</span>
                   </Tag>
                 </Table.Cell>
                 <Table.Cell style={{ verticalAlign: 'middle' }}>
-                  <Tag hue={getStatusHue(item.status)}>
+                  <Tag style={getStageTagColors(item.status)}>
                     <span>{item.status}</span>
                   </Tag>
                 </Table.Cell>
@@ -1236,7 +1277,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                 }
               }}
             >
-              {['Review', 'Scheduled', 'Implementation', 'Complete']
+              {['Draft', 'Pending approval', 'Scheduled', 'Implemented', 'Closed']
                 .filter(status => status.toLowerCase().includes(statusInputValue.toLowerCase()))
                 .map(status => (
                   <Option key={status} value={status} label={status}>
@@ -1263,7 +1304,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                 }
               }}
             >
-              {['Standard', 'Normal', 'Major', 'Emergency']
+              {['Standard', 'Normal', 'Emergency']
                 .filter(type => type.toLowerCase().includes(typeInputValue.toLowerCase()))
                 .map(type => (
                   <Option key={type} value={type} label={type}>

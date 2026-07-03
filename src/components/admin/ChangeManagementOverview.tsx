@@ -22,7 +22,7 @@ import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react'
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
 const PageWrapper = styled.div`
   padding: 32px 40px;
-  max-width: 1200px;
+  max-width: 880px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -298,8 +298,8 @@ export default function ChangeManagementOverview() {
         </TitleRow>
 
         <PageDescription>
-          Govern every change before it's deployed. Flag, review, and approve changes across your
-          services so your team knows what's changing, who approved it, and when it goes live.
+          Review, track, and approve changes across your services so your team knows what is
+          changing, who approved it, and when it goes live.
         </PageDescription>
 
         <LearnLink href="#" onClick={(e) => e.preventDefault()}>
@@ -310,8 +310,8 @@ export default function ChangeManagementOverview() {
         <ToggleSection>
           <Field>
             <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)}>
-              <Field.Label>Turn on Change Management</Field.Label>
-              <Field.Hint>If you turn it off, your configuration is preserved. You can reactivate it anytime.</Field.Hint>
+              <Field.Label>Turn on change management</Field.Label>
+              <Field.Hint>Your configuration is saved. You can turn it back on anytime.</Field.Hint>
             </Checkbox>
           </Field>
         </ToggleSection>
@@ -321,7 +321,7 @@ export default function ChangeManagementOverview() {
             <Section>
               <SectionTitle>Configuration status</SectionTitle>
               <SectionSubtitle>
-                A snapshot of what's in place. Jump to the next action from each card.
+                This is a snapshot of your settings. Select a card to take the next step.
               </SectionSubtitle>
               <CardGrid>
                 {CONFIG_CARDS.map(card => (

@@ -1,29 +1,39 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import styled from "styled-components";
 
 import {
   Accordion,
-  Anchor,
   Avatar,
   Button,
   Combobox,
   ComboboxField as ComboField,
   Field,
-  File,
-  FileList,
-  FileUpload,
   IconButton,
   Input,
   Option,
   PALETTE,
   Select,
   Tag,
-  Textarea,
 } from "@zendesk-ui/react-components";
 import { AFFECTED_SYSTEMS } from "../affectedSystems";
 
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
-import ChevronIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
+export const CHANGE_DESCRIPTION =
+  "This change upgrades the authentication system from OAuth 1.0 to OAuth 2.0 to improve security and align with modern authentication standards.";
+
+// People who can be set as the requester or assignee.
+const USERS = [
+  "Riley Green",
+  "Alex Smith",
+  "Alice Chen",
+  "Sarah Chen",
+  "Kim Schmitt",
+  "Ike Rose",
+];
+
+// Derive a stable pravatar seed from a person's first name.
+const avatarSeed = (name: string) => name.split(" ")[0].toLowerCase();
+
 const PanelContent = styled.div``;
 
 const InfoRow = styled.div`
@@ -58,28 +68,15 @@ const ActionButtons = styled.div`
   border-top: 1px solid #e8eaec;
 `;
 
-const AttachmentsRow = styled.div`
-  cursor: pointer;
-
-  &:hover {
-    opacity: 0.8;
-  }
-`;
-
-const AttachmentsExpanded = styled.div`
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e8eaec;
-`;
-
 const PersonValue = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
 `;
 
-// Change type shown as a colored dot + name (matches the admin change-policy matrix).
-const TypeValue = styled.div`
+// Change type shown as a colored dot + plain text (matches the change-requests
+// table's Type column).
+const TypeValue = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -99,54 +96,28 @@ const changeTypeColor = (type: string) => {
   return PALETTE.green[600];
 };
 
-// The set of file icons Flora's <File> knows how to render.
-type AttachmentType =
-  | "image"
-  | "pdf"
-  | "document"
-  | "zip"
-  | "spreadsheet"
-  | "presentation"
-  | "generic";
+interface ChangeMetadataProps {
+  title?: string;
+  description?: string;
+  readOnly?: boolean;
+}
 
-// Map a filename extension to a Flora file icon type.
-const fileTypeFromName = (name: string): AttachmentType => {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext))
-    return "image";
-  if (ext === "pdf") return "pdf";
-  if (["doc", "docx", "txt", "rtf", "md"].includes(ext)) return "document";
-  if (["zip", "rar", "7z", "gz", "tar"].includes(ext)) return "zip";
-  if (["xls", "xlsx", "csv"].includes(ext)) return "spreadsheet";
-  if (["ppt", "pptx", "key"].includes(ext)) return "presentation";
-  return "generic";
-};
-
-export default function ChangeMetadata() {
+export default function ChangeMetadata({
+  title = "Auth Service Upgrade - Q2 2026",
+  readOnly = false,
+}: ChangeMetadataProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [isAttachmentsExpanded, setIsAttachmentsExpanded] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
-    title: "Auth Service Upgrade - Q2 2026",
-    category: "Standard Change",
+    title,
+    category: "Standard",
     created: "May 10, 2026",
-    environment: "Production",
     requester: "Riley Green",
     assignee: "Alex Smith",
     impactedAssets: "API Gateway, Auth Service, Load Balancer",
   });
 
-  const [attachments, setAttachments] = useState<
-    { name: string; type: AttachmentType }[]
-  >([
-    { name: "deployment-runbook.pdf", type: "pdf" },
-    { name: "architecture-diagram.png", type: "image" },
-    { name: "rollback-procedures.docx", type: "document" },
-  ]);
-
-  // "Impacted assets" multiselect combobox — same catalog + behavior as the
-  // wizard's "Affected systems" field. Selection is stored back into formData as
+  // "Impacted systems" multiselect combobox — same catalog + behavior as the
+  // wizard's "Impacted systems" field. Selection is stored back into formData as
   // a comma-separated string; selection is uncontrolled (Garden double-fires when
   // controlled), synced one-way via onChange.
   const [assetInput, setAssetInput] = useState("");
@@ -189,18 +160,6 @@ export default function ChangeMetadata() {
     }
   };
 
-  const handleAddFiles = (files: { name: string }[]) => {
-    if (files.length === 0) return;
-    setAttachments((prev) => [
-      ...prev,
-      ...files.map((f) => ({ name: f.name, type: fileTypeFromName(f.name) })),
-    ]);
-  };
-
-  const handleRemoveFile = (index: number) => {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const handleSave = () => {
     // Save logic here
     setIsEditing(false);
@@ -218,7 +177,7 @@ export default function ChangeMetadata() {
           <Accordion.Label>
             Change information
           </Accordion.Label>
-          {!isEditing && (
+          {!isEditing && !readOnly && (
             <IconButton
               aria-label="Edit change information"
               size="small"
@@ -254,28 +213,14 @@ export default function ChangeMetadata() {
                       setFormData({ ...formData, category: e.target.value })
                     }
                   >
-                    <option>Standard Change</option>
-                    <option>Emergency Change</option>
-                    <option>Normal Change</option>
-                  </Select>
-                </Field>
-
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Environment *</Field.Label>
-                  <Select
-                    value={formData.environment}
-                    onChange={(e) =>
-                      setFormData({ ...formData, environment: e.target.value })
-                    }
-                  >
-                    <option>Production</option>
-                    <option>Staging</option>
-                    <option>Development</option>
+                    <option>Standard</option>
+                    <option>Emergency</option>
+                    <option>Normal</option>
                   </Select>
                 </Field>
 
                 <ComboField style={{ marginBottom: "16px" }}>
-                  <ComboField.Label>Affected systems</ComboField.Label>
+                  <ComboField.Label>Impacted systems</ComboField.Label>
                   <Combobox
                     isAutocomplete
                     isEditable
@@ -308,60 +253,35 @@ export default function ChangeMetadata() {
                 </ComboField>
 
                 <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Attachments</Field.Label>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    style={{ display: "none" }}
-                    onChange={(e) => {
-                      handleAddFiles(Array.from(e.target.files ?? []));
-                      e.target.value = "";
-                    }}
-                  />
-                  <FileUpload
-                    isCompact
-                    isDragging={isDragging}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => fileInputRef.current?.click()}
-                    onDragEnter={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragLeave={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                      handleAddFiles(Array.from(e.dataTransfer.files));
-                    }}
+                  <Field.Label>Requester</Field.Label>
+                  <Select
+                    value={formData.requester}
+                    onChange={(e) =>
+                      setFormData({ ...formData, requester: e.target.value })
+                    }
                   >
-                    {isDragging
-                      ? "Drop files to attach"
-                      : "Choose files or drag and drop"}
-                  </FileUpload>
+                    {USERS.map((user) => (
+                      <option key={user} value={user}>
+                        {user}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
 
-                  {attachments.length > 0 && (
-                    <FileList style={{ marginTop: "8px" }}>
-                      {attachments.map((file, index) => (
-                        <FileList.Item key={index}>
-                          <File type={file.type}>
-                            {file.name}
-                            <File.Delete
-                              aria-label={`Remove ${file.name}`}
-                              onClick={() => handleRemoveFile(index)}
-                            />
-                          </File>
-                        </FileList.Item>
-                      ))}
-                    </FileList>
-                  )}
+                <Field style={{ marginBottom: "16px" }}>
+                  <Field.Label>Assignee</Field.Label>
+                  <Select
+                    value={formData.assignee}
+                    onChange={(e) =>
+                      setFormData({ ...formData, assignee: e.target.value })
+                    }
+                  >
+                    {USERS.map((user) => (
+                      <option key={user} value={user}>
+                        {user}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
 
                 <ActionButtons>
@@ -375,27 +295,36 @@ export default function ChangeMetadata() {
               <>
                 <InfoRow>
                   <InfoLabel>Title</InfoLabel>
-                  <InfoValue>Auth Service Upgrade - Q2 2026</InfoValue>
+                  <InfoValue>{title}</InfoValue>
                 </InfoRow>
 
                 <InfoRow>
                   <InfoLabel>Change type</InfoLabel>
                   <InfoValue>
                     <TypeValue>
-                      <TypeDot $color={changeTypeColor("Standard Change")} />
-                      Standard Change
+                      <TypeDot $color={changeTypeColor("Standard")} />
+                      Standard
                     </TypeValue>
                   </InfoValue>
                 </InfoRow>
 
                 <InfoRow>
+                  <InfoLabel>Risk level</InfoLabel>
+                  <InfoValue>
+                    <Tag size="small" hue="yellow">
+                      <span>Medium</span>
+                    </Tag>
+                  </InfoValue>
+                </InfoRow>
+
+                <InfoRow>
                   <InfoLabel>Policy</InfoLabel>
-                  <InfoValue>v1.4 · default</InfoValue>
+                  <InfoValue>default · v1.4</InfoValue>
                 </InfoRow>
 
                 <InfoRow>
                   <InfoLabel>Playbook</InfoLabel>
-                  <InfoValue>v2.1 · standard</InfoValue>
+                  <InfoValue>standard · v2.1</InfoValue>
                 </InfoRow>
 
                 <InfoRow>
@@ -404,20 +333,15 @@ export default function ChangeMetadata() {
                 </InfoRow>
 
                 <InfoRow>
-                  <InfoLabel>Environment</InfoLabel>
-                  <InfoValue>Production</InfoValue>
-                </InfoRow>
-
-                <InfoRow>
                   <InfoLabel>Requester</InfoLabel>
                   <PersonValue>
                     <Avatar size="extrasmall">
                       <img
-                        alt="Riley Green"
-                        src="https://i.pravatar.cc/48?u=riley"
+                        alt={formData.requester}
+                        src={`https://i.pravatar.cc/48?u=${avatarSeed(formData.requester)}`}
                       />
                     </Avatar>
-                    <span>Riley Green</span>
+                    <span>{formData.requester}</span>
                   </PersonValue>
                 </InfoRow>
 
@@ -426,16 +350,16 @@ export default function ChangeMetadata() {
                   <PersonValue>
                     <Avatar size="extrasmall">
                       <img
-                        alt="Alex Smith"
-                        src="https://i.pravatar.cc/48?u=alex"
+                        alt={formData.assignee}
+                        src={`https://i.pravatar.cc/48?u=${avatarSeed(formData.assignee)}`}
                       />
                     </Avatar>
-                    <span>Alex Smith</span>
+                    <span>{formData.assignee}</span>
                   </PersonValue>
                 </InfoRow>
 
                 <InfoRow>
-                  <InfoLabel>Affected systems</InfoLabel>
+                  <InfoLabel>Impacted systems</InfoLabel>
                   <InfoValue>
                     <TagList>
                       {["API Gateway", "Auth Service", "Load Balancer"].map(
@@ -449,44 +373,6 @@ export default function ChangeMetadata() {
                   </InfoValue>
                 </InfoRow>
 
-                <AttachmentsRow
-                  onClick={() =>
-                    setIsAttachmentsExpanded(!isAttachmentsExpanded)
-                  }
-                >
-                  <InfoRow>
-                    <InfoLabel>Attachments</InfoLabel>
-                    <InfoValue
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <span>{attachments.length} files</span>
-                      <ChevronIcon
-                        style={{
-                          transform: isAttachmentsExpanded
-                            ? "rotate(180deg)"
-                            : "rotate(0deg)",
-                          transition: "transform 0.2s",
-                        }}
-                      />
-                    </InfoValue>
-                  </InfoRow>
-                </AttachmentsRow>
-
-                {isAttachmentsExpanded && (
-                  <AttachmentsExpanded>
-                    <FileList>
-                      {attachments.map((file, index) => (
-                        <FileList.Item key={index}>
-                          <File type={file.type}>{file.name}</File>
-                        </FileList.Item>
-                      ))}
-                    </FileList>
-                  </AttachmentsExpanded>
-                )}
               </>
             )}
           </PanelContent>

@@ -21,11 +21,8 @@ import {
   Breadcrumb,
   Table,
 } from '@zendesk-ui/react-components';
-// No Flora 20px equivalent yet — Garden fallback (per flora-check).
-import UploadIcon from '@zendeskgarden/svg-icons/src/16/upload-stroke.svg?react';
 import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
-import SparkleStrokeIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 
 // Flora exposes these as compound subcomponents of Modal / Field.
 const Header = Modal.Header;
@@ -39,7 +36,7 @@ const Message = Field.Message;
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
-  max-width: 1200px;
+  max-width: 880px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -256,27 +253,13 @@ const SummaryHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
+  margin-bottom: 12px;
 `;
 
 const SummaryHeaderLeft = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-`;
-
-const SummaryIconWrap = styled.div`
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: ${PALETTE.grey[200]};
-  border-radius: 50%;
-  color: ${PALETTE.grey[700]};
-  flex-shrink: 0;
 `;
 
 const SummaryParagraph = styled(MD)`
@@ -726,20 +709,26 @@ function ChangeManagementWorkspaceContent() {
           </PageDescription>
         </PageTitleSection>
         <Button isPrimary onClick={() => setIsUploadModalOpen(true)}>
-          <Button.StartIcon>
-            <UploadIcon />
-          </Button.StartIcon>
-          Upload new policy
+          Add new policy
         </Button>
       </PageHeaderWithActions>
 
       <ContentCard>
         <VersionCardHeader>
           <VersionCardTitleRow>
-            <SectionTitle style={{ margin: 0 }}>Version {activeVersion}</SectionTitle>
-            <Tag hue="green">
-              <span>Active</span>
-            </Tag>
+            <div>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "12px" }}
+              >
+                <SectionTitle style={{ margin: 0 }}>Policy summary</SectionTitle>
+                <Tag hue="green">
+                  <span>Active</span>
+                </Tag>
+              </div>
+              <MD style={{ margin: 0, color: PALETTE.grey[600] }}>
+                Version {activeVersion}
+              </MD>
+            </div>
           </VersionCardTitleRow>
           <VersionCardActions>
             <Button
@@ -754,36 +743,27 @@ function ChangeManagementWorkspaceContent() {
           </VersionCardActions>
         </VersionCardHeader>
 
-        <MetaGrid>
-          <MetaItemBlock>
-            <MetaLabel>Modified by</MetaLabel>
-            <MetaValue>Sarah Chen</MetaValue>
-          </MetaItemBlock>
-          <MetaItemBlock>
-            <MetaLabel>Last modified</MetaLabel>
-            <MetaValue>Jun 16, 2026</MetaValue>
-          </MetaItemBlock>
-        </MetaGrid>
+        <SummaryCallout>
+          <SummaryHeader>
+            <SummaryHeaderLeft>
+              <Tag hue={PALETTE.grey[200]}>
+                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>AI GENERATED</span>
+              </Tag>
+            </SummaryHeaderLeft>
+          </SummaryHeader>
 
-        <CardDivider />
+          <SummaryParagraph>
+            This policy establishes a risk-based approach with three change types: Standard changes follow pre-approved procedures for routine activities, Normal changes require formal CAB review for production impacts, and Emergency changes use expedited approval for critical incidents.
+          </SummaryParagraph>
+          <SummaryParagraph>
+            All changes must document business impact, technical risk, and rollback procedures. CAB meetings occur weekly on Wednesdays, with submissions due 48 hours prior. Standard maintenance windows are Tuesday–Thursday evenings and weekend nights.
+          </SummaryParagraph>
+          <SummaryParagraph>
+            Change freeze periods include Q4 holidays, end of quarter blackouts, and major product launch windows. Only Emergency changes are permitted during freeze periods.
+          </SummaryParagraph>
+        </SummaryCallout>
 
-        <SectionLabel>Scheduling</SectionLabel>
-        <SummaryRow>
-          <SummaryRowLabel>Maintenance windows</SummaryRowLabel>
-          <MetaValue>Tue–Thu 10 PM–2 AM · Sat–Sun 12–6 AM EST</MetaValue>
-        </SummaryRow>
-        <SummaryRow>
-          <SummaryRowLabel>CAB meetings</SummaryRowLabel>
-          <MetaValue>Wednesdays 2:00 PM EST · submit 48h prior</MetaValue>
-        </SummaryRow>
-        <SummaryRow>
-          <SummaryRowLabel>Change freeze periods</SummaryRowLabel>
-          <MetaValue>Q4 holidays · end of quarter · major launches</MetaValue>
-        </SummaryRow>
-
-        <CardDivider />
-
-        <SectionLabel>Policy document</SectionLabel>
+        <SectionLabel style={{ marginTop: 24 }}>Policy document</SectionLabel>
         <PolicyDocumentCard onClick={handleViewDocument}>
           <PolicyDocumentIconWrap>
             <FileDocumentIcon style={{ width: 20, height: 20, color: PALETTE.blue[600] }} />
@@ -805,31 +785,34 @@ function ChangeManagementWorkspaceContent() {
           </Button>
         </PolicyDocumentCard>
 
-        <SummaryCallout>
-          <SummaryHeader>
-            <SummaryHeaderLeft>
-              <SummaryIconWrap>
-                <SparkleStrokeIcon style={{ width: 14, height: 14 }} />
-              </SummaryIconWrap>
-              <MD style={{ color: PALETTE.grey[900], fontWeight: 600, margin: 0 }}>
-                Policy summary
-              </MD>
-              <Tag hue={PALETTE.grey[200]}>
-                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>AI GENERATED</span>
-              </Tag>
-            </SummaryHeaderLeft>
-          </SummaryHeader>
+        <CardDivider />
 
-          <SummaryParagraph>
-            This policy establishes a risk-based approach with three change types: Standard changes follow pre-approved procedures for routine activities, Normal changes require formal CAB review for production impacts, and Emergency changes use expedited approval for critical incidents.
-          </SummaryParagraph>
-          <SummaryParagraph>
-            All changes must document business impact, technical risk, and rollback procedures. CAB meetings occur weekly on Wednesdays, with submissions due 48 hours prior. Standard maintenance windows are Tuesday–Thursday evenings and weekend nights.
-          </SummaryParagraph>
-          <SummaryParagraph>
-            Change freeze periods include Q4 holidays, end of quarter blackouts, and major product launch windows. Only Emergency changes are permitted during freeze periods.
-          </SummaryParagraph>
-        </SummaryCallout>
+        <SectionLabel>Scheduling</SectionLabel>
+        <SummaryRow>
+          <SummaryRowLabel>Maintenance windows</SummaryRowLabel>
+          <MetaValue>Tue–Thu 10 PM–2 AM · Sat–Sun 12–6 AM EST</MetaValue>
+        </SummaryRow>
+        <SummaryRow>
+          <SummaryRowLabel>CAB meetings</SummaryRowLabel>
+          <MetaValue>Wednesdays 2:00 PM EST · submit 48h prior</MetaValue>
+        </SummaryRow>
+        <SummaryRow>
+          <SummaryRowLabel>Change freeze periods</SummaryRowLabel>
+          <MetaValue>Q4 holidays · end of quarter · major launches</MetaValue>
+        </SummaryRow>
+
+        <CardDivider />
+
+        <MetaGrid>
+          <MetaItemBlock>
+            <MetaLabel>Modified by</MetaLabel>
+            <MetaValue>Sarah Chen</MetaValue>
+          </MetaItemBlock>
+          <MetaItemBlock>
+            <MetaLabel>Last modified</MetaLabel>
+            <MetaValue>Jun 16, 2026</MetaValue>
+          </MetaItemBlock>
+        </MetaGrid>
       </ContentCard>
 
       <PageContentSection>

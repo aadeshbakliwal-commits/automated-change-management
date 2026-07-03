@@ -194,7 +194,6 @@ const SpanningEvent = styled.div<{ $type: string; $hasConflict?: boolean; $span:
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[100];
       case 'Standard': return PALETTE.blue[100];
-      case 'Major': return PALETTE.purple[100];
       case 'Normal': return PALETTE.grey[200];
       default: return PALETTE.grey[100];
     }
@@ -203,7 +202,6 @@ const SpanningEvent = styled.div<{ $type: string; $hasConflict?: boolean; $span:
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[600];
       case 'Standard': return PALETTE.blue[600];
-      case 'Major': return PALETTE.purple[600];
       case 'Normal': return PALETTE.grey[600];
       default: return PALETTE.grey[500];
     }
@@ -337,7 +335,6 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[100];
       case 'Standard': return PALETTE.blue[100];
-      case 'Major': return PALETTE.purple[100];
       case 'Normal': return PALETTE.grey[200];
       default: return PALETTE.grey[100];
     }
@@ -346,7 +343,6 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[600];
       case 'Standard': return PALETTE.blue[600];
-      case 'Major': return PALETTE.purple[600];
       case 'Normal': return PALETTE.grey[600];
       default: return PALETTE.grey[500];
     }
@@ -363,10 +359,10 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
 
 // Colored status dot used on-calendar (4.1)
 const STATUS_DOT_COLOR: Record<string, string> = {
-  Review: PALETTE.blue[600],
+  'Pending approval': PALETTE.blue[600],
   Scheduled: PALETTE.purple[600],
-  Implementation: PALETTE.yellow[700],
-  Complete: PALETTE.green[600],
+  Implemented: PALETTE.yellow[700],
+  Closed: PALETTE.green[600],
 };
 
 const StatusDot = styled.span<{ $status: string }>`
@@ -380,10 +376,10 @@ const StatusDot = styled.span<{ $status: string }>`
 // Status pill colors (light bg + readable text) per workflow status
 const STATUS_PILL_STYLE: Record<string, { bg: string; fg: string }> = {
   Default: { bg: PALETTE.grey[200], fg: PALETTE.grey[700] },
-  Review: { bg: PALETTE.blue[100], fg: PALETTE.blue[700] },
+  'Pending approval': { bg: PALETTE.blue[100], fg: PALETTE.blue[700] },
   Scheduled: { bg: PALETTE.purple[100], fg: PALETTE.purple[700] },
-  Implementation: { bg: PALETTE.yellow[200], fg: PALETTE.yellow[800] },
-  Complete: { bg: PALETTE.green[100], fg: PALETTE.green[700] },
+  Implemented: { bg: PALETTE.yellow[200], fg: PALETTE.yellow[800] },
+  Closed: { bg: PALETTE.green[100], fg: PALETTE.green[700] },
 };
 
 const StatusPill = styled.span<{ $status: string }>`
@@ -565,10 +561,10 @@ const formatDateOnly = (value: string) => {
 
 const getStatusHue = (status: string) => {
   switch (status) {
-    case 'Review': return 'blue';
+    case 'Pending approval': return 'blue';
     case 'Scheduled': return 'purple';
-    case 'Implementation': return 'orange';
-    case 'Complete': return 'green';
+    case 'Implemented': return 'orange';
+    case 'Closed': return 'green';
     default: return 'grey';
   }
 };
@@ -1034,7 +1030,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
                 <FieldLabel>Type</FieldLabel>
                 <FieldValue>
-                  <Tag hue={selectedChange.type === 'Emergency' ? 'red' : selectedChange.type === 'Standard' ? 'blue' : selectedChange.type === 'Major' ? 'purple' : 'grey'}>
+                  <Tag hue={selectedChange.type === 'Emergency' ? 'red' : selectedChange.type === 'Standard' ? 'blue' : 'grey'}>
                     {selectedChange.type}
                   </Tag>
                 </FieldValue>

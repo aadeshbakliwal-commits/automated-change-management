@@ -1,79 +1,88 @@
+import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { Accordion, PALETTE, Tag } from "@zendesk-ui/react-components";
+import {
+  Accordion,
+  Button,
+  Combobox,
+  ComboboxField as ComboField,
+  IconButton,
+  Option,
+  PALETTE,
+  SM,
+  Tag,
+} from "@zendesk-ui/react-components";
+import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+
 const PanelContent = styled.div``;
 
-const GaugeContainer = styled.div`
+const ActionButtons = styled.div`
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e8eaec;
 `;
 
-const ScoreCircle = styled.div<{ score: number }>`
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  font-weight: 700;
-  background: ${(props) =>
-    props.score >= 70
-      ? PALETTE.red[100]
-      : props.score >= 40
-        ? PALETTE.yellow[100]
-        : PALETTE.green[100]};
-  color: ${(props) =>
-    props.score >= 70
-      ? PALETTE.red[700]
-      : props.score >= 40
-        ? PALETTE.yellow[700]
-        : PALETTE.green[700]};
-  border: 2px solid
-    ${(props) =>
-      props.score >= 70
-        ? PALETTE.red[300]
-        : props.score >= 40
-          ? PALETTE.yellow[300]
-          : PALETTE.green[300]};
-`;
+const RISK_OPTIONS = ["Low", "Medium", "High"];
 
-const RiskLabel = styled.div<{ score: number }>`
-  font-weight: 600;
-  font-size: 14px;
-  color: ${(props) =>
-    props.score >= 70
-      ? PALETTE.red[700]
-      : props.score >= 40
-        ? PALETTE.yellow[700]
-        : PALETTE.green[700]};
-`;
-
-const RiskDescription = styled.div`
-  font-size: 12px;
-  color: #5c6970;
-  text-align: center;
-  line-height: 1.5;
-`;
+const riskHue = (level: string): "red" | "yellow" | "green" => {
+  if (level.includes("High")) return "red";
+  if (level.includes("Medium")) return "yellow";
+  return "green";
+};
 
 interface RiskAssessmentGaugeProps {
-  score?: number;
+  // "" means the risk level hasn't been set yet.
+  riskLevel?: string;
+  onRiskLevelChange?: (level: string) => void;
+  startEditing?: boolean;
+  onEditStarted?: () => void;
+  readOnly?: boolean;
 }
 
 export default function RiskAssessmentGauge({
-  score = 35,
+  riskLevel = "",
+  onRiskLevelChange,
+  startEditing,
+  onEditStarted,
+  readOnly = false,
 }: RiskAssessmentGaugeProps) {
-  const getRiskLevel = (score: number) => {
-    if (score >= 70) return "High risk";
-    if (score >= 40) return "Medium risk";
-    return "Low risk";
+  const [isEditing, setIsEditing] = useState(false);
+  // Pending selection — only persisted when the user confirms with Save.
+  const [draftRisk, setDraftRisk] = useState(riskLevel);
+  // Set when the user saves without picking a level.
+  const [showError, setShowError] = useState(false);
+
+  // Let the Details "Edit" button open this section straight into edit mode.
+  useEffect(() => {
+    if (startEditing) {
+      setDraftRisk(riskLevel);
+      setShowError(false);
+      setIsEditing(true);
+      onEditStarted?.();
+    }
+  }, [startEditing, onEditStarted, riskLevel]);
+
+  const handleEdit = () => {
+    setDraftRisk(riskLevel);
+    setShowError(false);
+    setIsEditing(true);
   };
 
-  const getRiskHue = (score: number): "red" | "yellow" | "green" => {
-    if (score >= 70) return "red";
-    if (score >= 40) return "yellow";
-    return "green";
+  const handleSave = () => {
+    if (!draftRisk) {
+      setShowError(true);
+      return;
+    }
+    onRiskLevelChange?.(draftRisk);
+    setShowError(false);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setShowError(false);
+    setIsEditing(false);
   };
 
   return (
@@ -81,18 +90,69 @@ export default function RiskAssessmentGauge({
       <Accordion.Section>
         <Accordion.Header>
           <Accordion.Label>Risk assessment</Accordion.Label>
+          {!isEditing && !readOnly && (
+            <IconButton
+              aria-label="Edit risk assessment"
+              size="small"
+              isBasic
+              onClick={(e) => {
+                e.stopPropagation();
+                handleEdit();
+              }}
+            >
+              <EditIcon />
+            </IconButton>
+          )}
         </Accordion.Header>
         <Accordion.Panel>
           <PanelContent>
-            <GaugeContainer>
-              <Tag hue={getRiskHue(score)} size="large">
-                <span>{getRiskLevel(score)}</span>
+            {isEditing ? (
+              <>
+                <ComboField>
+                  <ComboField.Label>Risk level</ComboField.Label>
+                  <Combobox
+                    isEditable={false}
+                    validation={showError ? "error" : undefined}
+                    onChange={(changes) => {
+                      // selectionValue is only present on an actual selection
+                      // change; other events (open/close/input) omit it, so
+                      // ignore them to avoid clearing the pick.
+                      if (typeof changes.selectionValue === "string") {
+                        setDraftRisk(changes.selectionValue);
+                        setShowError(false);
+                      }
+                    }}
+                  >
+                    {RISK_OPTIONS.map((option) => (
+                      <Option
+                        key={option}
+                        value={option}
+                        isSelected={draftRisk === option}
+                      />
+                    ))}
+                  </Combobox>
+                  {showError && (
+                    <ComboField.Message validation="error">
+                      Select a risk level
+                    </ComboField.Message>
+                  )}
+                </ComboField>
+                <ActionButtons>
+                  <Button onClick={handleCancel}>Cancel</Button>
+                  <Button isPrimary onClick={handleSave}>
+                    Save
+                  </Button>
+                </ActionButtons>
+              </>
+            ) : riskLevel ? (
+              <Tag hue={riskHue(riskLevel)} size="large">
+                <span>{riskLevel}</span>
               </Tag>
-              <RiskDescription>
-                Based on system criticality, change scope, timing, and
-                historical data
-              </RiskDescription>
-            </GaugeContainer>
+            ) : (
+              <SM style={{ color: PALETTE.grey[700] }}>
+                Set the risk level before this change moves to the next stage.
+              </SM>
+            )}
           </PanelContent>
         </Accordion.Panel>
       </Accordion.Section>

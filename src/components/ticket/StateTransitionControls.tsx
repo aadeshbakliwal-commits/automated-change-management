@@ -51,42 +51,42 @@ export default function StateTransitionControls({
     switch (status) {
       case "Draft":
         return (
-          <SplitButton isPill={false}>
-            <Button isPrimary onClick={() => onTransition?.("submit")}>
-              Submit for approvals
-            </Button>
-            <Menu
-              button={(props) => (
-                <IconButton
-                  {...props}
-                  isPrimary
-                  isPill={false}
-                  aria-label="More actions"
-                >
-                  <ChevronDownIcon />
-                </IconButton>
-              )}
-              placement="top-end"
-              zIndex={10000}
-            >
-              <Item value="save" onClick={() => onTransition?.("save")}>
-                Save draft
-              </Item>
-              <Item
-                value="delete"
-                type="danger"
-                onClick={() => onTransition?.("delete")}
+          <>
+            <Button onClick={() => onTransition?.("save")}>Save draft</Button>
+            <SplitButton isPill={false}>
+              <Button isPrimary onClick={() => onTransition?.("submit")}>
+                Submit for approval
+              </Button>
+              <Menu
+                button={(props) => (
+                  <IconButton
+                    {...props}
+                    isPrimary
+                    isPill={false}
+                    aria-label="More actions"
+                  >
+                    <ChevronDownIcon />
+                  </IconButton>
+                )}
+                placement="top-end"
+                zIndex={10000}
               >
-                Delete draft
-              </Item>
-            </Menu>
-          </SplitButton>
+                <Item
+                  value="delete"
+                  type="danger"
+                  onClick={() => onTransition?.("delete")}
+                >
+                  Delete draft
+                </Item>
+              </Menu>
+            </SplitButton>
+          </>
         );
       case "Approvals":
         return (
           <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("approve")}>
-              Promote to scheduled
+              Submit to scheduled
             </Button>
             <Menu
               button={(props) => (
@@ -103,34 +103,56 @@ export default function StateTransitionControls({
               zIndex={10000}
             >
               <Item
-                value="request-changes"
-                onClick={() => onTransition?.("request-changes")}
+                value="back-to-draft"
+                onClick={() => onTransition?.("back-to-draft")}
               >
-                Request changes
+                Back to draft
               </Item>
               <Item
-                value="reject"
+                value="cancel-request"
                 type="danger"
-                onClick={() => onTransition?.("reject")}
+                onClick={() => onTransition?.("cancel-request")}
               >
-                Reject
+                Cancel request
               </Item>
             </Menu>
           </SplitButton>
         );
       case "Scheduled":
         return (
-          <>
-            <Button onClick={() => onTransition?.("reschedule")}>
-              Reschedule
-            </Button>
-            <Button isDanger onClick={() => onTransition?.("cancel")}>
-              Cancel change
-            </Button>
+          <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("begin")}>
-              Start implementation
+              Submit to implemented
             </Button>
-          </>
+            <Menu
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPrimary
+                  isPill={false}
+                  aria-label="More actions"
+                >
+                  <ChevronDownIcon />
+                </IconButton>
+              )}
+              placement="top-end"
+              zIndex={10000}
+            >
+              <Item
+                value="back-to-draft"
+                onClick={() => onTransition?.("back-to-draft")}
+              >
+                Back to draft
+              </Item>
+              <Item
+                value="cancel-request"
+                type="danger"
+                onClick={() => onTransition?.("cancel-request")}
+              >
+                Cancel request
+              </Item>
+            </Menu>
+          </SplitButton>
         );
       case "Implementation":
         return (
@@ -139,39 +161,31 @@ export default function StateTransitionControls({
               Initiate rollback
             </Button>
             <Button isPrimary onClick={() => onTransition?.("complete")}>
-              Close change
+              Submit to closed
             </Button>
           </>
         );
       case "Rollback":
         return (
-          <>
-            <Button onClick={() => onTransition?.("document")}>
-              Document incident
-            </Button>
-            <Button isPrimary onClick={() => onTransition?.("close")}>
-              Close change
-            </Button>
-          </>
-        );
-      case "Closed":
-        return (
-          <Button onClick={() => onTransition?.("reopen")}>Reopen change</Button>
-        );
-      case "Cancelled":
-        return (
-          <Button onClick={() => onTransition?.("reopen")}>
-            Reopen change
+          <Button isPrimary onClick={() => onTransition?.("close")}>
+            Close change
           </Button>
         );
+      case "Closed":
+        return null;
+      case "Cancelled":
+        return null;
       default:
         return <Button>View details</Button>;
     }
   };
 
+  const actions = renderActionsForStatus();
+  if (!actions) return null;
+
   return (
     <Container>
-      <Actions>{renderActionsForStatus()}</Actions>
+      <Actions>{actions}</Actions>
     </Container>
   );
 }

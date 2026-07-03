@@ -15,6 +15,10 @@ import {
   Tag,
   Breadcrumb,
   Table,
+  FileUpload,
+  Field,
+  File as FileComponent,
+  Skeleton,
 } from '@zendesk-ui/react-components';
 import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
 import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
@@ -33,14 +37,12 @@ const Header = Modal.Header;
 const Body = Modal.Body;
 const Footer = Modal.Footer;
 const ModalClose = Modal.Close;
-import { FileUpload, Field, Label, Message, File as FileComponent } from '@zendeskgarden/react-forms';
-import { Skeleton } from '@zendeskgarden/react-loaders';
-
 const PageWrapper = styled.div`
   padding: 32px 40px;
   position: relative;
   box-sizing: border-box;
   min-width: 600px;
+  max-width: 880px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -82,18 +84,26 @@ const PageContentSection = styled.div`
 `;
 
 const ActionFooter = styled.div`
-  padding: 20px 40px 20px 40px;
+  padding: 20px 0;
   background-color: ${PALETTE.white};
   border-top: 1px solid ${PALETTE.grey[300]};
   position: absolute;
   bottom: 48px;
   left: 0;
   right: 0;
+  z-index: 10;
+`;
+
+// Constrains the footer content to the same column width as the page content
+// above, so the actions align to the content's right edge (not the screen's).
+const ActionFooterInner = styled.div`
+  max-width: 880px;
+  padding: 0 40px;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  z-index: 10;
 `;
 
 const FooterInfo = styled.div`
@@ -181,13 +191,14 @@ const PolicyDocText = styled.div`
 
 const SectionTitle = styled(LG)`
   color: ${PALETTE.grey[900]};
-  margin: 0 0 20px 0;
+  margin: 0 0 4px 0;
 `;
 
 const InfoRow = styled.div`
   display: flex;
   gap: 24px;
   margin-bottom: 12px;
+  align-items: flex-start;
 
   &:last-child {
     margin-bottom: 0;
@@ -198,8 +209,11 @@ const InfoLabel = styled.div`
   color: ${PALETTE.grey[700]};
   font-size: 14px;
   line-height: 20px;
-  min-width: 140px;
+  /* Fixed width so the value always starts at the same spot; long labels wrap
+     to the next line instead of pushing the value. */
+  width: 140px;
   flex-shrink: 0;
+  overflow-wrap: break-word;
 `;
 
 const InfoValue = styled(MD)`
@@ -317,7 +331,6 @@ const WorkflowRow = styled.div`
 const SectionSubtitle = styled(MD)`
   color: ${PALETTE.grey[700]};
   margin: 0 0 16px 0;
-  max-width: 760px;
 `;
 
 const ChangeTypeDesc = styled(MD)`
@@ -396,18 +409,6 @@ const PillWrap = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-`;
-
-const FieldPill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
 `;
 
 const TableCard = styled.div`
@@ -723,7 +724,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
 
       <PageContentSection>
         <SectionTitle>Change types</SectionTitle>
-        <SectionSubtitle style={{ maxWidth: 'none' }}>
+        <SectionSubtitle>
           The categories of change this policy governs. Each type follows its own approval path, matched to its risk, impact, and urgency.
         </SectionSubtitle>
         {isProcessingPolicy ? (
@@ -857,7 +858,9 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                       Standard
                     </span>
                   </Table.Cell>
-                  <Table.Cell>Pre-approved (no CAB)</Table.Cell>
+                  <Table.Cell style={{ color: PALETTE.grey[700] }}>
+                    Pre-approved (no CAB)
+                  </Table.Cell>
                 </Table.Row>
                 <Table.Row>
                   <Table.Cell>
@@ -1046,7 +1049,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           <ContentCard style={{ marginBottom: 0 }}>
             <PillWrap>
               {REQUIRED_FIELDS.map(field => (
-                <FieldPill key={field}>{field}</FieldPill>
+                <Tag key={field} size="medium"><span>{field}</span></Tag>
               ))}
             </PillWrap>
           </ContentCard>
@@ -1099,10 +1102,10 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
 
       <PageContentSection>
         <SectionTitle>Related playbooks</SectionTitle>
-        <SectionSubtitle style={{ maxWidth: 'none' }}>
+        <SectionSubtitle>
           Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
         </SectionSubtitle>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 16 }}>
           {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
             <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()} style={{ flex: '1 1 180px' }}>
               <IconChip $bg={PALETTE.blue[100]}>
@@ -1112,7 +1115,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               <NewWindowIcon />
             </PlaybookCard>
           ))}
-          <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0 }}>
+          <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0, alignSelf: 'center' }}>
             More playbooks
             <Button.EndIcon>
               <NewWindowIcon />
@@ -1134,7 +1137,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               Your policy document generates change templates, risk matrices, and workflow configurations.
             </MD>
             <Field>
-              <Label>Policy document</Label>
+              <Field.Label>Policy document</Field.Label>
               {!selectedFile ? (
                 <StyledFileUpload
                   isDraggable
@@ -1158,7 +1161,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 </StyledFileComponent>
               )}
               {showFileError && (
-                <Message validation="error">Select a file to upload</Message>
+                <Field.Message validation="error">Select a file to upload</Field.Message>
               )}
             </Field>
           </Body>
@@ -1332,6 +1335,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
 
       {hasChanges && (
         <ActionFooter>
+          <ActionFooterInner>
           {hasActiveVersion ? (
             <FooterInfo>
               <InfoIcon />
@@ -1360,6 +1364,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               </Button>
             )}
           </FooterActions>
+          </ActionFooterInner>
         </ActionFooter>
       )}
     </ContentWrapper>

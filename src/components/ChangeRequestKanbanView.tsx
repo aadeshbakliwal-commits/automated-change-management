@@ -255,10 +255,10 @@ const getRiskLevel = (risk: number) => {
 const getStatusHue = (status: string) => {
   switch (status) {
     case 'Draft': return 'grey';
-    case 'Review': return 'blue';
+    case 'Pending approval': return 'blue';
     case 'Scheduled': return 'purple';
-    case 'Implementation': return 'orange';
-    case 'Complete': return 'green';
+    case 'Implemented': return 'orange';
+    case 'Closed': return 'green';
     default: return 'grey';
   }
 };
@@ -267,10 +267,10 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
   const columns = [
     { id: 'Draft', title: 'Draft', items: data.filter(item => item.status === 'Draft') },
-    { id: 'Review', title: 'Review', items: data.filter(item => item.status === 'Review') },
+    { id: 'Pending approval', title: 'Pending approval', items: data.filter(item => item.status === 'Pending approval') },
     { id: 'Scheduled', title: 'Scheduled', items: data.filter(item => item.status === 'Scheduled') },
-    { id: 'Implementation', title: 'Implementation', items: data.filter(item => item.status === 'Implementation') },
-    { id: 'Complete', title: 'Complete', items: data.filter(item => item.status === 'Complete') },
+    { id: 'Implemented', title: 'Implemented', items: data.filter(item => item.status === 'Implemented') },
+    { id: 'Closed', title: 'Closed', items: data.filter(item => item.status === 'Closed') },
   ];
 
   const handleCardClick = (item: ChangeRequest) => {
@@ -371,7 +371,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
 
             <FieldLabel>Type</FieldLabel>
             <FieldValue>
-              <Tag hue={selectedChange.type === 'Emergency' ? 'red' : selectedChange.type === 'Standard' ? 'blue' : selectedChange.type === 'Major' ? 'purple' : 'grey'}>
+              <Tag hue={selectedChange.type === 'Emergency' ? 'red' : selectedChange.type === 'Standard' ? 'blue' : 'grey'}>
                 {selectedChange.type}
               </Tag>
             </FieldValue>

@@ -1,24 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
-  Avatar,
   Button,
   Combobox,
   ComboboxField as ComboField,
   Field,
-  IconButton,
   Input,
-  MD,
-  OptGroup,
   Option,
+  OptGroup,
   PALETTE,
-  SM,
-  Tag,
   Textarea,
 } from "@zendesk-ui/react-components";
-import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
-import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
-import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
+import ApprovalSummary from "./ApprovalSummary";
+import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
 const APPROVER_GROUPS = [
   "Change Advisory Board (CAB)",
@@ -40,14 +34,14 @@ const Container = styled.div`
 `;
 
 const Header = styled.div`
-  padding: 16px 20px;
+  padding: 24px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 `;
 
 const Title = styled.h2`
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   margin: 0;
@@ -56,53 +50,7 @@ const Title = styled.h2`
 const Content = styled.div`
   flex: 1;
   overflow-y: auto;
-`;
-
-const ApprovalItem = styled.div`
-  padding: 16px 20px;
-  display: flex;
-  gap: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s;
-
-  &:hover {
-    background-color: ${PALETTE.grey[100]};
-  }
-`;
-
-const ApprovalContent = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const ApprovalHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 4px;
-  gap: 8px;
-`;
-
-const ApprovalTitle = styled(MD)`
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-`;
-
-const ApprovalDate = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  white-space: nowrap;
-`;
-
-const ApprovalDescription = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  margin-bottom: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 0 20px 20px;
 `;
 
 const FormBody = styled.div`
@@ -120,14 +68,12 @@ const FormActions = styled.div`
   justify-content: flex-end;
 `;
 
-interface ApprovalRequest {
-  id: string;
-  title: string;
-  description: string;
-  date: string;
-  status: "pending" | "withdrawn" | "approved" | "rejected";
-  isGroup?: boolean;
-}
+const Footer = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  flex-shrink: 0;
+`;
 
 export interface ApprovalDraft {
   approvers: { name: string; isGroup: boolean }[];
@@ -140,52 +86,36 @@ interface ApprovalRequestsListProps {
   isDraft?: boolean;
   savedDraft?: ApprovalDraft | null;
   onSaveDraft?: (draft: ApprovalDraft) => void;
+  approvals?: ApprovalRequest[];
+  // Withdrawing is only possible while approvals are pending. Once the change is
+  // scheduled or later, the request can no longer be withdrawn.
+  canWithdraw?: boolean;
 }
-
-const MOCK_APPROVALS: ApprovalRequest[] = [
-  {
-    id: "1",
-    title: "Security Team Review",
-    description: "Security assessment for OAuth 2.0 implementation",
-    date: "Dec 20, 2025",
-    status: "pending",
-    isGroup: true,
-  },
-  {
-    id: "2",
-    title: "IT Director Approval",
-    description: "Infrastructure capacity and resource allocation",
-    date: "Dec 18, 2025",
-    status: "approved",
-    isGroup: false,
-  },
-  {
-    id: "3",
-    title: "CAB Review",
-    description: "Change Advisory Board impact assessment",
-    date: "Dec 21, 2025",
-    status: "pending",
-    isGroup: false,
-  },
-];
 
 export default function ApprovalRequestsList({
   onSelectApproval,
   isDraft = false,
   savedDraft = null,
   onSaveDraft,
+  approvals = MOCK_APPROVALS,
+  canWithdraw = true,
 }: ApprovalRequestsListProps) {
   const [subject, setSubject] = useState(
     savedDraft?.subject ?? "Approval to proceed with this change",
   );
   const [description, setDescription] = useState(
-    savedDraft?.description ?? "",
+    savedDraft?.description ??
+      "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.",
   );
   const [approvers, setApprovers] = useState<string[]>(
     savedDraft?.approvers.map((a) => a.name) ?? [],
   );
 
-  const handleSaveDraft = () => {
+  // The approval draft auto-persists as the form changes, so it's saved along
+  // with the rest of the change via the main "Save draft" action — no separate
+  // save button needed.
+  useEffect(() => {
+    if (!isDraft) return;
     onSaveDraft?.({
       approvers: approvers.map((name) => ({
         name,
@@ -194,7 +124,7 @@ export default function ApprovalRequestsList({
       subject,
       description,
     });
-  };
+  }, [isDraft, approvers, subject, description, onSaveDraft]);
 
   // In a draft there are no pending approvals yet — show the create form instead
   // of the list, using the same input fields as the create-request wizard.
@@ -208,10 +138,13 @@ export default function ApprovalRequestsList({
           <FormRow>
             <ComboField>
               <ComboField.Label>Approvers *</ComboField.Label>
+              <ComboField.Hint>
+                Those who approve or deny the request
+              </ComboField.Hint>
               <Combobox
                 isAutocomplete
                 isMultiselectable
-                maxTags={3}
+                maxTags={1}
                 placeholder={
                   approvers.length > 0 ? undefined : "Search users and groups"
                 }
@@ -246,9 +179,9 @@ export default function ApprovalRequestsList({
           <FormRow>
             <Field>
               <Field.Label>Subject *</Field.Label>
+              <Field.Hint>What you need approved</Field.Hint>
               <Input
                 value={subject}
-                placeholder="What you need approved"
                 onChange={(e) => setSubject(e.target.value)}
               />
             </Field>
@@ -256,17 +189,16 @@ export default function ApprovalRequestsList({
           <FormRow>
             <Field>
               <Field.Label>Description *</Field.Label>
+              <Field.Hint>
+                The info the approver needs to make a decision
+              </Field.Hint>
               <Textarea
                 value={description}
                 rows={4}
-                placeholder="The info the approver needs to make a decision"
                 onChange={(e) => setDescription(e.target.value)}
               />
             </Field>
           </FormRow>
-          <FormActions>
-            <Button onClick={handleSaveDraft}>Save approval draft</Button>
-          </FormActions>
         </FormBody>
       </Container>
     );
@@ -276,46 +208,25 @@ export default function ApprovalRequestsList({
     <Container>
       <Header>
         <Title>Approval requests</Title>
-        <IconButton isBasic size="small">
-          <PlusIcon />
-        </IconButton>
       </Header>
       <Content>
-        {MOCK_APPROVALS.map((approval) => (
-          <ApprovalItem
-            key={approval.id}
-            onClick={() => onSelectApproval(approval.id)}
-          >
-            <Avatar size="small" backgroundColor="grey">
-              {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
-            </Avatar>
-            <ApprovalContent>
-              <ApprovalHeader>
-                <ApprovalTitle>{approval.title}</ApprovalTitle>
-                <ApprovalDate>{approval.date}</ApprovalDate>
-              </ApprovalHeader>
-              <ApprovalDescription>{approval.description}</ApprovalDescription>
-              <Tag
-                hue={
-                  approval.status === "pending"
-                    ? "blue"
-                    : approval.status === "approved"
-                      ? "green"
-                      : "grey"
-                }
-              >
-                <span>
-                  {approval.status === "pending"
-                    ? "Decision pending"
-                    : approval.status === "approved"
-                      ? "Approved"
-                      : "Withdrawn"}
-                </span>
-              </Tag>
-            </ApprovalContent>
-          </ApprovalItem>
-        ))}
+        <ApprovalSummary
+          stacked
+          hideHeader
+          subject={savedDraft?.subject ?? "Approval to proceed with this change"}
+          description={
+            savedDraft?.description ??
+            "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window."
+          }
+          approvals={approvals}
+          onSelectApproval={onSelectApproval}
+        />
       </Content>
+      {canWithdraw && (
+        <Footer>
+          <Button>Withdraw request</Button>
+        </Footer>
+      )}
     </Container>
   );
 }

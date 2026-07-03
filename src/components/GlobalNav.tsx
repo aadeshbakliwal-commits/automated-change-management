@@ -38,6 +38,18 @@ interface GlobalNavProps {
   onProductSwitch?: (product: string) => void;
 }
 
+// Shared "Add" menu options — used by both the header Add button (no tabs) and
+// the tab-strip "+" button (with tabs) so they show the same options in the same
+// order. Only "Change request" is wired up; the rest are placeholder actions.
+export const ADD_MENU_ITEMS = [
+  { value: 'ticket', label: 'Ticket' },
+  { value: 'user', label: 'User' },
+  { value: 'organization', label: 'Organization' },
+  { value: 'search', label: 'Search' },
+  { value: 'it-asset', label: 'IT asset' },
+  { value: 'change-request', label: 'Change request' },
+];
+
 export default function GlobalNav({ children, versionButton, onProductSwitch }: GlobalNavProps) {
   const [selectedNavItem, setSelectedNavItem] = useState('change-requests');
   const [tabs, setTabs] = useState<Array<{ id: string; name: string; preview: string; icon: React.ReactNode }>>([]);
@@ -73,6 +85,12 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
     setSelectedTabId(draftId);
   };
 
+  const handleAddMenuSelect = (value: string) => {
+    if (value === 'change-request') {
+      handleAddRequest();
+    }
+  };
+
   const handleProductChange = (value: string) => {
     if (onProductSwitch && value === 'admin-center') {
       onProductSwitch(value);
@@ -95,30 +113,37 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
       <Header
         startChildren={
           <>
-            <Header.Menu
-              button={(props) => (
-                <Header.Button {...props}>
-                  <PlusIcon style={{ width: 20, height: 20, color: PALETTE.grey[700] }} />
-                  <span style={{ paddingInlineStart: 4, textTransform: 'capitalize', color: PALETTE.grey[700] }}>
-                    Add
-                  </span>
-                </Header.Button>
-              )}
-            >
-              <Header.MenuItemGroup legend="New">
-                <Header.MenuItem value="ticket">Ticket</Header.MenuItem>
-                <Header.MenuItem value="user">User</Header.MenuItem>
-                <Header.MenuItem value="organization">Organization</Header.MenuItem>
-                <Header.MenuItem value="search">Search</Header.MenuItem>
-                <Header.MenuItem value="it-asset">IT asset</Header.MenuItem>
-              </Header.MenuItemGroup>
-            </Header.Menu>
+            {tabs.length === 0 && (
+              <Header.Menu
+                button={(props) => (
+                  <Header.Button {...props}>
+                    <PlusIcon style={{ width: 20, height: 20, color: PALETTE.grey[700] }} />
+                    <span style={{ paddingInlineStart: 4, textTransform: 'capitalize', color: PALETTE.grey[700] }}>
+                      Add
+                    </span>
+                  </Header.Button>
+                )}
+              >
+                <Header.MenuItemGroup legend="New">
+                  {ADD_MENU_ITEMS.map((item) => (
+                    <Header.MenuItem
+                      key={item.value}
+                      value={item.value}
+                      onClick={() => handleAddMenuSelect(item.value)}
+                    >
+                      {item.label}
+                    </Header.MenuItem>
+                  ))}
+                </Header.MenuItemGroup>
+              </Header.Menu>
+            )}
             <TabBar
               tabs={tabs}
               selectedTabId={selectedTabId}
               onSelectTab={setSelectedTabId}
               onCloseTab={handleCloseTab}
-              onAddTab={handleAddRequest}
+              addMenuItems={ADD_MENU_ITEMS}
+              onAddSelect={handleAddMenuSelect}
             />
           </>
         }
