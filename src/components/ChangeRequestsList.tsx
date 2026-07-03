@@ -23,7 +23,6 @@ import {
 } from '@zendesk-ui/react-components';
 import ChangeRequestCreationModal from './ticket/ChangeRequestCreationModal';
 import ChangeRequestCalendarView from './ChangeRequestCalendarView';
-import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react';
@@ -919,16 +918,6 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                 onClick={() => setViewType('list')}
               >
                 <ListIcon />
-              </ToggleIconButton>
-              <ToggleIconButton
-                size="small"
-                isBasic
-                isPill={false}
-                isPressed={viewType === 'calendar'}
-                aria-label="Calendar view"
-                onClick={() => setViewType('calendar')}
-              >
-                <CalendarIconSvg />
               </ToggleIconButton>
             </ViewSwitcher>
           )}
