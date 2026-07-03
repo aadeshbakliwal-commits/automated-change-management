@@ -362,7 +362,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
           <Button.StartIcon>
             <PlusIcon />
           </Button.StartIcon>
-          New Playbook
+          Create new playbook
         </NewPlaybookButton>
       </PageHeaderWithActions>
 
