@@ -956,16 +956,6 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
               >
                 <ListIcon />
               </ToggleIconButton>
-              <ToggleIconButton
-                size="small"
-                isBasic
-                isPill={false}
-                isPressed={viewType === 'calendar'}
-                aria-label="Calendar view"
-                onClick={() => setViewType('calendar')}
-              >
-                <CalendarIconSvg />
-              </ToggleIconButton>
             </ViewSwitcher>
           )}
         </SearchRow>

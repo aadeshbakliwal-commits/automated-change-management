@@ -69,7 +69,7 @@ export default function AdminCenter({ versionButton, onProductSwitch, selectedSu
   } else if (location.pathname.includes('/change-process/templates/')) {
     content = <ChangeManagementTemplateDetail copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process/templates')) {
-    content = <ChangeManagementTemplates />;
+    content = <ChangeManagementTemplates copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process')) {
     content = <ChangeManagementWorkspace />;
   } else {

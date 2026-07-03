@@ -261,7 +261,7 @@ export default function RoleDetail() {
             </PermissionGroup>
 
             <PermissionGroup>
-              <GroupTitle>Allow ITAM agents to run action flows</GroupTitle>
+              <GroupTitle style={{ marginBottom: 12 }}>Allow ITAM agents to run action flows</GroupTitle>
               <RadioField>
                 <Radio
                   name="action-flows"
@@ -288,7 +288,7 @@ export default function RoleDetail() {
             {/* New section: Change management permission */}
             <Section>
             <SectionTitle>Change management permission</SectionTitle>
-            <SectionDescription>
+            <SectionDescription style={{ marginBottom: 12 }}>
               Choose the change management permissions for this role.
             </SectionDescription>
 

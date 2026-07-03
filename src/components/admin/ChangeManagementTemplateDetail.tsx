@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
-  LG,
   MD,
   SM,
   PALETTE,
@@ -12,6 +11,7 @@ import {
   Anchor,
   Breadcrumb,
   Tag,
+  Table,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
@@ -223,9 +223,9 @@ const ShowMoreButton = styled(Anchor)`
 const Card = styled.div`
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 24px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 `;
 
 const CardHeader = styled.div`
@@ -268,7 +268,7 @@ const CardTitle = styled(MD)`
 `;
 
 const CardDescription = styled(SM)`
-  color: ${PALETTE.grey[600]};
+  color: ${PALETTE.grey[700]};
   margin: 0;
 `;
 
@@ -277,12 +277,13 @@ const CardDescription = styled(SM)`
 const InfoStrip = styled.div`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 24px;
+  gap: 16px;
+  align-items: start;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 16px;
-  padding: 20px 24px;
-  margin-bottom: 20px;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
 `;
 
 const InfoItem = styled.div`
@@ -318,7 +319,7 @@ const PolicyLink = styled(Anchor)`
 const TwoCol = styled.div<{ $stacked?: boolean }>`
   display: grid;
   grid-template-columns: ${props => (props.$stacked ? '1fr' : '1fr 420px')};
-  gap: 20px;
+  gap: 24px;
   align-items: ${props => (props.$stacked ? 'start' : 'stretch')};
 `;
 
@@ -341,29 +342,6 @@ const ScrollBody = styled.div`
   /* room so the scrollbar doesn't overlap content */
   padding-right: 4px;
   margin-right: -4px;
-`;
-
-const RequestFormList = styled.div`
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 10px;
-  overflow: hidden;
-`;
-
-const FormRow = styled.div`
-  display: grid;
-  grid-template-columns: 190px 1fr auto;
-  gap: 16px;
-  align-items: start;
-  padding: 14px 16px;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-
-  &:nth-child(even) {
-    background: ${PALETTE.grey[100]};
-  }
-
-  &:last-child {
-    border-bottom: none;
-  }
 `;
 
 const FormFieldName = styled(MD)`
@@ -460,18 +438,15 @@ const ApproverName = styled(MD)`
 
 /* ── Post-approval actions ─────────────────────────────────── */
 
+/* Spacing uses Garden space tokens: xs=8, sm=12, md=20, lg=32, xl=40 */
 const PostActionsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 40px; /* space.xl */
 `;
 
 const PostCol = styled.div`
   min-width: 0;
-  padding-right: 32px;
-
-  &:last-child {
-    padding-right: 0;
-  }
 `;
 
 const PostColHeader = styled(SM)`
@@ -480,10 +455,10 @@ const PostColHeader = styled(SM)`
   font-weight: 600;
   letter-spacing: 0.5px;
   font-size: 11px;
-  margin: 0 0 16px 0;
+  margin: 0 0 20px 0; /* space.md */
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px; /* space.xs */
 
   svg {
     width: 16px;
@@ -496,8 +471,8 @@ const PostColHeader = styled(SM)`
 const NumberedItem = styled.div`
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 12px; /* space.sm */
+  margin-bottom: 12px; /* space.sm */
 
   &:last-child {
     margin-bottom: 0;
@@ -513,16 +488,9 @@ const NumLabel = styled(SM)`
 const ItemText = styled(MD)`
   color: ${PALETTE.grey[900]};
   margin: 0;
-  line-height: 21px;
+  line-height: 20px;
 `;
 
-const PlainItem = styled.div`
-  margin-bottom: 14px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-`;
 
 const templateData = {
   id: "PB-001",
@@ -530,22 +498,26 @@ const templateData = {
   changeType: "Standard",
   status: "Active",
   version: "v1.0",
-  category: "Identity and Access Management",
+  category: "Access management",
   riskLevel: "Low",
   policyReference: "Change Management Policy v3.2",
   policyUrl: "#",
   // What the requester sees after picking this template.
   requestForm: [
+    { name: "Title", value: "", type: "Textbox" },
+    { name: "Description", value: "", type: "Text area" },
     { name: "Requester", value: "Auto from logged-in user", type: "Textbox" },
     { name: "Request date", value: "Auto (submission timestamp)", type: "Date picker" },
     { name: "Change ID", value: "Auto-generated (CHG-XXXXXX)", type: "Textbox" },
-    { name: "Source system", value: "ServiceNow ITSM", type: "Dropdown" },
-    { name: "Target user email", value: "Must be a verified corporate email", type: "Textbox" },
-    { name: "Role / group", value: "Pick from approved RBAC catalog", type: "Dropdown" },
-    { name: "Business justification", value: "Min. 50 characters", type: "Text area" },
-    { name: "Effective date", value: "Cannot be in the past", type: "Date picker" },
-    { name: "Access expiry date", value: "Defaults to 12 months", type: "Date picker" },
-    { name: "Manager note", value: "Visible to approvers only", type: "Text area" },
+    { name: "Affected systems", value: "Production service(s), PagerDuty, Status page, Argo CD / deploy pipeline", type: "Multi-select" },
+    { name: "Severity", value: "High", type: "Dropdown" },
+    { name: "Hotfix artifact", value: "", type: "URL" },
+    { name: "Blast radius", value: "Affects ~3% of active tenants on the EU-west cluster using the v2 mailer pipeline. Read paths and dashboards remain unaffected. No data loss expected; queued messages will retry automatically. Internal tools (admin console, billing) are not impacted.", type: "Text area" },
+    { name: "Rollback plan", value: "", type: "Text area" },
+    { name: "Customer comms draft", value: "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.", type: "Text area" },
+    { name: "Test Plan", value: "", type: "Text area" },
+    { name: "Planned start date", value: "", type: "Date picker" },
+    { name: "Planned end date", value: "", type: "Date picker" },
   ],
   approvals: {
     subject: "Approval requested: User Access Provisioning",
@@ -610,21 +582,40 @@ export default function ChangeManagementTemplateDetail(props: ChangeManagementTe
 
 function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: ChangeManagementTemplateDetailProps = {}) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+
+  // Detect which playbook was opened from the URL.
+  const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
+  const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
+  const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
+  const statusHue = isDraftPlaybook ? 'yellow' : 'green';
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
-  };
-
-  const handleEditWithCopilot = () => {
+  const handleEdit = () => {
     setIsEditing(true);
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
+      copilotMessageHandler.sendMessage(`Edit the "${displayName}" playbook`);
     }
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setIsSaved(false);
+  };
+
+  const handleSaveChanges = () => {
+    setIsSaved(true);
+  };
+
+  const handlePublishChanges = () => {
+    setIsEditing(false);
+    setIsSaved(false);
   };
 
   const handleClone = () => {
@@ -633,12 +624,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       copilotMessageHandler.openCopilot();
       copilotMessageHandler.sendMessage(`Clone the "${templateData.name}" playbook`);
     }
-  };
-
-  const handlePillMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--glow-x', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--glow-y', `${e.clientY - rect.top}px`);
   };
 
   const getRiskColor = (risk: string) => {
@@ -677,20 +662,29 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <span>IT Service Management</span>
           <span>Change management</span>
           <Anchor onClick={handleBack}>Change Playbooks</Anchor>
-          <span>{templateData.name}</span>
+          <span>{displayName}</span>
         </Breadcrumb>
       </BreadcrumbSection>
 
       {/* Title + status */}
       <PageTitleRow>
-        <PageTitle>{templateData.name}</PageTitle>
-        <Tag hue="green" size="medium">
-          <span>{templateData.status}</span>
+        <PageTitle>{displayName}</PageTitle>
+        <Tag hue={statusHue} size="medium">
+          <span>{displayStatus}</span>
         </Tag>
         <VersionText>{templateData.version}</VersionText>
+        {isDraftPlaybook ? (
+          <Button onClick={handleEdit} style={{ marginLeft: 'auto' }}>
+            Edit
+          </Button>
+        ) : (
+          <Button onClick={handleClone} style={{ marginLeft: 'auto' }}>
+            Clone
+          </Button>
+        )}
       </PageTitleRow>
       <PageDescription>
-        Playbook used when raising a change request. Pre-fills the form, attaches the right approvers, and triggers tasks when required
+        Playbook used when raising a change request. Pre-fills the form, attaches approvers, and triggers tasks when required.
       </PageDescription>
       <MetaText>
         Last updated at {templateData.updatedDate} · Modified by {templateData.owner}
@@ -770,15 +764,30 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             </div>
           </CardHeader>
           <ScrollBody>
-            <RequestFormList>
-              {templateData.requestForm.map((field, index) => (
-                <FormRow key={index}>
-                  <FormFieldName>{field.name}</FormFieldName>
-                  <FormFieldValue>{field.value}</FormFieldValue>
-                  <FormFieldType>{field.type}</FormFieldType>
-                </FormRow>
-              ))}
-            </RequestFormList>
+            <Table>
+              <Table.Head>
+                <Table.HeaderRow>
+                  <Table.HeaderCell width="28%">Field</Table.HeaderCell>
+                  <Table.HeaderCell>Example value</Table.HeaderCell>
+                  <Table.HeaderCell width="15%">Type</Table.HeaderCell>
+                </Table.HeaderRow>
+              </Table.Head>
+              <Table.Body>
+                {templateData.requestForm.map((field, index) => (
+                  <Table.Row key={index}>
+                    <Table.Cell isTruncated={false}>
+                      <FormFieldName>{field.name}</FormFieldName>
+                    </Table.Cell>
+                    <Table.Cell isTruncated={false}>
+                      <FormFieldValue>{field.value}</FormFieldValue>
+                    </Table.Cell>
+                    <Table.Cell isTruncated={false}>
+                      <FormFieldType>{field.type}</FormFieldType>
+                    </Table.Cell>
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table>
           </ScrollBody>
         </EqualHeightCard>
 
@@ -818,8 +827,8 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       </TwoCol>
 
       {/* Post-approval actions */}
-      <Card style={{ marginTop: 20 }}>
-        <CardHeader>
+      <Card style={{ marginTop: 24 }}>
+        <CardHeader style={{ marginBottom: 40 }}>
           <IconChip $hue="purple"><LightningBoltIcon /></IconChip>
           <div>
             <CardTitle>Post-approval actions</CardTitle>
@@ -841,18 +850,20 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <PostCol>
             <PostColHeader><ArrowReverseIcon /> If implementation fails</PostColHeader>
             {templateData.postActions.ifFails.map((item, index) => (
-              <PlainItem key={index}>
+              <NumberedItem key={index}>
+                <NumLabel>{index + 1}.</NumLabel>
                 <ItemText>{item}</ItemText>
-              </PlainItem>
+              </NumberedItem>
             ))}
           </PostCol>
 
           <PostCol>
             <PostColHeader><ClipboardCheckIcon /> If implementation is successful</PostColHeader>
             {templateData.postActions.postImplementation.map((item, index) => (
-              <PlainItem key={index}>
+              <NumberedItem key={index}>
+                <NumLabel>{index + 1}.</NumLabel>
                 <ItemText>{item}</ItemText>
-              </PlainItem>
+              </NumberedItem>
             ))}
           </PostCol>
         </PostActionsGrid>
@@ -866,9 +877,15 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button isPrimary onClick={handleCancel}>
-            Save Changes
-          </Button>
+          {isSaved ? (
+            <Button isPrimary onClick={handlePublishChanges}>
+              Publish changes
+            </Button>
+          ) : (
+            <Button isPrimary onClick={handleSaveChanges}>
+              Save changes
+            </Button>
+          )}
         </ActionFooter>
       )}
     </ContentWrapper>
