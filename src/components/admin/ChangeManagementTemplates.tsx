@@ -18,6 +18,7 @@ import {
   Tabs,
   Field,
   Input,
+  Modal,
 } from '@zendesk-ui/react-components';
 import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
@@ -149,7 +150,7 @@ interface Playbook {
   changeType: 'Standard' | 'Normal' | 'Emergency';
   category: string;
   riskLevel: string;
-  status: 'active' | 'inactive';
+  status: 'active' | 'inactive' | 'draft';
   lastUpdated: string;
 }
 
@@ -196,7 +197,7 @@ export const defaultPlaybooks: Playbook[] = [
     changeType: 'Emergency',
     category: 'Incident Response',
     riskLevel: 'High',
-    status: 'active',
+    status: 'draft',
     lastUpdated: 'May 12, 2026',
   },
   {
@@ -219,15 +220,22 @@ export const defaultPlaybooks: Playbook[] = [
   },
 ];
 
-export default function ChangeManagementTemplates() {
+interface ChangeManagementTemplatesProps {
+  copilotMessageHandler?: {
+    sendMessage: (message: string) => void;
+    openCopilot: () => void;
+  } | null;
+}
+
+export default function ChangeManagementTemplates(props: ChangeManagementTemplatesProps = {}) {
   return (
     <ThemeProvider>
-      <ChangeManagementTemplatesContent />
+      <ChangeManagementTemplatesContent {...props} />
     </ThemeProvider>
   );
 }
 
-function ChangeManagementTemplatesContent() {
+function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
   const navigate = useNavigate();
   const [playbooks] = useState<Playbook[]>(defaultPlaybooks);
   const [selectedTab, setSelectedTab] = useState('all');
@@ -259,6 +267,48 @@ function ChangeManagementTemplatesContent() {
   const handleActivateDeactivate = (playbookId: string, currentStatus: string) => {
     // TODO: Implement activate/deactivate logic
     console.log(`Toggle status for ${playbookId} from ${currentStatus}`);
+  };
+
+  // Deactivate / activate confirmation modals
+  const [playbookToDeactivate, setPlaybookToDeactivate] = useState<Playbook | null>(null);
+  const [playbookToActivate, setPlaybookToActivate] = useState<Playbook | null>(null);
+
+  const handleMenuSelect = (value: string, playbook: Playbook) => {
+    switch (value) {
+      case 'view':
+      case 'edit':
+        navigate(`/admin/change-process/templates/${playbook.id}`);
+        break;
+      case 'clone':
+        navigate(`/admin/change-process/templates/${playbook.id}`);
+        if (copilotMessageHandler) {
+          copilotMessageHandler.openCopilot();
+          copilotMessageHandler.sendMessage(`Clone the "${playbook.name}" playbook`);
+        }
+        break;
+      case 'deactivate':
+        setPlaybookToDeactivate(playbook);
+        break;
+      case 'activate':
+        setPlaybookToActivate(playbook);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleConfirmDeactivate = () => {
+    if (playbookToDeactivate) {
+      handleActivateDeactivate(playbookToDeactivate.id, playbookToDeactivate.status);
+    }
+    setPlaybookToDeactivate(null);
+  };
+
+  const handleConfirmActivate = () => {
+    if (playbookToActivate) {
+      handleActivateDeactivate(playbookToActivate.id, playbookToActivate.status);
+    }
+    setPlaybookToActivate(null);
   };
 
   const getRiskColor = (risk: string) => {
@@ -302,8 +352,7 @@ function ChangeManagementTemplatesContent() {
         <PageTitleSection>
           <PageTitle>Change Playbooks</PageTitle>
           <PageDescription>
-            Reusable playbooks that define how each change request is captured and carried through implementation,
-            approval, and verification. Tie playbooks to your policy to keep every change consistent.
+            Connect a playbook to a policy to define how a change request is implemented, approved, and verified.
           </PageDescription>
           <LearnMoreLink href="#" isExternal>
             Learn about Change playbooks
@@ -385,8 +434,8 @@ function ChangeManagementTemplatesContent() {
                   </Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={playbook.status === 'active' ? 'green' : undefined} size="medium">
-                    <span>{playbook.status === 'active' ? 'Active' : 'Inactive'}</span>
+                  <Tag hue={playbook.status === 'active' ? 'green' : playbook.status === 'draft' ? 'yellow' : undefined} size="medium">
+                    <span>{playbook.status === 'active' ? 'Active' : playbook.status === 'draft' ? 'Draft' : 'Inactive'}</span>
                   </Tag>
                 </Table.Cell>
                 <Table.Cell>
@@ -400,12 +449,15 @@ function ChangeManagementTemplatesContent() {
                       </IconButton>
                     )}
                     placement="bottom-end"
+                    onChange={(changes: { value?: string }) => {
+                      if (changes.value) handleMenuSelect(changes.value, playbook);
+                    }}
                   >
                     <Item value="view">View</Item>
-                    <Item value="edit">Edit</Item>
-                    <Item value="toggle">
-                      {playbook.status === 'active' ? 'Deactivate' : 'Activate'}
-                    </Item>
+                    {playbook.status === 'active' && <Item value="clone">Clone</Item>}
+                    {playbook.status === 'draft' && <Item value="edit">Edit</Item>}
+                    {playbook.status === 'active' && <Item value="deactivate">Deactivate</Item>}
+                    {playbook.status === 'inactive' && <Item value="activate">Activate</Item>}
                   </Menu>
                 </Table.Cell>
               </Table.Row>
@@ -415,6 +467,52 @@ function ChangeManagementTemplatesContent() {
         </Card>
       </PageContentSection>
       </ContentInner>
+
+      {playbookToDeactivate && (
+        <Modal onClose={() => setPlaybookToDeactivate(null)}>
+          <Modal.Header isDanger>Deactivate playbook</Modal.Header>
+          <Modal.Body>
+            Are you sure you want to deactivate the “{playbookToDeactivate.name}” playbook?
+            It will no longer be available for new change requests. You can reactivate it later.
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.FooterItem>
+              <Button isBasic onClick={() => setPlaybookToDeactivate(null)}>
+                No, keep active
+              </Button>
+            </Modal.FooterItem>
+            <Modal.FooterItem>
+              <Button isPrimary isDanger onClick={handleConfirmDeactivate}>
+                Yes, deactivate
+              </Button>
+            </Modal.FooterItem>
+          </Modal.Footer>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
+
+      {playbookToActivate && (
+        <Modal onClose={() => setPlaybookToActivate(null)}>
+          <Modal.Header>Activate playbook</Modal.Header>
+          <Modal.Body>
+            Activate the “{playbookToActivate.name}” playbook? Once active, it will be
+            available for new change requests.
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.FooterItem>
+              <Button isBasic onClick={() => setPlaybookToActivate(null)}>
+                Cancel
+              </Button>
+            </Modal.FooterItem>
+            <Modal.FooterItem>
+              <Button isPrimary onClick={handleConfirmActivate}>
+                Activate
+              </Button>
+            </Modal.FooterItem>
+          </Modal.Footer>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
     </PageWrapper>
   );
 }
