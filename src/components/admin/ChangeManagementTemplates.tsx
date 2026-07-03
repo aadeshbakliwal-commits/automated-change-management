@@ -20,7 +20,6 @@ import {
   Input,
   Modal,
 } from '@zendesk-ui/react-components';
-import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
@@ -359,10 +358,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
           </LearnMoreLink>
         </PageTitleSection>
         <NewPlaybookButton isPrimary>
-          <Button.StartIcon>
-            <PlusIcon />
-          </Button.StartIcon>
-          New Playbook
+          Create new playbook
         </NewPlaybookButton>
       </PageHeaderWithActions>
 
