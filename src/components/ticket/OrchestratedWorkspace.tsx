@@ -504,6 +504,20 @@ const RequiredIndicator = styled.span`
   margin-left: 4px;
 `;
 
+const StyledAttachmentUpload = styled(FileUpload)`
+  cursor: pointer;
+  margin-top: 8px;
+
+  input[type='file'] {
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    z-index: -1;
+  }
+`;
+
 const PlanField = styled.div`
   margin-bottom: 20px;
 
@@ -962,17 +976,66 @@ export default function OrchestratedWorkspace({
           </Field>
         )}
 
-        {attachments.length > 0 && (
+        {currentStage === "Draft" ? (
           <Field style={{ marginTop: "24px" }}>
             <Field.Label>Attachments</Field.Label>
-            <FileList style={{ marginTop: "8px" }}>
-              {attachments.map((file, index) => (
-                <FileList.Item key={index}>
-                  <File type={file.type}>{file.name}</File>
-                </FileList.Item>
-              ))}
-            </FileList>
+            <Field.Hint>
+              Add runbooks, diagrams, or supporting files for this change.
+            </Field.Hint>
+            <StyledAttachmentUpload
+              isDragging={isDraggingAttachment}
+              onClick={() => attachmentInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingAttachment(true);
+              }}
+              onDragLeave={() => setIsDraggingAttachment(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingAttachment(false);
+                handleAddAttachments(Array.from(e.dataTransfer.files));
+              }}
+            >
+              Choose files or drag and drop
+              <input
+                ref={attachmentInputRef}
+                type="file"
+                multiple
+                onChange={(e) => {
+                  handleAddAttachments(Array.from(e.target.files || []));
+                  e.target.value = "";
+                }}
+              />
+            </StyledAttachmentUpload>
+            {attachments.length > 0 && (
+              <FileList style={{ marginTop: "12px" }}>
+                {attachments.map((file, index) => (
+                  <FileList.Item key={index}>
+                    <File type={file.type}>
+                      {file.name}
+                      <File.Close
+                        aria-label="Remove file"
+                        onClick={() => handleRemoveAttachment(index)}
+                      />
+                    </File>
+                  </FileList.Item>
+                ))}
+              </FileList>
+            )}
           </Field>
+        ) : (
+          attachments.length > 0 && (
+            <Field style={{ marginTop: "24px" }}>
+              <Field.Label>Attachments</Field.Label>
+              <FileList style={{ marginTop: "8px" }}>
+                {attachments.map((file, index) => (
+                  <FileList.Item key={index}>
+                    <File type={file.type}>{file.name}</File>
+                  </FileList.Item>
+                ))}
+              </FileList>
+            </Field>
+          )
         )}
       </CardSection>
     </>

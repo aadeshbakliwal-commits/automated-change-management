@@ -30,6 +30,7 @@ import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemp
 import DateTimeField, { toLocalInput } from './DateTimeField';
 import { AFFECTED_SYSTEMS } from './affectedSystems';
 import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
+import AttachmentsField, { type Attachment } from './AttachmentsField';
 
 // Flora exposes forms Label / Hint / Message as compound subcomponents of Field.
 const Label = Field.Label;
@@ -60,6 +61,10 @@ const MainColumn = styled.div`
 const ContentArea = styled.div`
   max-width: 1080px;
   margin: 0;
+`;
+
+const ApprovalsContent = styled.div`
+  max-width: 700px;
 `;
 
 
@@ -374,6 +379,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   // Validation for the required Basics fields, surfaced when Next is clicked empty.
   const [basicsErrors, setBasicsErrors] = useState<{ subject?: boolean; description?: boolean }>({});
 
+  // User-supplied attachments captured in The basics and carried into the ticket.
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+
   // Step 4 — Approvals. Mirrors the fields in the ticket approval side panel.
   // Prepopulated with the required approvers proposed in the next step, so the
   // combobox is never empty.
@@ -631,6 +639,14 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   </FormSection>
 
                   <FormSection>
+                    <AttachmentsField
+                      attachments={attachments}
+                      onChange={setAttachments}
+                      hint="Add runbooks, diagrams, or supporting files for this change."
+                    />
+                  </FormSection>
+
+                  <FormSection>
                     <ComboField>
                       <ComboField.Label>
                         Impacted systems
@@ -835,7 +851,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Label>
                 <Stepper.Content>
             {currentStep === 4 && (
-              <>
+              <ApprovalsContent>
                   <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
                     Request the approvals this change needs. You can update them later.
                   </Hint>
@@ -902,7 +918,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       />
                     </Field>
                   </FormSection>
-              </>
+              </ApprovalsContent>
             )}
                 </Stepper.Content>
               </Stepper.Step>
