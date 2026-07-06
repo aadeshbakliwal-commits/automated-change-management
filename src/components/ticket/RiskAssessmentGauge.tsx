@@ -150,7 +150,7 @@ export default function RiskAssessmentGauge({
               </Tag>
             ) : (
               <SM style={{ color: PALETTE.grey[700] }}>
-                Set the risk level before this change moves to the next stage.
+                Set the risk level before this change moves to the next status.
               </SM>
             )}
           </PanelContent>

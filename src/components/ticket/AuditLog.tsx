@@ -14,7 +14,6 @@ import {
 import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
 import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import ArrowRetweetIcon from "@zendeskgarden/svg-icons/src/16/arrow-retweet-stroke.svg?react";
-import PencilIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
 import GithubIcon from "@zendeskgarden/svg-icons/src/16/github-stroke.svg?react";
 import HistoryIcon from "@zendeskgarden/svg-icons/src/16/history-stroke.svg?react";
 
@@ -221,7 +220,7 @@ const SAMPLE_EVENTS: AuditEvent[] = [
     primaryText: "Change transitioned from Draft to Review",
     actor: "System",
     timestamp: new Date("2026-05-15T09:00:00"),
-    categoryLabel: "Stage change",
+    categoryLabel: "Status change",
     tertiaryContent: {
       type: "notes",
       content:
@@ -249,29 +248,12 @@ function formatTimestamp(date: Date): string {
   });
 }
 
-function getCategoryTagHue(category: Category): string {
-  switch (category) {
-    case "state":
-      return "blue";
-    case "changeDetails":
-      return "orange";
-    case "approval":
-      return "green";
-    case "task":
-      return "purple";
-    case "cicd":
-      return "grey";
-    default:
-      return "grey";
-  }
-}
-
 function getCategoryIcon(category: Category) {
   switch (category) {
     case "state":
       return ArrowRetweetIcon;
     case "changeDetails":
-      return PencilIcon;
+      return ArrowRetweetIcon;
     case "approval":
       return StampIcon;
     case "task":
@@ -799,10 +781,7 @@ export default function AuditLog({
                       event.category !== "approval" && (
                         <>
                           <span>•</span>
-                          <Tag
-                            size="small"
-                            hue={getCategoryTagHue(event.category)}
-                          >
+                          <Tag size="small">
                             <span>{event.categoryLabel}</span>
                           </Tag>
                         </>

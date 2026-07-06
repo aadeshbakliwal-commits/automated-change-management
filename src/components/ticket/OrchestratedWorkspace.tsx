@@ -29,6 +29,7 @@ import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?r
 import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
 import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 const AISummaryIcon = () => (
   <svg
@@ -957,7 +958,12 @@ export default function OrchestratedWorkspace({
 
   const renderDescriptionSection = () => (
     <>
-      <CardSection style={{ padding: currentStage === "Draft" ? "0" : "0 20px" }}>
+      <CardSection
+        style={{
+          padding: currentStage === "Draft" ? "0" : "0 20px",
+          maxWidth: 600,
+        }}
+      >
         {currentStage === "Draft" ? (
           <Field>
             <Field.Label>
@@ -1136,7 +1142,22 @@ export default function OrchestratedWorkspace({
                 </Button>
               </div>
 
-              {inProgressTasks.length > 0 && (
+              {openCount === 0 ? (
+                <WellEmpty>
+                  <WellEmptyIcon
+                    style={{
+                      background: PALETTE.green[100],
+                      color: PALETTE.green[700],
+                    }}
+                  >
+                    <CheckCircleIcon />
+                  </WellEmptyIcon>
+                  <WellEmptyTitle>All tasks done</WellEmptyTitle>
+                  <WellEmptyText>
+                    Every task for this change is complete.
+                  </WellEmptyText>
+                </WellEmpty>
+              ) : (
                 <>
                   <MD
                     isBold
@@ -1388,7 +1409,7 @@ export default function OrchestratedWorkspace({
                   !isCanceled &&
                   !isClosedAfterRollback && (
                     <SectionHeader>
-                      <ReviewSectionTitle>Review before moving to the next stage</ReviewSectionTitle>
+                      <ReviewSectionTitle>Review before moving to the next status</ReviewSectionTitle>
                       <ReviewSectionSubtitle>
                         Fill in any missing details, if needed.
                       </ReviewSectionSubtitle>
@@ -1484,7 +1505,12 @@ export default function OrchestratedWorkspace({
                 )}
 
                 {/* PLANS */}
-                <CardSection style={{ padding: currentStage === "Draft" ? "0" : "0 20px" }}>
+                <CardSection
+                  style={{
+                    padding: currentStage === "Draft" ? "0" : "0 20px",
+                    maxWidth: 600,
+                  }}
+                >
                   {currentStage === "Draft" ? (
                       <>
                         <PlanField>
