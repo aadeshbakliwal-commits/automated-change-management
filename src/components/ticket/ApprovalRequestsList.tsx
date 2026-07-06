@@ -11,8 +11,11 @@ import {
   PALETTE,
   Textarea,
 } from "@zendesk-ui/react-components";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
+import { ApproverTagContent } from "../ApproverTag";
 
 const APPROVER_GROUPS = [
   "Change Advisory Board (CAB)",
@@ -31,6 +34,18 @@ const Container = styled.div`
   background: white;
   border-left: 1px solid #d8dcde;
   height: 100%;
+`;
+
+// Approver selections render as rounded grey pills with a leading avatar,
+// matching the Figma "Parallel approvals" reference used across the prototype.
+const ApproverCombobox = styled(Combobox)`
+  [data-garden-id='tags.tag_view'] {
+    border-radius: 16px;
+    padding-left: 4px;
+    background: #e9ebed;
+    color: #49545c;
+    font-weight: 600;
+  }
 `;
 
 const Header = styled.div`
@@ -141,7 +156,7 @@ export default function ApprovalRequestsList({
               <ComboField.Hint>
                 Those who approve or deny the request
               </ComboField.Hint>
-              <Combobox
+              <ApproverCombobox
                 isAutocomplete
                 isMultiselectable
                 maxTags={1}
@@ -161,6 +176,10 @@ export default function ApprovalRequestsList({
                       key={group}
                       value={group}
                       isSelected={approvers.includes(group)}
+                      icon={<UserGroupIcon />}
+                      tagProps={{
+                        children: <ApproverTagContent name={group} isGroup />,
+                      }}
                     />
                   ))}
                 </OptGroup>
@@ -170,10 +189,12 @@ export default function ApprovalRequestsList({
                       key={user}
                       value={user}
                       isSelected={approvers.includes(user)}
+                      icon={<UserIcon />}
+                      tagProps={{ children: <ApproverTagContent name={user} /> }}
                     />
                   ))}
                 </OptGroup>
-              </Combobox>
+              </ApproverCombobox>
             </ComboField>
           </FormRow>
           <FormRow>

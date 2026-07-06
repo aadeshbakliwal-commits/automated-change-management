@@ -15,6 +15,7 @@ import {
   Table,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import ChangeTypeLabel from '../ChangeTypeLabel';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
@@ -591,7 +592,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
   const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
   const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
-  const statusHue = isDraftPlaybook ? 'yellow' : 'green';
+  const statusHue = isDraftPlaybook ? undefined : 'green';
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
@@ -653,18 +654,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     }
   };
 
-  const getChangeTypeColor = (type: string) => {
-    switch (type) {
-      case 'Standard':
-        return 'green';
-      case 'Normal':
-        return 'blue';
-      case 'Emergency':
-        return 'red';
-      default:
-        return 'grey';
-    }
-  };
 
   return (
     <ContentWrapper>
@@ -745,9 +734,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <InfoItem>
           <InfoLabel>Change type</InfoLabel>
           <div>
-            <Tag hue={getChangeTypeColor(templateData.changeType)} size="medium">
-              <span>{templateData.changeType}</span>
-            </Tag>
+            <ChangeTypeLabel type={templateData.changeType} />
           </div>
         </InfoItem>
         <InfoItem>

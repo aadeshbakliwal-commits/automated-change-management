@@ -17,6 +17,8 @@ import {
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react';
 import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
+import { getStageTagColors } from './stageColors';
+import ChangeTypeLabel from './ChangeTypeLabel';
 
 const CalendarContainer = styled.div`
   display: flex;
@@ -357,31 +359,17 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
   }
 `;
 
-// Colored status dot used on-calendar (4.1)
-const STATUS_DOT_COLOR: Record<string, string> = {
-  'Pending approval': PALETTE.blue[600],
-  Scheduled: PALETTE.purple[600],
-  Implemented: PALETTE.yellow[700],
-  Closed: PALETTE.green[600],
-};
-
+// Colored status dot used on-calendar (4.1). Uses the shared stage palette's
+// text color so the dot stays consistent with status tags everywhere else.
 const StatusDot = styled.span<{ $status: string }>`
   flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: ${props => STATUS_DOT_COLOR[props.$status] || PALETTE.grey[500]};
+  background: ${props => getStageTagColors(props.$status).color};
 `;
 
-// Status pill colors (light bg + readable text) per workflow status
-const STATUS_PILL_STYLE: Record<string, { bg: string; fg: string }> = {
-  Default: { bg: PALETTE.grey[200], fg: PALETTE.grey[700] },
-  'Pending approval': { bg: PALETTE.blue[100], fg: PALETTE.blue[700] },
-  Scheduled: { bg: PALETTE.purple[100], fg: PALETTE.purple[700] },
-  Implemented: { bg: PALETTE.yellow[200], fg: PALETTE.yellow[800] },
-  Closed: { bg: PALETTE.green[100], fg: PALETTE.green[700] },
-};
-
+// Status pill colors come from the shared stage palette (single source of truth).
 const StatusPill = styled.span<{ $status: string }>`
   flex-shrink: 0;
   margin-left: auto;
@@ -391,8 +379,8 @@ const StatusPill = styled.span<{ $status: string }>`
   padding: 0 6px;
   border-radius: 8px;
   white-space: nowrap;
-  background: ${props => (STATUS_PILL_STYLE[props.$status] || STATUS_PILL_STYLE.Default).bg};
-  color: ${props => (STATUS_PILL_STYLE[props.$status] || STATUS_PILL_STYLE.Default).fg};
+  background: ${props => getStageTagColors(props.$status).background};
+  color: ${props => getStageTagColors(props.$status).color};
 `;
 
 const ChangeBlockId = styled.span`
@@ -557,16 +545,6 @@ const formatDateOnly = (value: string) => {
   if (!match) return value;
   const [, year, month, day] = match;
   return `${MONTHS_SHORT[parseInt(month, 10) - 1]} ${parseInt(day, 10)}, ${year}`;
-};
-
-const getStatusHue = (status: string) => {
-  switch (status) {
-    case 'Pending approval': return 'blue';
-    case 'Scheduled': return 'purple';
-    case 'Implemented': return 'orange';
-    case 'Closed': return 'green';
-    default: return 'grey';
-  }
 };
 
 export default function ChangeRequestCalendarView(props: ChangeRequestCalendarViewProps) {
@@ -1030,14 +1008,12 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
                 <FieldLabel>Type</FieldLabel>
                 <FieldValue>
-                  <Tag hue={selectedChange.type === 'Emergency' ? 'red' : selectedChange.type === 'Standard' ? 'blue' : 'grey'}>
-                    {selectedChange.type}
-                  </Tag>
+                  <ChangeTypeLabel type={selectedChange.type} />
                 </FieldValue>
 
                 <FieldLabel>Status</FieldLabel>
                 <FieldValue>
-                  <Tag hue={getStatusHue(selectedChange.status)}>
+                  <Tag style={getStageTagColors(selectedChange.status)}>
                     {selectedChange.status}
                   </Tag>
                 </FieldValue>

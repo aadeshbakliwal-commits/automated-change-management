@@ -7,6 +7,7 @@ import { Anchor, Button } from '@zendeskgarden/react-buttons';
 import { Drawer, Body, Header, Close, Footer, FooterItem } from '@zendeskgarden/react-modals';
 import { Alert, Title as AlertTitle } from '@zendeskgarden/react-notifications';
 import PlusCircleIcon from '@zendeskgarden/svg-icons/src/12/plus-circle-stroke.svg?react';
+import { getStageTagColors } from './stageColors';
 
 const KanbanContainer = styled.div`
   display: flex;
@@ -252,17 +253,6 @@ const getRiskLevel = (risk: number) => {
   return { level: 'Low', hue: 'green' as const };
 };
 
-const getStatusHue = (status: string) => {
-  switch (status) {
-    case 'Draft': return 'grey';
-    case 'Pending approval': return 'blue';
-    case 'Scheduled': return 'purple';
-    case 'Implemented': return 'orange';
-    case 'Closed': return 'green';
-    default: return 'grey';
-  }
-};
-
 export default function ChangeRequestKanbanView({ data, onSelectRequest }: ChangeRequestKanbanViewProps) {
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
   const columns = [
@@ -284,7 +274,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
         <Column key={column.id}>
           <ColumnHeader>
             <ColumnHeaderLeft>
-              <Tag hue={getStatusHue(column.id)} size="small">
+              <Tag style={getStageTagColors(column.id)} size="small">
                 <span>{column.title}</span>
               </Tag>
               <ColumnCount>{column.items.length}</ColumnCount>
@@ -359,7 +349,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
 
             <FieldLabel>Status</FieldLabel>
             <FieldValue>
-              <Tag hue={getStatusHue(selectedChange.status)}>
+              <Tag style={getStageTagColors(selectedChange.status)}>
                 {selectedChange.status}
               </Tag>
             </FieldValue>

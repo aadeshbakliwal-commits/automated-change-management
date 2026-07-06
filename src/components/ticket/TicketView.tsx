@@ -309,14 +309,6 @@ const INITIAL_TASKS: Task[] = [
   },
 ];
 
-const STATUS_HUE: Record<Stage, string> = {
-  Draft: "grey",
-  Approvals: "blue",
-  Scheduled: "yellow",
-  Implementation: "green",
-  Closed: "grey",
-};
-
 // Approvals are preselected by the playbook, so a Draft always starts with a
 // populated approval request (shown on the details tab).
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {

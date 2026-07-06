@@ -23,6 +23,7 @@ import {
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
+import ChangeTypeLabel from '../ChangeTypeLabel';
 
 // Flora exposes these as compound subcomponents.
 const Label = Field.Label;
@@ -453,18 +454,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     }
   };
 
-  const getChangeTypeColor = (type: string) => {
-    switch (type) {
-      case 'Standard':
-        return 'green';
-      case 'Normal':
-        return 'blue';
-      case 'Emergency':
-        return 'red';
-      default:
-        return 'grey';
-    }
-  };
 
   return (
     <PageWrapper>
@@ -547,9 +536,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   </Anchor>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getChangeTypeColor(playbook.changeType)} size="medium">
-                    <span>{playbook.changeType}</span>
-                  </Tag>
+                  <ChangeTypeLabel type={playbook.changeType} />
                 </Table.Cell>
                 <Table.Cell>
                   <MD>{playbook.category}</MD>
@@ -560,7 +547,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   </Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={playbook.status === 'active' ? 'green' : playbook.status === 'draft' ? 'yellow' : undefined} size="medium">
+                  <Tag hue={playbook.status === 'active' ? 'green' : undefined} size="medium">
                     <span>{playbook.status === 'active' ? 'Active' : playbook.status === 'draft' ? 'Draft' : 'Inactive'}</span>
                   </Tag>
                 </Table.Cell>

@@ -630,17 +630,6 @@ const getTypeDotColor = (type: string) => {
   }
 };
 
-const getStatusHue = (status: string) => {
-  switch (status) {
-    case 'Draft': return 'grey';
-    case 'Pending approval': return 'blue';
-    case 'Scheduled': return 'purple';
-    case 'Implemented': return 'orange';
-    case 'Closed': return 'green';
-    default: return 'grey';
-  }
-};
-
 const getRiskLevel = (risk: number) => {
   if (risk >= 70) return { level: 'High', hue: 'red' as const };
   if (risk >= 40) return { level: 'Medium', hue: 'yellow' as const };

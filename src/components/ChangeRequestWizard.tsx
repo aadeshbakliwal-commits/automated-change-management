@@ -25,8 +25,11 @@ import {
 } from '@zendesk-ui/react-components';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
+import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
 import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemplates';
+import { ApproverTagContent } from './ApproverTag';
 import DateTimeField, { toLocalInput } from './DateTimeField';
 import { AFFECTED_SYSTEMS } from './affectedSystems';
 import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
@@ -65,6 +68,18 @@ const ContentArea = styled.div`
 
 const ApprovalsContent = styled.div`
   max-width: 700px;
+`;
+
+// Approver selections render as rounded grey pills with a leading avatar,
+// matching the Figma "Parallel approvals" reference used across the prototype.
+const ApproverCombobox = styled(Combobox)`
+  [data-garden-id='tags.tag_view'] {
+    border-radius: 16px;
+    padding-left: 4px;
+    background: #e9ebed;
+    color: #49545c;
+    font-weight: 600;
+  }
 `;
 
 
@@ -860,7 +875,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     <ComboField>
                       <ComboField.Label>Approvers</ComboField.Label>
                       <ComboField.Hint>Those who approve or deny the request.</ComboField.Hint>
-                      <Combobox
+                      <ApproverCombobox
                         isAutocomplete
                         isMultiselectable
                         maxTags={1}
@@ -880,6 +895,12 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                               key={group}
                               value={group}
                               isSelected={approvalApprovers.includes(group)}
+                              icon={<UserGroupIcon />}
+                              tagProps={{
+                                children: (
+                                  <ApproverTagContent name={group} isGroup />
+                                ),
+                              }}
                             />
                           ))}
                         </OptGroup>
@@ -889,10 +910,14 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                               key={user}
                               value={user}
                               isSelected={approvalApprovers.includes(user)}
+                              icon={<UserIcon />}
+                              tagProps={{
+                                children: <ApproverTagContent name={user} />,
+                              }}
                             />
                           ))}
                         </OptGroup>
-                      </Combobox>
+                      </ApproverCombobox>
                     </ComboField>
                   </FormSection>
 

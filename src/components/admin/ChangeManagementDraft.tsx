@@ -31,6 +31,7 @@ import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
+import ApproverTag from '../ApproverTag';
 
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
@@ -654,7 +655,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 ? 'Change policy'
                 : 'Create change policy'}
             </PageTitle>
-            <Tag hue={isPreviousVersion ? 'grey' : 'yellow'} size="medium">
+            <Tag size="medium">
               <span>{isPreviousVersion ? 'Inactive' : 'Draft'}</span>
             </Tag>
           </PageTitleRow>
@@ -871,10 +872,10 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </Table.Cell>
                   <Table.Cell>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                      <Tag hue="grey" size="small"><span>Line manager</span></Tag>
-                      <Tag hue="grey" size="small"><span>Change Advisory Board (CAB)</span></Tag>
-                      <Tag hue="grey" size="small"><span>Security team</span></Tag>
-                      <Tag hue="grey" size="small"><span>Infrastructure team</span></Tag>
+                      <ApproverTag name="Line manager" isGroup />
+                      <ApproverTag name="Change Advisory Board (CAB)" isGroup />
+                      <ApproverTag name="Security team" isGroup />
+                      <ApproverTag name="Infrastructure team" isGroup />
                     </div>
                   </Table.Cell>
                 </Table.Row>
@@ -886,7 +887,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                     </span>
                   </Table.Cell>
                   <Table.Cell>
-                    <Tag hue="grey" size="small"><span>Emergency approver</span></Tag>
+                    <ApproverTag name="Emergency approver" isGroup />
                   </Table.Cell>
                 </Table.Row>
               </Table.Body>

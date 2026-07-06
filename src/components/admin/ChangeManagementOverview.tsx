@@ -292,7 +292,7 @@ export default function ChangeManagementOverview() {
 
         <TitleRow>
           <PageTitle>Change management</PageTitle>
-          <Tag hue={savedActive ? 'green' : 'grey'} size="medium">
+          <Tag hue={savedActive ? 'green' : undefined} size="medium">
             <span>{savedActive ? 'Active' : 'Inactive'}</span>
           </Tag>
         </TitleRow>

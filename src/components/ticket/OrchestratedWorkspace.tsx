@@ -73,6 +73,7 @@ import { LINKED_ITEMS } from "./LinkedResourcesPanel";
 import { MOCK_APPROVALS } from "./approvalsData";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
 import { formatPlanned } from "../scheduleConflicts";
+import ApproverTag from "../ApproverTag";
 
 // The set of file icons Flora's <File> knows how to render.
 type AttachmentType =
@@ -819,14 +820,14 @@ export default function OrchestratedWorkspace({
 
   const renderApprovers = (
     list: { name: string; isGroup: boolean }[],
-    size: "small" | "medium" | "large" = "large",
-    hue?: string,
   ) => (
     <ApproverList>
       {list.map((approver) => (
-        <Tag key={approver.name} size={size} hue={hue} isPill>
-          <span>{approver.name}</span>
-        </Tag>
+        <ApproverTag
+          key={approver.name}
+          name={approver.name}
+          isGroup={approver.isGroup}
+        />
       ))}
     </ApproverList>
   );
