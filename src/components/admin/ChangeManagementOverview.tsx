@@ -22,7 +22,8 @@ import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react'
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
 const PageWrapper = styled.div`
   padding: 32px 40px;
-  max-width: 880px;
+  /* Content width 1280px plus the left/right 40px gutters. */
+  max-width: 1360px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -75,14 +76,22 @@ const ActionFooter = styled.div`
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding: 20px 40px;
+  padding: 20px 0;
   background-color: ${PALETTE.white};
   border-top: 1px solid ${PALETTE.grey[300]};
+  z-index: 10;
+`;
+
+// Constrains the footer actions to the same column width as the page content
+// above, so they align to the content's right edge (not the screen's).
+const ActionFooterInner = styled.div`
+  max-width: 1360px;
+  padding: 0 40px;
+  box-sizing: border-box;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 12px;
-  z-index: 10;
 `;
 
 const Section = styled.div`
@@ -387,12 +396,14 @@ export default function ChangeManagementOverview() {
 
       {hasChanges && (
         <ActionFooter>
-          <Button isBasic onClick={() => setIsActive(savedActive)}>
-            Cancel
-          </Button>
-          <Button isPrimary onClick={() => setSavedActive(isActive)}>
-            Save
-          </Button>
+          <ActionFooterInner>
+            <Button isBasic onClick={() => setIsActive(savedActive)}>
+              Cancel
+            </Button>
+            <Button isPrimary onClick={() => setSavedActive(isActive)}>
+              Save
+            </Button>
+          </ActionFooterInner>
         </ActionFooter>
       )}
       </OverviewRoot>

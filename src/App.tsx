@@ -17,6 +17,7 @@ import AdminCenterV3 from './pages/v3-snapshot/AdminCenter';
 import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
 import AdminCenterV5 from './pages/v5-snapshot/AdminCenter';
 import AdminCenterV6 from './pages/v6-snapshot/AdminCenter';
+import StatusStepperLab from './pages/StatusStepperLab';
 import { getLatestVersion, getVersion } from './versions';
 
 function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
@@ -103,6 +104,8 @@ function App() {
           <Route path="/v7" element={<AppVersion versionId="v7" view="support" />} />
           <Route path="/v7/admin/*" element={<AppVersion versionId="v7" view="admin" />} />
           <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
+          {/* Standalone design-exploration lab (not linked in the prototype) */}
+          <Route path="/lab/status-stepper" element={<StatusStepperLab />} />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

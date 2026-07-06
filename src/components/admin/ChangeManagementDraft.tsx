@@ -43,7 +43,8 @@ const PageWrapper = styled.div`
   position: relative;
   box-sizing: border-box;
   min-width: 600px;
-  max-width: 880px;
+  /* Content width 1280px plus the left/right 40px gutters. */
+  max-width: 1360px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -98,7 +99,7 @@ const ActionFooter = styled.div`
 // Constrains the footer content to the same column width as the page content
 // above, so the actions align to the content's right edge (not the screen's).
 const ActionFooterInner = styled.div`
-  max-width: 880px;
+  max-width: 1360px;
   padding: 0 40px;
   box-sizing: border-box;
   display: flex;

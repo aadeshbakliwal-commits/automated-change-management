@@ -16,7 +16,8 @@ import LockIcon from '@zendeskgarden/svg-icons/src/16/lock-locked-stroke.svg?rea
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
-  max-width: 880px;
+  /* Content width 1280px plus the left/right 40px gutters. */
+  max-width: 1360px;
 `;
 
 const BreadcrumbSection = styled.div`
