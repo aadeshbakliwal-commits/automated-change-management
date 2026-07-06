@@ -277,6 +277,13 @@ type WorkspacePhase = 'empty' | 'processing' | 'active';
 
 const DEFAULT_POLICY_DOCUMENT = 'change-management-policy-v1.pdf';
 
+// Simplified change-type summary shown on the policy summary card.
+const CHANGE_TYPES = [
+  { name: 'Standard', color: PALETTE.green[600], summary: 'Pre-approved, low-risk changes. No CAB review needed.' },
+  { name: 'Normal', color: PALETTE.blue[600], summary: 'Production-impacting changes. Require CAB review.' },
+  { name: 'Emergency', color: PALETTE.red[600], summary: 'Urgent incident response. Expedited approval.' },
+];
+
 export default function ChangeManagementWorkspace() {
   return (
     <ThemeProvider>
@@ -785,6 +792,19 @@ function ChangeManagementWorkspaceContent() {
             View
           </Button>
         </PolicyDocumentCard>
+
+        <CardDivider />
+
+        <SectionLabel>Change types</SectionLabel>
+        {CHANGE_TYPES.map((ct) => (
+          <SummaryRow key={ct.name}>
+            <SummaryRowLabel style={{ display: 'flex', alignItems: 'center', gap: 8, color: PALETTE.grey[900] }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: ct.color, flexShrink: 0 }} />
+              {ct.name}
+            </SummaryRowLabel>
+            <MetaValue>{ct.summary}</MetaValue>
+          </SummaryRow>
+        ))}
 
         <CardDivider />
 
