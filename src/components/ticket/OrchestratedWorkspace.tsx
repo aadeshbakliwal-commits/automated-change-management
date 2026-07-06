@@ -509,18 +509,28 @@ const WellEmptyText = styled.div`
 const StageHeader = styled.div<{
   $accentBg?: string;
   $accentFg?: string;
+  $accentAlpha?: string;
   $activeIndex?: number;
 }>`
-  display: flex;
-  flex-direction: column;
-  /* Flora spacing between a terminal-state banner and the stepper. */
-  gap: 20px;
-  margin: -44px -24px 24px;
-  padding: 32px 24px 20px;
+  /* Full-width band: the gradient + bottom divider span the whole panel. The
+     inner wrapper keeps the stepper aligned to the content column below. Pull up
+     by TabContent's 20px top padding so the band tucks under the tabs. */
+  margin: -20px 0 0;
+  padding: 32px 0 20px;
   border-bottom: 1px solid ${PALETTE.grey[300]};
   color: ${PALETTE.grey[900]};
-  /* Solid status-colored background (no gradient). */
-  background: ${(p) => p.$accentBg ?? PALETTE.white};
+  /* Subtle top-to-bottom tint in the active status color, fading to white. The
+     status "background" tints are pastel [100]/[200] values, so dark text and
+     the step labels retain WCAG AA contrast across the whole gradient. */
+  background: ${(p) =>
+    p.$accentBg
+      ? `linear-gradient(180deg, ${p.$accentBg}${p.$accentAlpha ?? ""} 0%, ${PALETTE.white} 100%)`
+      : PALETTE.white};
+
+  /* White glow behind every circle for contrast against the gradient tint. */
+  [data-garden-id="accordions.step_icon"] {
+    box-shadow: 0 0 16px 8px ${PALETTE.white};
+  }
 
   /* Only the active step is tinted; other steps keep Garden's default styling. */
   ${(p) =>
@@ -528,7 +538,7 @@ const StageHeader = styled.div<{
       ? css`
           ol > li:nth-of-type(${p.$activeIndex + 1})
             [data-garden-id="accordions.step_icon"] {
-            background: ${PALETTE.white};
+            background: ${p.$accentBg};
             color: ${p.$accentFg};
           }
           ol > li:nth-of-type(${p.$activeIndex + 1})
@@ -537,6 +547,19 @@ const StageHeader = styled.div<{
           }
         `
       : ""}
+`;
+
+// Constrains the header's banner + stepper to the same column as the content
+// below (TabsContainer: max-width 900, 24px side padding), so the steps stay
+// aligned even though the gradient band is full width.
+const StageHeaderInner = styled.div`
+  max-width: 900px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  /* Flora spacing between a terminal-state banner and the stepper. */
+  gap: 20px;
 `;
 
 const RequiredIndicator = styled.span`
@@ -835,6 +858,9 @@ export default function OrchestratedWorkspace({
         ? "Rolled back"
         : STAGE_LABELS[currentStage];
   const stepperAccent = getStageTagColors(activeStatusLabel);
+  // Implemented (yellow) is more saturated, so make its gradient tint more
+  // transparent to keep the header light.
+  const stepperAccentAlpha = activeStatusLabel === "Implemented" ? "aa" : "";
 
   // Prototype-only preview toggles: clicking a Tasks or Linked resources card
   // switches it between its full and empty state so both can be demoed.
@@ -1376,14 +1402,15 @@ export default function OrchestratedWorkspace({
         <WorkspaceContainer>
           <Tabs.TabPanel item="details">
             <TabContent>
-              <TabsContainer>
-                {/* STATUS HEADER — terminal-state banner (if any) + the stage
-                    stepper, on a status-colored gradient that fills the top. */}
+                {/* STATUS HEADER — full-width status gradient + divider; the
+                    banner and stepper stay aligned to the column below. */}
                 <StageHeader
                   $accentBg={stepperAccent.background}
                   $accentFg={stepperAccent.color}
+                  $accentAlpha={stepperAccentAlpha}
                   $activeIndex={stepperActiveIndex}
                 >
+                  <StageHeaderInner>
                   {isCanceled && (
                     <Alert type="error">
                       <Alert.Title>Change request canceled</Alert.Title>
@@ -1443,8 +1470,10 @@ export default function OrchestratedWorkspace({
                         </Stepper.Step>
                       )}
                     </Stepper>
+                  </StageHeaderInner>
                 </StageHeader>
 
+                <TabsContainer>
                 {/* No "review before moving" prompt once the change is
                     closed or canceled — there's no next stage to prep for. */}
                 {currentStage !== "Closed" &&
