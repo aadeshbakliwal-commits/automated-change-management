@@ -79,7 +79,7 @@ const CalendarWrapper = styled.div`
 const CalendarGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-auto-rows: 90px;
+  grid-auto-rows: 120px;
   gap: 1px;
   background: ${PALETTE.grey[300]};
   border: 1px solid ${PALETTE.grey[300]};
@@ -96,6 +96,172 @@ const WeekGrid = styled.div`
   background: ${PALETTE.grey[300]};
   border: 1px solid ${PALETTE.grey[300]};
   overflow: hidden;
+`;
+
+/* ── Schedule view ─────────────────────────────────────────────── */
+
+const ScheduleContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
+
+const ScheduleDayGroup = styled.section`
+  display: flex;
+  flex-direction: column;
+`;
+
+const ScheduleDayHeader = styled.div<{ $isToday?: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 8px;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+  position: sticky;
+  top: 0;
+  background: ${PALETTE.white};
+  z-index: 2;
+`;
+
+const ScheduleDayBadge = styled.div<{ $isToday?: boolean }>`
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: ${p => p.$isToday ? PALETTE.blue[600] : 'transparent'};
+  color: ${p => p.$isToday ? PALETTE.white : PALETTE.grey[900]};
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+`;
+
+const ScheduleDayLabel = styled.div`
+  display: flex;
+  flex-direction: column;
+`;
+
+const ScheduleDayName = styled.span`
+  font-size: 11px;
+  font-weight: 600;
+  color: ${PALETTE.grey[600]};
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+`;
+
+const ScheduleDayFull = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  color: ${PALETTE.grey[800]};
+  line-height: 1.4;
+`;
+
+const ScheduleEventList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+`;
+
+const ScheduleEventRow = styled.li<{ $type?: string; $isWindow?: boolean; $windowVariant?: 'freeze' | 'maintenance' }>`
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 0;
+  align-items: stretch;
+  border-bottom: 1px solid ${PALETTE.grey[100]};
+  cursor: ${p => p.$isWindow ? 'default' : 'pointer'};
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: ${p => p.$isWindow ? 'transparent' : PALETTE.grey[100]};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${PALETTE.blue[600]};
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+`;
+
+const ScheduleTimeCol = styled.div`
+  padding: 12px 16px 12px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+`;
+
+const ScheduleTime = styled.span`
+  font-size: 12px;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
+  line-height: 20px;
+`;
+
+const ScheduleEventContent = styled.div<{ $type?: string; $isWindow?: boolean; $windowVariant?: 'freeze' | 'maintenance' }>`
+  border-left: 3px solid ${p => {
+    if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[500] : PALETTE.green[500];
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[600];
+      case 'Standard': return PALETTE.green[600];
+      case 'Normal': return PALETTE.blue[600];
+      default: return PALETTE.grey[400];
+    }
+  }};
+  background: ${p => {
+    if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100];
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[50] ?? PALETTE.red[100];
+      case 'Standard': return PALETTE.green[50] ?? PALETTE.green[100];
+      case 'Normal': return PALETTE.blue[50] ?? PALETTE.blue[100];
+      default: return PALETTE.grey[50] ?? PALETTE.grey[100];
+    }
+  }};
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 0 6px 6px 0;
+  margin: 4px 0;
+`;
+
+const ScheduleEventTitle = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  flex: 1;
+  line-height: 20px;
+`;
+
+const ScheduleEventMeta = styled.span`
+  font-size: 12px;
+  color: ${PALETTE.grey[600]};
+  line-height: 20px;
+  white-space: nowrap;
+`;
+
+const ScheduleEmptyDay = styled.div`
+  padding: 12px 0 12px 0;
+  font-size: 13px;
+  color: ${PALETTE.grey[500]};
+  font-style: italic;
+`;
+
+const ScheduleWindowTag = styled.span<{ $variant: 'freeze' | 'maintenance' }>`
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 0.3px;
+  background: ${p => p.$variant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100]};
+  color: ${p => p.$variant === 'freeze' ? PALETTE.red[700] : PALETTE.green[700]};
+  border: 1px solid ${p => p.$variant === 'freeze' ? PALETTE.red[300] : PALETTE.green[300]};
+  flex-shrink: 0;
 `;
 
 const WeekRow = styled.div`
@@ -124,8 +290,7 @@ const DayHeader = styled.div`
 
 const DayCell = styled.div<{ $isToday?: boolean; $isOtherMonth?: boolean; $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
   background: ${props => {
-    if (props.$hasBlackout) return PALETTE.red[100];
-    if (props.$hasMaintenance) return PALETTE.green[100];
+    if (props.$hasBlackout || props.$hasMaintenance) return PALETTE.grey[100];
     return PALETTE.white;
   }};
   padding: 0;
@@ -162,7 +327,7 @@ const EventsArea = styled.div`
 `;
 
 const WeekDayCell = styled.div<{ $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
-  background: ${props => props.$hasBlackout ? PALETTE.red[100] : props.$hasMaintenance ? PALETTE.green[100] : PALETTE.white};
+  background: ${props => (props.$hasBlackout || props.$hasMaintenance) ? PALETTE.grey[100] : PALETTE.white};
   min-height: 60px;
   padding: ${p => p.theme.space.xs};
   position: relative;
@@ -191,26 +356,33 @@ const SpanningEvent = styled.div<{ $type: string; $hasConflict?: boolean; $span:
   position: absolute;
   left: ${props => `calc((100% / 7) * ${props.$column - 1} + ${(props.$column - 1) * 1}px + 6px)`};
   width: ${props => `calc((100% / 7) * ${props.$span} + ${(props.$span - 1) * 1}px - 12px)`};
-  height: 20px;
+  height: 24px;
   background: ${props => {
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[100];
-      case 'Standard': return PALETTE.blue[100];
-      case 'Normal': return PALETTE.grey[200];
+      case 'Standard': return PALETTE.green[100];
+      case 'Normal': return PALETTE.blue[100];
       default: return PALETTE.grey[100];
     }
   }};
   border: 1px solid ${props => {
     switch (props.$type) {
+      case 'Emergency': return PALETTE.red[300];
+      case 'Standard': return PALETTE.green[300];
+      case 'Normal': return PALETTE.blue[300];
+      default: return PALETTE.grey[300];
+    }
+  }};
+  border-left: 3px solid ${props => {
+    switch (props.$type) {
       case 'Emergency': return PALETTE.red[600];
-      case 'Standard': return PALETTE.blue[600];
-      case 'Normal': return PALETTE.grey[600];
+      case 'Standard': return PALETTE.green[600];
+      case 'Normal': return PALETTE.blue[600];
       default: return PALETTE.grey[500];
     }
   }};
-  border-left-width: 3px;
-  padding: 2px 6px;
-  border-radius: ${p => p.theme.borderRadii.sm};
+  padding: 3px 8px;
+  border-radius: 6px;
   cursor: pointer;
   z-index: 10;
   transition: box-shadow 0.2s;
@@ -223,44 +395,26 @@ const SpanningEvent = styled.div<{ $type: string; $hasConflict?: boolean; $span:
     z-index: 20;
   }
 
-  ${props => props.$hasConflict && `
-    &::after {
-      content: '!';
-      position: absolute;
-      top: 2px;
-      right: 4px;
-      font-size: 10px;
-      font-weight: ${props.theme.fontWeights.bold};
-      color: ${PALETTE.red[700]};
-      background: ${PALETTE.yellow[300]};
-      border-radius: 50%;
-      width: 14px;
-      height: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
-  `}
 `;
 
-// Long spanning bar for freeze / maintenance windows — same shape as SpanningEvent
+// Long spanning bar for freeze / maintenance windows — grey background (disabled state),
+// but retain the original red/green pill text + border to signal type.
 const WINDOW_BAR_STYLE = {
-  freeze: { bg: PALETTE.red[100], fg: PALETTE.red[700], border: PALETTE.red[600] },
-  maintenance: { bg: PALETTE.green[100], fg: PALETTE.green[700], border: PALETTE.green[600] },
+  freeze: { bg: PALETTE.red[100], fg: PALETTE.red[700], border: PALETTE.red[400] },
+  maintenance: { bg: PALETTE.green[100], fg: PALETTE.green[700], border: PALETTE.green[400] },
 };
 
 const SpanningWindow = styled.div<{ $variant: 'freeze' | 'maintenance'; $span: number; $column: number }>`
   position: absolute;
   left: ${props => `calc((100% / 7) * ${props.$column - 1} + ${(props.$column - 1) * 1}px + 6px)`};
   width: ${props => `calc((100% / 7) * ${props.$span} + ${(props.$span - 1) * 1}px - 12px)`};
-  height: 20px;
+  height: 24px;
   background: ${props => WINDOW_BAR_STYLE[props.$variant].bg};
   color: ${props => WINDOW_BAR_STYLE[props.$variant].fg};
   border: 1px solid ${props => WINDOW_BAR_STYLE[props.$variant].border};
-  border-left-width: 3px;
-  padding: 2px 8px;
-  border-radius: ${p => p.theme.borderRadii.sm};
+  border-left: 3px solid ${props => WINDOW_BAR_STYLE[props.$variant].border};
+  padding: 3px 8px;
+  border-radius: 6px;
   cursor: pointer;
   z-index: 10;
   transition: box-shadow 0.2s;
@@ -312,6 +466,21 @@ const ChangeBlockBadge = styled.span<{ $type: string }>`
   color: ${PALETTE.white};
 `;
 
+const ConflictBadge = styled.span`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: ${PALETTE.yellow[300]};
+  color: ${PALETTE.red[700]};
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+`;
+
 const ChangeBlockTitle = styled.div`
   font-size: 11px;
   line-height: 16px;
@@ -336,20 +505,20 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
   background: ${props => {
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[100];
-      case 'Standard': return PALETTE.blue[100];
-      case 'Normal': return PALETTE.grey[200];
+      case 'Standard': return PALETTE.green[100];
+      case 'Normal': return PALETTE.blue[100];
       default: return PALETTE.grey[100];
     }
   }};
   border-left: 3px solid ${props => {
     switch (props.$type) {
       case 'Emergency': return PALETTE.red[600];
-      case 'Standard': return PALETTE.blue[600];
-      case 'Normal': return PALETTE.grey[600];
+      case 'Standard': return PALETTE.green[600];
+      case 'Normal': return PALETTE.blue[600];
       default: return PALETTE.grey[500];
     }
   }};
-  border-radius: ${p => p.theme.borderRadii.sm};
+  border-radius: 6px;
   padding: 2px 6px;
   cursor: pointer;
   transition: box-shadow 0.2s;
@@ -359,25 +528,15 @@ const ChangeBlock = styled.div<{ $type: string; $hasConflict?: boolean; $positio
   }
 `;
 
-// Colored status dot used on-calendar (4.1). Uses the shared stage palette's
-// text color so the dot stays consistent with status tags everywhere else.
-const StatusDot = styled.span<{ $status: string }>`
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: ${props => getStageTagColors(props.$status).color};
-`;
-
 // Status pill colors come from the shared stage palette (single source of truth).
 const StatusPill = styled.span<{ $status: string }>`
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 9px;
-  line-height: 14px;
-  font-weight: ${p => p.theme.fontWeights.semibold};
-  padding: 0 6px;
-  border-radius: 8px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
   white-space: nowrap;
   background: ${props => getStageTagColors(props.$status).background};
   color: ${props => getStageTagColors(props.$status).color};
@@ -502,6 +661,7 @@ interface ChangeRequestCalendarViewProps {
 const blackoutWindows: BlackoutWindow[] = [
   { id: 'security-audit', name: 'Security Audit Freeze', startDate: '2026-05-28', endDate: '2026-05-30', owner: 'Security team', notes: 'No changes to audited systems during the audit window.' },
   { id: 'month-end-freeze', name: 'Month-End Freeze', startDate: '2026-06-29', endDate: '2026-06-30', owner: 'Change advisory board', notes: 'No non-emergency changes during the month-end close window.' },
+
   { id: 'holiday-freeze', name: 'Q4 Holiday Freeze', startDate: '2026-12-15', endDate: '2027-01-03', owner: 'Change advisory board', notes: 'No non-emergency changes during Q4 close window.' },
 ];
 
@@ -557,7 +717,7 @@ export default function ChangeRequestCalendarView(props: ChangeRequestCalendarVi
 
 function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeRequestCalendarViewProps) {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
+  const [viewMode, setViewMode] = useState<'month' | 'week' | 'schedule'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
   const [selectedWindow, setSelectedWindow] = useState<(BlackoutWindow & { variant: 'freeze' | 'maintenance' }) | null>(null);
 
@@ -579,6 +739,57 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
       newDate.setDate(newDate.getDate() + 7);
     }
     setCurrentDate(newDate);
+  };
+
+  // Returns the 7 days of the current schedule week (same as week view)
+  const getScheduleDays = (): Date[] => {
+    const start = new Date(currentDate);
+    start.setDate(start.getDate() - start.getDay());
+    const days: Date[] = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(d.getDate() + i);
+      days.push(d);
+    }
+    return days;
+  };
+
+  // All events (change requests + windows) for a single day, sorted by time
+  const getScheduleItemsForDay = (date: Date) => {
+    const dateStr = toLocalDateStr(date);
+    const items: Array<{ kind: 'change'; data: ChangeRequest } | { kind: 'window'; data: BlackoutWindow & { variant: 'freeze' | 'maintenance' } }> = [];
+
+    data.forEach(change => {
+      const start = new Date(change.scheduled);
+      const duration = getChangeDuration(change);
+      const end = new Date(start);
+      end.setDate(end.getDate() + duration - 1);
+      if (dateStr >= toLocalDateStr(start) && dateStr <= toLocalDateStr(end)) {
+        items.push({ kind: 'change', data: change });
+      }
+    });
+
+    const allWindows = [
+      ...blackoutWindows.map(w => ({ ...w, variant: 'freeze' as const })),
+      ...maintenanceWindows.map(w => ({ ...w, variant: 'maintenance' as const })),
+    ];
+    allWindows.forEach(win => {
+      if (dateStr >= win.startDate && dateStr <= win.endDate) {
+        items.push({ kind: 'window', data: win });
+      }
+    });
+
+    return items;
+  };
+
+  const formatScheduleTime = (scheduled: string) => {
+    const match = scheduled.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+    if (!match) return 'All day';
+    let hour = parseInt(match[4], 10);
+    const min = match[5];
+    const period = hour >= 12 ? 'pm' : 'am';
+    hour = hour % 12 || 12;
+    return `${hour}:${min} ${period}`;
   };
 
 
@@ -838,6 +1049,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         <CalendarHeader>
           <CalendarTitleGroup>
             <CalendarMonthLabel>{viewMode === 'month' ? monthName : weekRange}</CalendarMonthLabel>
+
             <CalendarNav>
               <IconButton size="small" isBasic onClick={goToPrevious} aria-label="Previous">
                 <ChevronLeftIcon />
@@ -866,6 +1078,16 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
             >
               Week
             </ToggleButton>
+            <ToggleButton
+              size="small"
+              isBasic={true}
+              isPill={false}
+              isPressed={viewMode === 'schedule'}
+              onClick={() => setViewMode('schedule')}
+              aria-label="Schedule view"
+            >
+              Schedule
+            </ToggleButton>
           </ViewToggle>
         </CalendarHeader>
 
@@ -880,7 +1102,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               const windowLanes = weekWindows.length;
               const weekEvents = getEventsForWeek(weekDays);
               const maxLanes = Math.max(...weekEvents.map(e => e.lane + 1), 0) + windowLanes;
-              const cellHeight = Math.max(90, 30 + 8 + maxLanes * 24);
+              const cellHeight = Math.max(120, 32 + 8 + maxLanes * 28);
               return (
                 <div key={weekIndex} style={{ position: 'relative', marginTop: weekIndex > 0 ? '-1px' : '0' }}>
                   <CalendarGrid style={{ gridTemplateRows: weekIndex === 0 ? `24px ${cellHeight}px` : `${cellHeight}px` }}>
@@ -908,7 +1130,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                       $variant={win.variant}
                       $span={win.span}
                       $column={win.startColumn}
-                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 30 + winIndex * 24}px` }}
+                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 32 + winIndex * 28}px` }}
                       title={win.name}
                       onClick={() => setSelectedWindow(win)}
                     >
@@ -923,11 +1145,11 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                       $hasConflict={hasConflict(event)}
                       $span={event.span}
                       $column={event.startColumn}
-                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 30 + (windowLanes + event.lane) * 24}px` }}
+                      style={{ top: `${(weekIndex === 0 ? 24 : 1) + 32 + (windowLanes + event.lane) * 28}px` }}
                       onClick={() => handleChangeClick(event)}
                     >
                       <ChangeBlockHeader>
-                        <StatusDot $status={event.status} title={event.status} />
+                        {hasConflict(event) && <ConflictBadge title="Conflict: overlaps with a freeze window">!</ConflictBadge>}
                         <ChangeBlockId>{event.id}</ChangeBlockId>
                         <ChangeBlockTitle>{event.subject}</ChangeBlockTitle>
                         <StatusPill $status={event.status}>{event.status}</StatusPill>
@@ -938,11 +1160,11 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               );
             })}
           </div>
-        ) : (
+        ) : viewMode === 'week' ? (
           <WeekGrid>
             <WeekRow>
               <TimeLabel></TimeLabel>
-              {getWeekDays().map((date, index) => (
+              {getWeekDays().map((date: Date, index: number) => (
                 <DayHeader key={index}>
                   {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                 </DayHeader>
@@ -951,7 +1173,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
             {Array.from({ length: 24 }, (_, hour) => (
               <WeekRow key={hour}>
                 <TimeLabel>{hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}</TimeLabel>
-                {getWeekDays().map((date, dayIndex) => {
+                {getWeekDays().map((date: Date, dayIndex: number) => {
                   const changes = getChangesForDate(date);
                   return (
                     <WeekDayCell key={dayIndex} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
@@ -965,7 +1187,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                         >
                           {change.isStart && (
                             <ChangeBlockHeader>
-                              <StatusDot $status={change.status} title={change.status} />
+                              {hasConflict(change) && <ConflictBadge title="Conflict: overlaps with a freeze window">!</ConflictBadge>}
                               <ChangeBlockId>{change.id}</ChangeBlockId>
                               <ChangeBlockTitle>{change.subject}</ChangeBlockTitle>
                               <StatusPill $status={change.status}>{change.status}</StatusPill>
@@ -984,6 +1206,90 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               </WeekRow>
             ))}
           </WeekGrid>
+        ) : (
+          /* ── Schedule view ───────────────────────────────────── */
+          <ScheduleContainer role="feed" aria-label="Schedule of change requests for the week">
+            {getScheduleDays().map((date: Date) => {
+              const items = getScheduleItemsForDay(date);
+              const today = isToday(date);
+              const dayLabel = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+              const dayNum = date.getDate();
+              const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
+              const monthShort = date.toLocaleDateString('en-US', { month: 'short' });
+
+              return (
+                <ScheduleDayGroup key={toLocalDateStr(date)} aria-label={dayLabel}>
+                  <ScheduleDayHeader $isToday={today}>
+                    <ScheduleDayBadge $isToday={today} aria-hidden="true">
+                      {dayNum}
+                    </ScheduleDayBadge>
+                    <ScheduleDayLabel>
+                      <ScheduleDayName>{dayName}, {monthShort}</ScheduleDayName>
+                      <ScheduleDayFull aria-hidden="true">{dayLabel}</ScheduleDayFull>
+                    </ScheduleDayLabel>
+                  </ScheduleDayHeader>
+
+                  {items.length === 0 ? (
+                    <ScheduleEmptyDay role="listitem">No changes scheduled</ScheduleEmptyDay>
+                  ) : (
+                    <ScheduleEventList aria-label={`Events on ${dayLabel}`}>
+                      {items.map((item, idx) => {
+                        if (item.kind === 'window') {
+                          const win = item.data;
+                          return (
+                            <ScheduleEventRow
+                              key={`win-${win.id}`}
+                              $isWindow
+                              $windowVariant={win.variant}
+                              tabIndex={0}
+                              aria-label={`${win.variant === 'freeze' ? 'Freeze period' : 'Maintenance window'}: ${win.name}, ${formatDateOnly(win.startDate)} to ${formatDateOnly(win.endDate)}`}
+                              onClick={() => setSelectedWindow(win)}
+                              onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedWindow(win); }}}
+                            >
+                              <ScheduleTimeCol>
+                                <ScheduleTime>All day</ScheduleTime>
+                              </ScheduleTimeCol>
+                              <ScheduleEventContent $isWindow $windowVariant={win.variant}>
+                                <ScheduleWindowTag $variant={win.variant}>
+                                  {win.variant === 'freeze' ? 'FREEZE' : 'MAINT.'}
+                                </ScheduleWindowTag>
+                                <ScheduleEventTitle>{win.name}</ScheduleEventTitle>
+                                <ScheduleEventMeta>{win.owner}</ScheduleEventMeta>
+                              </ScheduleEventContent>
+                            </ScheduleEventRow>
+                          );
+                        }
+
+                        const change = item.data;
+                        const conflict = hasConflict(change);
+                        return (
+                          <ScheduleEventRow
+                            key={`${change.id}-${idx}`}
+                            $type={change.type}
+                            tabIndex={0}
+                            aria-label={`${conflict ? 'Conflict warning. ' : ''}${change.id}: ${change.subject}, ${change.type}, ${change.status}, scheduled ${formatScheduleTime(change.scheduled)}`}
+                            onClick={() => handleChangeClick(change)}
+                            onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleChangeClick(change); }}}
+                          >
+                            <ScheduleTimeCol>
+                              <ScheduleTime>{formatScheduleTime(change.scheduled)}</ScheduleTime>
+                            </ScheduleTimeCol>
+                            <ScheduleEventContent $type={change.type}>
+                              {conflict && (
+                                <ConflictBadge title="Conflict: overlaps with a freeze window" aria-label="Conflict warning">!</ConflictBadge>
+                              )}
+                              <ScheduleEventTitle>{change.id} — {change.subject}</ScheduleEventTitle>
+                              <StatusPill $status={change.status}>{change.status}</StatusPill>
+                            </ScheduleEventContent>
+                          </ScheduleEventRow>
+                        );
+                      })}
+                    </ScheduleEventList>
+                  )}
+                </ScheduleDayGroup>
+              );
+            })}
+          </ScheduleContainer>
         )}
       </CalendarContainer>
 

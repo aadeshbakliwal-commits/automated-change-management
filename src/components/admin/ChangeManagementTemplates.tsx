@@ -547,9 +547,20 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   </Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={playbook.status === 'active' ? 'green' : undefined} size="medium">
-                    <span>{playbook.status === 'active' ? 'Active' : playbook.status === 'draft' ? 'Draft' : 'Inactive'}</span>
-                  </Tag>
+                  {(() => {
+                    const statusStyles: Record<string, { background: string; color: string }> = {
+                      active: { background: PALETTE.green[100], color: PALETTE.green[700] },
+                      draft: { background: PALETTE.grey[100], color: PALETTE.grey[800] },
+                      inactive: { background: PALETTE.grey[100], color: PALETTE.grey[600] },
+                    };
+                    const s = statusStyles[playbook.status] ?? statusStyles.inactive;
+                    const label = playbook.status === 'active' ? 'Active' : playbook.status === 'draft' ? 'Draft' : 'Inactive';
+                    return (
+                      <Tag size="medium" style={{ background: s.background, color: s.color, borderColor: 'transparent' }}>
+                        <span>{label}</span>
+                      </Tag>
+                    );
+                  })()}
                 </Table.Cell>
                 <Table.Cell>
                   <MD>{playbook.lastUpdated}</MD>

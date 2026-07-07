@@ -4,7 +4,6 @@ import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
-  LG,
   MD,
   SM,
   PALETTE,
@@ -16,11 +15,13 @@ import {
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
+import ApproverTag from '../ApproverTag';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
 import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
 import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
+import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-fill.svg?react';
 
 const ContentWrapper = styled.div`
   display: flex;
@@ -87,10 +88,6 @@ const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
   font-weight: 700;
 `;
 
-const VersionText = styled(SM)`
-  color: ${PALETTE.grey[600]};
-`;
-
 const PageDescription = styled(MD)`
   color: ${PALETTE.grey[700]};
   margin: 0 0 8px 0;
@@ -101,123 +98,6 @@ const PageDescription = styled(MD)`
 const MetaText = styled(SM)`
   color: ${PALETTE.grey[600]};
   margin: 0 0 40px 0;
-`;
-
-/* ── Refine with admin copilot ─────────────────────────────── */
-
-const PurpleSparkleIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M9.1315 0.593875C9.02575 0.241392 8.70133 0 8.33333 0C7.96533 0 7.64092 0.241392 7.53517 0.593875C6.93567 2.59205 6.15863 4.01702 5.08782 5.08782C4.01702 6.15863 2.59205 6.93567 0.593875 7.53517C0.241392 7.64092 0 7.96533 0 8.33333C0 8.70133 0.241392 9.02575 0.593875 9.1315C2.59205 9.731 4.01702 10.508 5.08782 11.5788C6.15863 12.6497 6.93567 14.0746 7.53517 16.0728C7.64092 16.4253 7.96533 16.6667 8.33333 16.6667C8.70133 16.6667 9.02575 16.4253 9.1315 16.0728C9.731 14.0746 10.508 12.6497 11.5788 11.5788C12.6497 10.508 14.0746 9.731 16.0728 9.1315C16.4253 9.02575 16.6667 8.70133 16.6667 8.33333C16.6667 7.96533 16.4253 7.64092 16.0728 7.53517C14.0746 6.93567 12.6497 6.15863 11.5788 5.08782C10.508 4.01702 9.731 2.59205 9.1315 0.593875Z" fill={PALETTE.purple[700]}/>
-  </svg>
-);
-
-// Flora palette colors are hex — this derives the rgba() needed for the glow
-// effect below from PALETTE + theme.opacity, instead of hardcoding rgba().
-const hexToRgba = (hex: string, alpha: number) => {
-  const value = hex.replace('#', '');
-  const r = parseInt(value.substring(0, 2), 16);
-  const g = parseInt(value.substring(2, 4), 16);
-  const b = parseInt(value.substring(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
-const AISuggestionsSection = styled.div`
-  margin-bottom: 32px;
-`;
-
-const AISuggestionsTitle = styled(LG)`
-  color: ${PALETTE.grey[900]};
-  margin: 0 0 8px 0;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  svg {
-    width: 17px;
-    height: 17px;
-  }
-`;
-
-const AISummaryText = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  margin: 0 0 16px 0;
-`;
-
-const AISuggestionPills = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-`;
-
-const AISuggestionPill = styled(Button)`
-  height: 40px;
-  background: ${hexToRgba(PALETTE.grey[700], 0.08)};
-  border: none;
-  color: ${PALETTE.grey[900]};
-  font-weight: 400;
-  white-space: nowrap;
-  position: relative;
-  overflow: hidden;
-  transition: background 600ms ease-out;
-  --glow-x: 0px;
-  --glow-y: 0px;
-
-  &::before {
-    content: '';
-    position: absolute;
-    width: 120px;
-    height: 120px;
-    background: radial-gradient(
-      circle,
-      ${hexToRgba(PALETTE.purple[700], 0.4)} 0%,
-      ${hexToRgba(PALETTE.purple[700], 0.16)} 100%
-    );
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    filter: blur(16px);
-    left: var(--glow-x);
-    top: var(--glow-y);
-    transform: translate(-50%, -50%);
-    transition: opacity 600ms ease-out;
-  }
-
-  &:hover {
-    background: ${hexToRgba(PALETTE.grey[700], 0.08)};
-  }
-
-  &:hover::before {
-    opacity: 0.5;
-    transition: opacity 300ms ease-in;
-  }
-
-  &:active {
-    background: ${hexToRgba(PALETTE.purple[700], 0.24)};
-  }
-
-  &:active::before {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(4);
-    transition: transform 600ms ease-out, opacity 600ms ease-out;
-  }
-
-  span {
-    position: relative;
-    z-index: 1;
-  }
-`;
-
-const ShowMoreButton = styled(Anchor)`
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-  padding: 10px 8px;
-  white-space: nowrap;
-
-  &:hover {
-    color: ${PALETTE.grey[700]};
-  }
 `;
 
 /* ── Cards ─────────────────────────────────────────────────── */
@@ -235,6 +115,12 @@ const CardHeader = styled.div`
   align-items: center;
   gap: 12px;
   margin-bottom: 20px;
+  position: sticky;
+  top: 0;
+  background: ${PALETTE.white};
+  z-index: 2;
+  padding-top: 4px;
+  padding-bottom: 4px;
 `;
 
 const HUE_TINTS: Record<string, { bg: string; fg: string }> = {
@@ -322,17 +208,15 @@ const TwoCol = styled.div<{ $stacked?: boolean }>`
   display: grid;
   grid-template-columns: ${props => (props.$stacked ? '1fr' : '1fr 420px')};
   gap: 24px;
-  align-items: ${props => (props.$stacked ? 'start' : 'stretch')};
+  align-items: stretch;
 `;
 
-/* Side-by-side: cards share height & scroll internally.
-   Stacked (Option B): cards grow naturally, no height cap. */
-const EqualHeightCard = styled(Card)<{ $stacked?: boolean }>`
+const EqualHeightCard = styled(Card)`
   margin-bottom: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: ${props => (props.$stacked ? 'none' : '640px')};
+  height: 640px;
 `;
 
 
@@ -365,10 +249,9 @@ const FormFieldType = styled(SM)`
 `;
 
 const ApprovalMessageBox = styled.div`
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 10px;
-  padding: 16px;
-  margin-bottom: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 0;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
 `;
 
 const ApprovalSubject = styled(MD)`
@@ -385,9 +268,13 @@ const ApprovalDescription = styled(SM)`
 `;
 
 const ApprovalStep = styled.div`
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 10px;
-  padding: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+
+  &[data-last='true'] {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
 `;
 
 const StepHeaderRow = styled.div`
@@ -397,19 +284,7 @@ const StepHeaderRow = styled.div`
   margin-bottom: 12px;
 `;
 
-const StepBadge = styled.div`
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: ${PALETTE.grey[900]};
-  color: ${PALETTE.white};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  flex-shrink: 0;
-`;
+
 
 const StepTitleText = styled(SM)`
   color: ${PALETTE.grey[700]};
@@ -420,22 +295,56 @@ const StepTitleText = styled(SM)`
   margin: 0;
 `;
 
-const ApproverBox = styled.div`
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 8px;
-  background: ${PALETTE.white};
-  padding: 10px 12px;
-  margin-bottom: 8px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
+const ApproverTagsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
 
-const ApproverName = styled(MD)`
-  color: ${PALETTE.grey[900]};
-  margin: 0;
-  font-weight: 500;
+const WideApproverTag = styled(ApproverTag)`
+  padding: 6px 16px 6px 6px;
+  min-width: 160px;
+  border-radius: 20px;
+`;
+
+/* ── No-approval notice ────────────────────────────────────── */
+
+const NoApprovalNotice = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: ${PALETTE.blue[100]};
+  border: 1px solid ${PALETTE.blue[200]};
+  border-left: 3px solid ${PALETTE.blue[500]};
+  border-radius: 8px;
+  margin-top: 16px;
+`;
+
+const NoApprovalIconWrap = styled.div`
+  flex-shrink: 0;
+  color: ${PALETTE.blue[600]};
+  margin-top: 1px;
+  svg { width: 16px; height: 16px; }
+`;
+
+const NoApprovalText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`;
+
+const NoApprovalTitle = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  color: ${PALETTE.blue[800]};
+  line-height: 20px;
+`;
+
+const NoApprovalBody = styled.span`
+  font-size: 13px;
+  color: ${PALETTE.blue[700]};
+  line-height: 20px;
 `;
 
 /* ── Post-approval actions ─────────────────────────────────── */
@@ -590,9 +499,13 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
 
   // Detect which playbook was opened from the URL.
   const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
+  const NO_APPROVAL_IDS = ['CHG-ACCESS-001', 'CHG-PATCH-001', 'CHG-CICD-001', 'CHG-SSL-001', 'CHG-DNS-001', 'CHG-BACKUP-001', 'CHG-CLOUD-001'];
+  const isNoApprovalPlaybook = NO_APPROVAL_IDS.some(id => location.pathname.includes(id));
   const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
   const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
-  const statusHue = isDraftPlaybook ? undefined : 'green';
+  const statusStyle = isDraftPlaybook
+    ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
+    : { background: PALETTE.green[100], color: PALETTE.green[700] };
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
@@ -628,19 +541,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     }
   };
 
-  const handleEditWithCopilot = () => {
-    setIsEditing(true);
-    if (copilotMessageHandler) {
-      copilotMessageHandler.openCopilot();
-    }
-  };
-
-  const handlePillMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--glow-x', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--glow-y', `${e.clientY - rect.top}px`);
-  };
-
   const getRiskColor = (risk: string) => {
     switch (risk.toLowerCase()) {
       case 'low':
@@ -672,10 +572,9 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       {/* Title + status */}
       <PageTitleRow>
         <PageTitle>{displayName}</PageTitle>
-        <Tag hue={statusHue} size="medium">
+        <Tag size="medium" style={{ background: statusStyle.background, color: statusStyle.color, borderColor: 'transparent' }}>
           <span>{displayStatus}</span>
         </Tag>
-        <VersionText>{templateData.version}</VersionText>
         {isDraftPlaybook ? (
           <Button onClick={handleEdit} style={{ marginLeft: 'auto' }}>
             Edit
@@ -692,34 +591,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       <MetaText>
         Last updated at {templateData.updatedDate} · Modified by {templateData.owner}
       </MetaText>
-
-      {/* Refine with admin copilot */}
-      <AISuggestionsSection>
-        <AISuggestionsTitle>
-          Refine with admin copilot
-          <PurpleSparkleIcon />
-        </AISuggestionsTitle>
-        <AISummaryText>
-          Your change process is well-structured. Consider refining approval requirements and rollback procedures.
-        </AISummaryText>
-        <AISuggestionPills>
-          <AISuggestionPill isBasic onMouseMove={handlePillMouseMove} onClick={handleClone}>
-            <span>Clone</span>
-          </AISuggestionPill>
-          <AISuggestionPill isBasic onMouseMove={handlePillMouseMove} onClick={handleEditWithCopilot}>
-            <span>Edit with admin copilot</span>
-          </AISuggestionPill>
-          <ShowMoreButton
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              copilotMessageHandler?.openCopilot();
-            }}
-          >
-            Show more
-          </ShowMoreButton>
-        </AISuggestionPills>
-      </AISuggestionsSection>
 
       {/* Info strip */}
       <InfoStrip>
@@ -766,7 +637,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           </CardHeader>
           <ScrollBody>
             <Table>
-              <Table.Head>
+              <Table.Head style={{ position: 'sticky', top: 0, zIndex: 1, background: PALETTE.white }}>
                 <Table.HeaderRow>
                   <Table.HeaderCell width="28%">Field</Table.HeaderCell>
                   <Table.HeaderCell>Example value</Table.HeaderCell>
@@ -789,6 +660,17 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
                 ))}
               </Table.Body>
             </Table>
+            {isNoApprovalPlaybook && (
+              <NoApprovalNotice role="note" aria-label="No approvals required" style={{ marginTop: 16 }}>
+                <NoApprovalIconWrap aria-hidden="true"><InfoIcon /></NoApprovalIconWrap>
+                <NoApprovalText>
+                  <NoApprovalTitle>No approvals required</NoApprovalTitle>
+                  <NoApprovalBody>
+                    This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
+                  </NoApprovalBody>
+                </NoApprovalText>
+              </NoApprovalNotice>
+            )}
           </ScrollBody>
         </EqualHeightCard>
 
@@ -808,20 +690,17 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
               <ApprovalDescription>{templateData.approvals.description}</ApprovalDescription>
             </ApprovalMessageBox>
 
-            {templateData.approvals.steps.map((step, index) => (
-              <div key={index} style={{ marginTop: index === 0 ? 0 : 16 }}>
-                <ApprovalStep>
-                  <StepHeaderRow>
-                    <StepBadge>{index + 1}</StepBadge>
-                    <StepTitleText>{step.title}</StepTitleText>
-                  </StepHeaderRow>
+            {templateData.approvals.steps.map((step, index, arr) => (
+              <ApprovalStep key={index} data-last={index === arr.length - 1}>
+                <StepHeaderRow>
+                  <StepTitleText>{step.title}</StepTitleText>
+                </StepHeaderRow>
+                <ApproverTagsRow>
                   {step.approvers.map((approver, aIndex) => (
-                    <ApproverBox key={aIndex}>
-                      <ApproverName>{approver.role}</ApproverName>
-                    </ApproverBox>
+                    <WideApproverTag key={aIndex} name={approver.role} />
                   ))}
-                </ApprovalStep>
-              </div>
+                </ApproverTagsRow>
+              </ApprovalStep>
             ))}
           </ScrollBody>
         </EqualHeightCard>
