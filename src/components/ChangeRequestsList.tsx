@@ -533,6 +533,33 @@ const MOCK_DATA: ChangeRequest[] = [
     owner: 'Jordan Lee'
   },
   {
+    id: 'CHG-1273',
+    subject: 'Customer Data Export Pipeline',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 60,
+    scheduled: '2026-06-30 08:00 UTC',
+    owner: 'Morgan Chen'
+  },
+  {
+    id: 'CHG-1271',
+    subject: 'Network Routing Table Update',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 60,
+    scheduled: '2026-06-24 09:00 UTC',
+    owner: 'Morgan Chen'
+  },
+  {
+    id: 'CHG-1272',
+    subject: 'Load Balancer Config Rollout',
+    type: 'Normal',
+    status: 'Pending approval',
+    risk: 65,
+    scheduled: '2026-07-01 10:00 UTC',
+    owner: 'Riley Green'
+  },
+  {
     id: 'CHG-1262',
     subject: 'User Profile Service Refactoring',
     type: 'Normal',
