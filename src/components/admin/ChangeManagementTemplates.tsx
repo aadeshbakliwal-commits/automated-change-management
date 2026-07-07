@@ -160,7 +160,7 @@ interface Playbook {
   changeType: 'Standard' | 'Normal' | 'Emergency';
   category: string;
   riskLevel: string;
-  status: 'active' | 'inactive' | 'draft';
+  status: 'active' | 'inactive' | 'draft' | 'archived';
   lastUpdated: string;
   shortDescription: string;
   serviceImpact: string;
@@ -348,6 +348,18 @@ export const defaultPlaybooks: Playbook[] = [
     serviceImpact: 'Minimal – elastic scaling with no downtime',
     approvalsRequired: false,
   },
+  {
+    id: 'CHG-LEGACY-001',
+    name: 'Legacy VPN Configuration',
+    changeType: 'Normal',
+    category: 'Network',
+    riskLevel: 'Low',
+    status: 'archived',
+    lastUpdated: 'Jan 12, 2026',
+    shortDescription: 'Retired VPN configuration process, replaced by Zero Trust.',
+    serviceImpact: 'None',
+    approvalsRequired: false,
+  },
 ];
 
 interface ChangeManagementTemplatesProps {
@@ -370,10 +382,24 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const [playbooks] = useState<Playbook[]>(defaultPlaybooks);
   const [selectedTab, setSelectedTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const handleBack = () => {
     navigate('/admin/change-process');
   };
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  const RISK_ORDER: Record<string, number> = { Low: 0, Medium: 1, High: 2 };
+  const STATUS_ORDER: Record<string, number> = { draft: 0, active: 1, inactive: 2, archived: 3 };
 
   // Filter playbooks based on selected tab and search
   const filteredPlaybooks = playbooks.filter((playbook) => {
@@ -384,6 +410,18 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
       playbook.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       playbook.category.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTab && matchesSearch;
+  }).slice().sort((a, b) => {
+    if (!sortColumn) return (STATUS_ORDER[a.status] ?? 0) - (STATUS_ORDER[b.status] ?? 0);
+    const dir = sortDirection === 'asc' ? 1 : -1;
+    switch (sortColumn) {
+      case 'name':        return a.name.localeCompare(b.name) * dir;
+      case 'changeType':  return a.changeType.localeCompare(b.changeType) * dir;
+      case 'category':    return a.category.localeCompare(b.category) * dir;
+      case 'riskLevel':   return ((RISK_ORDER[a.riskLevel] ?? 0) - (RISK_ORDER[b.riskLevel] ?? 0)) * dir;
+      case 'status':      return ((STATUS_ORDER[a.status] ?? 0) - (STATUS_ORDER[b.status] ?? 0)) * dir;
+      case 'lastUpdated': return a.lastUpdated.localeCompare(b.lastUpdated) * dir;
+      default: return 0;
+    }
   });
 
   // Count playbooks by type
@@ -468,7 +506,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
 
       <PageHeaderWithActions>
         <PageTitleSection>
-          <PageTitle>Change Playbooks</PageTitle>
+          <PageTitle>Change playbooks</PageTitle>
           <PageDescription>
             Connect a playbook to a policy to define how a change request is implemented, approved, and verified.
           </PageDescription>
@@ -518,18 +556,30 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Table>
           <Table.Head>
             <Table.HeaderRow>
-              <Table.HeaderCell width="20%">Template name</Table.HeaderCell>
-              <Table.HeaderCell width="15%">Change type</Table.HeaderCell>
-              <Table.HeaderCell width="20%">Category</Table.HeaderCell>
-              <Table.HeaderCell width="12%">Risk level</Table.HeaderCell>
-              <Table.HeaderCell width="12%">Status</Table.HeaderCell>
-              <Table.HeaderCell width="13%">Last updated</Table.HeaderCell>
+              <Table.HeaderCell width="20%">
+                <Table.SortableCell sort={sortColumn === 'name' ? sortDirection : undefined} onClick={() => handleSort('name')}>Playbook name</Table.SortableCell>
+              </Table.HeaderCell>
+              <Table.HeaderCell width="15%">
+                <Table.SortableCell sort={sortColumn === 'changeType' ? sortDirection : undefined} onClick={() => handleSort('changeType')}>Change type</Table.SortableCell>
+              </Table.HeaderCell>
+              <Table.HeaderCell width="20%">
+                <Table.SortableCell sort={sortColumn === 'category' ? sortDirection : undefined} onClick={() => handleSort('category')}>Category</Table.SortableCell>
+              </Table.HeaderCell>
+              <Table.HeaderCell width="12%">
+                <Table.SortableCell sort={sortColumn === 'riskLevel' ? sortDirection : undefined} onClick={() => handleSort('riskLevel')}>Risk level</Table.SortableCell>
+              </Table.HeaderCell>
+              <Table.HeaderCell width="12%">
+                <Table.SortableCell sort={sortColumn === 'status' ? sortDirection : undefined} onClick={() => handleSort('status')}>Status</Table.SortableCell>
+              </Table.HeaderCell>
+              <Table.HeaderCell width="13%">
+                <Table.SortableCell sort={sortColumn === 'lastUpdated' ? sortDirection : undefined} onClick={() => handleSort('lastUpdated')}>Last updated</Table.SortableCell>
+              </Table.HeaderCell>
               <Table.HeaderCell hasOverflow width="8%"></Table.HeaderCell>
             </Table.HeaderRow>
           </Table.Head>
           <Table.Body>
             {filteredPlaybooks.map((playbook) => (
-              <Table.Row key={playbook.id}>
+              <Table.Row key={playbook.id} style={playbook.status === 'archived' ? { opacity: 0.6 } : undefined}>
                 <Table.Cell>
                   <Anchor onClick={() => navigate(`/admin/change-process/templates/${playbook.id}`)}>
                     <MD>{playbook.name}</MD>
@@ -547,31 +597,45 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   </Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={playbook.status === 'active' ? 'green' : undefined} size="medium">
-                    <span>{playbook.status === 'active' ? 'Active' : playbook.status === 'draft' ? 'Draft' : 'Inactive'}</span>
-                  </Tag>
+                  {(() => {
+                    const statusStyles: Record<string, { background: string; color: string }> = {
+                      active:   { background: PALETTE.green[100], color: PALETTE.green[700] },
+                      draft:    { background: PALETTE.grey[100],  color: PALETTE.grey[800] },
+                      inactive: { background: PALETTE.grey[100],  color: PALETTE.grey[600] },
+                      archived: { background: PALETTE.grey[200],  color: PALETTE.grey[500] },
+                    };
+                    const s = statusStyles[playbook.status] ?? statusStyles.inactive;
+                    const labels: Record<string, string> = { active: 'Active', draft: 'Draft', inactive: 'Inactive', archived: 'Archived' };
+                    return (
+                      <Tag size="medium" style={{ background: s.background, color: s.color, borderColor: 'transparent' }}>
+                        <span>{labels[playbook.status] ?? 'Inactive'}</span>
+                      </Tag>
+                    );
+                  })()}
                 </Table.Cell>
                 <Table.Cell>
                   <MD>{playbook.lastUpdated}</MD>
                 </Table.Cell>
                 <Table.Cell hasOverflow style={{ verticalAlign: 'middle' }}>
-                  <Menu
-                    button={props => (
-                      <IconButton {...props} size="small" isBasic>
-                        <OverflowIcon />
-                      </IconButton>
-                    )}
-                    placement="bottom-end"
-                    onChange={(changes: { value?: string }) => {
-                      if (changes.value) handleMenuSelect(changes.value, playbook);
-                    }}
-                  >
-                    <Item value="view">View</Item>
-                    {playbook.status === 'active' && <Item value="clone">Clone</Item>}
-                    {playbook.status === 'draft' && <Item value="edit">Edit</Item>}
-                    {playbook.status === 'active' && <Item value="deactivate">Deactivate</Item>}
-                    {playbook.status === 'inactive' && <Item value="activate">Activate</Item>}
-                  </Menu>
+                  {playbook.status !== 'archived' && (
+                    <Menu
+                      button={props => (
+                        <IconButton {...props} size="small" isBasic>
+                          <OverflowIcon />
+                        </IconButton>
+                      )}
+                      placement="bottom-end"
+                      onChange={(changes: { value?: string }) => {
+                        if (changes.value) handleMenuSelect(changes.value, playbook);
+                      }}
+                    >
+                      <Item value="view">View</Item>
+                      {playbook.status === 'active' && <Item value="clone">Clone</Item>}
+                      {playbook.status === 'draft' && <Item value="edit">Edit</Item>}
+                      {playbook.status === 'active' && <Item value="deactivate">Deactivate</Item>}
+                      {playbook.status === 'inactive' && <Item value="activate">Activate</Item>}
+                    </Menu>
+                  )}
                 </Table.Cell>
               </Table.Row>
             ))}
