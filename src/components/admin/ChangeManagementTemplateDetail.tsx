@@ -48,7 +48,7 @@ const ScrollArea = styled.div`
 const PageWrapper = styled.div`
   padding: 32px 40px;
   width: 100%;
-  background: ${PALETTE.grey[100]};
+  background: ${PALETTE.white};
   box-sizing: border-box;
 `;
 
@@ -85,7 +85,6 @@ const PageTitleRow = styled.div`
 const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
   margin: 0;
   color: ${PALETTE.grey[900]};
-  font-weight: 700;
 `;
 
 const PageDescription = styled(MD)`
@@ -564,7 +563,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <Breadcrumb>
           <span>IT Service Management</span>
           <span>Change management</span>
-          <Anchor onClick={handleBack}>Change Playbooks</Anchor>
+          <Anchor onClick={handleBack}>Change playbooks</Anchor>
           <span>{displayName}</span>
         </Breadcrumb>
       </BreadcrumbSection>
