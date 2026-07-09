@@ -23,6 +23,7 @@ import {
 import ChangeRequestCreationModal from './ticket/ChangeRequestCreationModal';
 import ChangeRequestCalendarView from './ChangeRequestCalendarView';
 import { getStageTagColors } from './stageColors';
+import RiskPill from './RiskPill';
 import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
@@ -1217,9 +1218,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                   </TypeCell>
                 </Table.Cell>
                 <Table.Cell style={{ verticalAlign: 'middle' }}>
-                  <Tag hue={riskInfo.hue}>
-                    <span>{riskInfo.level}</span>
-                  </Tag>
+                  <RiskPill level={riskInfo.level} />
                 </Table.Cell>
                 <Table.Cell style={{ verticalAlign: 'middle' }}>
                   <Tag style={getStageTagColors(item.status)}>

@@ -8,8 +8,6 @@ import {
   MD,
   SM,
   PALETTE,
-  DEFAULT_THEME,
-  getColor,
   Button,
   Anchor,
   Breadcrumb,
@@ -20,6 +18,7 @@ import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke
 import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import ApproverTag from '../ApproverTag';
+import RiskPill from '../RiskPill';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
@@ -151,11 +150,11 @@ const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
 `;
 
 const SectionHeader = styled.div`
-  margin-bottom: 16px;
+  /* Uniform spacing above and below every section header. */
+  margin: 40px 0 16px 0;
 `;
 
 const SectionTitle = styled(LG)`
-  font-weight: 600;
   color: ${PALETTE.grey[900]};
   margin: 0 0 4px 0;
 `;
@@ -178,28 +177,6 @@ const CardDescription = styled(SM)`
 `;
 
 /* ── Info strip ────────────────────────────────────────────── */
-
-const RISK_TOKENS: Record<string, { hue: string; shade: number }> = {
-  High:   { hue: DEFAULT_THEME.colors.dangerHue,  shade: 700 },
-  Medium: { hue: DEFAULT_THEME.colors.warningHue, shade: 700 },
-  Low:    { hue: DEFAULT_THEME.colors.successHue, shade: 700 },
-};
-const getRiskToken = (risk: string) =>
-  getColor({ theme: DEFAULT_THEME, hue: RISK_TOKENS[risk]?.hue ?? 'grey', shade: RISK_TOKENS[risk]?.shade ?? 600 });
-
-const RiskPill = styled.span<{ $r: string }>`
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 6px;
-  background: transparent;
-  border: 1.5px solid ${p => getRiskToken(p.$r)};
-  color: ${p => getRiskToken(p.$r)};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
-`;
 
 const InfoStrip = styled.div`
   display: grid;
@@ -314,9 +291,10 @@ const ApprovalMessageBox = styled.div`
   border-bottom: 1px solid ${PALETTE.grey[200]};
 `;
 
-const ApprovalSubject = styled(MD)`
+const ApprovalSubject = styled(SM)`
   color: ${PALETTE.grey[900]};
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 14px;
   margin: 0 0 8px 0;
 `;
 
@@ -349,12 +327,10 @@ const StepHeaderRow = styled.div`
 
 
 
-const StepTitleText = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  font-weight: 600;
+const StepTitleText = styled(SM)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
   font-size: 14px;
-  line-height: 20px;
-  letter-spacing: -0.15px;
   margin: 0;
 `;
 
@@ -384,11 +360,10 @@ const PostCol = styled.div`
 `;
 
 const PostColHeader = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
   font-size: 14px;
   line-height: 20px;
-  letter-spacing: -0.15px;
   margin: 0 0 20px 0;
   display: flex;
   align-items: center;
@@ -404,7 +379,7 @@ const PostColHeader = styled(MD)`
 
 const NumberedItem = styled.div`
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 12px; /* space.sm */
   margin-bottom: 12px; /* space.sm */
 
@@ -413,10 +388,20 @@ const NumberedItem = styled.div`
   }
 `;
 
-const NumLabel = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  font-weight: 600;
+// Circular number badge matching the policy page's post-implementation list.
+const NumLabel = styled.div`
   flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 `;
 
 const ItemText = styled(MD)`
@@ -634,7 +619,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <InfoItem>
           <InfoLabel>Risk</InfoLabel>
           <div>
-            <RiskPill $r={templateData.riskLevel}>{templateData.riskLevel}</RiskPill>
+            <RiskPill level={templateData.riskLevel} />
           </div>
         </InfoItem>
         <InfoItem>
@@ -650,7 +635,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <SectionTitle>Request form</SectionTitle>
         <SectionDesc>What the requester sees after picking this template.</SectionDesc>
       </SectionHeader>
-      <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <Card style={{ padding: '8px 16px', overflow: 'hidden' }}>
         <Table>
           <Table.Head>
             <Table.HeaderRow>
@@ -682,7 +667,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       </Card>
 
       {/* Approvals */}
-      <SectionHeader style={{ marginTop: 40 }}>
+      <SectionHeader>
         <SectionTitle>Approvals</SectionTitle>
         <SectionDesc>Who must approve before implementation.</SectionDesc>
       </SectionHeader>
@@ -707,7 +692,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       </Card>
 
       {/* Post-approval actions */}
-      <SectionHeader style={{ marginTop: 40 }}>
+      <SectionHeader>
         <SectionTitle>Post-approval actions</SectionTitle>
         <SectionDesc>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</SectionDesc>
       </SectionHeader>
@@ -717,7 +702,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <PostColHeader><LightningBoltIcon /> Implementation steps</PostColHeader>
             {templateData.postActions.implementation.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
@@ -727,7 +712,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <PostColHeader><ArrowReverseIcon /> If implementation fails</PostColHeader>
             {templateData.postActions.ifFails.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
@@ -737,7 +722,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <PostColHeader><ClipboardCheckIcon /> If implementation is successful</PostColHeader>
             {templateData.postActions.postImplementation.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
@@ -748,7 +733,17 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     </PageWrapper>
     </ScrollArea>
 
-      {isEditing && (
+      {isDraftPlaybook ? (
+        <ActionFooter>
+          <Button isBasic onClick={handleCancel}>
+            Cancel
+          </Button>
+          <Button onClick={handleSaveChanges}>Save draft</Button>
+          <Button isPrimary onClick={handlePublishChanges}>
+            Publish
+          </Button>
+        </ActionFooter>
+      ) : isEditing ? (
         <ActionFooter>
           <Button isBasic onClick={handleCancel}>
             Cancel
@@ -763,7 +758,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             </Button>
           )}
         </ActionFooter>
-      )}
+      ) : null}
     </ContentWrapper>
   );
 }

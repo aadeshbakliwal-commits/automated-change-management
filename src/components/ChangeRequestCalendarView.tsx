@@ -19,6 +19,7 @@ import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke
 import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
 import { getStageTagColors } from './stageColors';
 import ChangeTypeLabel from './ChangeTypeLabel';
+import RiskPill from './RiskPill';
 
 const CalendarContainer = styled.div`
   display: flex;
@@ -1340,9 +1341,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
                 <FieldLabel>Risk Level</FieldLabel>
                 <FieldValue>
-                  <Tag hue={getRiskLevel(selectedChange.risk).hue}>
-                    {getRiskLevel(selectedChange.risk).level}
-                  </Tag>
+                  <RiskPill level={getRiskLevel(selectedChange.risk).level} />
                 </FieldValue>
               </FieldGrid>
 

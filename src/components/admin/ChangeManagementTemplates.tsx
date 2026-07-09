@@ -8,7 +8,6 @@ import {
   SM,
   Span,
   PALETTE,
-  DEFAULT_THEME,
   getColor,
   Button,
   Anchor,
@@ -26,6 +25,7 @@ import {
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
+import RiskPill from '../RiskPill';
 
 const { TabList, Tab } = Tabs;
 
@@ -81,25 +81,32 @@ const Card = styled.div`
   border: none;
   border-radius: 16px;
   overflow: hidden;
+
+  /* Garden's sortable header renders a full-width <button>, which browsers
+     default to text-align: center. Force left so labels line up with the
+     column values below. */
+  thead th button {
+    text-align: left;
+  }
 `;
 
+// Flora Core "table group header": a subtle striped-grey band (bg/*striped
+// token), semibold 12px foreground label, and a hairline bottom divider.
 const GroupHeaderCell = styled(Table.Cell)`
-  background: ${PALETTE.grey[100]};
-  padding: 6px 16px;
-  border-top: 1px solid ${PALETTE.grey[200]};
-  && { padding: 6px 16px; background: ${PALETTE.grey[100]}; }
+  && {
+    height: 40px;
+    padding: 0 16px;
+    vertical-align: middle;
+    background: #b0b8be14;
+    border-bottom: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
+  }
 `;
 
 const GroupHeaderLabel = styled(SM).attrs({ tag: 'span' })`
-  font-weight: 700;
-  color: ${PALETTE.grey[600]};
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-`;
-
-const GroupCount = styled(SM).attrs({ tag: 'span' })`
-  color: ${PALETTE.grey[500]};
-  margin-left: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
 `;
 
 const UnreadDot = styled(Span)`
@@ -111,33 +118,19 @@ const UnreadDot = styled(Span)`
   flex-shrink: 0;
 `;
 
-const RISK_TOKENS: Record<string, { hue: string; shade: number }> = {
-  High:   { hue: DEFAULT_THEME.colors.dangerHue,  shade: 700 },
-  Medium: { hue: DEFAULT_THEME.colors.warningHue, shade: 700 },
-  Low:    { hue: DEFAULT_THEME.colors.successHue, shade: 700 },
-};
-const getRiskToken = (risk: string) =>
-  getColor({ theme: DEFAULT_THEME, hue: RISK_TOKENS[risk]?.hue ?? 'grey', shade: RISK_TOKENS[risk]?.shade ?? 600 });
-
-const RiskPill = styled.span<{ $r: string }>`
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: 6px;
-  background: transparent;
-  border: 1.5px solid ${p => getRiskToken(p.$r)};
-  color: ${p => getRiskToken(p.$r)};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-  white-space: nowrap;
-`;
-
 const NameCell = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
+
+  /* Flora's Anchor renders on the button base with horizontal padding, which
+     pushes the name ~12px right of the column header and the other cells.
+     Strip it so the name aligns to the cell's content edge. */
+  a {
+    padding-inline: 0;
+  }
 `;
+
 
 const LearnMoreLink = styled(Anchor)`
   display: inline-flex;
@@ -176,20 +169,10 @@ const TabsRow = styled.div`
 `;
 
 /* Flora tab count badge — filled circle, blue when active, grey otherwise */
-const TabBadge = styled.span<{ $active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  margin-left: 6px;
-  background: ${p => p.$active ? PALETTE.blue[600] : PALETTE.grey[300]};
-  color: ${p => p.$active ? PALETTE.white : PALETTE.grey[700]};
+const TabCount = styled.span<{ $active: boolean }>`
+  margin-left: 4px;
+  /* Match the tab label color when active, muted grey otherwise. */
+  color: ${(p) => (p.$active ? "inherit" : PALETTE.grey[600])};
 `;
 
 
@@ -584,16 +567,16 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
             <Tab item="all">
-              All<TabBadge $active={selectedTab === 'all'}>{counts.all}</TabBadge>
+              All<TabCount $active={selectedTab === 'all'}>({counts.all})</TabCount>
             </Tab>
             <Tab item="standard">
-              Standard<TabBadge $active={selectedTab === 'standard'}>{counts.standard}</TabBadge>
+              Standard<TabCount $active={selectedTab === 'standard'}>({counts.standard})</TabCount>
             </Tab>
             <Tab item="normal">
-              Normal<TabBadge $active={selectedTab === 'normal'}>{counts.normal}</TabBadge>
+              Normal<TabCount $active={selectedTab === 'normal'}>({counts.normal})</TabCount>
             </Tab>
             <Tab item="emergency">
-              Emergency<TabBadge $active={selectedTab === 'emergency'}>{counts.emergency}</TabBadge>
+              Emergency<TabCount $active={selectedTab === 'emergency'}>({counts.emergency})</TabCount>
             </Tab>
           </TabList>
         </Tabs>
@@ -604,24 +587,12 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Table>
           <Table.Head>
             <Table.HeaderRow>
-              <Table.HeaderCell width="20%">
-                <Table.SortableCell sort={sortColumn === 'name' ? sortDirection : undefined} onClick={() => handleSort('name')}>Playbook name</Table.SortableCell>
-              </Table.HeaderCell>
-              <Table.HeaderCell width="15%">
-                <Table.SortableCell sort={sortColumn === 'changeType' ? sortDirection : undefined} onClick={() => handleSort('changeType')}>Change type</Table.SortableCell>
-              </Table.HeaderCell>
-              <Table.HeaderCell width="20%">
-                <Table.SortableCell sort={sortColumn === 'category' ? sortDirection : undefined} onClick={() => handleSort('category')}>Category</Table.SortableCell>
-              </Table.HeaderCell>
-              <Table.HeaderCell width="12%">
-                <Table.SortableCell sort={sortColumn === 'riskLevel' ? sortDirection : undefined} onClick={() => handleSort('riskLevel')}>Risk level</Table.SortableCell>
-              </Table.HeaderCell>
-              <Table.HeaderCell width="12%">
-                <Table.SortableCell sort={sortColumn === 'status' ? sortDirection : undefined} onClick={() => handleSort('status')}>Status</Table.SortableCell>
-              </Table.HeaderCell>
-              <Table.HeaderCell width="13%">
-                <Table.SortableCell sort={sortColumn === 'lastUpdated' ? sortDirection : undefined} onClick={() => handleSort('lastUpdated')}>Last updated</Table.SortableCell>
-              </Table.HeaderCell>
+              <Table.SortableCell width="20%" sort={sortColumn === 'name' ? sortDirection : undefined} onClick={() => handleSort('name')}>Playbook name</Table.SortableCell>
+              <Table.SortableCell width="15%" sort={sortColumn === 'changeType' ? sortDirection : undefined} onClick={() => handleSort('changeType')}>Change type</Table.SortableCell>
+              <Table.SortableCell width="20%" sort={sortColumn === 'category' ? sortDirection : undefined} onClick={() => handleSort('category')}>Category</Table.SortableCell>
+              <Table.SortableCell width="12%" sort={sortColumn === 'riskLevel' ? sortDirection : undefined} onClick={() => handleSort('riskLevel')}>Risk level</Table.SortableCell>
+              <Table.SortableCell width="12%" sort={sortColumn === 'status' ? sortDirection : undefined} onClick={() => handleSort('status')}>Status</Table.SortableCell>
+              <Table.SortableCell width="13%" sort={sortColumn === 'lastUpdated' ? sortDirection : undefined} onClick={() => handleSort('lastUpdated')}>Last updated</Table.SortableCell>
               <Table.HeaderCell hasOverflow width="8%"></Table.HeaderCell>
             </Table.HeaderRow>
           </Table.Head>
@@ -643,11 +614,10 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   <Table.Row key={`group-${group.key}`} style={{ cursor: 'default' }}>
                     <GroupHeaderCell colSpan={7}>
                       <GroupHeaderLabel>{group.label}</GroupHeaderLabel>
-                      <GroupCount>({group.items.length})</GroupCount>
                     </GroupHeaderCell>
                   </Table.Row>
                   {group.items.map(playbook => (
-                    <Table.Row key={playbook.id} style={playbook.status === 'archived' ? { opacity: 0.6 } : undefined}>
+                    <Table.Row key={playbook.id}>
                       <Table.Cell>
                         <NameCell>
                           <Anchor onClick={() => navigate(`/admin/change-process/templates/${playbook.id}`)}>
@@ -662,7 +632,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                         <MD>{playbook.category}</MD>
                       </Table.Cell>
                       <Table.Cell>
-                        <RiskPill $r={playbook.riskLevel}>{playbook.riskLevel}</RiskPill>
+                        <RiskPill level={playbook.riskLevel} />
                       </Table.Cell>
                       <Table.Cell>
                         <Tag size="medium" hue={STATUS_HUE[playbook.status]}>

@@ -9,9 +9,9 @@ import {
   Option,
   PALETTE,
   SM,
-  Tag,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+import RiskPill from "../RiskPill";
 
 const PanelContent = styled.div``;
 
@@ -25,12 +25,6 @@ const ActionButtons = styled.div`
 `;
 
 const RISK_OPTIONS = ["Low", "Medium", "High"];
-
-const riskHue = (level: string): "red" | "yellow" | "kale" => {
-  if (level.includes("High")) return "red";
-  if (level.includes("Medium")) return "yellow";
-  return "kale";
-};
 
 interface RiskAssessmentGaugeProps {
   // "" means the risk level hasn't been set yet.
@@ -145,9 +139,7 @@ export default function RiskAssessmentGauge({
                 </ActionButtons>
               </>
             ) : riskLevel ? (
-              <Tag hue={riskHue(riskLevel)} size="large">
-                <span>{riskLevel}</span>
-              </Tag>
+              <RiskPill level={riskLevel} />
             ) : (
               <SM style={{ color: PALETTE.grey[700] }}>
                 Set the risk level before this change moves to the next status.

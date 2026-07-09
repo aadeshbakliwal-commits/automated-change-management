@@ -16,6 +16,7 @@ import {
   Tag,
 } from "@zendesk-ui/react-components";
 import { AFFECTED_SYSTEMS } from "../affectedSystems";
+import RiskPill from "../RiskPill";
 
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
 export const CHANGE_DESCRIPTION =
@@ -311,9 +312,7 @@ export default function ChangeMetadata({
                 <InfoRow>
                   <InfoLabel>Risk level</InfoLabel>
                   <InfoValue>
-                    <Tag size="small" hue="yellow">
-                      <span>Medium</span>
-                    </Tag>
+                    <RiskPill level="Medium" size="small" />
                   </InfoValue>
                 </InfoRow>
 

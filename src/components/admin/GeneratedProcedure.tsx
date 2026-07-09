@@ -7,6 +7,7 @@ import { Well } from '@zendeskgarden/react-notifications';
 import { Tag } from '@zendeskgarden/react-tags';
 import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
 import FileDocumentIcon from '@zendeskgarden/svg-icons/src/16/file-document-stroke.svg?react';
+import RiskPill from '../RiskPill';
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
@@ -182,10 +183,6 @@ const MatrixLabel = styled.div`
   color: ${PALETTE.grey[900]};
 `;
 
-const RiskBadge = styled(Tag)<{ $risk: 'low' | 'medium' | 'high' }>`
-  margin-right: 8px;
-`;
-
 const SourceTag = styled(Tag)`
   font-size: 11px;
 `;
@@ -304,14 +301,6 @@ const BlackoutPeriod = styled(SM)`
 
 export default function GeneratedProcedure() {
   const [activeSection, setActiveSection] = useState('templates');
-
-  const getRiskColor = (risk: 'low' | 'medium' | 'high') => {
-    switch (risk) {
-      case 'low': return 'kale';
-      case 'medium': return 'yellow';
-      case 'high': return 'red';
-    }
-  };
 
   return (
     <PageWrapper>
@@ -465,21 +454,15 @@ export default function GeneratedProcedure() {
                   <MatrixLabel>Standard</MatrixLabel>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="low" hue={getRiskColor('low')} size="small">
-                    <span>Low Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Low">Low Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="low" hue={getRiskColor('low')} size="small">
-                    <span>Low Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Low">Low Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="medium" hue={getRiskColor('medium')} size="small">
-                    <span>Medium Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Medium">Medium Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
               </MatrixRow>
@@ -489,21 +472,15 @@ export default function GeneratedProcedure() {
                   <MatrixLabel>Normal</MatrixLabel>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="low" hue={getRiskColor('low')} size="small">
-                    <span>Low Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Low">Low Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="medium" hue={getRiskColor('medium')} size="small">
-                    <span>Medium Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Medium">Medium Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="high" hue={getRiskColor('high')} size="small">
-                    <span>High Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="High">High Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
               </MatrixRow>
@@ -513,21 +490,15 @@ export default function GeneratedProcedure() {
                   <MatrixLabel>Emergency</MatrixLabel>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="medium" hue={getRiskColor('medium')} size="small">
-                    <span>Medium Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="Medium">Medium Risk</RiskPill>
                   <SourceTag hue="grey" size="small"><span>ITIL DEFAULT</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="high" hue={getRiskColor('high')} size="small">
-                    <span>High Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="High">High Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
                 <MatrixCell>
-                  <RiskBadge $risk="high" hue={getRiskColor('high')} size="small">
-                    <span>High Risk</span>
-                  </RiskBadge>
+                  <RiskPill level="High">High Risk</RiskPill>
                   <SourceTag hue="blue" size="small"><span>FROM POLICY</span></SourceTag>
                 </MatrixCell>
               </MatrixRow>

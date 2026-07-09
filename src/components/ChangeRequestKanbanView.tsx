@@ -8,6 +8,7 @@ import { Drawer, Body, Header, Close, Footer, FooterItem } from '@zendeskgarden/
 import { Alert, Title as AlertTitle } from '@zendeskgarden/react-notifications';
 import PlusCircleIcon from '@zendeskgarden/svg-icons/src/12/plus-circle-stroke.svg?react';
 import { getStageTagColors } from './stageColors';
+import RiskPill from './RiskPill';
 
 const KanbanContainer = styled.div`
   display: flex;
@@ -295,9 +296,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
                   <CardTop>
                     <CardHeader>
                       <CardTitle>{item.owner}</CardTitle>
-                      <Tag hue={riskInfo.hue} size="small">
-                        <span>{riskInfo.level}</span>
-                      </Tag>
+                      <RiskPill level={riskInfo.level} />
                     </CardHeader>
                     <CardSubject>{item.subject}</CardSubject>
                   </CardTop>
@@ -368,9 +367,7 @@ export default function ChangeRequestKanbanView({ data, onSelectRequest }: Chang
 
             <FieldLabel>Risk Level</FieldLabel>
             <FieldValue>
-              <Tag hue={getRiskLevel(selectedChange.risk).hue}>
-                {getRiskLevel(selectedChange.risk).level}
-              </Tag>
+              <RiskPill level={getRiskLevel(selectedChange.risk).level} />
             </FieldValue>
 
             <FieldLabel>Scheduled</FieldLabel>

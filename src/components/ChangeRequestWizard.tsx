@@ -35,6 +35,7 @@ import { ApproverTagContent } from './ApproverTag';
 import DateTimeField, { toLocalInput } from './DateTimeField';
 import DurationField from './DurationField';
 import { useFitTagCount } from './useFitTagCount';
+import RiskPill from './RiskPill';
 import { AFFECTED_SYSTEMS } from './affectedSystems';
 import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
 import AttachmentsField, { type Attachment } from './AttachmentsField';
@@ -272,13 +273,6 @@ const changeTypeColor = (badge: Playbook['badge']): string => {
   return PALETTE.green[600];
 };
 
-// Risk-level tag hue, matching the risk colors used on the change ticket
-// (Low = kale, Medium = yellow, High = red).
-const riskHue = (risk: string): string => {
-  if (risk === 'High') return 'red';
-  if (risk === 'Medium') return 'yellow';
-  return 'kale';
-};
 
 // Number of playbook tiles shown per pagination page.
 const ITEMS_PER_PAGE = 12;
@@ -598,9 +592,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                               <TypeDot $color={changeTypeColor(playbook.badge)} />
                               <span>{playbook.badge}</span>
                             </TypeBadge>
-                            <Tag hue={riskHue(playbook.risk)} size="small">
-                              <span>{playbook.risk} risk</span>
-                            </Tag>
+                            <RiskPill level={playbook.risk} size="small">
+                              {playbook.risk} risk
+                            </RiskPill>
                           </TileTags>
                         </Tiles.Tile>
                       ))}

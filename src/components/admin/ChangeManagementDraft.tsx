@@ -31,6 +31,7 @@ import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
+import RiskPill from '../RiskPill';
 
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
@@ -840,13 +841,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
+                  <RiskPill level="Low" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
+                  <RiskPill level="Low" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
+                  <RiskPill level="Medium" />
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -857,13 +858,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
+                  <RiskPill level="Low" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
+                  <RiskPill level="Medium" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
+                  <RiskPill level="High" />
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -874,13 +875,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
+                  <RiskPill level="Medium" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
+                  <RiskPill level="High" />
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
+                  <RiskPill level="High" />
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
@@ -1183,12 +1184,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                     <TypeDot $color={changeTypeDotColor(playbook.changeType)} />
                     <span>{playbook.changeType}</span>
                   </TypeBadge>
-                  <Tag
-                    hue={getRiskColor(playbook.riskLevel.toLowerCase() as 'low' | 'medium' | 'high')}
-                    size="small"
-                  >
-                    <span>{playbook.riskLevel} risk</span>
-                  </Tag>
+                  <RiskPill level={playbook.riskLevel} size="small" />
                 </PlaybookTileTags>
               </PlaybookTile>
             ))}
