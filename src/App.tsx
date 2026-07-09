@@ -24,6 +24,8 @@ import AdminIconLab from './pages/AdminIconLab';
 import PolicyUploadErrorLab from './pages/PolicyUploadErrorLab';
 import ChangeIconLab from './pages/ChangeIconLab';
 import { getLatestVersion, getVersion } from './versions';
+import StatusRiskExplore from './pages/StatusRiskExplore';
+import PlaybooksFinal from './pages/PlaybooksFinal';
 
 function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
   const version = getVersion(versionId);
@@ -109,6 +111,8 @@ function App() {
           <Route path="/v7" element={<AppVersion versionId="v7" view="support" />} />
           <Route path="/v7/admin/*" element={<AppVersion versionId="v7" view="admin" />} />
           <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
+          <Route path="/explore/status-risk" element={<StatusRiskExplore />} />
+          <Route path="/explore/playbooks" element={<PlaybooksFinal />} />
           {/* Standalone design-exploration lab (not linked in the prototype) */}
           <Route path="/lab/status-stepper" element={<StatusStepperLab />} />
           <Route path="/lab/schedule-tile" element={<ScheduleTileLab />} />
