@@ -105,7 +105,10 @@ const ViewItem = styled.li.withConfig({
 const ViewLink = styled(Anchor).withConfig({
   shouldForwardProp: (prop) => prop !== 'isActive'
 })<{ isActive?: boolean }>`
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${(p) => p.theme.space.sm};
   padding: ${(p) => p.theme.space.xs} ${(p) => p.theme.space.base * 4}px;
   color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
   text-decoration: none;
@@ -118,6 +121,15 @@ const ViewLink = styled(Anchor).withConfig({
     text-decoration: none;
     color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
   }
+`;
+
+// Right-aligned total count shown after each view label (mirrors the sidebar
+// count pattern in the service catalog design).
+const ViewCount = styled.span`
+  flex-shrink: 0;
+  text-align: right;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.subtle' })};
+  font-variant-numeric: tabular-nums;
 `;
 
 const MainArea = styled.div`
@@ -660,7 +672,7 @@ const getTypeDotColor = (type: string) => {
 const getRiskLevel = (risk: number) => {
   if (risk >= 70) return { level: 'High', hue: 'red' as const };
   if (risk >= 40) return { level: 'Medium', hue: 'yellow' as const };
-  return { level: 'Low', hue: 'green' as const };
+  return { level: 'Low', hue: 'kale' as const };
 };
 
 interface ChangeRequestsListProps {
@@ -678,8 +690,16 @@ export default function ChangeRequestsList(props: ChangeRequestsListProps) {
 
 function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeRequestsListProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedView, setSelectedView] = useState('assigned-to-me');
-  const [viewType, setViewType] = useState<'list' | 'calendar'>('list');
+  // A "?view=calendar" query (e.g. the ticket's "Calendar" button opening in a
+  // new tab) lands directly on the Change Calendar view.
+  const openToCalendar =
+    new URLSearchParams(window.location.search).get('view') === 'calendar';
+  const [selectedView, setSelectedView] = useState(
+    openToCalendar ? 'calendar' : 'assigned-to-me',
+  );
+  const [viewType, setViewType] = useState<'list' | 'calendar'>(
+    openToCalendar ? 'calendar' : 'list',
+  );
   const [data] = useState<ChangeRequest[]>(MOCK_DATA);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -904,7 +924,8 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
                         setViewType(view.id === 'calendar' ? 'calendar' : 'list');
                       }}
                     >
-                      {view.label}
+                      <span>{view.label}</span>
+                      {view.id !== 'calendar' && <ViewCount>{view.count}</ViewCount>}
                     </ViewLink>
                   </ViewItem>
                 </Fragment>

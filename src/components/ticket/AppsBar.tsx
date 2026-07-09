@@ -1,6 +1,6 @@
-import { ToggleIconButton } from "@zendesk-ui/react-components";
-import styled from "styled-components";
-import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import { ToggleIconButton, PALETTE } from "@zendesk-ui/react-components";
+import styled, { css } from "styled-components";
+import DocumentSearchIcon from "@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react";
 import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
 import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
@@ -22,7 +22,27 @@ const Container = styled.div`
   height: 100%;
 `;
 
-const AppButton = styled.div``;
+// A relative wrapper so the notification dot can anchor to the icon button.
+const AppButton = styled.div<{ $hasUpdate?: boolean }>`
+  position: relative;
+
+  ${(p) =>
+    p.$hasUpdate &&
+    css`
+      &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: ${PALETTE.red[600]};
+        box-shadow: 0 0 0 2px ${PALETTE.white};
+        pointer-events: none;
+      }
+    `}
+`;
 
 interface AppsBarProps {
   isChangeManagementOpen: boolean;
@@ -35,6 +55,9 @@ interface AppsBarProps {
   onToggleApprovals: () => void;
   isLinkedOpen: boolean;
   onToggleLinked: () => void;
+  // Show a red notification dot when there are unread comments / pending approvals.
+  hasCommentsUpdate?: boolean;
+  hasApprovalsUpdate?: boolean;
 }
 
 export default function AppsBar({
@@ -48,6 +71,8 @@ export default function AppsBar({
   onToggleApprovals,
   isLinkedOpen,
   onToggleLinked,
+  hasCommentsUpdate = false,
+  hasApprovalsUpdate = false,
 }: AppsBarProps) {
   return (
     <Container>
@@ -63,10 +88,10 @@ export default function AppsBar({
             onToggleChangeManagement();
           }}
         >
-          <ClipboardListIcon />
+          <DocumentSearchIcon />
         </ToggleIconButton>
       </AppButton>
-      <AppButton>
+      <AppButton $hasUpdate={hasCommentsUpdate}>
         <ToggleIconButton
           aria-label="Comments"
           isBasic
@@ -81,7 +106,7 @@ export default function AppsBar({
           <MessageIcon />
         </ToggleIconButton>
       </AppButton>
-      <AppButton>
+      <AppButton $hasUpdate={hasApprovalsUpdate}>
         <ToggleIconButton
           aria-label="Approvals"
           isBasic

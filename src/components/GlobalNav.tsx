@@ -18,10 +18,10 @@ import PeopleIcon from '@zendesk-ui/assets/icons/20px/people-fill.svg?react';
 import BuildingIcon from '@zendesk-ui/assets/icons/20px/building-fill.svg?react';
 import ShapesIcon from '@zendesk-ui/assets/icons/20px/shapes-fill.svg?react';
 import FoldersIcon from '@zendesk-ui/assets/icons/20px/folders-fill.svg?react';
-import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
 import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
+import ChangeManagementIcon from '../icons/change-management-fill.svg?react';
 
 // Import product icons for product tray
 import ProductSupportIcon from '@zendesk-ui/assets/icons/20px/product-support.svg?react';
@@ -213,7 +213,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
         </Nav.Item>
 
         <Nav.Item
-          icon={<FileDocumentIcon />}
+          icon={<ChangeManagementIcon />}
           isCurrent={selectedNavItem === 'change-requests' && !selectedTabId}
           onAction={handleNavToChangeRequests}
         >

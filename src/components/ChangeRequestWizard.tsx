@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import styled from 'styled-components';
 import {
   ThemeProvider,
@@ -10,6 +10,7 @@ import {
   Textarea,
   Tiles,
   Tag,
+  ToggleButton,
   MD,
   LG,
   XXL,
@@ -27,10 +28,13 @@ import {
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
+import TriangleExclamationFillIcon from '@zendesk-ui/assets/icons/20px/triangle-exclamation-fill.svg?react';
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
 import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemplates';
 import { ApproverTagContent } from './ApproverTag';
 import DateTimeField, { toLocalInput } from './DateTimeField';
+import DurationField from './DurationField';
+import { useFitTagCount } from './useFitTagCount';
 import { AFFECTED_SYSTEMS } from './affectedSystems';
 import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
 import AttachmentsField, { type Attachment } from './AttachmentsField';
@@ -119,28 +123,26 @@ const SectionTitle = styled(LG)`
   color: ${PALETTE.grey[800]};
 `;
 
-const SchedulingTiles = styled(Tiles)`
-  margin-top: ${(p) => p.theme.space.xs};
-
-  /* Stretch to fill the full row (same width as the date fields below), but
-     keep the content inside each tile aligned to the left. */
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
-  gap: ${(p) => p.theme.space.sm};
-  text-align: left;
-
-  /* No tile icon is used, so remove Garden's icon indent on label/description. */
-  [data-garden-id='forms.tile_label'],
-  [data-garden-id='forms.tile_description'] {
-    margin-left: 0;
-  }
-`;
-
-const SlotTags = styled.div`
+// Recommended windows shown as toggle chips (date range only). The chosen chip
+// fills the custom Start/End fields below; editing a field clears the chip.
+const ScheduleChipRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: ${(p) => p.theme.space.xs};
-  margin-top: ${(p) => p.theme.space.sm};
+  gap: ${(p) => p.theme.space.sm};
+  margin-top: ${(p) => p.theme.space.xs};
+`;
+
+// Filled Flora warning icon at the end of a conflicting chip.
+const ScheduleChipEndIcon = styled.span`
+  display: inline-flex;
+  margin-left: ${(p) => p.theme.space.xs};
+  vertical-align: middle;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.warning' })};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 `;
 
 const FormSection = styled.div`
@@ -223,6 +225,7 @@ const TwoColRow = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: ${(p) => p.theme.space.base * 6}px;
+  max-width: 600px;
 `;
 
 const DowntimeRow = styled.div`
@@ -270,11 +273,11 @@ const changeTypeColor = (badge: Playbook['badge']): string => {
 };
 
 // Risk-level tag hue, matching the risk colors used on the change ticket
-// (Low = green, Medium = yellow, High = red).
+// (Low = kale, Medium = yellow, High = red).
 const riskHue = (risk: string): string => {
   if (risk === 'High') return 'red';
   if (risk === 'Medium') return 'yellow';
-  return 'green';
+  return 'kale';
 };
 
 // Number of playbook tiles shown per pagination page.
@@ -358,8 +361,19 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const formatWindowTime = (start: Date, end: Date) => {
-    return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} - ${end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} EST`;
+  const formatWindowChip = (start: Date, end: Date) => {
+    const d = (x: Date) =>
+      x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const t = (x: Date) =>
+      x.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+    // Same-day windows show the date once; multi-day windows repeat it.
+    return start.toDateString() === end.toDateString()
+      ? `${d(start)} · ${t(start)} – ${t(end)}`
+      : `${d(start)} ${t(start)} – ${d(end)} ${t(end)}`;
   };
 
   const [formData, setFormData] = useState({
@@ -406,6 +420,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     'Line manager',
     'Change Advisory Board (CAB)',
   ]);
+  // Fit as many approver tags as the combobox width allows, then "+ N more".
+  const approverWrapRef = useRef<HTMLDivElement>(null);
+  const approverMaxTags = useFitTagCount(approvalApprovers, approverWrapRef);
   const [approvalSubject, setApprovalSubject] = useState(
     'Approval to proceed with this change'
   );
@@ -772,64 +789,40 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   </Hint>
                   {changeType !== 'emergency' && (
                     <FormSection>
-                      <Field>
+                      <Field style={{ marginBottom: DEFAULT_THEME.space.xs }}>
                         <Label>Recommended</Label>
-                        <SchedulingTiles
-                          isCentered={false}
-                          name="scheduling-window"
-                          value={schedulingWindow}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setSchedulingWindow(value);
-
-                            // Auto-populate dates when selecting a preset window
-                            const rec = recommendations.find((r) => r.id === value);
-                            if (rec) {
-                              setFormData({
-                                ...formData,
+                      </Field>
+                      <ScheduleChipRow>
+                        {recommendations.map((rec) => (
+                          <ToggleButton
+                            key={rec.id}
+                            size="medium"
+                            isPressed={schedulingWindow === rec.id}
+                            onClick={() => {
+                              setSchedulingWindow(rec.id);
+                              setFormData((prev) => ({
+                                ...prev,
                                 plannedStart: toLocalInput(rec.start),
                                 plannedEnd: toLocalInput(rec.end),
-                              });
-                            }
-                          }}
-                        >
-                          {recommendations.map((rec) => (
-                            <Tiles.Tile value={rec.id} key={rec.id}>
-                              <Tiles.Label>{rec.label}</Tiles.Label>
-                              <Tiles.Description>
-                                {formatWindowTime(rec.start, rec.end)}
-                              </Tiles.Description>
-                              <SlotTags>
-                                {rec.recommended && schedulingWindow !== rec.id && (
-                                  <Tag hue="blue" size="small">
-                                    <span>Recommended</span>
-                                  </Tag>
-                                )}
-                                {rec.conflict ? (
-                                  <Tag hue="yellow" size="small">
-                                    <span>Conflict</span>
-                                  </Tag>
-                                ) : (
-                                  <Tag hue="green" size="small">
-                                    <span>Available</span>
-                                  </Tag>
-                                )}
-                              </SlotTags>
-                            </Tiles.Tile>
-                          ))}
-                        </SchedulingTiles>
-                      </Field>
+                              }));
+                            }}
+                          >
+                            {formatWindowChip(rec.start, rec.end)}
+                            {rec.conflict && (
+                              <ScheduleChipEndIcon>
+                                <TriangleExclamationFillIcon />
+                              </ScheduleChipEndIcon>
+                            )}
+                          </ToggleButton>
+                        ))}
+                      </ScheduleChipRow>
                     </FormSection>
                   )}
 
                   <FormSection>
-                    <Field>
-                      <Label style={{ marginBottom: DEFAULT_THEME.space.xs, display: 'block' }}>
-                        Custom
-                      </Label>
-                      <TwoColRow>
+                    <TwoColRow>
                       <DateTimeField
-                        label="Planned start"
+                        label="Start"
                         value={formData.plannedStart}
                         minValue={today}
                         onChange={(v) => {
@@ -839,7 +832,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         }}
                       />
                       <DateTimeField
-                        label="Planned end"
+                        label="End"
                         value={formData.plannedEnd}
                         minValue={today}
                         onChange={(v) => {
@@ -848,7 +841,21 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         }}
                       />
                     </TwoColRow>
-                    </Field>
+                  </FormSection>
+
+                  <FormSection>
+                    <div style={{ maxWidth: 280 }}>
+                      <DurationField
+                        start={formData.plannedStart}
+                        hint="Time needed to carry out the change."
+                        onChange={(end) => {
+                          // Resizing the window is a manual edit, so it no
+                          // longer matches a recommended slot.
+                          setSchedulingWindow('');
+                          setFormData((prev) => ({ ...prev, plannedEnd: end }));
+                        }}
+                      />
+                    </div>
                   </FormSection>
 
                   {scheduleConflict && (
@@ -877,10 +884,11 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     <ComboField>
                       <ComboField.Label>Approvers</ComboField.Label>
                       <ComboField.Hint>Those who approve or deny the request.</ComboField.Hint>
+                      <div ref={approverWrapRef} style={{ minWidth: 0 }}>
                       <ApproverCombobox
                         isAutocomplete
                         isMultiselectable
-                        maxTags={1}
+                        maxTags={approverMaxTags}
                         placeholder={
                           approvalApprovers.length > 0 ? undefined : 'Search users and groups'
                         }
@@ -920,6 +928,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                           ))}
                         </OptGroup>
                       </ApproverCombobox>
+                      </div>
                     </ComboField>
                   </FormSection>
 
@@ -965,6 +974,16 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
           {currentStep > 0 && (
             <Button isBasic onClick={() => setCurrentStep(currentStep - 1)}>
               Back
+            </Button>
+          )}
+          {currentStep === 2 && (
+            <Button
+              onClick={() => {
+                setBasicsErrors({});
+                setCurrentStep(currentStep + 1);
+              }}
+            >
+              Skip for later
             </Button>
           )}
           <Button

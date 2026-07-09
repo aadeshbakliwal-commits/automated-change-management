@@ -723,7 +723,8 @@
 
   // Fully remove the widget from the screen (toolbar, pins, panels — everything).
   // Unlike setHidden (which collapses to a small handle), nothing stays visible.
-  // Press "H" to bring it back.
+  // Triggered by the "X" key only (not the on-screen X buttons). Press "X" or
+  // "H" to bring it back.
   function setGone(on) {
     S.gone = on;
     if (on) {
@@ -1166,7 +1167,7 @@
     reply.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !replyBtn.disabled) doReply();
     });
-    pop.querySelector('[data-close]').addEventListener('click', function () { setGone(true); });
+    pop.querySelector('[data-close]').addEventListener('click', function () { closePopover(); });
     replyBtn.addEventListener('click', doReply);
     pop.querySelector('[data-resolve]').addEventListener('click', function () {
       S.store.setResolved(t.id, !t.resolved).then(refresh).then(function () {
@@ -1275,7 +1276,7 @@
       );
       S.shadow.appendChild(panel);
       S.ui.panel = panel;
-      panel.querySelector('[data-close]').addEventListener('click', function () { setGone(true); });
+      panel.querySelector('[data-close]').addEventListener('click', function () { closePanel(); });
       panel.querySelectorAll('.dc-seg button').forEach(function (b) {
         b.addEventListener('click', function () { S.filter = b.dataset.f; renderPins(); renderPanel(); });
       });
@@ -1530,6 +1531,11 @@
           e.preventDefault();
           if (S.gone) setGone(false); // restore a fully-removed widget
           else setHidden(!S.hidden);  // H both collapses and expands the toolbar
+        } else if (k === 'x') {
+          // X fully removes/restores the widget. The on-screen X buttons only
+          // dismiss the panel/popover — the app is closed by keyboard alone.
+          e.preventDefault();
+          setGone(!S.gone);
         }
       }
     });

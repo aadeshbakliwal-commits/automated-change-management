@@ -18,6 +18,37 @@ export const toLocalInput = (d: Date) => {
   )}:${pad(d.getMinutes())}`;
 };
 
+// Whole number of minutes between two `YYYY-MM-DDTHH:mm` values, or null when
+// either side is missing/invalid or the end isn't after the start.
+export const getDurationMinutes = (start: string, end: string): number | null => {
+  if (!start || !end) return null;
+  const s = new Date(start).getTime();
+  const e = new Date(end).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e <= s) return null;
+  return Math.round((e - s) / 60000);
+};
+
+// Human-friendly duration, e.g. 90 -> "1h 30m", 240 -> "4h", 1500 -> "1d 1h".
+export const formatDuration = (minutes: number): string => {
+  if (minutes <= 0) return "0m";
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  const parts: string[] = [];
+  if (days) parts.push(`${days}d`);
+  if (hours) parts.push(`${hours}h`);
+  if (mins) parts.push(`${mins}m`);
+  return parts.join(" ");
+};
+
+// Returns `start` shifted forward by `minutes`, as a local `YYYY-MM-DDTHH:mm`.
+export const addMinutes = (start: string, minutes: number): string => {
+  const s = new Date(start);
+  if (Number.isNaN(s.getTime())) return start;
+  s.setMinutes(s.getMinutes() + minutes);
+  return toLocalInput(s);
+};
+
 // 30-minute time options (value in 24h `HH:mm`, label in 12h AM/PM).
 export const TIME_OPTIONS = (() => {
   const options: { value: string; label: string }[] = [];

@@ -250,7 +250,7 @@ const Separator = styled.div`
 const getRiskLevel = (risk: number) => {
   if (risk >= 70) return { level: 'High', hue: 'red' as const };
   if (risk >= 40) return { level: 'Medium', hue: 'yellow' as const };
-  return { level: 'Low', hue: 'green' as const };
+  return { level: 'Low', hue: 'kale' as const };
 };
 
 export default function ChangeRequestKanbanView({ data, onSelectRequest }: ChangeRequestKanbanViewProps) {

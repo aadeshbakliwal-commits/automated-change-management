@@ -8,7 +8,11 @@ import {
   IconButton,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
-import DateTimeField from "../DateTimeField";
+import DateTimeField, {
+  formatDuration,
+  getDurationMinutes,
+} from "../DateTimeField";
+import DurationField from "../DurationField";
 import { formatPlanned } from "../scheduleConflicts";
 const PanelContent = styled.div``;
 
@@ -133,6 +137,15 @@ export default function ScheduleGate({
                   />
                 </div>
 
+                <div style={{ marginBottom: "16px" }}>
+                  <DurationField
+                    start={formData.plannedStart}
+                    onChange={(end) =>
+                      setFormData({ ...formData, plannedEnd: end })
+                    }
+                  />
+                </div>
+
                 <ActionButtons>
                   <Button onClick={handleCancel}>Cancel</Button>
                   <Button isPrimary onClick={handleSave}>
@@ -150,6 +163,16 @@ export default function ScheduleGate({
                 <InfoRow>
                   <Label>End</Label>
                   <Value>{formatPlanned(plannedEnd)}</Value>
+                </InfoRow>
+
+                <InfoRow>
+                  <Label>Duration</Label>
+                  <Value>
+                    {(() => {
+                      const minutes = getDurationMinutes(plannedStart, plannedEnd);
+                      return minutes != null ? formatDuration(minutes) : "Not set";
+                    })()}
+                  </Value>
                 </InfoRow>
 
                 {hasConflict && (

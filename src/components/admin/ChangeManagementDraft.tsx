@@ -23,15 +23,14 @@ import {
 import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
 import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
-import CheckCircleIcon from '@zendesk-ui/assets/icons/20px/circle-check-stroke.svg?react';
 import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
-import BookIcon from '@zendesk-ui/assets/icons/20px/book-open-fill.svg?react';
 import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
+import { defaultPlaybooks } from './ChangeManagementTemplates';
 
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
@@ -82,7 +81,7 @@ const PageDescription = styled(MD)`
 `;
 
 const PageContentSection = styled.div`
-  margin-bottom: 64px;
+  margin-bottom: 24px;
 `;
 
 const ActionFooter = styled.div`
@@ -282,22 +281,48 @@ const CheckItem = styled.div`
   }
 `;
 
-const PlaybookCard = styled.a`
+// Stepper-style number badge (circular), matching the Flora stepper.
+const StepNum = styled.div`
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+`;
+
+// Playbook tile, mirroring the create-wizard's playbook selection tiles:
+// a card with title, description, and change-type + risk tags.
+const PlaybookTile = styled.a`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 16px;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
   box-sizing: border-box;
   text-decoration: none;
+  min-width: 0;
   transition: background-color 0.25s ease-in-out, border-color 0.25s ease-in-out;
 
   &:hover {
     border-color: ${props => getColor({ theme: props.theme, variable: 'border.primaryEmphasis' })};
     background-color: ${props => getColor({ theme: props.theme, variable: 'background.primaryEmphasis', transparency: props.theme.opacity[100] })};
   }
+`;
+
+const PlaybookTileHead = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 
   & > svg {
     width: 16px;
@@ -307,13 +332,47 @@ const PlaybookCard = styled.a`
   }
 `;
 
-const PlaybookName = styled.span`
-  flex: 1;
-  min-width: 0;
+const PlaybookTileTitle = styled.span`
   color: ${PALETTE.grey[900]};
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.3;
+  min-width: 0;
 `;
+
+const PlaybookTileDesc = styled.span`
+  color: ${PALETTE.grey[700]};
+  font-size: 13px;
+  line-height: 18px;
+`;
+
+const PlaybookTileTags = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+`;
+
+// Change type shown as a light tag with a leading colored dot (dot colors match
+// the create-wizard playbook tiles).
+const TypeBadge = styled(Tag)`
+  gap: 4px;
+`;
+
+const TypeDot = styled.span<{ $color: string }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${p => p.$color};
+  flex-shrink: 0;
+`;
+
+const changeTypeDotColor = (type: string) =>
+  type === 'Emergency'
+    ? PALETTE.red[600]
+    : type === 'Normal'
+      ? PALETTE.blue[600]
+      : PALETTE.green[600];
 
 const WorkflowsCard = styled.div`
   background: ${PALETTE.white};
@@ -623,7 +682,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
 
   const getRiskColor = (risk: 'low' | 'medium' | 'high') => {
     switch (risk) {
-      case 'low': return 'green';
+      case 'low': return 'kale';
       case 'medium': return 'yellow';
       case 'high': return 'red';
     }
@@ -702,7 +761,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   navigate(`${basePath}/document`);
                 }}
               >
-                View document
+                View
               </Button>
             )}
             {!isProcessingPolicy && (
@@ -781,13 +840,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -798,13 +857,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('low')} size="small"><span>Low</span></Tag>
+                  <Tag hue={getRiskColor('low')} size="medium"><span>Low</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
@@ -815,13 +874,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   </span>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('medium')} size="small"><span>Medium</span></Tag>
+                  <Tag hue={getRiskColor('medium')} size="medium"><span>Medium</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
                 </Table.Cell>
                 <Table.Cell>
-                  <Tag hue={getRiskColor('high')} size="small"><span>High</span></Tag>
+                  <Tag hue={getRiskColor('high')} size="medium"><span>High</span></Tag>
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
@@ -844,8 +903,8 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
             <Table>
               <Table.Head>
                 <Table.HeaderRow>
-                  <Table.HeaderCell width="40%">Change type</Table.HeaderCell>
-                  <Table.HeaderCell width="60%">Approver groups/users</Table.HeaderCell>
+                  <Table.HeaderCell width="30%">Change type</Table.HeaderCell>
+                  <Table.HeaderCell width="70%">Approver groups/users</Table.HeaderCell>
                 </Table.HeaderRow>
               </Table.Head>
               <Table.Body>
@@ -994,15 +1053,15 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <CheckList>
                 <CheckItem>
-                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  <StepNum>1</StepNum>
                   Verify implementation against the planned outcome within 24 hours.
                 </CheckItem>
                 <CheckItem>
-                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  <StepNum>2</StepNum>
                   Confirm monitoring stays healthy for 7 days post-deployment.
                 </CheckItem>
                 <CheckItem>
-                  <CheckCircleIcon style={{ color: PALETTE.green[600] }} />
+                  <StepNum>3</StepNum>
                   Conduct a post-implementation review for Emergency and failed changes.
                 </CheckItem>
               </CheckList>
@@ -1104,15 +1163,35 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
         </SectionSubtitle>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 16 }}>
-          {['User Access provisioning', 'Emergency response runbook', 'CI/CD Automated Change'].map(playbook => (
-            <PlaybookCard key={playbook} href="#" onClick={(e) => e.preventDefault()} style={{ flex: '1 1 180px' }}>
-              <IconChip $bg={PALETTE.blue[100]}>
-                <BookIcon style={{ width: 18, height: 18, color: PALETTE.blue[600] }} />
-              </IconChip>
-              <PlaybookName>{playbook}</PlaybookName>
-              <NewWindowIcon />
-            </PlaybookCard>
-          ))}
+          {['CHG-ACCESS-001', 'CHG-HOTFIX-001', 'CHG-CICD-001']
+            .map(id => defaultPlaybooks.find(p => p.id === id))
+            .filter((p): p is (typeof defaultPlaybooks)[number] => Boolean(p))
+            .map(playbook => (
+              <PlaybookTile
+                key={playbook.id}
+                href="#"
+                onClick={(e) => e.preventDefault()}
+                style={{ flex: '1 1 220px' }}
+              >
+                <PlaybookTileHead>
+                  <PlaybookTileTitle>{playbook.name}</PlaybookTileTitle>
+                  <NewWindowIcon />
+                </PlaybookTileHead>
+                <PlaybookTileDesc>{playbook.shortDescription}</PlaybookTileDesc>
+                <PlaybookTileTags>
+                  <TypeBadge size="small">
+                    <TypeDot $color={changeTypeDotColor(playbook.changeType)} />
+                    <span>{playbook.changeType}</span>
+                  </TypeBadge>
+                  <Tag
+                    hue={getRiskColor(playbook.riskLevel.toLowerCase() as 'low' | 'medium' | 'high')}
+                    size="small"
+                  >
+                    <span>{playbook.riskLevel} risk</span>
+                  </Tag>
+                </PlaybookTileTags>
+              </PlaybookTile>
+            ))}
           <Button isBasic onClick={(e) => e.preventDefault()} style={{ flexShrink: 0, alignSelf: 'center' }}>
             More playbooks
             <Button.EndIcon>

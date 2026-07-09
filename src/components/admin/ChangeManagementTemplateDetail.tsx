@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
+  LG,
   MD,
   SM,
   PALETTE,
@@ -12,16 +13,13 @@ import {
   Breadcrumb,
   Tag,
   Table,
+  OffsetPagination as Pagination,
 } from '@zendesk-ui/react-components';
-import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import ApproverTag from '../ApproverTag';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
-import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
-import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
-import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-fill.svg?react';
+import InfoCircleIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
 
 const ContentWrapper = styled.div`
   display: flex;
@@ -89,15 +87,11 @@ const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
 
 const PageDescription = styled(MD)`
   color: ${PALETTE.grey[700]};
-  margin: 0 0 8px 0;
+  margin: 0 0 32px 0;
   line-height: 20px;
   max-width: 720px;
 `;
 
-const MetaText = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  margin: 0 0 40px 0;
-`;
 
 /* ── Cards ─────────────────────────────────────────────────── */
 
@@ -109,88 +103,85 @@ const Card = styled.div`
   margin-bottom: 24px;
 `;
 
-const CardHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  position: sticky;
-  top: 0;
-  background: ${PALETTE.white};
-  z-index: 2;
-  padding-top: 4px;
-  padding-bottom: 4px;
-`;
+// Two-column row placing the Request form (3/5) next to Approvals (2/5).
+// Collapses to a single column on narrow viewports.
+const SplitRow = styled.div`
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 24px;
+  align-items: stretch;
+  margin-bottom: 24px;
 
-const HUE_TINTS: Record<string, { bg: string; fg: string }> = {
-  blue: { bg: PALETTE.blue[100], fg: PALETTE.blue[600] },
-  green: { bg: PALETTE.green[100], fg: PALETTE.green[700] },
-  red: { bg: PALETTE.red[100], fg: PALETTE.red[600] },
-  yellow: { bg: PALETTE.yellow[100], fg: PALETTE.yellow[700] },
-  purple: { bg: PALETTE.purple[100], fg: PALETTE.purple[600] },
-};
-
-const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: ${props => HUE_TINTS[props.$hue || 'blue'].bg};
-
-  svg {
-    width: 20px;
-    height: 20px;
-    color: ${props => HUE_TINTS[props.$hue || 'blue'].fg};
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
   }
 `;
 
-const CardTitle = styled(MD)`
-  font-weight: 700;
-  color: ${PALETTE.grey[900]};
-  margin: 0;
-  font-size: 16px;
+const SplitCol = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 `;
 
-const CardDescription = styled(SM)`
+const PaginationWrap = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+`;
+
+// Section header shown ABOVE each card (title + description, no icon) —
+// matches the "Change types" / "Risk assessment matrix" section headers.
+const SectionTitle = styled(LG)`
+  color: ${PALETTE.grey[900]};
+  margin: 0 0 4px 0;
+`;
+
+const SectionSubtitle = styled(MD)`
   color: ${PALETTE.grey[700]};
-  margin: 0;
+  margin: 0 0 16px 0;
+`;
+
+// Matches the "Policy document" label styling (medium, semibold) used in the
+// draft workspace, rather than the larger LG SectionTitle.
+const PolicyDetailsLabel = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  display: block;
 `;
 
 /* ── Info strip ────────────────────────────────────────────── */
 
 const InfoStrip = styled.div`
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
-  align-items: start;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
-  padding: 24px;
+  padding: 20px 24px;
   margin-bottom: 24px;
+`;
+
+const InfoGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 24px;
+  align-items: start;
 `;
 
 const InfoItem = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
 `;
 
-const InfoLabel = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
+const InfoLabel = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
   margin: 0;
 `;
 
 const InfoValue = styled(MD)`
-  color: ${PALETTE.grey[900]};
+  color: ${PALETTE.grey[700]};
   margin: 0;
 `;
 
@@ -201,97 +192,83 @@ const PolicyLink = styled(Anchor)`
   font-size: 14px;
 `;
 
-/* ── Two-column: Request form + Approvals ──────────────────── */
+const SparkleButton = styled(Button)`
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 99px;
+  background: rgba(100, 104, 100, 0.08);
+  color: #2f3130;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.154px;
 
-const TwoCol = styled.div<{ $stacked?: boolean }>`
-  display: grid;
-  grid-template-columns: ${props => (props.$stacked ? '1fr' : '1fr 420px')};
-  gap: 24px;
-  align-items: stretch;
+  &:hover,
+  &:focus,
+  &:focus-visible {
+    background: rgba(100, 104, 100, 0.14);
+    color: #2f3130;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 `;
 
-const EqualHeightCard = styled(Card)`
-  margin-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 640px;
-`;
-
-
-const ScrollBody = styled.div`
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-
-  /* room so the scrollbar doesn't overlap content */
-  padding-right: 4px;
-  margin-right: -4px;
+// Table styled to match the Flora "regular table" reference: uniform body
+// text, a semibold header row, and clean row dividers. No extra features.
+const RequestFormTable = styled(Table)`
+  [data-garden-id='tables.header_cell'] {
+    color: ${PALETTE.grey[900]};
+    font-weight: 600;
+  }
 `;
 
 const FormFieldName = styled(MD)`
   color: ${PALETTE.grey[900]};
-  font-weight: 500;
   margin: 0;
 `;
 
-const FormFieldValue = styled(SM)`
+const FormFieldValue = styled(MD)`
   color: ${PALETTE.grey[700]};
   margin: 0;
-  line-height: 20px;
 `;
 
-const FormFieldType = styled(SM)`
-  color: ${PALETTE.grey[600]};
+const FormFieldType = styled(MD)`
+  color: ${PALETTE.grey[900]};
   margin: 0;
   white-space: nowrap;
 `;
 
-const ApprovalMessageBox = styled.div`
-  padding-bottom: 16px;
-  margin-bottom: 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-`;
+// Stacked label-above / value-below rows, matching the info-item style used in
+// the template's info strip ("Last updated" / date).
+const ApprovalInfoRow = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
 
-const ApprovalSubject = styled(MD)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
-  margin: 0 0 8px 0;
-`;
-
-const ApprovalDescription = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  margin: 0;
-  line-height: 18px;
-  white-space: pre-line;
-`;
-
-const ApprovalStep = styled.div`
-  padding: 16px 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-
-  &[data-last='true'] {
-    border-bottom: none;
-    padding-bottom: 0;
+  &:last-child {
+    margin-bottom: 0;
   }
 `;
 
-const StepHeaderRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+const ApprovalInfoLabel = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
+  margin: 0;
 `;
 
-
-
-const StepTitleText = styled(SM)`
+const ApprovalInfoValue = styled(MD)`
   color: ${PALETTE.grey[700]};
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
   margin: 0;
+  white-space: pre-line;
 `;
 
 const ApproverTagsRow = styled.div`
@@ -301,49 +278,48 @@ const ApproverTagsRow = styled.div`
 `;
 
 const WideApproverTag = styled(ApproverTag)`
-  padding: 6px 16px 6px 6px;
-  min-width: 160px;
-  border-radius: 20px;
+  padding: 2px 10px 2px 2px;
+  width: fit-content;
+  border-radius: 16px;
 `;
 
-/* ── No-approval notice ────────────────────────────────────── */
+/* ── No-approval notice (Flora alert / info well) ──────────── */
 
 const NoApprovalNotice = styled.div`
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  background: ${PALETTE.blue[100]};
-  border: 1px solid ${PALETTE.blue[200]};
-  border-left: 3px solid ${PALETTE.blue[500]};
-  border-radius: 8px;
-  margin-top: 16px;
+  gap: 8px;
+  padding: 16px 40px 16px 12px;
+  background: #eae9e8;
+  border-radius: 16px;
 `;
 
 const NoApprovalIconWrap = styled.div`
   flex-shrink: 0;
-  color: ${PALETTE.blue[600]};
-  margin-top: 1px;
-  svg { width: 16px; height: 16px; }
+  display: flex;
+  color: ${PALETTE.grey[900]};
+  svg { width: 20px; height: 20px; }
 `;
 
 const NoApprovalText = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  min-width: 0;
 `;
 
 const NoApprovalTitle = styled.span`
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: ${PALETTE.blue[800]};
+  color: ${PALETTE.grey[900]};
   line-height: 20px;
+  letter-spacing: -0.154px;
 `;
 
 const NoApprovalBody = styled.span`
-  font-size: 13px;
-  color: ${PALETTE.blue[700]};
+  font-size: 14px;
+  color: ${PALETTE.grey[900]};
   line-height: 20px;
+  letter-spacing: -0.154px;
 `;
 
 /* ── Post-approval actions ─────────────────────────────────── */
@@ -359,28 +335,15 @@ const PostCol = styled.div`
   min-width: 0;
 `;
 
-const PostColHeader = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
+const PostColHeader = styled(MD)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
   margin: 0 0 20px 0; /* space.md */
-  display: flex;
-  align-items: center;
-  gap: 8px; /* space.xs */
-
-  svg {
-    width: 16px;
-    height: 16px;
-    color: ${PALETTE.grey[600]};
-    flex-shrink: 0;
-  }
 `;
 
 const NumberedItem = styled.div`
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 12px; /* space.sm */
   margin-bottom: 12px; /* space.sm */
 
@@ -389,10 +352,20 @@ const NumberedItem = styled.div`
   }
 `;
 
-const NumLabel = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  font-weight: 600;
+// Stepper-style number badge (circular), matching the Flora stepper.
+const NumLabel = styled.div`
   flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 `;
 
 const ItemText = styled(MD)`
@@ -494,7 +467,18 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const navigate = useNavigate();
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+
+  // Paginate the request-form fields once there are more than a page's worth.
+  const REQUEST_FORM_ROWS_PER_PAGE = 10;
+  const [requestFormPage, setRequestFormPage] = useState(1);
+  const requestFormTotalPages = Math.max(
+    1,
+    Math.ceil(templateData.requestForm.length / REQUEST_FORM_ROWS_PER_PAGE),
+  );
+  const requestFormRows = templateData.requestForm.slice(
+    (requestFormPage - 1) * REQUEST_FORM_ROWS_PER_PAGE,
+    requestFormPage * REQUEST_FORM_ROWS_PER_PAGE,
+  );
 
   // Detect which playbook was opened from the URL.
   const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
@@ -502,9 +486,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const isNoApprovalPlaybook = NO_APPROVAL_IDS.some(id => location.pathname.includes(id));
   const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
   const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
-  const statusStyle = isDraftPlaybook
-    ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
-    : { background: PALETTE.green[100], color: PALETTE.green[700] };
+  const statusStyle = { background: PALETTE.grey[100], color: PALETTE.grey[800] };
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
@@ -519,17 +501,20 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   };
 
   const handleCancel = () => {
-    setIsEditing(false);
-    setIsSaved(false);
+    if (isEditing) {
+      setIsEditing(false);
+    } else {
+      handleBack();
+    }
   };
 
-  const handleSaveChanges = () => {
-    setIsSaved(true);
+  const handleSave = () => {
+    setIsEditing(false);
   };
 
-  const handlePublishChanges = () => {
+  const handleActivate = () => {
+    // Prototype: activating a draft playbook.
     setIsEditing(false);
-    setIsSaved(false);
   };
 
   const handleClone = () => {
@@ -543,7 +528,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const getRiskColor = (risk: string) => {
     switch (risk.toLowerCase()) {
       case 'low':
-        return 'green';
+        return 'kale';
       case 'medium':
         return 'yellow';
       case 'high':
@@ -571,13 +556,20 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       {/* Title + status */}
       <PageTitleRow>
         <PageTitle>{displayName}</PageTitle>
-        <Tag size="medium" style={{ background: statusStyle.background, color: statusStyle.color, borderColor: 'transparent' }}>
-          <span>{displayStatus}</span>
-        </Tag>
         {isDraftPlaybook ? (
-          <Button onClick={handleEdit} style={{ marginLeft: 'auto' }}>
+          <Tag size="medium" style={{ background: statusStyle.background, color: statusStyle.color, borderColor: 'transparent' }}>
+            <span>{displayStatus}</span>
+          </Tag>
+        ) : (
+          <Tag hue="green" size="medium">
+            <span>{displayStatus}</span>
+          </Tag>
+        )}
+        {isDraftPlaybook ? (
+          <SparkleButton onClick={handleEdit}>
+            <SparkleIcon />
             Edit
-          </Button>
+          </SparkleButton>
         ) : (
           <Button onClick={handleClone} style={{ marginLeft: 'auto' }}>
             Clone
@@ -587,160 +579,168 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       <PageDescription>
         Playbook used when raising a change request. Pre-fills the form, attaches approvers, and triggers tasks when required.
       </PageDescription>
-      <MetaText>
-        Last updated at {templateData.updatedDate} · Modified by {templateData.owner}
-      </MetaText>
 
-      {/* Info strip */}
+      {/* Info strip (label/value grid) */}
+      <PolicyDetailsLabel>Policy details</PolicyDetailsLabel>
       <InfoStrip>
-        <InfoItem>
-          <InfoLabel>ID</InfoLabel>
-          <InfoValue>{templateData.id}</InfoValue>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Category</InfoLabel>
-          <InfoValue>{templateData.category}</InfoValue>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Change type</InfoLabel>
-          <div>
-            <ChangeTypeLabel type={templateData.changeType} />
-          </div>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Risk</InfoLabel>
-          <div>
-            <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
-              <span>{templateData.riskLevel}</span>
-            </Tag>
-          </div>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Linked policy</InfoLabel>
-          <PolicyLink href={templateData.policyUrl} isExternal>
-            {templateData.policyReference}
-          </PolicyLink>
-        </InfoItem>
+        <InfoGrid>
+          <InfoItem>
+            <InfoLabel>ID</InfoLabel>
+            <InfoValue>{templateData.id}</InfoValue>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Category</InfoLabel>
+            <InfoValue>{templateData.category}</InfoValue>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Change type</InfoLabel>
+            <div>
+              <ChangeTypeLabel type={templateData.changeType} />
+            </div>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Risk</InfoLabel>
+            <div>
+              <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
+                <span>{templateData.riskLevel}</span>
+              </Tag>
+            </div>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Linked policy</InfoLabel>
+            <PolicyLink href={templateData.policyUrl} isExternal>
+              {templateData.policyReference}
+            </PolicyLink>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Last updated</InfoLabel>
+            <InfoValue>{templateData.updatedDate}</InfoValue>
+          </InfoItem>
+          <InfoItem>
+            <InfoLabel>Modified by</InfoLabel>
+            <InfoValue>{templateData.owner}</InfoValue>
+          </InfoItem>
+        </InfoGrid>
       </InfoStrip>
 
-      {/* Request form + Approvals (side by side) */}
-      <TwoCol>
-        {/* Request form */}
-        <EqualHeightCard>
-          <CardHeader>
-            <IconChip $hue="blue"><FileDocumentIcon /></IconChip>
-            <div>
-              <CardTitle>Request form</CardTitle>
-              <CardDescription>What the requester sees after picking this template.</CardDescription>
-            </div>
-          </CardHeader>
-          <ScrollBody>
-            <Table>
-              <Table.Head style={{ position: 'sticky', top: 0, zIndex: 1, background: PALETTE.white }}>
-                <Table.HeaderRow>
-                  <Table.HeaderCell width="28%">Field</Table.HeaderCell>
-                  <Table.HeaderCell>Example value</Table.HeaderCell>
-                  <Table.HeaderCell width="15%">Type</Table.HeaderCell>
-                </Table.HeaderRow>
-              </Table.Head>
-              <Table.Body>
-                {templateData.requestForm.map((field, index) => (
-                  <Table.Row key={index}>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldName>{field.name}</FormFieldName>
-                    </Table.Cell>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldValue>{field.value}</FormFieldValue>
-                    </Table.Cell>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldType>{field.type}</FormFieldType>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table>
-            {isNoApprovalPlaybook && (
-              <NoApprovalNotice role="note" aria-label="No approvals required" style={{ marginTop: 16 }}>
-                <NoApprovalIconWrap aria-hidden="true"><InfoIcon /></NoApprovalIconWrap>
-                <NoApprovalText>
-                  <NoApprovalTitle>No approvals required</NoApprovalTitle>
-                  <NoApprovalBody>
-                    This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
-                  </NoApprovalBody>
-                </NoApprovalText>
-              </NoApprovalNotice>
-            )}
-          </ScrollBody>
-        </EqualHeightCard>
-
-        {/* Approvals */}
-        <EqualHeightCard>
-          <CardHeader>
-            <IconChip $hue="green"><UserGroupIcon /></IconChip>
-            <div>
-              <CardTitle>Approvals</CardTitle>
-              <CardDescription>Who must approve before implementation.</CardDescription>
-            </div>
-          </CardHeader>
-
-          <ScrollBody>
-            <ApprovalMessageBox>
-              <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
-              <ApprovalDescription>{templateData.approvals.description}</ApprovalDescription>
-            </ApprovalMessageBox>
-
-            {templateData.approvals.steps.map((step, index, arr) => (
-              <ApprovalStep key={index} data-last={index === arr.length - 1}>
-                <StepHeaderRow>
-                  <StepTitleText>{step.title}</StepTitleText>
-                </StepHeaderRow>
-                <ApproverTagsRow>
-                  {step.approvers.map((approver, aIndex) => (
-                    <WideApproverTag key={aIndex} name={approver.role} />
-                  ))}
-                </ApproverTagsRow>
-              </ApprovalStep>
+      {/* Request form (2/3) + Approvals (1/3) side by side */}
+      <SplitRow>
+        <SplitCol>
+      <SectionTitle>Request form</SectionTitle>
+      <SectionSubtitle>What the requester sees after picking this template.</SectionSubtitle>
+      <Card style={{ marginBottom: 0, flex: 1 }}>
+        <RequestFormTable size="small">
+          <Table.Head>
+            <Table.HeaderRow>
+              <Table.HeaderCell width="25%">Field</Table.HeaderCell>
+              <Table.HeaderCell width="25%">Type</Table.HeaderCell>
+              <Table.HeaderCell>Example value</Table.HeaderCell>
+            </Table.HeaderRow>
+          </Table.Head>
+          <Table.Body>
+            {requestFormRows.map((field) => (
+              <Table.Row key={field.name}>
+                <Table.Cell isTruncated={false}>
+                  <FormFieldName>{field.name}</FormFieldName>
+                </Table.Cell>
+                <Table.Cell isTruncated={false}>
+                  <FormFieldType>{field.type}</FormFieldType>
+                </Table.Cell>
+                <Table.Cell isTruncated={false}>
+                  <FormFieldValue>{field.value}</FormFieldValue>
+                </Table.Cell>
+              </Table.Row>
             ))}
-          </ScrollBody>
-        </EqualHeightCard>
-      </TwoCol>
+          </Table.Body>
+        </RequestFormTable>
+        {requestFormTotalPages > 1 && (
+          <PaginationWrap>
+            <Pagination
+              totalPages={requestFormTotalPages}
+              currentPage={requestFormPage}
+              onChange={(page) => setRequestFormPage(page)}
+            />
+          </PaginationWrap>
+        )}
+      </Card>
+        </SplitCol>
+        <SplitCol>
+      {/* Approvals (redesigned like the ticket "Approval request" well) */}
+      <SectionTitle>Approvals</SectionTitle>
+      <SectionSubtitle>Who must approve before implementation.</SectionSubtitle>
+      <Card style={{ marginBottom: 0, flex: 1 }}>
+        {isNoApprovalPlaybook ? (
+          <NoApprovalNotice role="note" aria-label="No approvals required">
+            <NoApprovalIconWrap aria-hidden="true"><InfoCircleIcon /></NoApprovalIconWrap>
+            <NoApprovalText>
+              <NoApprovalTitle>No approvals required</NoApprovalTitle>
+              <NoApprovalBody>
+                This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
+              </NoApprovalBody>
+            </NoApprovalText>
+          </NoApprovalNotice>
+        ) : (
+          <>
+            {templateData.approvals.steps.map((step, index) => (
+              <ApprovalInfoRow key={index}>
+                <ApprovalInfoLabel>{step.title}</ApprovalInfoLabel>
+                <ApprovalInfoValue>
+                  <ApproverTagsRow>
+                    {step.approvers.map((approver, aIndex) => (
+                      <WideApproverTag key={aIndex} name={approver.role} />
+                    ))}
+                  </ApproverTagsRow>
+                </ApprovalInfoValue>
+              </ApprovalInfoRow>
+            ))}
+
+            <ApprovalInfoRow>
+              <ApprovalInfoLabel>Subject</ApprovalInfoLabel>
+              <ApprovalInfoValue>{templateData.approvals.subject}</ApprovalInfoValue>
+            </ApprovalInfoRow>
+
+            <ApprovalInfoRow>
+              <ApprovalInfoLabel>Description</ApprovalInfoLabel>
+              <ApprovalInfoValue>
+                {templateData.approvals.description.replace(/^Description:\s*/, '')}
+              </ApprovalInfoValue>
+            </ApprovalInfoRow>
+          </>
+        )}
+      </Card>
+        </SplitCol>
+      </SplitRow>
 
       {/* Post-approval actions */}
-      <Card style={{ marginTop: 24 }}>
-        <CardHeader style={{ marginBottom: 40 }}>
-          <IconChip $hue="purple"><LightningBoltIcon /></IconChip>
-          <div>
-            <CardTitle>Post-approval actions</CardTitle>
-            <CardDescription>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</CardDescription>
-          </div>
-        </CardHeader>
-
+      <SectionTitle>Post-approval actions</SectionTitle>
+      <SectionSubtitle>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</SectionSubtitle>
+      <Card>
         <PostActionsGrid>
           <PostCol>
-            <PostColHeader><LightningBoltIcon /> Implementation steps</PostColHeader>
+            <PostColHeader>Implementation steps</PostColHeader>
             {templateData.postActions.implementation.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
           </PostCol>
 
           <PostCol>
-            <PostColHeader><ArrowReverseIcon /> If implementation fails</PostColHeader>
+            <PostColHeader>If implementation fails</PostColHeader>
             {templateData.postActions.ifFails.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
           </PostCol>
 
           <PostCol>
-            <PostColHeader><ClipboardCheckIcon /> If implementation is successful</PostColHeader>
+            <PostColHeader>If implementation is successful</PostColHeader>
             {templateData.postActions.postImplementation.map((item, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}.</NumLabel>
+                <NumLabel>{index + 1}</NumLabel>
                 <ItemText>{item}</ItemText>
               </NumberedItem>
             ))}
@@ -751,22 +751,28 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     </PageWrapper>
     </ScrollArea>
 
-      {isEditing && (
+      {/* A draft keeps "Save draft" + "Activate" until it's activated. Once
+          active there's no footer, except while editing a clone (Save only). */}
+      {isDraftPlaybook ? (
         <ActionFooter>
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          {isSaved ? (
-            <Button isPrimary onClick={handlePublishChanges}>
-              Publish changes
-            </Button>
-          ) : (
-            <Button isPrimary onClick={handleSaveChanges}>
-              Save changes
-            </Button>
-          )}
+          <Button onClick={handleSave}>Save draft</Button>
+          <Button isPrimary onClick={handleActivate}>
+            Activate
+          </Button>
         </ActionFooter>
-      )}
+      ) : isEditing ? (
+        <ActionFooter>
+          <Button isBasic onClick={handleCancel}>
+            Cancel
+          </Button>
+          <Button isPrimary onClick={handleSave}>
+            Save
+          </Button>
+        </ActionFooter>
+      ) : null}
     </ContentWrapper>
   );
 }

@@ -673,7 +673,7 @@ const maintenanceWindows: BlackoutWindow[] = [
 const getRiskLevel = (risk: number) => {
   if (risk >= 70) return { level: 'High', hue: 'red' as const };
   if (risk >= 40) return { level: 'Medium', hue: 'yellow' as const };
-  return { level: 'Low', hue: 'green' as const };
+  return { level: 'Low', hue: 'kale' as const };
 };
 
 // Format a Date to a local (not UTC) YYYY-MM-DD string, so day cells built in
@@ -1092,7 +1092,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         </CalendarHeader>
 
         <StatsRow>
-          <StatValue>{changesThisMonth + maintenanceThisMonth + freezeThisMonth}</StatValue> Total Changes: {changesThisMonth} upcoming changes, {maintenanceThisMonth} Maintenance windows, {freezeThisMonth} freeze periods
+          Total changes <StatValue>{changesThisMonth + maintenanceThisMonth + freezeThisMonth}</StatValue> · Upcoming changes <StatValue>{changesThisMonth}</StatValue> · Maintenance windows <StatValue>{maintenanceThisMonth}</StatValue> · Freeze periods <StatValue>{freezeThisMonth}</StatValue>
         </StatsRow>
 
         {viewMode === 'month' ? (

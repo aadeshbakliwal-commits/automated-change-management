@@ -18,6 +18,11 @@ import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
 import AdminCenterV5 from './pages/v5-snapshot/AdminCenter';
 import AdminCenterV6 from './pages/v6-snapshot/AdminCenter';
 import StatusStepperLab from './pages/StatusStepperLab';
+import ScheduleTileLab from './pages/ScheduleTileLab';
+import ScheduleSelectLab from './pages/ScheduleSelectLab';
+import AdminIconLab from './pages/AdminIconLab';
+import PolicyUploadErrorLab from './pages/PolicyUploadErrorLab';
+import ChangeIconLab from './pages/ChangeIconLab';
 import { getLatestVersion, getVersion } from './versions';
 
 function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
@@ -106,6 +111,11 @@ function App() {
           <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
           {/* Standalone design-exploration lab (not linked in the prototype) */}
           <Route path="/lab/status-stepper" element={<StatusStepperLab />} />
+          <Route path="/lab/schedule-tile" element={<ScheduleTileLab />} />
+          <Route path="/lab/schedule-select" element={<ScheduleSelectLab />} />
+          <Route path="/lab/admin-icon" element={<AdminIconLab />} />
+          <Route path="/lab/policy-upload-error" element={<PolicyUploadErrorLab />} />
+          <Route path="/lab/change-icon" element={<ChangeIconLab />} />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

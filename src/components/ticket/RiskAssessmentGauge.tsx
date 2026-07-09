@@ -26,10 +26,10 @@ const ActionButtons = styled.div`
 
 const RISK_OPTIONS = ["Low", "Medium", "High"];
 
-const riskHue = (level: string): "red" | "yellow" | "green" => {
+const riskHue = (level: string): "red" | "yellow" | "kale" => {
   if (level.includes("High")) return "red";
   if (level.includes("Medium")) return "yellow";
-  return "green";
+  return "kale";
 };
 
 interface RiskAssessmentGaugeProps {

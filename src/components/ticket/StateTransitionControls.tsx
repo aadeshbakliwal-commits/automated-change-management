@@ -161,14 +161,14 @@ export default function StateTransitionControls({
               Initiate rollback
             </Button>
             <Button isPrimary onClick={() => onTransition?.("complete")}>
-              Submit to closed
+              Submit to close
             </Button>
           </>
         );
       case "Rollback":
         return (
           <Button isPrimary onClick={() => onTransition?.("close")}>
-            Close change
+            Submit to cancel
           </Button>
         );
       case "Closed":

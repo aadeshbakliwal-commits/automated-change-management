@@ -6,6 +6,7 @@ import {
   Alert,
   Anchor,
   Avatar,
+  Breadcrumb,
   Button,
   Field,
   File,
@@ -26,11 +27,19 @@ import {
 } from "@zendesk-ui/react-components";
 
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
+// No Flora equivalent yet — Garden fallbacks (per flora-check). Flora only ships
+// nav-style 20px fills (cloud-arrow-down-fill, magnifying-glass-fill); these are
+// 16px content-area affordances, so Garden stroke icons are correct here.
+import DownloadIcon from "@zendeskgarden/svg-icons/src/16/download-stroke.svg?react";
+import EyeIcon from "@zendeskgarden/svg-icons/src/16/eye-stroke.svg?react";
+import ArrowLeftIcon from "@zendeskgarden/svg-icons/src/16/arrow-left-stroke.svg?react";
+import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
 import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
 import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
+import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 const AISummaryIcon = () => (
   <svg
     width="16"
@@ -99,6 +108,180 @@ const fileTypeFromName = (name: string): AttachmentType => {
   if (["ppt", "pptx", "key"].includes(ext)) return "presentation";
   return "generic";
 };
+
+// How a given attachment renders inside the preview surface. Text/code and
+// documents show the same document viewer we use for policy files; images show
+// a rendered thumbnail; everything else (archives, binaries) is download-only.
+type PreviewKind = "text" | "image" | "none";
+
+const CODE_TEXT_EXTS = [
+  "js", "ts", "tsx", "jsx", "json", "css", "scss", "html", "xml", "yml",
+  "yaml", "md", "txt", "log", "sh", "sql", "csv",
+];
+
+const attachmentPreviewKind = (name: string): PreviewKind => {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"].includes(ext))
+    return "image";
+  if (ext === "pdf" || ["doc", "docx", "rtf"].includes(ext)) return "text";
+  if (CODE_TEXT_EXTS.includes(ext)) return "text";
+  return "none";
+};
+
+// Trailing icon button on a file row (Preview / Download), matching the muted,
+// transparent affordance Flora uses for File.Close / File.Delete.
+const FileAction = styled.button`
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  color: ${PALETTE.grey[600]};
+  opacity: 0.85;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+    color: ${PALETTE.grey[800]};
+    background: ${PALETTE.grey[200]};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px ${PALETTE.blue[600]};
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+// Grey document surface holding the file's rendered content, shared by the
+// full-screen attachment preview.
+const PreviewSurface = styled.div`
+  background: ${PALETTE.grey[100]};
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: 8px;
+  padding: 32px;
+  min-height: 320px;
+  max-height: 56vh;
+  overflow: auto;
+`;
+
+// Faux document lines — a rendered-preview stand-in for the mock file's body.
+const PreviewLine = styled.div<{ $w: string }>`
+  height: 12px;
+  border-radius: 4px;
+  background: ${PALETTE.grey[300]};
+  width: ${(p) => p.$w};
+  margin-bottom: 14px;
+`;
+
+const PreviewImageFrame = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 260px;
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 48px;
+    height: 48px;
+  }
+`;
+
+const PreviewEmpty = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 260px;
+  text-align: center;
+  color: ${PALETTE.grey[700]};
+`;
+
+const PREVIEW_LINE_WIDTHS = [
+  "60%", "92%", "84%", "96%", "72%", "88%", "40%",
+  "90%", "80%", "94%", "66%",
+];
+
+// Full-screen attachment preview — mirrors the policy document viewer
+// (PolicyDocumentView): a breadcrumb, a titled header with a Download action,
+// and a document card holding the rendered file. Rendered as a fixed overlay so
+// it takes over the whole view, with a Back affordance to return to the ticket.
+const PreviewFullScreen = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: ${PALETTE.white};
+  overflow-y: auto;
+`;
+
+const PreviewPageWrapper = styled.div`
+  padding: 32px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+`;
+
+const PreviewBreadcrumbSection = styled.div`
+  margin-bottom: 16px;
+
+  span {
+    color: ${PALETTE.grey[700]};
+  }
+`;
+
+const PreviewPageHeader = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+`;
+
+const PreviewTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+`;
+
+const PreviewTitleIconWrap = styled.div`
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${PALETTE.blue[100]};
+  border-radius: 4px;
+  flex-shrink: 0;
+`;
+
+const PreviewPageTitle = styled(XXL).attrs({ tag: "h1" })`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const PreviewDocumentCard = styled.div`
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 4px;
+  padding: 32px 40px;
+`;
 
 const FullHeightTabs = styled.div`
   display: flex;
@@ -346,27 +529,77 @@ const CardSection = styled.div`
   }
 `;
 
-// Tasks + Linked resources shown side by side in one row (Scheduled stage),
-// stretched to equal height.
-const ScheduledRow = styled.div`
+// Tasks (2/3) + Schedule (1/3) on one line; each has a flex-basis so the
+// Schedule tile wraps to the next line when the row gets too narrow.
+const TaskScheduleRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   align-items: stretch;
   margin-bottom: 24px;
+`;
+
+const TasksCol = styled.div`
+  flex: 2 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 
   & > * {
-    flex: 1 1 300px;
-    min-width: 0;
-    margin-bottom: 0;
+    flex: 1;
     display: flex;
     flex-direction: column;
   }
 
-  /* Let the well inside each column fill the shared row height. */
   & > * > * {
     flex: 1;
   }
+`;
+
+const ScheduleCol = styled.div`
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  & > * {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  & > * > * {
+    flex: 1;
+  }
+`;
+
+// Ring + countdown text for the Schedule tile. The row fills the remaining
+// tile height and centers its content both ways. The text has a fixed width so
+// the group width — and therefore the ring's position — stays identical across
+// the three states, no matter how long the label is.
+const SchedRingRow = styled.div`
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: ${(p) => p.theme.space.md};
+  margin-top: ${(p) => p.theme.space.md};
+  padding: ${(p) => p.theme.space.md};
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: ${(p) => p.theme.borderRadii.md};
+`;
+
+const SchedRingWrap = styled.div`
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+`;
+
+const SchedText = styled.div`
+  width: 100px;
+  flex-shrink: 0;
+  text-align: left;
 `;
 
 const SectionDivider = styled.div`
@@ -510,6 +743,7 @@ const StageHeader = styled.div<{
   $accentBg?: string;
   $accentFg?: string;
   $accentAlpha?: string;
+  $accentGradient?: string;
   $activeIndex?: number;
 }>`
   /* Full-width band: the gradient + bottom divider span the whole panel. The
@@ -524,7 +758,7 @@ const StageHeader = styled.div<{
      the step labels retain WCAG AA contrast across the whole gradient. */
   background: ${(p) =>
     p.$accentBg
-      ? `linear-gradient(180deg, ${p.$accentBg}${p.$accentAlpha ?? ""} 0%, ${PALETTE.white} 100%)`
+      ? `linear-gradient(180deg, ${p.$accentGradient ?? p.$accentBg}${p.$accentAlpha ?? ""} 0%, ${PALETTE.white} 100%)`
       : PALETTE.white};
 
   /* White glow behind every circle for contrast against the gradient tint. */
@@ -638,6 +872,23 @@ const CommentContainer = styled.div`
   position: relative;
 `;
 
+// Red dot marking an unread / new comment, shown at the end of the meta row.
+const NewCommentDot = styled.span`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${PALETTE.red[600]};
+  flex-shrink: 0;
+`;
+
+// Groups the timestamp with the new-comment dot at the end of the meta row.
+const CommentMetaEnd = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+`;
+
 // "Approver" chip on a comment — opens the related approval thread.
 const ApproverBadge = styled.button`
   display: inline-flex;
@@ -700,10 +951,10 @@ const CodeLink = styled.a`
 
 // Risk hues mirror the Admin center Change policy view (Low→green, Medium→yellow,
 // High→red).
-const riskHue = (level: string): "red" | "yellow" | "green" | "grey" => {
+const riskHue = (level: string): "red" | "yellow" | "kale" | "grey" => {
   if (level.includes("High")) return "red";
   if (level.includes("Medium")) return "yellow";
-  if (level.includes("Low")) return "green";
+  if (level.includes("Low")) return "kale";
   return "grey";
 };
 
@@ -760,6 +1011,8 @@ interface OrchestratedWorkspaceProps {
   plannedEnd?: string;
   hasScheduleConflict?: boolean;
   scheduleConflictName?: string;
+  // Change identifier (e.g. "CHG-1234"), shown in the attachment preview breadcrumb.
+  changeId?: string;
   riskLevel?: string;
   onRiskLevelChange?: (value: string) => void;
   description?: string;
@@ -808,6 +1061,7 @@ export default function OrchestratedWorkspace({
   plannedEnd,
   hasScheduleConflict = false,
   scheduleConflictName,
+  changeId,
   riskLevel = "",
   description = "",
   onDescriptionChange,
@@ -853,19 +1107,59 @@ export default function OrchestratedWorkspace({
   const activeStatusLabel = isCanceled
     ? "Canceled"
     : isClosedAfterRollback
-      ? "Closed"
+      ? "Canceled"
       : isRolledBack
         ? "Rolled back"
         : STAGE_LABELS[currentStage];
   const stepperAccent = getStageTagColors(activeStatusLabel);
-  // Implemented (yellow) is more saturated, so make its gradient tint more
-  // transparent to keep the header light.
-  const stepperAccentAlpha = activeStatusLabel === "Implemented" ? "aa" : "";
+  // Implemented (yellow) is the most saturated tint, so make its gradient tint
+  // extra transparent (~5% opacity) to keep the header light.
+  const stepperAccentAlpha = activeStatusLabel === "Implemented" ? "0D" : "";
+  // Implemented's header gradient is tinted with the brown label color rather
+  // than the light yellow tag background.
+  const stepperAccentGradient =
+    activeStatusLabel === "Implemented" ? stepperAccent.color : undefined;
 
-  // Prototype-only preview toggles: clicking a Tasks or Linked resources card
-  // switches it between its full and empty state so both can be demoed.
-  const [tasksPreviewEmpty, setTasksPreviewEmpty] = useState(true);
+  // Prototype-only preview toggles so each state can be demoed. The Tasks card
+  // cycles through its three states (tasks to do → all done → empty); Linked
+  // resources keeps its simple full/empty toggle.
+  const [tasksPreview, setTasksPreview] = useState<"todo" | "done" | "empty">(
+    () => (tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo"),
+  );
+  // Approval card layout preview — click the card to switch between the
+  // sequential stepper and the original flat "single" grid.
+  const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
+    "stepped",
+  );
+
+  // When the comments pane opens, jump to the bottom so the newest comment is
+  // in view.
+  const commentsScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isCommentsOpen) return;
+    // Wait for layout (and content) before scrolling to the bottom.
+    requestAnimationFrame(() => {
+      const el = commentsScrollRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }, [isCommentsOpen]);
   const [resourcesPreviewEmpty, setResourcesPreviewEmpty] = useState(true);
+  // The Schedule tile's timing state follows the current step by default —
+  // Scheduled → upcoming, Implementation → live, rollback → overrunning — and
+  // can still be cycled by clicking. The manual override resets whenever the
+  // step changes so each step lands on its natural default.
+  const scheduleStageDefault: "scheduled" | "now" | "overtime" = isRolledBack
+    ? "overtime"
+    : currentStage === "Implementation"
+      ? "now"
+      : "scheduled";
+  const [scheduleOverride, setScheduleOverride] = useState<
+    "scheduled" | "now" | "overtime" | null
+  >(null);
+  useEffect(() => {
+    setScheduleOverride(null);
+  }, [currentStage, isRolledBack]);
+  const schedulePreview = scheduleOverride ?? scheduleStageDefault;
 
   // Attachments live with the change details. Editable in Draft, read-only after.
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -873,6 +1167,11 @@ export default function OrchestratedWorkspace({
   const [attachments, setAttachments] = useState<
     { name: string; type: AttachmentType }[]
   >([]);
+  // The attachment currently open in the preview viewer, or null when closed.
+  const [previewAttachment, setPreviewAttachment] = useState<{
+    name: string;
+    type: AttachmentType;
+  } | null>(null);
 
   const handleAddAttachments = (files: { name: string }[]) => {
     if (files.length === 0) return;
@@ -884,6 +1183,23 @@ export default function OrchestratedWorkspace({
 
   const handleRemoveAttachment = (index: number) => {
     setAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Prototype download — hand the reviewer a real file with the right name so
+  // the action feels live without a backend.
+  const handleDownloadAttachment = (file: { name: string }) => {
+    const blob = new Blob(
+      [`Prototype attachment placeholder for ${file.name}`],
+      { type: "text/plain" },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // Required-field validation, surfaced once the user tries to submit for
@@ -1109,18 +1425,234 @@ export default function OrchestratedWorkspace({
             <Field style={{ marginTop: "24px" }}>
               <Field.Label>Attachments</Field.Label>
               <FileList style={{ marginTop: "8px" }}>
-                {attachments.map((file, index) => (
-                  <FileList.Item key={index}>
-                    <File type={file.type}>{file.name}</File>
-                  </FileList.Item>
-                ))}
+                {attachments.map((file, index) => {
+                  const canPreview =
+                    attachmentPreviewKind(file.name) !== "none";
+                  return (
+                    <FileList.Item key={index}>
+                      <File type={file.type}>
+                        {file.name}
+                        {canPreview && (
+                          <FileAction
+                            type="button"
+                            aria-label={`Preview ${file.name}`}
+                            title="Preview"
+                            onClick={() => setPreviewAttachment(file)}
+                          >
+                            <EyeIcon />
+                          </FileAction>
+                        )}
+                        <FileAction
+                          type="button"
+                          aria-label={`Download ${file.name}`}
+                          title="Download"
+                          onClick={() => handleDownloadAttachment(file)}
+                        >
+                          <DownloadIcon />
+                        </FileAction>
+                      </File>
+                    </FileList.Item>
+                  );
+                })}
               </FileList>
             </Field>
           )
         )}
+
+        {previewAttachment && (
+          <PreviewFullScreen
+            role="dialog"
+            aria-label={`Preview ${previewAttachment.name}`}
+          >
+            <PreviewPageWrapper>
+              <PreviewBreadcrumbSection>
+                <Breadcrumb>
+                  <span>IT Service Management</span>
+                  <span>Change management</span>
+                  <span>{changeId ?? "Change request"}</span>
+                  <span>{previewAttachment.name}</span>
+                </Breadcrumb>
+              </PreviewBreadcrumbSection>
+
+              <PreviewPageHeader>
+                <PreviewTitleRow>
+                  <IconButton
+                    aria-label="Back"
+                    isBasic
+                    isPill={false}
+                    onClick={() => setPreviewAttachment(null)}
+                  >
+                    <ArrowLeftIcon />
+                  </IconButton>
+                  <PreviewTitleIconWrap>
+                    <FileDocumentIcon
+                      style={{ width: 20, height: 20, color: PALETTE.blue[600] }}
+                    />
+                  </PreviewTitleIconWrap>
+                  <PreviewPageTitle>{previewAttachment.name}</PreviewPageTitle>
+                </PreviewTitleRow>
+                <Button
+                  isPrimary
+                  onClick={() => handleDownloadAttachment(previewAttachment)}
+                >
+                  <Button.StartIcon>
+                    <DownloadIcon />
+                  </Button.StartIcon>
+                  Download
+                </Button>
+              </PreviewPageHeader>
+
+              <PreviewDocumentCard>
+                <PreviewSurface style={{ maxHeight: "none", minHeight: 420 }}>
+                  {attachmentPreviewKind(previewAttachment.name) === "image" ? (
+                    <PreviewImageFrame>
+                      <EyeIcon />
+                      <MD style={{ margin: 0 }}>{previewAttachment.name}</MD>
+                      <SM style={{ margin: 0, color: PALETTE.grey[600] }}>
+                        Image preview
+                      </SM>
+                    </PreviewImageFrame>
+                  ) : attachmentPreviewKind(previewAttachment.name) === "text" ? (
+                    PREVIEW_LINE_WIDTHS.map((w, i) => (
+                      <PreviewLine key={i} $w={w} />
+                    ))
+                  ) : (
+                    <PreviewEmpty>
+                      <MD style={{ margin: 0 }}>
+                        This file type can't be previewed
+                      </MD>
+                      <SM style={{ margin: 0, color: PALETTE.grey[600] }}>
+                        Download the file to open it.
+                      </SM>
+                    </PreviewEmpty>
+                  )}
+                </PreviewSurface>
+              </PreviewDocumentCard>
+            </PreviewPageWrapper>
+          </PreviewFullScreen>
+        )}
       </CardSection>
     </>
   );
+
+  const renderScheduleSection = () => {
+    const SCHED = {
+      scheduled: {
+        color: PALETTE.blue[600],
+        elapsed: 0,
+        headline: "Starts in",
+        value: "2 days",
+        nextLabel: "Show live window state",
+      },
+      now: {
+        color: PALETTE.green[600],
+        elapsed: 0.625,
+        headline: "Ends in",
+        value: "1 hour",
+        nextLabel: "Show overrunning window state",
+      },
+      overtime: {
+        color: PALETTE.red[600],
+        elapsed: 1.167,
+        headline: "Overran by",
+        value: "3 hours",
+        nextLabel: "Show upcoming window state",
+      },
+    } as const;
+    const cfg = SCHED[schedulePreview];
+    const RADIUS = 43;
+    const CIRC = 2 * Math.PI * RADIUS;
+    const progress = Math.min(cfg.elapsed, 1);
+    const overshoot = Math.max(cfg.elapsed - 1, 0);
+
+    return (
+      <CardSection>
+        <ToggleableWell
+          role="button"
+          tabIndex={0}
+          aria-label={cfg.nextLabel}
+          onClick={() =>
+            setScheduleOverride(
+              schedulePreview === "scheduled"
+                ? "now"
+                : schedulePreview === "now"
+                  ? "overtime"
+                  : "scheduled",
+            )
+          }
+        >
+          <WellHeader>
+            <LG style={{ margin: 0 }}>Schedule</LG>
+            <Button
+              isBasic
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(
+                  `${window.location.pathname}?view=calendar`,
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+              }}
+            >
+              Calendar
+              <Button.EndIcon>
+                <NewWindowIcon />
+              </Button.EndIcon>
+            </Button>
+          </WellHeader>
+
+          <SchedRingRow>
+            <SchedRingWrap>
+              <svg width="96" height="96" viewBox="0 0 96 96">
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={RADIUS}
+                  fill="none"
+                  stroke={PALETTE.grey[200]}
+                  strokeWidth="8"
+                />
+                {progress > 0 && (
+                  <circle
+                    cx="48"
+                    cy="48"
+                    r={RADIUS}
+                    fill="none"
+                    stroke={cfg.color}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={`${CIRC * progress} ${CIRC}`}
+                    transform="rotate(-90 48 48)"
+                  />
+                )}
+                {overshoot > 0 && (
+                  <circle
+                    cx="48"
+                    cy="48"
+                    r={RADIUS}
+                    fill="none"
+                    stroke={PALETTE.red[600]}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={`${CIRC * Math.min(overshoot, 1)} ${CIRC}`}
+                    transform="rotate(-90 48 48)"
+                  />
+                )}
+              </svg>
+            </SchedRingWrap>
+            <SchedText>
+              <Field>
+                <Field.Label>{cfg.headline}</Field.Label>
+                <MD as="div" style={{ margin: 0 }}>
+                  {cfg.value}
+                </MD>
+              </Field>
+            </SchedText>
+          </SchedRingRow>
+        </ToggleableWell>
+      </CardSection>
+    );
+  };
 
   const renderTasksSection = () => (
     <CardSection>
@@ -1128,13 +1660,19 @@ export default function OrchestratedWorkspace({
         role="button"
         tabIndex={0}
         aria-label={
-          tasksPreviewEmpty
-            ? "Show tasks"
-            : "Show empty tasks state"
+          tasksPreview === "todo"
+            ? "Show all tasks done state"
+            : tasksPreview === "done"
+              ? "Show empty tasks state"
+              : "Show tasks to do state"
         }
-        onClick={() => setTasksPreviewEmpty((v) => !v)}
+        onClick={() =>
+          setTasksPreview((v) =>
+            v === "todo" ? "done" : v === "done" ? "empty" : "todo",
+          )
+        }
       >
-        {tasksPreviewEmpty ? (
+        {tasksPreview === "empty" ? (
           <>
             <WellHeader>
               <LG style={{ margin: 0 }}>Tasks</LG>
@@ -1154,18 +1692,29 @@ export default function OrchestratedWorkspace({
               </WellEmptyIcon>
               <WellEmptyTitle>No tasks yet</WellEmptyTitle>
               <WellEmptyText>
-                Add tasks to prepare and carry out this change. They'll move
-                with it through the next steps.
+                Add tasks to prepare and carry out this change.
               </WellEmptyText>
             </WellEmpty>
           </>
         ) : (
         (() => {
+          // Preview override: "done" forces the all-complete state regardless of
+          // the underlying task data, so the empty/done/to-do cases can all be
+          // demoed from the same card.
+          const showDone = tasksPreview === "done";
+          const showTodo = tasksPreview === "todo";
           const openTasks = tasks.filter((t) => !t.completed);
-          const openCount = openTasks.length;
-          const inProgressTasks = openTasks.slice(0, 3);
-          const completedCount = tasks.filter((t) => t.completed).length;
+          // For the "to do" preview, if the current stage has marked every task
+          // complete, still surface them as to-do items so the state is
+          // always demoable.
+          const todoTasks = openTasks.length > 0 ? openTasks : tasks;
+          const displayTasks = showTodo ? todoTasks : openTasks;
+          const openCount = showDone ? 0 : displayTasks.length;
+          const inProgressTasks = displayTasks.slice(0, 3);
           const totalCount = tasks.length;
+          const completedCount = showDone
+            ? totalCount
+            : Math.max(totalCount - displayTasks.length, 0);
           const percentage =
             totalCount > 0
               ? Math.round((completedCount / totalCount) * 100)
@@ -1228,7 +1777,7 @@ export default function OrchestratedWorkspace({
                   </WellEmptyIcon>
                   <WellEmptyTitle>All tasks done</WellEmptyTitle>
                   <WellEmptyText>
-                    Every task for this change is complete.
+                    Every task for this status is complete.
                   </WellEmptyText>
                 </WellEmpty>
               ) : (
@@ -1237,7 +1786,7 @@ export default function OrchestratedWorkspace({
                     isBold
                     style={{ marginBottom: "8px", color: PALETTE.grey[900] }}
                   >
-                    Open tasks ({openCount})
+                    Up next
                   </MD>
 
                   {inProgressTasks.map((task, index) => (
@@ -1408,6 +1957,7 @@ export default function OrchestratedWorkspace({
                   $accentBg={stepperAccent.background}
                   $accentFg={stepperAccent.color}
                   $accentAlpha={stepperAccentAlpha}
+                  $accentGradient={stepperAccentGradient}
                   $activeIndex={stepperActiveIndex}
                 >
                   <StageHeaderInner>
@@ -1431,7 +1981,7 @@ export default function OrchestratedWorkspace({
                   {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
                   {isClosedAfterRollback && (
                     <Alert type="info">
-                      <Alert.Title>Change closed after rollback</Alert.Title>
+                      <Alert.Title>Change canceled after rollback</Alert.Title>
                       <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
                     </Alert>
                   )}
@@ -1466,7 +2016,7 @@ export default function OrchestratedWorkspace({
                       )}
                       {isRolledBack && (
                         <Stepper.Step key="closed-after-rollback">
-                          <Stepper.Label>Closed</Stepper.Label>
+                          <Stepper.Label>Canceled</Stepper.Label>
                         </Stepper.Step>
                       )}
                     </Stepper>
@@ -1481,9 +2031,7 @@ export default function OrchestratedWorkspace({
                   !isClosedAfterRollback && (
                     <SectionHeader>
                       <ReviewSectionTitle>
-                        {currentStage === "Draft"
-                          ? "Review before submitting to the next status"
-                          : "Review before moving to the next status"}
+                        Review before submitting to the next status
                       </ReviewSectionTitle>
                       <ReviewSectionSubtitle>
                         Fill in any missing details, if needed.
@@ -1502,16 +2050,34 @@ export default function OrchestratedWorkspace({
                   isRolledBack) &&
                   !isCanceled &&
                   !isClosedAfterRollback && (
-                    <ScheduledRow>
-                      {renderTasksSection()}
-                    </ScheduledRow>
+                    <TaskScheduleRow>
+                      <TasksCol>{renderTasksSection()}</TasksCol>
+                      {/* Schedule tile is only relevant before the change is
+                          implemented — hidden once in the Implemented stage. */}
+                      {currentStage !== "Implementation" && (
+                        <ScheduleCol>{renderScheduleSection()}</ScheduleCol>
+                      )}
+                    </TaskScheduleRow>
                   )}
 
                 {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
                     shown while the change is in approvals. */}
                 {currentStage === "Approvals" && (
                   <CardSection>
-                    <StyledWell>
+                    <ToggleableWell
+                      role="button"
+                      tabIndex={0}
+                      aria-label={
+                        approvalLayout === "stepped"
+                          ? "Show single approval layout"
+                          : "Show stepped approval layout"
+                      }
+                      onClick={() =>
+                        setApprovalLayout((v) =>
+                          v === "stepped" ? "single" : "stepped",
+                        )
+                      }
+                    >
                       <ApprovalSummary
                         subject={
                           approvalDraft?.subject ??
@@ -1523,8 +2089,9 @@ export default function OrchestratedWorkspace({
                         }
                         onViewAll={() => onOpenApprovals?.()}
                         onSelectApproval={onSelectApproval}
+                        layout={approvalLayout}
                       />
-                    </StyledWell>
+                    </ToggleableWell>
                   </CardSection>
                 )}
 
@@ -1715,7 +2282,7 @@ export default function OrchestratedWorkspace({
                 minHeight: 0,
               }}
             >
-              <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+              <div ref={commentsScrollRef} style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
                 {currentStage === "Draft" ? (
                   <CommentsEmpty>
                     <CommentsEmptyIcon>
@@ -2239,9 +2806,12 @@ export default function OrchestratedWorkspace({
                           <MD isBold style={{ margin: 0 }}>
                             Morgan Chen
                           </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 20, 2026 12:30 AM
-                          </SM>
+                          <CommentMetaEnd>
+                            <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
+                              May 20, 2026 12:30 AM
+                            </SM>
+                            <NewCommentDot aria-label="New comment" />
+                          </CommentMetaEnd>
                         </div>
                         <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
                           Deployment team is online and ready to begin. Final

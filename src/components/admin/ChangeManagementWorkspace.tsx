@@ -23,6 +23,7 @@ import {
 } from '@zendesk-ui/react-components';
 import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import { defaultPlaybooks } from './ChangeManagementTemplates';
 
 // Flora exposes these as compound subcomponents of Modal / Field.
 const Header = Modal.Header;
@@ -350,6 +351,16 @@ function ChangeManagementWorkspaceContent() {
   const [showActivateModal, setShowActivateModal] = useState(false);
   const [versionToActivate, setVersionToActivate] = useState<string>('');
 
+  // Show a one-time prompt right after a policy is published, pointing to the
+  // playbooks it generated that still need review and activation. Captured on
+  // mount so it survives the history.replaceState cleanup above.
+  const [showPublishAlert, setShowPublishAlert] = useState(
+    () => Boolean(location.state?.activated),
+  );
+  const newPlaybookCount = defaultPlaybooks.filter(
+    (p) => p.status === 'draft',
+  ).length;
+
   const documentName = policyDocument || DEFAULT_POLICY_DOCUMENT;
 
   const handleFileSelect = (files: File[]) => {
@@ -477,7 +488,7 @@ function ChangeManagementWorkspaceContent() {
         <Table.HeaderRow>
           <Table.HeaderCell width="15%">Version</Table.HeaderCell>
           <Table.HeaderCell width="25%">Modified by</Table.HeaderCell>
-          <Table.HeaderCell width="30%">Last modified</Table.HeaderCell>
+          <Table.HeaderCell width="30%">Last updated</Table.HeaderCell>
           <Table.HeaderCell width="30%" style={{ textAlign: 'right' }}>Actions</Table.HeaderCell>
         </Table.HeaderRow>
       </Table.Head>
@@ -540,7 +551,7 @@ function ChangeManagementWorkspaceContent() {
   const renderUploadModal = () => (
     <Modal onClose={handleCloseUploadModal}>
       <Header>
-        {phase === 'active' ? 'Upload new policy document' : 'Upload policy document'}
+        {phase === 'active' ? 'Add new policy document' : 'Add policy document'}
         <ModalClose aria-label="Close modal" />
       </Header>
       <Body>
@@ -583,7 +594,7 @@ function ChangeManagementWorkspaceContent() {
           Cancel
         </Button>
         <Button isPrimary onClick={handleSaveFile}>
-          Save
+          Add
         </Button>
       </Footer>
     </Modal>
@@ -721,6 +732,30 @@ function ChangeManagementWorkspaceContent() {
         </Button>
       </PageHeaderWithActions>
 
+      {showPublishAlert && newPlaybookCount > 0 && (
+        <div style={{ marginBottom: 24 }}>
+          <Alert type="info">
+            <Alert.Title>Review your new playbooks</Alert.Title>
+            <Alert.Paragraph>
+              {`Publishing this policy created ${newPlaybookCount} ${
+                newPlaybookCount === 1 ? 'playbook' : 'playbooks'
+              }. Review and activate ${
+                newPlaybookCount === 1 ? 'it' : 'them'
+              } to start using ${newPlaybookCount === 1 ? 'it' : 'them'}.`}
+            </Alert.Paragraph>
+            <div style={{ marginTop: 12 }}>
+              <Button isLink onClick={() => navigate('./templates')}>
+                Review playbooks
+              </Button>
+            </div>
+            <Alert.Close
+              aria-label="Dismiss"
+              onClick={() => setShowPublishAlert(false)}
+            />
+          </Alert>
+        </div>
+      )}
+
       <ContentCard>
         <VersionCardHeader>
           <VersionCardTitleRow>
@@ -830,7 +865,7 @@ function ChangeManagementWorkspaceContent() {
             <MetaValue>Sarah Chen</MetaValue>
           </MetaItemBlock>
           <MetaItemBlock>
-            <MetaLabel>Last modified</MetaLabel>
+            <MetaLabel>Last updated</MetaLabel>
             <MetaValue>Jun 16, 2026</MetaValue>
           </MetaItemBlock>
         </MetaGrid>

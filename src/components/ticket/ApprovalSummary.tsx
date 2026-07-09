@@ -1,3 +1,4 @@
+import { useState } from "react";
 import styled from "styled-components";
 import {
   Button,
@@ -6,6 +7,7 @@ import {
   PALETTE,
   Progress,
   SM,
+  Stepper,
   Tag,
 } from "@zendesk-ui/react-components";
 // No Flora equivalents yet — Garden fallbacks.
@@ -176,6 +178,30 @@ const ApproverTiles = styled.div<{ $stacked?: boolean }>`
     p.$stacked ? "1fr" : "repeat(3, minmax(0, 1fr))"};
 `;
 
+// Step label content: the step name plus an aggregate status pill.
+const StepLabelRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+// Tiles inside an expanded step — 3 per row.
+const StepTiles = styled(ApproverTiles)`
+  margin-top: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+`;
+
+// Garden's vertical stepper adds bottom padding/margin under each step's
+// content to make room for the connector line. Drop it on the last step so the
+// card's bottom padding matches the single-grid layout.
+const SteppedApprovals = styled.div`
+  [data-garden-id="accordions.step"]:last-child
+    [data-garden-id="accordions.step_content"] {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+`;
+
 const ApproverTile = styled.button`
   display: flex;
   flex-direction: column;
@@ -314,6 +340,10 @@ interface ApprovalSummaryProps {
   stacked?: boolean;
   // Hide the built-in header when the surrounding container already has one.
   hideHeader?: boolean;
+  // Prototype layout: "stepped" is the sequential Stepper, "single" is the
+  // original flat parallel grid of every approver. Controlled by the parent
+  // (toggled by clicking the surrounding card).
+  layout?: "stepped" | "single";
 }
 
 export default function ApprovalSummary({
@@ -326,10 +356,69 @@ export default function ApprovalSummary({
   onSelectApproval,
   stacked = false,
   hideHeader = false,
+  layout = "stepped",
 }: ApprovalSummaryProps) {
   const total = approvals.length;
-  const approvedCount = approvals.filter((a) => a.status === "approved").length;
-  const percent = total === 0 ? 0 : Math.round((approvedCount / total) * 100);
+
+  // Sequential approval steps: the first 3 approvers gate step 1, the rest
+  // gate step 2. Clicking a step label expands its approver tiles.
+  const steps = [approvals.slice(0, 3), approvals.slice(3)].filter(
+    (group) => group.length > 0,
+  );
+  const [activeStep, setActiveStep] = useState(0);
+
+  const isStepped = !stacked && layout === "stepped";
+
+  // Stepped view reports progress by step — a step counts as approved only once
+  // you move past it, so it tracks the selected step (0 while on step 1, 1 once
+  // you jump into step 2). The single grid and the flat side-panel list report
+  // by approver, using the raw approved count.
+  const progressValue = isStepped
+    ? activeStep
+    : approvals.filter((a) => a.status === "approved").length;
+  const progressTotal = isStepped ? steps.length : total;
+  const progressUnit = isStepped ? "steps" : "approved";
+  const percent =
+    progressTotal === 0
+      ? 0
+      : Math.round((progressValue / progressTotal) * 100);
+
+  // Upcoming steps haven't been reached yet, so their tiles show no status or
+  // comment activity — just who's on the approval.
+  const renderTile = (approval: ApprovalRequest, showStatus: boolean) => (
+    <ApproverTile
+      key={approval.id}
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelectApproval?.(approval.id);
+      }}
+    >
+      <TileTop>
+        <TileIcon>
+          {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
+        </TileIcon>
+        <TileText>
+          <TileRole>{approval.isGroup ? "Group" : "User"}</TileRole>
+          <TileName>{approval.title}</TileName>
+        </TileText>
+      </TileTop>
+      {showStatus && (
+        <TileFooter>
+          <StatusPill $status={approval.status}>
+            {statusLabel(approval.status)}
+          </StatusPill>
+          {approval.comments ? (
+            <RowComments>
+              <CommentIcon />
+              {approval.comments}{" "}
+              {approval.comments === 1 ? "comment" : "comments"}
+            </RowComments>
+          ) : null}
+        </TileFooter>
+      )}
+    </ApproverTile>
+  );
 
   return (
     <>
@@ -342,16 +431,22 @@ export default function ApprovalSummary({
                 <Progress
                   value={percent}
                   size="medium"
-                  aria-label={`${approvedCount} of ${total} approvals complete`}
+                  aria-label={`${progressValue} of ${progressTotal} ${progressUnit}`}
                 />
               </div>
               <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
-                {approvedCount} of {total} approved
+                {progressValue} of {progressTotal} {progressUnit}
               </SM>
             </HeaderProgress>
           </HeaderTitleRow>
           {onViewAll && (
-            <Button isBasic onClick={onViewAll}>
+            <Button
+              isBasic
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewAll();
+              }}
+            >
               View all
             </Button>
           )}
@@ -375,9 +470,11 @@ export default function ApprovalSummary({
             <MetaRow>
               <MetaLabel>Status</MetaLabel>
               <MetaValue>
-                <Tag hue={approvedCount === total ? "green" : "blue"}>
+                <Tag hue={progressValue === progressTotal ? "green" : "blue"}>
                   <span>
-                    {approvedCount === total ? "Approved" : "Decision pending"}
+                    {progressValue === progressTotal
+                      ? "Approved"
+                      : "Decision pending"}
                   </span>
                 </Tag>
               </MetaValue>
@@ -385,12 +482,12 @@ export default function ApprovalSummary({
 
             <ProgressBlock>
               <ProgressLabel>
-                {approvedCount} of {total} approved
+                {progressValue} of {progressTotal} {progressUnit}
               </ProgressLabel>
               <Progress
                 value={percent}
                 size="medium"
-                aria-label={`${approvedCount} of ${total} approvals complete`}
+                aria-label={`${progressValue} of ${progressTotal} ${progressUnit}`}
               />
             </ProgressBlock>
           </InfoColumn>
@@ -428,38 +525,50 @@ export default function ApprovalSummary({
             </ApproverList>
           </ApprovalsColumn>
         </Body>
-      ) : (
+      ) : layout === "single" ? (
         <ApproverTiles>
-          {approvals.map((approval) => (
-            <ApproverTile
-              key={approval.id}
-              type="button"
-              onClick={() => onSelectApproval?.(approval.id)}
-            >
-              <TileTop>
-                <TileIcon>
-                  {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
-                </TileIcon>
-                <TileText>
-                  <TileRole>{approval.isGroup ? "Group" : "User"}</TileRole>
-                  <TileName>{approval.title}</TileName>
-                </TileText>
-              </TileTop>
-              <TileFooter>
-                <StatusPill $status={approval.status}>
-                  {statusLabel(approval.status)}
-                </StatusPill>
-                {approval.comments ? (
-                  <RowComments>
-                    <CommentIcon />
-                    {approval.comments}{" "}
-                    {approval.comments === 1 ? "comment" : "comments"}
-                  </RowComments>
-                ) : null}
-              </TileFooter>
-            </ApproverTile>
-          ))}
+          {approvals.map((approval) => renderTile(approval, true))}
         </ApproverTiles>
+      ) : (
+        <SteppedApprovals>
+        <Stepper activeIndex={activeStep}>
+          {steps.map((group, index) => {
+            // The selected step is the current position in the sequence: prior
+            // steps are done (Approved), the selected one is Pending, and later
+            // steps haven't been reached yet (no status shown).
+            const isUpcoming = index > activeStep;
+            const labelStatus: ApprovalRequest["status"] =
+              index < activeStep ? "approved" : "pending";
+            return (
+              <Stepper.Step key={index}>
+                <Stepper.Label
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveStep(index);
+                  }}
+                  style={{ cursor: "pointer" }}
+                >
+                  <StepLabelRow>
+                    <span>Step {index + 1}</span>
+                    {!isUpcoming && (
+                      <StatusPill $status={labelStatus}>
+                        {statusLabel(labelStatus)}
+                      </StatusPill>
+                    )}
+                  </StepLabelRow>
+                </Stepper.Label>
+                <Stepper.Content>
+                  <StepTiles>
+                    {group.map((approval) =>
+                      renderTile(approval, !isUpcoming),
+                    )}
+                  </StepTiles>
+                </Stepper.Content>
+              </Stepper.Step>
+            );
+          })}
+        </Stepper>
+        </SteppedApprovals>
       )}
     </>
   );

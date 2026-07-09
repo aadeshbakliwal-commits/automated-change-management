@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   Button,
@@ -16,6 +16,7 @@ import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { ApproverTagContent } from "../ApproverTag";
+import { useFitTagCount } from "../useFitTagCount";
 
 const APPROVER_GROUPS = [
   "Change Advisory Board (CAB)",
@@ -83,11 +84,9 @@ const FormActions = styled.div`
   justify-content: flex-end;
 `;
 
-const Footer = styled.div`
+const WithdrawRow = styled.div`
   display: flex;
-  justify-content: flex-end;
-  padding: 12px 20px;
-  flex-shrink: 0;
+  margin-top: 24px;
 `;
 
 export interface ApprovalDraft {
@@ -125,6 +124,9 @@ export default function ApprovalRequestsList({
   const [approvers, setApprovers] = useState<string[]>(
     savedDraft?.approvers.map((a) => a.name) ?? [],
   );
+  // Fit as many approver tags as the combobox width allows, then "+ N more".
+  const approverWrapRef = useRef<HTMLDivElement>(null);
+  const approverMaxTags = useFitTagCount(approvers, approverWrapRef);
 
   // The approval draft auto-persists as the form changes, so it's saved along
   // with the rest of the change via the main "Save draft" action — no separate
@@ -156,10 +158,11 @@ export default function ApprovalRequestsList({
               <ComboField.Hint>
                 Those who approve or deny the request
               </ComboField.Hint>
+              <div ref={approverWrapRef} style={{ minWidth: 0 }}>
               <ApproverCombobox
                 isAutocomplete
                 isMultiselectable
-                maxTags={1}
+                maxTags={approverMaxTags}
                 placeholder={
                   approvers.length > 0 ? undefined : "Search users and groups"
                 }
@@ -195,6 +198,7 @@ export default function ApprovalRequestsList({
                   ))}
                 </OptGroup>
               </ApproverCombobox>
+              </div>
             </ComboField>
           </FormRow>
           <FormRow>
@@ -242,12 +246,12 @@ export default function ApprovalRequestsList({
           approvals={approvals}
           onSelectApproval={onSelectApproval}
         />
+        {canWithdraw && (
+          <WithdrawRow>
+            <Button>Withdraw request</Button>
+          </WithdrawRow>
+        )}
       </Content>
-      {canWithdraw && (
-        <Footer>
-          <Button>Withdraw request</Button>
-        </Footer>
-      )}
     </Container>
   );
 }

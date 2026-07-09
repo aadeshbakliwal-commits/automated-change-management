@@ -22,12 +22,12 @@ import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 import MonitorIcon from '@zendesk-ui/assets/icons/20px/monitor-fill.svg?react';
 import FlowIcon from '@zendesk-ui/assets/icons/20px/flow-fill.svg?react';
 import LayoutGridIcon from '@zendesk-ui/assets/icons/20px/dots-horizontal-fill.svg?react';
-import CheckSquareIcon from '@zendesk-ui/assets/icons/20px/check-square-fill.svg?react';
 import RocketIcon from '@zendesk-ui/assets/icons/20px/rocket-fill.svg?react';
 import GearIcon from '@zendesk-ui/assets/icons/20px/gear-fill.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
 import DatabaseIcon from '@zendesk-ui/assets/icons/20px/database-fill.svg?react';
 import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+import ChangeManagementIcon from '../../icons/change-management-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
 
@@ -269,7 +269,7 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
         </Nav.Item>
 
         <Nav.Item
-          icon={<CheckSquareIcon />}
+          icon={<ChangeManagementIcon />}
           isCurrent={selectedNavItem === 'itsm'}
           onAction={() => setSelectedNavItem('itsm')}
         >

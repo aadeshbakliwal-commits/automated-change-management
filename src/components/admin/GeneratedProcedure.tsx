@@ -307,7 +307,7 @@ export default function GeneratedProcedure() {
 
   const getRiskColor = (risk: 'low' | 'medium' | 'high') => {
     switch (risk) {
-      case 'low': return 'green';
+      case 'low': return 'kale';
       case 'medium': return 'yellow';
       case 'high': return 'red';
     }

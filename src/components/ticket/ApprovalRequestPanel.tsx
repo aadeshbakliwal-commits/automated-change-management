@@ -183,6 +183,22 @@ const APPROVAL_DATA: Record<
     date: "Dec 21, 2025",
     isGroup: false,
   },
+  "4": {
+    title: "Infrastructure Team",
+    description: "Deployment window and capacity review",
+    approver: "Infrastructure Team",
+    status: "pending",
+    date: "Dec 19, 2025",
+    isGroup: true,
+  },
+  "5": {
+    title: "Line Manager",
+    description: "Business justification and budget sign-off",
+    approver: "Priya Patel",
+    status: "approved",
+    date: "Dec 17, 2025",
+    isGroup: false,
+  },
 };
 
 export default function ApprovalRequestPanel({

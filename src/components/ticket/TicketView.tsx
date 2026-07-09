@@ -531,6 +531,14 @@ function TicketViewBody({
   const [showRollbackModal, setShowRollbackModal] = useState(false);
   const [rollbackReasonInput, setRollbackReasonInput] = useState("");
   const [rollbackReasonError, setRollbackReasonError] = useState(false);
+
+  // Closing is irreversible, so it's gated behind a confirmation modal. The
+  // pending action distinguishes a clean close ("complete") from a close after
+  // rollback ("close").
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [pendingClose, setPendingClose] = useState<"complete" | "close" | null>(
+    null,
+  );
   const [closedAfterRollback, setClosedAfterRollback] = useState(false);
   const isRolledBack = rollbackReason != null && !isCanceled;
 
@@ -538,7 +546,7 @@ function TicketViewBody({
   const headerStatusLabel = isCanceled
     ? "Canceled"
     : closedAfterRollback
-      ? "Closed"
+      ? "Canceled"
       : isRolledBack
         ? "Rolled back"
         : STAGE_LABELS[currentStatus];
@@ -563,6 +571,18 @@ function TicketViewBody({
     setShowRollbackModal(false);
   };
 
+  const handleConfirmClose = () => {
+    if (pendingClose === "close") {
+      // Close after a rollback — keep the rollback reason and warning banner.
+      setClosedAfterRollback(true);
+    } else {
+      // Clean close from Implementation.
+      setCurrentStatus("Closed");
+    }
+    setShowCloseModal(false);
+    setPendingClose(null);
+  };
+
   const handleTransition = (action: string) => {
     if (action === "cancel-request") {
       setCancelReasonInput("");
@@ -585,16 +605,18 @@ function TicketViewBody({
       return;
     }
 
-    // "Submit to closed" from Implementation — a clean close (green success).
-    if (action === "complete") {
-      setCurrentStatus("Closed");
+    // Close after a rollback finalizes straight away — the rollback reason is
+    // already captured and shown in the banner, so there's nothing more to ask.
+    if (action === "close") {
+      setClosedAfterRollback(true);
       return;
     }
 
-    // "Close change" from the rollback state — keeps the rollback reason and
-    // shows a warning instead of the success banner.
-    if (action === "close") {
-      setClosedAfterRollback(true);
+    // "Submit to close" from Implementation is a clean close — confirm first,
+    // since closing locks the change (no more edits or rollback).
+    if (action === "complete") {
+      setPendingClose(action);
+      setShowCloseModal(true);
       return;
     }
 
@@ -761,6 +783,7 @@ function TicketViewBody({
                     </ConsolidatedHeader>
                   </StickyHeaderWrapper>
                 }
+                changeId={changeId ?? "CHG-1234"}
                 currentStage={currentStatus as Stage}
                 stages={stages}
                 cancelReason={cancelReason}
@@ -946,6 +969,8 @@ function TicketViewBody({
           onToggleApprovals={handleToggleApprovals}
           isLinkedOpen={isLinkedPanelOpen}
           onToggleLinked={handleToggleLinked}
+          hasCommentsUpdate={!(isCommentsPanelOpen || approvalFromComments)}
+          hasApprovalsUpdate={!(isApprovalsPanelOpen && !approvalFromComments)}
         />
       </ContentRow>
 
@@ -1041,6 +1066,40 @@ function TicketViewBody({
             </Button>
             <Button isPrimary isDanger onClick={handleConfirmRollback}>
               Roll back change
+            </Button>
+          </ModalFooter>
+        </Modal>
+      )}
+
+      {showCloseModal && (
+        <Modal
+          onClose={() => {
+            setShowCloseModal(false);
+            setPendingClose(null);
+          }}
+        >
+          <ModalHeader>
+            Close this change
+            <ModalClose aria-label="Close modal" />
+          </ModalHeader>
+          <ModalBody>
+            Once you close this change, you can't make further changes or roll it
+            back.
+          </ModalBody>
+          <ModalFooter
+            style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
+          >
+            <Button
+              isBasic
+              onClick={() => {
+                setShowCloseModal(false);
+                setPendingClose(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button isPrimary onClick={handleConfirmClose}>
+              Close change
             </Button>
           </ModalFooter>
         </Modal>
