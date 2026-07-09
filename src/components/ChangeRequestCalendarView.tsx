@@ -99,6 +99,174 @@ const WeekGrid = styled.div`
   overflow: hidden;
 `;
 
+/* ── Google-Calendar-style time grid ─────────────────────────── */
+
+// Each hour row is 60px tall → 1px = 1 minute
+const HOUR_HEIGHT = 60;
+
+const TimeGrid = styled.div`
+  display: flex;
+  flex-direction: column;
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: 4px;
+  overflow: hidden;
+  background: ${PALETTE.white};
+`;
+
+const TimeGridHeader = styled.div`
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+  background: ${PALETTE.white};
+  position: sticky;
+  top: 0;
+  z-index: 3;
+`;
+
+const TimeGridHeaderCell = styled.div<{ $isToday?: boolean }>`
+  padding: 8px 4px;
+  text-align: center;
+  border-left: 1px solid ${PALETTE.grey[200]};
+  &:first-child { border-left: none; }
+`;
+
+const TimeGridDayName = styled.div<{ $isToday?: boolean }>`
+  font-size: 11px;
+  font-weight: 600;
+  color: ${p => p.$isToday ? PALETTE.blue[600] : PALETTE.grey[600]};
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+`;
+
+const TimeGridDayNum = styled.div<{ $isToday?: boolean }>`
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  margin: 2px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: ${p => p.$isToday ? 700 : 400};
+  color: ${p => p.$isToday ? PALETTE.white : PALETTE.grey[900]};
+  background: ${p => p.$isToday ? PALETTE.blue[600] : 'transparent'};
+`;
+
+const TimeGridBody = styled.div`
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  position: relative;
+  height: ${24 * HOUR_HEIGHT}px;
+  overflow-y: auto;
+`;
+
+const TimeGutter = styled.div`
+  position: relative;
+  border-right: 1px solid ${PALETTE.grey[200]};
+`;
+
+const TimeGutterLabel = styled.div`
+  position: absolute;
+  right: 6px;
+  font-size: 10px;
+  color: ${PALETTE.grey[500]};
+  line-height: 1;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  user-select: none;
+`;
+
+const TimeGridDayCol = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean }>`
+  position: relative;
+  border-left: 1px solid ${PALETTE.grey[200]};
+  background: ${p => p.$hasBlackout ? PALETTE.red[100] + '55' : p.$isToday ? PALETTE.blue[100] + '22' : PALETTE.white};
+`;
+
+const HourLine = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid ${PALETTE.grey[200]};
+  pointer-events: none;
+`;
+
+const HalfHourLine = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed ${PALETTE.grey[100]};
+  pointer-events: none;
+`;
+
+const TimeGridEvent = styled.div<{ $type: string; $hasConflict?: boolean }>`
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  overflow: hidden;
+  cursor: pointer;
+  z-index: 2;
+  border-left: 3px solid ${p => {
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[600];
+      case 'Standard':  return PALETTE.green[600];
+      case 'Normal':    return PALETTE.blue[500];
+      default:          return PALETTE.grey[400];
+    }
+  }};
+  background: ${p => {
+    if (p.$hasConflict) return PALETTE.red[100];
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[100];
+      case 'Standard':  return PALETTE.green[100];
+      case 'Normal':    return PALETTE.blue[100];
+      default:          return PALETTE.grey[100];
+    }
+  }};
+  &:hover { filter: brightness(0.96); }
+`;
+
+const TimeGridEventTitle = styled.div`
+  font-size: 11px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 14px;
+`;
+
+const TimeGridEventTime = styled.div`
+  font-size: 10px;
+  color: ${PALETTE.grey[600]};
+  line-height: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+const CurrentTimeLine = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: ${PALETTE.red[600]};
+  z-index: 4;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: ${PALETTE.red[600]};
+  }
+`;
+
 /* ── Schedule view ─────────────────────────────────────────────── */
 
 const ScheduleContainer = styled.div`
@@ -1021,6 +1189,114 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
+  // ── Google-Calendar-style week view ──────────────────────────
+  const HOUR_H = 60; // px per hour
+  const todayStr = toLocalDateStr(new Date());
+  const now = new Date();
+  const currentMinuteOffset = now.getHours() * HOUR_H + (now.getMinutes() / 60) * HOUR_H;
+
+  const parseScheduledTime = (scheduled: string) => {
+    const m = scheduled.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s+UTC$/);
+    if (!m) return { hour: 9, minute: 0 };
+    return { hour: parseInt(m[4], 10), minute: parseInt(m[5], 10) };
+  };
+
+  const getEventsForDayCol = (date: Date) => {
+    const dateStr = toLocalDateStr(date);
+    return data.filter(c => {
+      const m = c.scheduled.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? m[0] === dateStr : false;
+    });
+  };
+
+  const fmtHourLabel = (h: number) =>
+    h === 0 ? '' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`;
+
+  const fmtShortTime = (hour: number, min: number) => {
+    const ampm = hour < 12 ? 'AM' : 'PM';
+    const h = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    return min === 0 ? `${h} ${ampm}` : `${h}:${String(min).padStart(2, '0')} ${ampm}`;
+  };
+
+  const weekViewDays: Date[] = getWeekDays();
+
+  const weekViewNode = (
+    <TimeGrid>
+      <TimeGridHeader>
+        <div style={{ borderRight: `1px solid ${PALETTE.grey[200]}` }} />
+        {weekViewDays.map((date, i) => {
+          const today = toLocalDateStr(date) === todayStr;
+          const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+          const dayNum = date.getDate();
+          return (
+            <TimeGridHeaderCell key={i} $isToday={today}>
+              <TimeGridDayName $isToday={today}>{dayName}</TimeGridDayName>
+              <TimeGridDayNum $isToday={today}>{dayNum}</TimeGridDayNum>
+            </TimeGridHeaderCell>
+          );
+        })}
+      </TimeGridHeader>
+
+      <div style={{ overflowY: 'auto', maxHeight: 580 }}>
+        <TimeGridBody>
+          <TimeGutter>
+            {Array.from({ length: 24 }, (_, h) => (
+              <TimeGutterLabel key={h} style={{ top: h * HOUR_H }}>
+                {fmtHourLabel(h)}
+              </TimeGutterLabel>
+            ))}
+          </TimeGutter>
+
+          {weekViewDays.map((date, dayIndex) => {
+            const today = toLocalDateStr(date) === todayStr;
+            const events = getEventsForDayCol(date);
+            const blackout = hasBlackout(date);
+
+            return (
+              <TimeGridDayCol key={dayIndex} $isToday={today} $hasBlackout={blackout}>
+                {Array.from({ length: 24 }, (_, h) => (
+                  <div key={h}>
+                    <HourLine style={{ top: h * HOUR_H }} />
+                    <HalfHourLine style={{ top: h * HOUR_H + HOUR_H / 2 }} />
+                  </div>
+                ))}
+
+                {today && <CurrentTimeLine style={{ top: currentMinuteOffset }} />}
+
+                {events.map(change => {
+                  const { hour, minute } = parseScheduledTime(change.scheduled);
+                  const topPx = hour * HOUR_H + (minute / 60) * HOUR_H;
+                  const durationH = change.scheduledEnd ? Math.max(1, getChangeDuration(change)) : 1;
+                  const heightPx = Math.max(24, durationH * HOUR_H - 4);
+                  const conflict = hasConflict(change);
+                  return (
+                    <TimeGridEvent
+                      key={change.id}
+                      $type={change.type}
+                      $hasConflict={conflict}
+                      style={{ top: topPx + 1, height: heightPx }}
+                      onClick={() => handleChangeClick(change)}
+                      tabIndex={0}
+                      aria-label={`${change.id}: ${change.subject}, ${change.type}, ${change.status}`}
+                      onKeyDown={(e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleChangeClick(change); }
+                      }}
+                    >
+                      <TimeGridEventTitle>{change.id} · {change.subject}</TimeGridEventTitle>
+                      {heightPx > 32 && (
+                        <TimeGridEventTime>{fmtShortTime(hour, minute)} · {change.status}</TimeGridEventTime>
+                      )}
+                    </TimeGridEvent>
+                  );
+                })}
+              </TimeGridDayCol>
+            );
+          })}
+        </TimeGridBody>
+      </div>
+    </TimeGrid>
+  );
+
   // Stats for the visible month
   const visibleMonth = currentDate.getMonth();
   const visibleYear = currentDate.getFullYear();
@@ -1161,53 +1437,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               );
             })}
           </div>
-        ) : viewMode === 'week' ? (
-          <WeekGrid>
-            <WeekRow>
-              <TimeLabel></TimeLabel>
-              {getWeekDays().map((date: Date, index: number) => (
-                <DayHeader key={index}>
-                  {date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-                </DayHeader>
-              ))}
-            </WeekRow>
-            {Array.from({ length: 24 }, (_, hour) => (
-              <WeekRow key={hour}>
-                <TimeLabel>{hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}</TimeLabel>
-                {getWeekDays().map((date: Date, dayIndex: number) => {
-                  const changes = getChangesForDate(date);
-                  return (
-                    <WeekDayCell key={dayIndex} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
-                      {changes.map((change: any) => (
-                        <ChangeBlock
-                          key={`${change.id}-${date.toISOString()}`}
-                          $type={change.type}
-                          $hasConflict={hasConflict(change)}
-                          $position={change.position}
-                          onClick={() => handleChangeClick(change)}
-                        >
-                          {change.isStart && (
-                            <ChangeBlockHeader>
-                              {hasConflict(change) && <ConflictBadge title="Conflict: overlaps with a freeze window">!</ConflictBadge>}
-                              <ChangeBlockId>{change.id}</ChangeBlockId>
-                              <ChangeBlockTitle>{change.subject}</ChangeBlockTitle>
-                              <StatusPill $status={change.status}>{change.status}</StatusPill>
-                            </ChangeBlockHeader>
-                          )}
-                          {!change.isStart && change.duration > 1 && (
-                            <ChangeBlockMeta style={{ fontStyle: 'italic', opacity: 0.7 }}>
-                              (continued)
-                            </ChangeBlockMeta>
-                          )}
-                        </ChangeBlock>
-                      ))}
-                    </WeekDayCell>
-                  );
-                })}
-              </WeekRow>
-            ))}
-          </WeekGrid>
-        ) : (
+        ) : viewMode === 'week' ? weekViewNode : (
           /* ── Schedule view ───────────────────────────────────── */
           <ScheduleContainer role="feed" aria-label="Schedule of change requests for the week">
             {getScheduleDays().map((date: Date) => {
