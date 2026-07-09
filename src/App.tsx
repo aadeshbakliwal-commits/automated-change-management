@@ -17,6 +17,7 @@ import AdminCenterV3 from './pages/v3-snapshot/AdminCenter';
 import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
 import AdminCenterV5 from './pages/v5-snapshot/AdminCenter';
 import AdminCenterV6 from './pages/v6-snapshot/AdminCenter';
+import StatusStepperLab from './pages/StatusStepperLab';
 import { getLatestVersion, getVersion } from './versions';
 import StatusRiskExplore from './pages/StatusRiskExplore';
 import PlaybooksFinal from './pages/PlaybooksFinal';
@@ -107,6 +108,8 @@ function App() {
           <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
           <Route path="/explore/status-risk" element={<StatusRiskExplore />} />
           <Route path="/explore/playbooks" element={<PlaybooksFinal />} />
+          {/* Standalone design-exploration lab (not linked in the prototype) */}
+          <Route path="/lab/status-stepper" element={<StatusStepperLab />} />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

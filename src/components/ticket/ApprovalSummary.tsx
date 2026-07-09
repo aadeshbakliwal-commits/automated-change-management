@@ -346,7 +346,7 @@ export default function ApprovalSummary({
                 />
               </div>
               <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
-                {approvedCount}/{total}
+                {approvedCount} of {total} approved
               </SM>
             </HeaderProgress>
           </HeaderTitleRow>

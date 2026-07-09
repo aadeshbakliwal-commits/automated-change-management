@@ -66,8 +66,10 @@ const ContentArea = styled.div`
   margin: 0;
 `;
 
-const ApprovalsContent = styled.div`
-  max-width: 700px;
+// Shared width for the wizard's form steps (basics, details, schedule,
+// approvals). The playbook-selection grid keeps the wider ContentArea width.
+const StepContent = styled.div`
+  max-width: 600px;
 `;
 
 // Approver selections render as rounded grey pills with a leading avatar,
@@ -608,7 +610,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Label>
                 <Stepper.Content>
             {currentStep === 1 && (
-              <>
+              <StepContent>
                   <FormSection>
                     <Field>
                       <Label>
@@ -699,7 +701,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       </Combobox>
                     </ComboField>
                   </FormSection>
-              </>
+              </StepContent>
             )}
                 </Stepper.Content>
               </Stepper.Step>
@@ -707,7 +709,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 <Stepper.Label>The details</Stepper.Label>
                 <Stepper.Content>
             {currentStep === 2 && (
-              <>
+              <StepContent>
                   <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
                     The playbook you selected defines these additional details. You can update them later.
                   </Hint>
@@ -753,7 +755,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       />
                     </Field>
                   </FormSection>
-              </>
+              </StepContent>
             )}
                 </Stepper.Content>
               </Stepper.Step>
@@ -798,7 +800,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                                 {formatWindowTime(rec.start, rec.end)}
                               </Tiles.Description>
                               <SlotTags>
-                                {rec.recommended && (
+                                {rec.recommended && schedulingWindow !== rec.id && (
                                   <Tag hue="blue" size="small">
                                     <span>Recommended</span>
                                   </Tag>
@@ -866,7 +868,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Label>
                 <Stepper.Content>
             {currentStep === 4 && (
-              <ApprovalsContent>
+              <StepContent>
                   <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
                     Request the approvals this change needs. You can update them later.
                   </Hint>
@@ -943,7 +945,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       />
                     </Field>
                   </FormSection>
-              </ApprovalsContent>
+              </StepContent>
             )}
                 </Stepper.Content>
               </Stepper.Step>

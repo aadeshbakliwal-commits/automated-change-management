@@ -424,7 +424,7 @@
   var S = {
     cfg: null, store: null, online: false, isLocal: false, name: '',
     threads: [], commentMode: false, filter: 'open',
-    host: null, shadow: null, ui: {}, activeThreadId: null
+    host: null, shadow: null, ui: {}, activeThreadId: null, gone: false
   };
 
   function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
@@ -719,6 +719,23 @@
     }
     applyHidden();
     if (!on) renderPins();
+  }
+
+  // Fully remove the widget from the screen (toolbar, pins, panels — everything).
+  // Unlike setHidden (which collapses to a small handle), nothing stays visible.
+  // Press "H" to bring it back.
+  function setGone(on) {
+    S.gone = on;
+    if (on) {
+      closePanel();
+      closePopover();
+      closeComposer();
+      setCommentMode(false);
+      if (S.host) S.host.style.display = 'none';
+    } else {
+      if (S.host) S.host.style.display = '';
+      renderPins();
+    }
   }
 
   function setCommentMode(on) {
@@ -1149,7 +1166,7 @@
     reply.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !replyBtn.disabled) doReply();
     });
-    pop.querySelector('[data-close]').addEventListener('click', closePopover);
+    pop.querySelector('[data-close]').addEventListener('click', function () { setGone(true); });
     replyBtn.addEventListener('click', doReply);
     pop.querySelector('[data-resolve]').addEventListener('click', function () {
       S.store.setResolved(t.id, !t.resolved).then(refresh).then(function () {
@@ -1258,7 +1275,7 @@
       );
       S.shadow.appendChild(panel);
       S.ui.panel = panel;
-      panel.querySelector('[data-close]').addEventListener('click', closePanel);
+      panel.querySelector('[data-close]').addEventListener('click', function () { setGone(true); });
       panel.querySelectorAll('.dc-seg button').forEach(function (b) {
         b.addEventListener('click', function () { S.filter = b.dataset.f; renderPins(); renderPanel(); });
       });
@@ -1506,12 +1523,13 @@
       if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget()) {
         var k = e.key ? e.key.toLowerCase() : '';
         if (k === 'c') {
-          if (S.hidden) return; // widget collapsed — nothing to comment with
+          if (S.hidden || S.gone) return; // widget collapsed/removed — nothing to comment with
           e.preventDefault();
           setCommentMode(!S.commentMode);
         } else if (k === 'h') {
           e.preventDefault();
-          setHidden(!S.hidden); // H both hides and shows the widget
+          if (S.gone) setGone(false); // restore a fully-removed widget
+          else setHidden(!S.hidden);  // H both collapses and expands the toolbar
         }
       }
     });

@@ -43,7 +43,8 @@ const PageWrapper = styled.div`
   position: relative;
   box-sizing: border-box;
   min-width: 600px;
-  max-width: 880px;
+  /* Content width 1280px plus the left/right 40px gutters. */
+  max-width: 1360px;
 `;
 
 const BreadcrumbSection = styled.div`
@@ -98,7 +99,7 @@ const ActionFooter = styled.div`
 // Constrains the footer content to the same column width as the page content
 // above, so the actions align to the content's right edge (not the screen's).
 const ActionFooterInner = styled.div`
-  max-width: 880px;
+  max-width: 1360px;
   padding: 0 40px;
   box-sizing: border-box;
   display: flex;
@@ -502,17 +503,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const hasActiveVersion = localStorage.getItem('changeProcessActiveVersion') !== null;
   const existingActiveVersion = localStorage.getItem('changeProcessActiveVersion') || '1.0';
 
-  // Calculate next version
-  // For editing active version: increment minor (1.0 → 1.1)
-  // For creating new from scratch: increment major (1.0 → 2.0)
-  const versionParts = currentVersion.split('.');
-  const nextMinorVersion = `${versionParts[0]}.${parseInt(versionParts[1]) + 1}`;
-
+  // Calculate next version — every publish/upload/re-upload bumps the MAJOR
+  // version by 1 (1.0 → 2.0 → 3.0). There are no minor (1.x) versions.
   const existingVersionParts = existingActiveVersion.split('.');
   // First publish (no active version yet) starts at 1.0; otherwise bump the major version
   const nextMajorVersion = hasActiveVersion ? `${parseInt(existingVersionParts[0]) + 1}.0` : '1.0';
 
-  const nextVersion = isActiveVersion ? nextMinorVersion : nextMajorVersion;
+  const nextVersion = nextMajorVersion;
 
   const handleCancel = () => {
     navigate(-1); // Go back to the main change process page

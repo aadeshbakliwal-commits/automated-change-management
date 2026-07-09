@@ -648,7 +648,7 @@ function TicketViewBody({
             </Notification.Title>
             <Notification.Paragraph>
               All approvers must approve before this change can move to the next
-              stage.
+              status.
             </Notification.Paragraph>
             <Notification.Close aria-label="Close" onClick={close} />
           </Notification>

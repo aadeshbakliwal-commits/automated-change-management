@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 
 import {
   Accordion,
@@ -29,6 +29,7 @@ import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?r
 import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
 import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 const AISummaryIcon = () => (
   <svg
@@ -68,6 +69,7 @@ import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
 import type { Task, Comment, Stage } from "./TicketView";
 import { STAGE_LABELS } from "./TicketView";
+import { getStageTagColors } from "../stageColors";
 import ApprovalSummary from "./ApprovalSummary";
 import { LINKED_ITEMS } from "./LinkedResourcesPanel";
 import { MOCK_APPROVALS } from "./approvalsData";
@@ -497,8 +499,67 @@ const WellEmptyText = styled.div`
   max-width: 320px;
 `;
 
-const StageWell = styled(StyledWell)`
-  background: ${PALETTE.grey[100]};
+// Status "header" area: a full-bleed, status-colored radial gradient that wraps
+// any terminal-state banner plus the stage stepper, with a divider line below.
+// It bleeds up to just under the tabs (canceling TabContent's 20px + the
+// TabsContainer's 24px top padding) and out to the panel's side edges. The
+// active step's circle/label are tinted by the current status color; the active
+// step is targeted by position (Garden marks it only via internal state), so
+// $activeIndex must match the Stepper's activeIndex.
+const StageHeader = styled.div<{
+  $accentBg?: string;
+  $accentFg?: string;
+  $accentAlpha?: string;
+  $activeIndex?: number;
+}>`
+  /* Full-width band: the gradient + bottom divider span the whole panel. The
+     inner wrapper keeps the stepper aligned to the content column below. Pull up
+     by TabContent's 20px top padding so the band tucks under the tabs. */
+  margin: -20px 0 0;
+  padding: 32px 0 20px;
+  border-bottom: 1px solid ${PALETTE.grey[300]};
+  color: ${PALETTE.grey[900]};
+  /* Subtle top-to-bottom tint in the active status color, fading to white. The
+     status "background" tints are pastel [100]/[200] values, so dark text and
+     the step labels retain WCAG AA contrast across the whole gradient. */
+  background: ${(p) =>
+    p.$accentBg
+      ? `linear-gradient(180deg, ${p.$accentBg}${p.$accentAlpha ?? ""} 0%, ${PALETTE.white} 100%)`
+      : PALETTE.white};
+
+  /* White glow behind every circle for contrast against the gradient tint. */
+  [data-garden-id="accordions.step_icon"] {
+    box-shadow: 0 0 16px 8px ${PALETTE.white};
+  }
+
+  /* Only the active step is tinted; other steps keep Garden's default styling. */
+  ${(p) =>
+    p.$accentBg && p.$accentFg && p.$activeIndex != null
+      ? css`
+          ol > li:nth-of-type(${p.$activeIndex + 1})
+            [data-garden-id="accordions.step_icon"] {
+            background: ${p.$accentBg};
+            color: ${p.$accentFg};
+          }
+          ol > li:nth-of-type(${p.$activeIndex + 1})
+            [data-garden-id="accordions.step_label"] {
+            color: ${p.$accentFg};
+          }
+        `
+      : ""}
+`;
+
+// Constrains the header's banner + stepper to the same column as the content
+// below (TabsContainer: max-width 900, 24px side padding), so the steps stay
+// aligned even though the gradient band is full width.
+const StageHeaderInner = styled.div`
+  max-width: 900px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  /* Flora spacing between a terminal-state banner and the stepper. */
+  gap: 20px;
 `;
 
 const RequiredIndicator = styled.span`
@@ -787,6 +848,20 @@ export default function OrchestratedWorkspace({
         ? currentStageIndex + 1
         : currentStageIndex;
 
+  // Color the active step's circle with the current status color (mirrors the
+  // header status tag / terminal-state logic in TicketView).
+  const activeStatusLabel = isCanceled
+    ? "Canceled"
+    : isClosedAfterRollback
+      ? "Closed"
+      : isRolledBack
+        ? "Rolled back"
+        : STAGE_LABELS[currentStage];
+  const stepperAccent = getStageTagColors(activeStatusLabel);
+  // Implemented (yellow) is more saturated, so make its gradient tint more
+  // transparent to keep the header light.
+  const stepperAccentAlpha = activeStatusLabel === "Implemented" ? "aa" : "";
+
   // Prototype-only preview toggles: clicking a Tasks or Linked resources card
   // switches it between its full and empty state so both can be demoed.
   const [tasksPreviewEmpty, setTasksPreviewEmpty] = useState(true);
@@ -957,7 +1032,12 @@ export default function OrchestratedWorkspace({
 
   const renderDescriptionSection = () => (
     <>
-      <CardSection style={{ padding: currentStage === "Draft" ? "0" : "0 20px" }}>
+      <CardSection
+        style={{
+          padding: currentStage === "Draft" ? "0" : "0 20px",
+          maxWidth: 600,
+        }}
+      >
         {currentStage === "Draft" ? (
           <Field>
             <Field.Label>
@@ -1121,7 +1201,7 @@ export default function OrchestratedWorkspace({
                       <Progress value={percentage} size="medium" />
                     </div>
                     <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
-                      {completedCount}/{totalCount}
+                      {completedCount} of {totalCount} done
                     </SM>
                   </div>
                 </div>
@@ -1136,7 +1216,22 @@ export default function OrchestratedWorkspace({
                 </Button>
               </div>
 
-              {inProgressTasks.length > 0 && (
+              {openCount === 0 ? (
+                <WellEmpty>
+                  <WellEmptyIcon
+                    style={{
+                      background: PALETTE.green[100],
+                      color: PALETTE.green[700],
+                    }}
+                  >
+                    <CheckCircleIcon />
+                  </WellEmptyIcon>
+                  <WellEmptyTitle>All tasks done</WellEmptyTitle>
+                  <WellEmptyText>
+                    Every task for this change is complete.
+                  </WellEmptyText>
+                </WellEmpty>
+              ) : (
                 <>
                   <MD
                     isBold
@@ -1307,20 +1402,23 @@ export default function OrchestratedWorkspace({
         <WorkspaceContainer>
           <Tabs.TabPanel item="details">
             <TabContent>
-              <TabsContainer>
-                {/* SUCCESS / ERROR — terminal-state banner sits above the stage
-                    stepper. */}
-                {isCanceled && (
-                  <CardSection>
+                {/* STATUS HEADER — full-width status gradient + divider; the
+                    banner and stepper stay aligned to the column below. */}
+                <StageHeader
+                  $accentBg={stepperAccent.background}
+                  $accentFg={stepperAccent.color}
+                  $accentAlpha={stepperAccentAlpha}
+                  $activeIndex={stepperActiveIndex}
+                >
+                  <StageHeaderInner>
+                  {isCanceled && (
                     <Alert type="error">
                       <Alert.Title>Change request canceled</Alert.Title>
                       <Alert.Paragraph>{cancelReason}</Alert.Paragraph>
                     </Alert>
-                  </CardSection>
-                )}
+                  )}
 
-                {currentStage === "Closed" && !isCanceled && !isRolledBack && (
-                  <CardSection>
+                  {currentStage === "Closed" && !isCanceled && !isRolledBack && (
                     <Alert type="success">
                       <Alert.Title>Change closed</Alert.Title>
                       <Alert.Paragraph>
@@ -1328,30 +1426,23 @@ export default function OrchestratedWorkspace({
                         for the full history.
                       </Alert.Paragraph>
                     </Alert>
-                  </CardSection>
-                )}
+                  )}
 
-                {isClosedAfterRollback && (
-                  <CardSection>
-                    <Alert type="warning">
+                  {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
+                  {isClosedAfterRollback && (
+                    <Alert type="info">
                       <Alert.Title>Change closed after rollback</Alert.Title>
                       <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
                     </Alert>
-                  </CardSection>
-                )}
+                  )}
 
-                {isRolledBack && !isClosedAfterRollback && (
-                  <CardSection>
+                  {isRolledBack && !isClosedAfterRollback && (
                     <Alert type="warning">
                       <Alert.Title>Rollback in progress</Alert.Title>
                       <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
                     </Alert>
-                  </CardSection>
-                )}
+                  )}
 
-                {/* STAGE STEPPER */}
-                <CardSection>
-                  <StageWell>
                     <Stepper isHorizontal activeIndex={stepperActiveIndex}>
                       {stepperStages.map((stage) => (
                         <Stepper.Step key={stage}>
@@ -1379,16 +1470,21 @@ export default function OrchestratedWorkspace({
                         </Stepper.Step>
                       )}
                     </Stepper>
-                  </StageWell>
-                </CardSection>
+                  </StageHeaderInner>
+                </StageHeader>
 
+                <TabsContainer>
                 {/* No "review before moving" prompt once the change is
                     closed or canceled — there's no next stage to prep for. */}
                 {currentStage !== "Closed" &&
                   !isCanceled &&
                   !isClosedAfterRollback && (
                     <SectionHeader>
-                      <ReviewSectionTitle>Review before moving to the next stage</ReviewSectionTitle>
+                      <ReviewSectionTitle>
+                        {currentStage === "Draft"
+                          ? "Review before submitting to the next status"
+                          : "Review before moving to the next status"}
+                      </ReviewSectionTitle>
                       <ReviewSectionSubtitle>
                         Fill in any missing details, if needed.
                       </ReviewSectionSubtitle>
@@ -1484,7 +1580,12 @@ export default function OrchestratedWorkspace({
                 )}
 
                 {/* PLANS */}
-                <CardSection style={{ padding: currentStage === "Draft" ? "0" : "0 20px" }}>
+                <CardSection
+                  style={{
+                    padding: currentStage === "Draft" ? "0" : "0 20px",
+                    maxWidth: 600,
+                  }}
+                >
                   {currentStage === "Draft" ? (
                       <>
                         <PlanField>
