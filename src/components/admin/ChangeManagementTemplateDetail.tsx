@@ -4,9 +4,12 @@ import styled from 'styled-components';
 import {
   ThemeProvider,
   XXL,
+  LG,
   MD,
   SM,
   PALETTE,
+  DEFAULT_THEME,
+  getColor,
   Button,
   Anchor,
   Breadcrumb,
@@ -14,6 +17,7 @@ import {
   Table,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import ApproverTag from '../ApproverTag';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
@@ -21,7 +25,6 @@ import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
 import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
 import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
-import InfoIcon from '@zendeskgarden/svg-icons/src/16/info-fill.svg?react';
 
 const ContentWrapper = styled.div`
   display: flex;
@@ -147,6 +150,21 @@ const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
   }
 `;
 
+const SectionHeader = styled.div`
+  margin-bottom: 16px;
+`;
+
+const SectionTitle = styled(LG)`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin: 0 0 4px 0;
+`;
+
+const SectionDesc = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0;
+`;
+
 const CardTitle = styled(MD)`
   font-weight: 700;
   color: ${PALETTE.grey[900]};
@@ -160,6 +178,28 @@ const CardDescription = styled(SM)`
 `;
 
 /* ── Info strip ────────────────────────────────────────────── */
+
+const RISK_TOKENS: Record<string, { hue: string; shade: number }> = {
+  High:   { hue: DEFAULT_THEME.colors.dangerHue,  shade: 700 },
+  Medium: { hue: DEFAULT_THEME.colors.warningHue, shade: 700 },
+  Low:    { hue: DEFAULT_THEME.colors.successHue, shade: 700 },
+};
+const getRiskToken = (risk: string) =>
+  getColor({ theme: DEFAULT_THEME, hue: RISK_TOKENS[risk]?.hue ?? 'grey', shade: RISK_TOKENS[risk]?.shade ?? 600 });
+
+const RiskPill = styled.span<{ $r: string }>`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1.5px solid ${p => getRiskToken(p.$r)};
+  color: ${p => getRiskToken(p.$r)};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+`;
 
 const InfoStrip = styled.div`
   display: grid;
@@ -181,11 +221,9 @@ const InfoItem = styled.div`
 `;
 
 const InfoLabel = styled(SM)`
-  color: ${PALETTE.grey[600]};
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
+  font-size: 14px;
   margin: 0;
 `;
 
@@ -229,20 +267,43 @@ const ScrollBody = styled.div`
   margin-right: -4px;
 `;
 
+/* WCAG 1.4.4 — 440px shows ~6 rows at 100%, ~3 rows at 200% zoom (min 2 required).
+   tabIndex="0" satisfies WCAG 2.1.1 — keyboard users can focus and scroll with arrow keys. */
+const TableScrollBody = styled.div`
+  max-height: 440px;
+  overflow-y: auto;
+  border-radius: 0 0 12px 12px;
+
+  /* Fade bottom edge to signal more content */
+  mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent 100%);
+
+  /* Ensure scrollbar is visible and not overlapping */
+  scrollbar-width: thin;
+  scrollbar-color: ${PALETTE.grey[400]} transparent;
+
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background: ${PALETTE.grey[400]}; border-radius: 3px; }
+  &:focus { outline: 2px solid ${PALETTE.blue[600]}; outline-offset: 2px; }
+`;
+
 const FormFieldName = styled(MD)`
   color: ${PALETTE.grey[900]};
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 14px;
   margin: 0;
 `;
 
-const FormFieldValue = styled(SM)`
+const FormFieldValue = styled(MD)`
   color: ${PALETTE.grey[700]};
+  font-size: 14px;
   margin: 0;
   line-height: 20px;
 `;
 
-const FormFieldType = styled(SM)`
+const FormFieldType = styled(MD)`
   color: ${PALETTE.grey[600]};
+  font-size: 14px;
   margin: 0;
   white-space: nowrap;
 `;
@@ -259,10 +320,13 @@ const ApprovalSubject = styled(MD)`
   margin: 0 0 8px 0;
 `;
 
-const ApprovalDescription = styled(SM)`
+const ApprovalDescription = styled(MD)`
   color: ${PALETTE.grey[700]};
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.15px;
   margin: 0;
-  line-height: 18px;
   white-space: pre-line;
 `;
 
@@ -285,12 +349,12 @@ const StepHeaderRow = styled.div`
 
 
 
-const StepTitleText = styled(SM)`
+const StepTitleText = styled(MD)`
   color: ${PALETTE.grey[700]};
-  text-transform: uppercase;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.15px;
   margin: 0;
 `;
 
@@ -306,46 +370,6 @@ const WideApproverTag = styled(ApproverTag)`
   border-radius: 20px;
 `;
 
-/* ── No-approval notice ────────────────────────────────────── */
-
-const NoApprovalNotice = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  background: ${PALETTE.blue[100]};
-  border: 1px solid ${PALETTE.blue[200]};
-  border-left: 3px solid ${PALETTE.blue[500]};
-  border-radius: 8px;
-  margin-top: 16px;
-`;
-
-const NoApprovalIconWrap = styled.div`
-  flex-shrink: 0;
-  color: ${PALETTE.blue[600]};
-  margin-top: 1px;
-  svg { width: 16px; height: 16px; }
-`;
-
-const NoApprovalText = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const NoApprovalTitle = styled.span`
-  font-size: 13px;
-  font-weight: 600;
-  color: ${PALETTE.blue[800]};
-  line-height: 20px;
-`;
-
-const NoApprovalBody = styled.span`
-  font-size: 13px;
-  color: ${PALETTE.blue[700]};
-  line-height: 20px;
-`;
-
 /* ── Post-approval actions ─────────────────────────────────── */
 
 /* Spacing uses Garden space tokens: xs=8, sm=12, md=20, lg=32, xl=40 */
@@ -359,16 +383,16 @@ const PostCol = styled.div`
   min-width: 0;
 `;
 
-const PostColHeader = styled(SM)`
+const PostColHeader = styled(MD)`
   color: ${PALETTE.grey[700]};
-  text-transform: uppercase;
   font-weight: 600;
-  letter-spacing: 0.5px;
-  font-size: 11px;
-  margin: 0 0 20px 0; /* space.md */
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.15px;
+  margin: 0 0 20px 0;
   display: flex;
   align-items: center;
-  gap: 8px; /* space.xs */
+  gap: 8px;
 
   svg {
     width: 16px;
@@ -426,6 +450,7 @@ const templateData = {
     { name: "Rollback plan", value: "", type: "Text area" },
     { name: "Customer comms draft", value: "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.", type: "Text area" },
     { name: "Test Plan", value: "", type: "Text area" },
+    { name: "Lead time", value: "72 hours", type: "Text area" },
     { name: "Planned start date", value: "", type: "Date picker" },
     { name: "Planned end date", value: "", type: "Date picker" },
   ],
@@ -498,8 +523,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
 
   // Detect which playbook was opened from the URL.
   const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
-  const NO_APPROVAL_IDS = ['CHG-ACCESS-001', 'CHG-PATCH-001', 'CHG-CICD-001', 'CHG-SSL-001', 'CHG-DNS-001', 'CHG-BACKUP-001', 'CHG-CLOUD-001'];
-  const isNoApprovalPlaybook = NO_APPROVAL_IDS.some(id => location.pathname.includes(id));
   const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
   const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
   const statusStyle = isDraftPlaybook
@@ -575,7 +598,8 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <span>{displayStatus}</span>
         </Tag>
         {isDraftPlaybook ? (
-          <Button onClick={handleEdit} style={{ marginLeft: 'auto' }}>
+          <Button onClick={handleEdit} style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <SparkleIcon style={{ width: 16, height: 16 }} />
             Edit
           </Button>
         ) : (
@@ -585,7 +609,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         )}
       </PageTitleRow>
       <PageDescription>
-        Playbook used when raising a change request. Pre-fills the form, attaches approvers, and triggers tasks when required.
+        Select this playbook to request standard user access provisioning. It includes predefined access details, blast radius tracking, and required lead times.
       </PageDescription>
       <MetaText>
         Last updated at {templateData.updatedDate} · Modified by {templateData.owner}
@@ -610,9 +634,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <InfoItem>
           <InfoLabel>Risk</InfoLabel>
           <div>
-            <Tag hue={getRiskColor(templateData.riskLevel)} size="medium">
-              <span>{templateData.riskLevel}</span>
-            </Tag>
+            <RiskPill $r={templateData.riskLevel}>{templateData.riskLevel}</RiskPill>
           </div>
         </InfoItem>
         <InfoItem>
@@ -623,98 +645,73 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         </InfoItem>
       </InfoStrip>
 
-      {/* Request form + Approvals (side by side) */}
-      <TwoCol>
-        {/* Request form */}
-        <EqualHeightCard>
-          <CardHeader>
-            <IconChip $hue="blue"><FileDocumentIcon /></IconChip>
-            <div>
-              <CardTitle>Request form</CardTitle>
-              <CardDescription>What the requester sees after picking this template.</CardDescription>
-            </div>
-          </CardHeader>
-          <ScrollBody>
-            <Table>
-              <Table.Head style={{ position: 'sticky', top: 0, zIndex: 1, background: PALETTE.white }}>
-                <Table.HeaderRow>
-                  <Table.HeaderCell width="28%">Field</Table.HeaderCell>
-                  <Table.HeaderCell>Example value</Table.HeaderCell>
-                  <Table.HeaderCell width="15%">Type</Table.HeaderCell>
-                </Table.HeaderRow>
-              </Table.Head>
-              <Table.Body>
-                {templateData.requestForm.map((field, index) => (
-                  <Table.Row key={index}>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldName>{field.name}</FormFieldName>
-                    </Table.Cell>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldValue>{field.value}</FormFieldValue>
-                    </Table.Cell>
-                    <Table.Cell isTruncated={false}>
-                      <FormFieldType>{field.type}</FormFieldType>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table>
-            {isNoApprovalPlaybook && (
-              <NoApprovalNotice role="note" aria-label="No approvals required" style={{ marginTop: 16 }}>
-                <NoApprovalIconWrap aria-hidden="true"><InfoIcon /></NoApprovalIconWrap>
-                <NoApprovalText>
-                  <NoApprovalTitle>No approvals required</NoApprovalTitle>
-                  <NoApprovalBody>
-                    This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
-                  </NoApprovalBody>
-                </NoApprovalText>
-              </NoApprovalNotice>
-            )}
-          </ScrollBody>
-        </EqualHeightCard>
+      {/* Request form */}
+      <SectionHeader>
+        <SectionTitle>Request form</SectionTitle>
+        <SectionDesc>What the requester sees after picking this template.</SectionDesc>
+      </SectionHeader>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Table>
+          <Table.Head>
+            <Table.HeaderRow>
+              <Table.HeaderCell width="25%">Field</Table.HeaderCell>
+              <Table.HeaderCell>Example value</Table.HeaderCell>
+              <Table.HeaderCell width="20%">Type</Table.HeaderCell>
+            </Table.HeaderRow>
+          </Table.Head>
+        </Table>
+        <TableScrollBody tabIndex={0} role="region" aria-label="Request form fields">
+          <Table>
+            <Table.Body>
+              {templateData.requestForm.map((field, index) => (
+                <Table.Row key={index}>
+                  <Table.Cell isTruncated={false} width="25%">
+                    <FormFieldName>{field.name}</FormFieldName>
+                  </Table.Cell>
+                  <Table.Cell isTruncated={false}>
+                    <FormFieldValue>{field.value}</FormFieldValue>
+                  </Table.Cell>
+                  <Table.Cell isTruncated={false} width="20%">
+                    <FormFieldType>{field.type}</FormFieldType>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table>
+        </TableScrollBody>
+      </Card>
 
-        {/* Approvals */}
-        <EqualHeightCard>
-          <CardHeader>
-            <IconChip $hue="green"><UserGroupIcon /></IconChip>
-            <div>
-              <CardTitle>Approvals</CardTitle>
-              <CardDescription>Who must approve before implementation.</CardDescription>
-            </div>
-          </CardHeader>
+      {/* Approvals */}
+      <SectionHeader style={{ marginTop: 40 }}>
+        <SectionTitle>Approvals</SectionTitle>
+        <SectionDesc>Who must approve before implementation.</SectionDesc>
+      </SectionHeader>
+      <Card>
+        <ApprovalMessageBox style={{ padding: '0 0 16px 0', margin: '0 0 0 0' }}>
+          <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
+          <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
+        </ApprovalMessageBox>
 
-          <ScrollBody>
-            <ApprovalMessageBox>
-              <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
-              <ApprovalDescription>{templateData.approvals.description}</ApprovalDescription>
-            </ApprovalMessageBox>
-
-            {templateData.approvals.steps.map((step, index, arr) => (
-              <ApprovalStep key={index} data-last={index === arr.length - 1}>
-                <StepHeaderRow>
-                  <StepTitleText>{step.title}</StepTitleText>
-                </StepHeaderRow>
-                <ApproverTagsRow>
-                  {step.approvers.map((approver, aIndex) => (
-                    <WideApproverTag key={aIndex} name={approver.role} />
-                  ))}
-                </ApproverTagsRow>
-              </ApprovalStep>
-            ))}
-          </ScrollBody>
-        </EqualHeightCard>
-      </TwoCol>
+        {templateData.approvals.steps.map((step, index, arr) => (
+          <ApprovalStep key={index} data-last={index === arr.length - 1}>
+            <StepHeaderRow>
+              <StepTitleText>{step.title}</StepTitleText>
+            </StepHeaderRow>
+            <ApproverTagsRow>
+              {step.approvers.map((approver, aIndex) => (
+                <WideApproverTag key={aIndex} name={approver.role} />
+              ))}
+            </ApproverTagsRow>
+          </ApprovalStep>
+        ))}
+      </Card>
 
       {/* Post-approval actions */}
-      <Card style={{ marginTop: 24 }}>
-        <CardHeader style={{ marginBottom: 40 }}>
-          <IconChip $hue="purple"><LightningBoltIcon /></IconChip>
-          <div>
-            <CardTitle>Post-approval actions</CardTitle>
-            <CardDescription>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</CardDescription>
-          </div>
-        </CardHeader>
-
+      <SectionHeader style={{ marginTop: 40 }}>
+        <SectionTitle>Post-approval actions</SectionTitle>
+        <SectionDesc>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</SectionDesc>
+      </SectionHeader>
+      <Card>
         <PostActionsGrid>
           <PostCol>
             <PostColHeader><LightningBoltIcon /> Implementation steps</PostColHeader>
