@@ -5,11 +5,15 @@ import {
   Anchor,
   Avatar,
   Button,
+  Combobox,
+  ComboboxField,
   IconButton,
   Item,
   MD,
   Menu,
   Notification,
+  OptGroup,
+  Option,
   PALETTE,
   Separator,
   SM,
@@ -23,6 +27,11 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import {
+  DRAFT_PREVIEW_PHASES,
+  DRAFT_TASK_PHASES,
+  TASK_PHASE_ORDER,
+} from "./draftTaskPhases";
 
 const TicketLinkIcon = () => (
   <svg
@@ -87,21 +96,6 @@ const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
 const HeaderActions = styled.div`
   display: flex;
   gap: 8px;
-`;
-
-const ChecklistHeader = styled.div`
-  padding: 0 0 12px 0;
-`;
-
-const ChecklistTitle = styled(MD).attrs({ tag: "h2" })`
-  margin: 0 0 2px 0;
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-`;
-
-const ChecklistSubtitle = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  margin: 0;
 `;
 
 const TasksEmpty = styled.div`
@@ -354,6 +348,10 @@ interface CustomTasksPanelProps {
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
   startAddingTask?: boolean;
   onAddTaskStarted?: () => void;
+  // The change's current status, used to show the current and upcoming phases.
+  currentStage?: string;
+  // Preselects the "View tasks for" dropdown (synced from the in-workspace card).
+  initialPreviewPhase?: string;
 }
 
 export default function CustomTasksPanel({
@@ -361,7 +359,22 @@ export default function CustomTasksPanel({
   setTasks,
   startAddingTask,
   onAddTaskStarted,
+  currentStage,
+  initialPreviewPhase,
 }: CustomTasksPanelProps) {
+  const currentPhaseLabel =
+    currentStage === "Approvals"
+      ? "Pending approval"
+      : currentStage ?? "Draft";
+
+  const [previewPhase, setPreviewPhase] = useState(
+    initialPreviewPhase ?? currentPhaseLabel,
+  );
+
+  // Keep the preview in sync when opened from the in-workspace card's "View all".
+  useEffect(() => {
+    setPreviewPhase(initialPreviewPhase ?? currentPhaseLabel);
+  }, [initialPreviewPhase, currentPhaseLabel]);
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [taskName, setTaskName] = useState("");
@@ -834,6 +847,35 @@ export default function CustomTasksPanel({
     return text;
   };
 
+  const currentPhaseIndex = TASK_PHASE_ORDER.findIndex(
+    (phase) => phase === currentPhaseLabel,
+  );
+  const futurePreviewPhases =
+    currentPhaseIndex >= 0
+      ? TASK_PHASE_ORDER.slice(currentPhaseIndex + 1).filter((phase) =>
+          DRAFT_PREVIEW_PHASES.includes(
+            phase as (typeof DRAFT_PREVIEW_PHASES)[number],
+          ),
+        )
+      : [];
+  const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
+  const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
+  const visibleTasks: Task[] = hasCurrentPlannedTasks
+    ? currentPlannedTasks.map(
+        (plannedTask, index) =>
+          tasks.find((task) => task.title === plannedTask.title) ?? {
+            id: 10000 + index,
+            title: plannedTask.title,
+            description: plannedTask.description,
+            completed: false,
+            isAdHoc: false,
+          },
+      )
+    : [];
+  const currentTaskCount = visibleTasks.length;
+  const isPreviewing = previewPhase !== currentPhaseLabel;
+  const previewTasks = DRAFT_TASK_PHASES[previewPhase] ?? [];
+
   return (
     <Container ref={contentRef}>
       {/* Error Notification */}
@@ -881,51 +923,140 @@ export default function CustomTasksPanel({
         <HeaderContent>
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
-            <IconButton
-              isPill={false}
-              isBasic
-              size="small"
-              aria-label="Add task"
-              onClick={(e) => {
-                e.stopPropagation();
-                openAddTaskForm();
-              }}
-            >
-              <PlusIcon />
-            </IconButton>
+            {!isPreviewing && hasCurrentPlannedTasks && (
+              <IconButton
+                isPill={false}
+                isBasic
+                size="small"
+                aria-label="Add task"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openAddTaskForm();
+                }}
+              >
+                <PlusIcon />
+              </IconButton>
+            )}
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>
-      {tasks.length === 0 && !isAddingTask ? (
-        /* Empty state — no tasks yet, but the requester can add their own */
+
+      {/* Browse tasks for the current phase and any upcoming task phases. */}
+      {currentStage !== "Closed" && (
+        <div style={{ marginBottom: "16px" }}>
+          <ComboboxField>
+            <ComboboxField.Label>View tasks for</ComboboxField.Label>
+            <Combobox
+              isCompact
+              isEditable={false}
+              selectionValue={previewPhase}
+              inputValue={previewPhase}
+              onChange={(changes) => {
+                if (
+                  changes.selectionValue != null &&
+                  typeof changes.selectionValue === "string"
+                ) {
+                  setPreviewPhase(changes.selectionValue);
+                }
+              }}
+            >
+              <OptGroup legend="Current status">
+                <Option value={currentPhaseLabel} label={currentPhaseLabel}>
+                  {currentPhaseLabel}
+                  <Option.Meta>
+                    {currentTaskCount} tasks
+                  </Option.Meta>
+                </Option>
+              </OptGroup>
+              {futurePreviewPhases.length > 0 && (
+                <OptGroup legend="Statuses with planned tasks">
+                  {futurePreviewPhases.map((phase) => (
+                    <Option key={phase} value={phase} label={phase}>
+                      {phase}
+                      <Option.Meta>
+                        {DRAFT_TASK_PHASES[phase]?.length ?? 0} tasks
+                      </Option.Meta>
+                    </Option>
+                  ))}
+                </OptGroup>
+              )}
+            </Combobox>
+          </ComboboxField>
+        </div>
+      )}
+
+      {isPreviewing ? (
+        <>
+          <Notification
+            type="info"
+            style={{ marginBottom: "16px", boxShadow: "none" }}
+          >
+            <Notification.Title>Preview only</Notification.Title>
+            These tasks are planned for the selected status.
+          </Notification>
+          <div>
+            {previewTasks.map((task, index) => (
+              <div
+                key={task.title}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "8px",
+                  marginBottom:
+                    index < previewTasks.length - 1 ? "12px" : "0",
+                }}
+              >
+                <div
+                  style={{
+                    width: "32px",
+                    height: "20px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    color: PALETTE.grey[500],
+                  }}
+                >
+                  <CircleStrokeIcon />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <MD
+                    style={{
+                      color: PALETTE.grey[900],
+                      margin: 0,
+                      marginBottom: "2px",
+                    }}
+                  >
+                    {task.title}
+                  </MD>
+                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
+                    {task.description}
+                  </SM>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : visibleTasks.length === 0 && !isAddingTask ? (
         <TasksEmpty>
           <TasksEmptyIcon>
             <ClipboardListIcon />
           </TasksEmptyIcon>
-          <TasksEmptyTitle>No tasks yet</TasksEmptyTitle>
+          <TasksEmptyTitle>
+            {currentStage === "Closed" ? "No tasks" : "No tasks yet"}
+          </TasksEmptyTitle>
           <TasksEmptyText>
-            Add tasks to prepare and carry out this change. All tasks must be
-            done before submitting to the next step.
+            {currentStage === "Closed"
+              ? "You can’t add or manage tasks after a change is closed."
+              : "There are no planned tasks for this status."}
           </TasksEmptyText>
-          <div style={{ marginTop: "16px" }}>
-            <Button onClick={openAddTaskForm}>Add task</Button>
-          </div>
         </TasksEmpty>
       ) : (
         <>
-      {/* Checklist Header */}
-      {tasks.length > 0 && (
-        <ChecklistHeader>
-          <ChecklistTitle>Pre-deployment checklist</ChecklistTitle>
-          <ChecklistSubtitle>
-            Complete all required tasks before deploying to production.
-          </ChecklistSubtitle>
-        </ChecklistHeader>
-      )}
       {/* Tasks List */}
       <div>
         <div style={{ margin: "0 -20px" }}>
-          {tasks.map((task, index) => {
+          {visibleTasks.map((task, index) => {
             const isHovered = hoveredTask === task.id;
             const lockedData = lockedHeights[task.id];
             const isDragging = draggedTask === task.id;
@@ -1114,7 +1245,7 @@ export default function CustomTasksPanel({
                                 Move up
                               </Item>
                             )}
-                            {index < tasks.length - 1 && (
+                            {index < visibleTasks.length - 1 && (
                               <Item
                                 value="move-down"
                                 onClick={() => handleMoveDown(task.id)}
@@ -1259,7 +1390,13 @@ export default function CustomTasksPanel({
           />
         ) : (
           !editingTaskId && (
-            <div style={{ marginTop: "12px", marginLeft: "28px" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                marginTop: "12px",
+              }}
+            >
               <Button onClick={openAddTaskForm}>Add task</Button>
             </div>
           )

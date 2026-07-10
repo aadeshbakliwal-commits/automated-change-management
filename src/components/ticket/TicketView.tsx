@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Button,
@@ -76,10 +76,8 @@ export const STAGE_LABELS: Record<Stage, string> = {
   Closed: "Closed",
 };
 
-// Forward "Submit to …" transitions. Each moves the change one stage on and
-// can't be undone, so it's confirmed first — after any validation passes. The
-// label doubles as the modal title and the confirm button.
-type SubmitAction = "submit" | "approve" | "begin" | "review" | "complete";
+// Forward transitions that require confirmation after validation passes.
+type SubmitAction = "submit" | "approve" | "begin" | "review";
 
 const SUBMIT_STEPS: Record<
   SubmitAction,
@@ -104,11 +102,6 @@ const SUBMIT_STEPS: Record<
     label: "Submit to review",
     body: "Once you submit this change to review, you can't undo it.",
     target: "Review",
-  },
-  complete: {
-    label: "Submit to close",
-    body: "Once you close this change, you can't make further changes or roll it back.",
-    target: "Closed",
   },
 };
 
@@ -313,9 +306,54 @@ const INITIAL_TASKS: Task[] = [
     },
   },
   {
+    id: 9,
+    title: "Validate OAuth 2.0 flows in staging",
+    description:
+      "Confirm login, token refresh, and logout work with the updated authentication flow.",
+    completed: false,
+    isAdHoc: false,
+    stage: "Implementation",
+  },
+  {
     id: 8,
     title: "Deploy to production",
     description: "Execute deployment runbook and monitor for errors.",
+    completed: false,
+    isAdHoc: false,
+    stage: "Implementation",
+  },
+  {
+    id: 10,
+    title: "Enable OAuth 2.0 for pilot traffic",
+    description:
+      "Turn on the OAuth 2.0 feature flag for a small group of production clients.",
+    completed: false,
+    isAdHoc: false,
+    stage: "Implementation",
+  },
+  {
+    id: 11,
+    title: "Monitor authentication health",
+    description:
+      "Track authentication errors, latency, and token failures during the pilot.",
+    completed: false,
+    isAdHoc: false,
+    stage: "Implementation",
+  },
+  {
+    id: 12,
+    title: "Expand rollout to all clients",
+    description:
+      "Increase OAuth 2.0 traffic after the pilot meets the rollout criteria.",
+    completed: false,
+    isAdHoc: false,
+    stage: "Implementation",
+  },
+  {
+    id: 13,
+    title: "Confirm OAuth 1.0 fallback",
+    description:
+      "Verify the legacy authentication flow remains available during the transition.",
     completed: false,
     isAdHoc: false,
     stage: "Implementation",
@@ -351,12 +389,13 @@ const INITIAL_TASKS: Task[] = [
 // populated approval request (shown on the details tab).
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
   approvers: [
-    { name: "Line manager", isGroup: true },
-    { name: "Change Advisory Board (CAB)", isGroup: true },
+    { name: "Security Team Review", isGroup: true },
+    { name: "IT Director Approval", isGroup: false },
+    { name: "CAB Review", isGroup: false },
   ],
   subject: "Approval to proceed with this change",
   description:
-    "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.",
+    "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.",
 };
 
 interface TicketViewProps {
@@ -368,9 +407,8 @@ interface TicketViewProps {
   initialApprovalDraft?: ApprovalDraft | null;
   plannedStart?: string;
   plannedEnd?: string;
-  initialImplementationPlan?: string;
-  initialTestPlan?: string;
-  initialBackoutPlan?: string;
+  initialChangeReason?: string;
+  initialChangeImpact?: string;
   initialRiskLevel?: string;
 }
 
@@ -394,9 +432,8 @@ function TicketViewBody({
   initialApprovalDraft = null,
   plannedStart = "2026-05-15T02:00",
   plannedEnd = "2026-05-15T04:00",
-  initialImplementationPlan,
-  initialTestPlan,
-  initialBackoutPlan,
+  initialChangeReason,
+  initialChangeImpact,
   initialRiskLevel,
 }: TicketViewProps) {
   const { addToast } = useToast();
@@ -415,6 +452,9 @@ function TicketViewBody({
   const [selectedTab, setSelectedTab] = useState("details");
   const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
+  // Phase preselected in the Tasks panel's "View tasks for" dropdown, synced from
+  // the in-workspace Tasks card's "View all".
+  const [tasksPanelPhase, setTasksPanelPhase] = useState("Draft");
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
   const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
@@ -455,6 +495,23 @@ function TicketViewBody({
       stage: "Approvals",
     },
   ]);
+  const [readCommentStages, setReadCommentStages] = useState<Set<string>>(
+    new Set(),
+  );
+  const [visibleCommentMarkerStage, setVisibleCommentMarkerStage] = useState<
+    string | null
+  >(null);
+  const [approvalUpdateRead, setApprovalUpdateRead] = useState(false);
+
+  const showChangeManagementPanel = () => {
+    setApprovalFromComments(false);
+    setSelectedApprovalId(null);
+    setIsTasksPanelOpen(false);
+    setIsApprovalsPanelOpen(false);
+    setIsCommentsPanelOpen(false);
+    setIsLinkedPanelOpen(false);
+    setIsChangeManagementOpen(true);
+  };
 
   const handleToggleChangeManagement = () => {
     setApprovalFromComments(false);
@@ -470,6 +527,14 @@ function TicketViewBody({
   const handleToggleComments = () => {
     // Coming back from an approval opened via a comment returns to the comments list.
     if (approvalFromComments) {
+      if (currentStatus === "Approvals") {
+        setApprovalUpdateRead(true);
+      }
+      setReadCommentStages((readStages) => {
+        const next = new Set(readStages);
+        next.add(headerStatusLabel);
+        return next;
+      });
       setApprovalFromComments(false);
       setSelectedApprovalId(null);
       setIsApprovalsPanelOpen(false);
@@ -477,10 +542,23 @@ function TicketViewBody({
       return;
     }
     if (!isCommentsPanelOpen) {
+      setVisibleCommentMarkerStage(
+        hasUnreadComments ? headerStatusLabel : null,
+      );
+      if (currentStatus === "Approvals") {
+        setApprovalUpdateRead(true);
+      }
+      setReadCommentStages((readStages) => {
+        const next = new Set(readStages);
+        next.add(headerStatusLabel);
+        return next;
+      });
       setIsChangeManagementOpen(false);
       setIsTasksPanelOpen(false);
       setIsApprovalsPanelOpen(false);
       setIsLinkedPanelOpen(false);
+    } else {
+      setVisibleCommentMarkerStage(null);
     }
     setIsCommentsPanelOpen(!isCommentsPanelOpen);
   };
@@ -499,23 +577,15 @@ function TicketViewBody({
   const handleToggleApprovals = () => {
     setApprovalFromComments(false);
     if (!isApprovalsPanelOpen) {
+      if (currentStatus === "Approvals") {
+        setApprovalUpdateRead(true);
+      }
       setIsChangeManagementOpen(false);
       setIsTasksPanelOpen(false);
       setIsCommentsPanelOpen(false);
       setIsLinkedPanelOpen(false);
     }
     setIsApprovalsPanelOpen(!isApprovalsPanelOpen);
-  };
-
-  const handleToggleLinked = () => {
-    setApprovalFromComments(false);
-    if (!isLinkedPanelOpen) {
-      setIsChangeManagementOpen(false);
-      setIsTasksPanelOpen(false);
-      setIsApprovalsPanelOpen(false);
-      setIsCommentsPanelOpen(false);
-    }
-    setIsLinkedPanelOpen(!isLinkedPanelOpen);
   };
 
   const [shouldStartAddTask, setShouldStartAddTask] = useState(false);
@@ -538,19 +608,14 @@ function TicketViewBody({
     currentStatus === "Draft" || currentStatus === "Approvals"
       ? MOCK_APPROVALS
       : MOCK_APPROVALS.map((a) => ({ ...a, status: "approved" as const }));
-  // Plans are pre-filled from the change request but editable in the Details tab.
-  // Lifted here so submit validation can check them.
-  const [implementationPlan, setImplementationPlan] = useState(
-    initialImplementationPlan ??
-      "Deploy OAuth 2.0 endpoints alongside OAuth 1.0 in dual-mode, then migrate the API Gateway, Auth Service, and Load Balancer to the new flow. Verify token issuance and validation in staging before rolling out to production during the off-peak window.",
+  // Playbook-defined fields are editable in Draft and read-only afterwards.
+  const [changeReason, setChangeReason] = useState(
+    initialChangeReason?.trim() ||
+      "Move the authentication service from OAuth 1.0 to OAuth 2.0 to meet current security standards and support modern client integrations.",
   );
-  const [testPlan, setTestPlan] = useState(
-    initialTestPlan ??
-      "Run the authentication test suite against OAuth 2.0 in staging, covering login, token refresh, and logout. Confirm no regression for existing OAuth 1.0 clients during dual-mode, and load-test the Auth Service at 2x expected traffic.",
-  );
-  const [backoutPlan, setBackoutPlan] = useState(
-    initialBackoutPlan ??
-      "If issues arise, revert to OAuth 1.0 by flipping feature flag auth.oauth2.enabled to false in LaunchDarkly. Rollback can be executed within 5 minutes. Database rollback scripts located at db/rollback/oauth_v1_revert.sql.",
+  const [changeImpact, setChangeImpact] = useState(
+    initialChangeImpact?.trim() ||
+      "Sign-in and token refresh traffic will move to the OAuth 2.0 flow. API Gateway, Auth Service, and Load Balancer integrations may experience brief authentication errors during rollout.",
   );
   // Turns on required-field validation once the user tries to submit for approvals.
   const [submitAttempted, setSubmitAttempted] = useState(false);
@@ -585,6 +650,22 @@ function TicketViewBody({
       : isRolledBack
         ? "Rolled back"
         : STAGE_LABELS[currentStatus];
+  const hasUnreadComments =
+    currentStatus !== "Draft" &&
+    currentStatus !== "Closed" &&
+    !isCanceled &&
+    !closedAfterRollback &&
+    (currentStatus === "Approvals"
+      ? !approvalUpdateRead
+      : !readCommentStages.has(headerStatusLabel));
+  const hasUnreadApprovalUpdate =
+    currentStatus === "Approvals" && !isCanceled && !approvalUpdateRead;
+
+  useEffect(() => {
+    setTasksPanelPhase(
+      isRolledBack ? "Rolled back" : STAGE_LABELS[currentStatus],
+    );
+  }, [currentStatus, isRolledBack]);
 
   const handleConfirmCancel = () => {
     const reason = cancelReasonInput.trim();
@@ -594,6 +675,7 @@ function TicketViewBody({
     }
     setCancelReason(reason);
     setShowCancelModal(false);
+    showChangeManagementPanel();
   };
 
   const handleConfirmRollback = () => {
@@ -604,13 +686,19 @@ function TicketViewBody({
     }
     setRollbackReason(reason);
     setShowRollbackModal(false);
+    showChangeManagementPanel();
   };
 
   const handleConfirmSubmit = () => {
     if (!pendingSubmit) return;
     if (pendingSubmit === "submit") setSubmitAttempted(false);
-    setCurrentStatus(SUBMIT_STEPS[pendingSubmit].target);
+    const targetStatus = SUBMIT_STEPS[pendingSubmit].target;
+    if (targetStatus === "Approvals") {
+      setApprovalUpdateRead(false);
+    }
+    setCurrentStatus(targetStatus);
     setPendingSubmit(null);
+    showChangeManagementPanel();
   };
 
   const handleTransition = (action: string) => {
@@ -625,6 +713,7 @@ function TicketViewBody({
       setCancelReason(null);
       setRollbackReason(null);
       setClosedAfterRollback(false);
+      showChangeManagementPanel();
       return;
     }
 
@@ -639,13 +728,34 @@ function TicketViewBody({
     // already captured and shown in the banner, so there's nothing more to ask.
     if (action === "close") {
       setClosedAfterRollback(true);
+      showChangeManagementPanel();
       return;
     }
 
-    // "Submit to close" from Implementation is a clean close — confirm first,
-    // since closing locks the change (no more edits or rollback).
+    // Review → Closed: close immediately once validation passes.
     if (action === "complete") {
-      setPendingSubmit("complete");
+      const allTasksDone = tasks.every((task) => task.completed);
+
+      if (allTasksDone) {
+        setCurrentStatus("Closed");
+        showChangeManagementPanel();
+        return;
+      }
+
+      addToast(
+        ({ close }) => (
+          <Notification type="error" style={{ maxWidth: 380 }}>
+            <Notification.Title>
+              Change request couldn't be closed
+            </Notification.Title>
+            <Notification.Paragraph>
+              Complete all tasks before closing the change request.
+            </Notification.Paragraph>
+            <Notification.Close aria-label="Close" onClick={close} />
+          </Notification>
+        ),
+        { placement: "top-end" },
+      );
       return;
     }
 
@@ -653,9 +763,8 @@ function TicketViewBody({
       setSubmitAttempted(true);
 
       const isReadyForApprovals =
-        implementationPlan.trim() !== "" &&
-        testPlan.trim() !== "" &&
-        backoutPlan.trim() !== "" &&
+        changeReason.trim() !== "" &&
+        changeImpact.trim() !== "" &&
         riskLevel !== "" &&
         approvalDraft != null;
 
@@ -690,6 +799,7 @@ function TicketViewBody({
       if (hasSchedule && !scheduleConflict) {
         // No confirmation modal for this step — go straight to implementation.
         setCurrentStatus("Implementation");
+        showChangeManagementPanel();
         return;
       }
 
@@ -774,7 +884,8 @@ function TicketViewBody({
     scheduleData.plannedEnd,
   );
 
-  const handleOpenTasksPanel = () => {
+  const handleOpenTasksPanel = (phase?: string) => {
+    setTasksPanelPhase(phase ?? STAGE_LABELS[currentStatus]);
     if (isChangeManagementOpen) {
       setIsChangeManagementOpen(false);
     }
@@ -796,6 +907,9 @@ function TicketViewBody({
   };
 
   const handleOpenApprovalsPanel = () => {
+    if (currentStatus === "Approvals") {
+      setApprovalUpdateRead(true);
+    }
     setIsChangeManagementOpen(false);
     setIsTasksPanelOpen(false);
     setIsCommentsPanelOpen(false);
@@ -892,6 +1006,9 @@ function TicketViewBody({
                 onOpenTasksPanel={handleOpenTasksPanel}
                 onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
                 onSelectApproval={(approvalId) => {
+                  if (currentStatus === "Approvals") {
+                    setApprovalUpdateRead(true);
+                  }
                   if (isChangeManagementOpen) {
                     setIsChangeManagementOpen(false);
                   }
@@ -910,6 +1027,9 @@ function TicketViewBody({
                   setIsApprovalsPanelOpen(true);
                 }}
                 onViewApprovalFromComment={(approvalId) => {
+                  if (currentStatus === "Approvals") {
+                    setApprovalUpdateRead(true);
+                  }
                   setIsChangeManagementOpen(false);
                   setIsTasksPanelOpen(false);
                   setIsLinkedPanelOpen(false);
@@ -928,7 +1048,16 @@ function TicketViewBody({
                   setIsCommentsPanelOpen(false);
                   setIsLinkedPanelOpen(true);
                 }}
-                onStageSelect={(stage) => setCurrentStatus(stage)}
+                onStageSelect={(stage) => {
+                  if (
+                    stage === "Approvals" &&
+                    currentStatus !== "Approvals"
+                  ) {
+                    setApprovalUpdateRead(false);
+                  }
+                  setCurrentStatus(stage);
+                  showChangeManagementPanel();
+                }}
                 approvalDraft={approvalDraft}
                 plannedStart={scheduleData.plannedStart}
                 plannedEnd={scheduleData.plannedEnd}
@@ -939,19 +1068,23 @@ function TicketViewBody({
                 description={descriptionValue}
                 onDescriptionChange={setDescriptionValue}
                 submitAttempted={submitAttempted}
-                implementationPlan={implementationPlan}
-                onImplementationPlanChange={setImplementationPlan}
-                testPlan={testPlan}
-                onTestPlanChange={setTestPlan}
-                backoutPlan={backoutPlan}
-                onBackoutPlanChange={setBackoutPlan}
+                changeReason={changeReason}
+                onChangeReasonChange={setChangeReason}
+                changeImpact={changeImpact}
+                onChangeImpactChange={setChangeImpact}
                 isCommentsOpen={isCommentsPanelOpen}
+                showUnreadCommentMarker={
+                  isCommentsPanelOpen &&
+                  visibleCommentMarkerStage === headerStatusLabel
+                }
               />
             </CenterArea>
 
             {/* Tasks Panel */}
             {isTasksPanelOpen && (
               <CustomTasksPanel
+                currentStage={isRolledBack ? "Rolled back" : currentStatus}
+                initialPreviewPhase={tasksPanelPhase}
                 tasks={
                   currentStatus === "Draft" || currentStatus === "Approvals"
                     ? draftTasks
@@ -1052,10 +1185,8 @@ function TicketViewBody({
           onToggleTasks={handleToggleTasks}
           isApprovalsPanelOpen={isApprovalsPanelOpen && !approvalFromComments}
           onToggleApprovals={handleToggleApprovals}
-          isLinkedOpen={isLinkedPanelOpen}
-          onToggleLinked={handleToggleLinked}
-          hasCommentsUpdate={!(isCommentsPanelOpen || approvalFromComments)}
-          hasApprovalsUpdate={!(isApprovalsPanelOpen && !approvalFromComments)}
+          hasCommentsUpdate={hasUnreadComments}
+          hasApprovalsUpdate={hasUnreadApprovalUpdate}
         />
       </ContentRow>
 

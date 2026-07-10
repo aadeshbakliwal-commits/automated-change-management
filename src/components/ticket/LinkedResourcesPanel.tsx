@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Anchor,
@@ -9,7 +9,7 @@ import {
   IconButton,
   Input,
   Item,
-  MD,
+  LG,
   Menu,
   Option,
   PALETTE,
@@ -20,16 +20,24 @@ import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
 
-const Container = styled.div`
-  width: 360px;
-  min-width: 360px;
-  flex-shrink: 0;
+// Renders as a 360px side panel by default, or a full-width tab page ($page).
+const Container = styled.div<{ $page?: boolean }>`
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  background: white;
-  border-left: 1px solid #d8dcde;
-  padding: 24px 20px 20px;
+  ${(p) =>
+    p.$page
+      ? `
+    width: 100%;
+  `
+      : `
+    width: 360px;
+    min-width: 360px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    background: white;
+    border-left: 1px solid #d8dcde;
+    padding: 24px 20px 20px;
+  `}
 `;
 
 const Header = styled.div`
@@ -49,15 +57,32 @@ const AddHeader = styled.div`
   margin-bottom: 4px;
 `;
 
-const HeaderTitle = styled(MD).attrs({ tag: "h2" })`
+const HeaderTitle = styled(LG).attrs({ tag: "h2" })`
   margin: 0;
   flex: 1;
-  font-weight: 600;
-  font-size: 16px;
   color: ${PALETTE.grey[900]};
 `;
 
 const AddBody = styled.div``;
+
+// Page variant: the add form opens inline in a card above the list, rather than
+// replacing the whole view like the side panel does.
+const InlineAddCard = styled.div`
+  width: 100%;
+  max-width: 600px;
+  box-sizing: border-box;
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+`;
+
+const InlineAddTitle = styled.div`
+  font-size: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 12px;
+`;
 
 // Actions sit directly beneath the input, spaced with Flora's `md` (20px) gap.
 const AddFooter = styled.div`
@@ -274,19 +299,48 @@ const MENU_ORDER: ResourceKey[] = [
   "problem",
 ];
 
+const titleFromUrl = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+
+  try {
+    const parsed = new URL(trimmed);
+    const segment = decodeURIComponent(
+      parsed.pathname.replace(/\/+$/, "").split("/").pop() || "",
+    );
+    return segment || parsed.hostname.replace(/^www\./, "");
+  } catch {
+    return trimmed.replace(/\/+$/, "").split("/").pop() || trimmed;
+  }
+};
+
 export default function LinkedResourcesPanel({
   isDraft = false,
+  isPage = false,
 }: {
   isDraft?: boolean;
+  isPage?: boolean;
 }) {
   const [items, setItems] = useState<LinkedItem[]>(isDraft ? [] : LINKED_ITEMS);
   const [addType, setAddType] = useState<ResourceKey | null>(null);
+  const [resourceTitle, setResourceTitle] = useState("");
+  const [titleWasEdited, setTitleWasEdited] = useState(false);
   const [url, setUrl] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
+  useEffect(() => {
+    if (!isDraft) {
+      setItems((currentItems) =>
+        currentItems.length > 0 ? currentItems : LINKED_ITEMS,
+      );
+    }
+  }, [isDraft]);
+
   const resetAdd = () => {
     setAddType(null);
+    setResourceTitle("");
+    setTitleWasEdited(false);
     setUrl("");
     setSelectedId(null);
     setError(false);
@@ -317,7 +371,7 @@ export default function LinkedResourcesPanel({
         ...prev,
         {
           type: cfg.menuLabel,
-          label: "Open link",
+          label: resourceTitle.trim() || "Open link",
           description: segment,
           url: trimmed,
           status: "Linked",
@@ -350,10 +404,88 @@ export default function LinkedResourcesPanel({
     </Item>
   ));
 
-  // Add view — pick a link URL, or search integrated records for a single match.
-  if (cfg && addType) {
+  // Shared add-form fields: a URL input, or a combobox over integrated records.
+  const addFields = cfg && addType && (
+    cfg.kind === "url" ? (
+      <>
+        <Field style={{ marginBottom: "16px" }}>
+          <Field.Label>{cfg.inputLabel}</Field.Label>
+          <Input
+            value={url}
+            placeholder={cfg.placeholder}
+            validation={error ? "error" : undefined}
+            onChange={(e) => {
+              const nextUrl = e.target.value;
+              setUrl(nextUrl);
+              if (!titleWasEdited) {
+                setResourceTitle(titleFromUrl(nextUrl));
+              }
+              if (error) setError(false);
+            }}
+          />
+          {error && (
+            <Field.Message validation="error">{errorMessage}</Field.Message>
+          )}
+        </Field>
+        <Field>
+          <Field.Label>Title</Field.Label>
+          <Input
+            value={resourceTitle}
+            onChange={(e) => {
+              setTitleWasEdited(true);
+              setResourceTitle(e.target.value);
+            }}
+          />
+        </Field>
+      </>
+    ) : (
+      <ComboField>
+        <ComboField.Label>{cfg.inputLabel}</ComboField.Label>
+        <Combobox
+          isAutocomplete
+          validation={error ? "error" : undefined}
+          onChange={(changes) => {
+            if (changes.selectionValue !== undefined) {
+              const v = changes.selectionValue;
+              setSelectedId(typeof v === "string" ? v : null);
+              if (error) setError(false);
+            }
+          }}
+        >
+          {INTEGRATED_RESOURCES[addType as "incident" | "problem"].map((r) => (
+            <Option
+              key={r.id}
+              value={r.id}
+              label={`${r.id} — ${r.title}`}
+              isSelected={selectedId === r.id}
+            />
+          ))}
+        </Combobox>
+        {error && (
+          <ComboField.Message validation="error">
+            {errorMessage}
+          </ComboField.Message>
+        )}
+      </ComboField>
+    )
+  );
+
+  const addFooter = (
+    <AddFooter>
+      <Button isBasic onClick={resetAdd}>
+        Cancel
+      </Button>
+      <Button isPrimary onClick={handleAdd}>
+        Add
+      </Button>
+    </AddFooter>
+  );
+
+  // Side panel add view — replaces the whole panel. The page variant instead
+  // opens an inline add card above the list (handled in the main return).
+  if (cfg && addType && !isPage) {
     return (
-      <Container>
+      <Container $page={isPage}>
         <AddHeader>
           <IconButton
             isBasic
@@ -365,85 +497,37 @@ export default function LinkedResourcesPanel({
           </IconButton>
           <HeaderTitle>{cfg.title}</HeaderTitle>
         </AddHeader>
-
-        <AddBody>
-          {cfg.kind === "url" ? (
-            <Field>
-              <Field.Label>{cfg.inputLabel}</Field.Label>
-              <Input
-                value={url}
-                validation={error ? "error" : undefined}
-                onChange={(e) => {
-                  setUrl(e.target.value);
-                  if (error) setError(false);
-                }}
-              />
-              {error && (
-                <Field.Message validation="error">{errorMessage}</Field.Message>
-              )}
-            </Field>
-          ) : (
-            <ComboField>
-              <ComboField.Label>{cfg.inputLabel}</ComboField.Label>
-              <Combobox
-                isAutocomplete
-                validation={error ? "error" : undefined}
-                onChange={(changes) => {
-                  if (changes.selectionValue !== undefined) {
-                    const v = changes.selectionValue;
-                    setSelectedId(typeof v === "string" ? v : null);
-                    if (error) setError(false);
-                  }
-                }}
-              >
-                {INTEGRATED_RESOURCES[addType as "incident" | "problem"].map(
-                  (r) => (
-                    <Option
-                      key={r.id}
-                      value={r.id}
-                      label={`${r.id} — ${r.title}`}
-                      isSelected={selectedId === r.id}
-                    />
-                  ),
-                )}
-              </Combobox>
-              {error && (
-                <ComboField.Message validation="error">
-                  {errorMessage}
-                </ComboField.Message>
-              )}
-            </ComboField>
-          )}
-        </AddBody>
-
-        <AddFooter>
-          <Button isBasic onClick={resetAdd}>
-            Cancel
-          </Button>
-          <Button isPrimary onClick={handleAdd}>
-            Add
-          </Button>
-        </AddFooter>
+        <AddBody>{addFields}</AddBody>
+        {addFooter}
       </Container>
     );
   }
 
   return (
-    <Container>
+    <Container $page={isPage}>
       <Header>
         <HeaderTitle>Linked resources</HeaderTitle>
         <Menu
-          button={(props) => (
-            <IconButton
-              {...props}
-              isPill={false}
-              isBasic
-              size="small"
-              aria-label="Link a resource"
-            >
-              <PlusIcon />
-            </IconButton>
-          )}
+          button={(props) =>
+            isPage ? (
+              <Button {...props}>
+                Add
+                <Button.EndIcon>
+                  <ChevronDownIcon />
+                </Button.EndIcon>
+              </Button>
+            ) : (
+              <IconButton
+                {...props}
+                isPill={false}
+                isBasic
+                size="small"
+                aria-label="Link a resource"
+              >
+                <PlusIcon />
+              </IconButton>
+            )
+          }
           placement="bottom-end"
           onChange={(changes: { value?: string }) => {
             if (changes.value) setAddType(changes.value as ResourceKey);
@@ -452,7 +536,17 @@ export default function LinkedResourcesPanel({
           {menuItems}
         </Menu>
       </Header>
-      {items.length === 0 ? (
+
+      {/* Page variant: add form opens inline above the list. */}
+      {isPage && cfg && addType && (
+        <InlineAddCard>
+          <InlineAddTitle>{cfg.title}</InlineAddTitle>
+          {addFields}
+          {addFooter}
+        </InlineAddCard>
+      )}
+
+      {items.length === 0 && !(isPage && addType) ? (
         <Empty>
           <EmptyIcon>
             <LinkIcon />
@@ -462,24 +556,27 @@ export default function LinkedResourcesPanel({
             Jira issues, pull requests, incidents, and problems linked to this
             change will show up here.
           </EmptyText>
-          <EmptyAction>
-            <Menu
-              button={(props) => (
-                <Button {...props}>
-                  Add resource
-                  <Button.EndIcon>
-                    <ChevronDownIcon />
-                  </Button.EndIcon>
-                </Button>
-              )}
-              placement="bottom"
-              onChange={(changes: { value?: string }) => {
-                if (changes.value) setAddType(changes.value as ResourceKey);
-              }}
-            >
-              {menuItems}
-            </Menu>
-          </EmptyAction>
+          {/* Page relies on the header "Add" button; the side panel keeps this. */}
+          {!isPage && (
+            <EmptyAction>
+              <Menu
+                button={(props) => (
+                  <Button {...props}>
+                    Add resource
+                    <Button.EndIcon>
+                      <ChevronDownIcon />
+                    </Button.EndIcon>
+                  </Button>
+                )}
+                placement="bottom"
+                onChange={(changes: { value?: string }) => {
+                  if (changes.value) setAddType(changes.value as ResourceKey);
+                }}
+              >
+                {menuItems}
+              </Menu>
+            </EmptyAction>
+          )}
         </Empty>
       ) : (
         <LinkList>

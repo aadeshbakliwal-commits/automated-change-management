@@ -18,9 +18,8 @@ interface SubmittedDraft {
   approvalDraft: ApprovalDraft | null;
   plannedStart: string;
   plannedEnd: string;
-  implementationPlan: string;
-  testPlan: string;
-  backoutPlan: string;
+  changeReason: string;
+  changeImpact: string;
   riskLevel: string;
 }
 
@@ -78,9 +77,8 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
         approvalDraft: data?.approvalDraft ?? null,
         plannedStart: data?.plannedStart || '',
         plannedEnd: data?.plannedEnd || '',
-        implementationPlan: data?.implementationPlan || '',
-        testPlan: data?.testPlan || '',
-        backoutPlan: data?.backoutPlan || '',
+        changeReason: data?.changeReason || '',
+        changeImpact: data?.changeImpact || '',
         riskLevel: data?.riskLevel || '',
       },
     }));
@@ -101,9 +99,8 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
           initialApprovalDraft={submitted.approvalDraft}
           plannedStart={submitted.plannedStart || undefined}
           plannedEnd={submitted.plannedEnd || undefined}
-          initialImplementationPlan={submitted.implementationPlan}
-          initialTestPlan={submitted.testPlan}
-          initialBackoutPlan={submitted.backoutPlan}
+          initialChangeReason={submitted.changeReason}
+          initialChangeImpact={submitted.changeImpact}
           initialRiskLevel={submitted.riskLevel}
           onBack={handleCancelCreate}
         />

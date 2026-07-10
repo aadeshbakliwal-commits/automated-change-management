@@ -12,7 +12,6 @@ import {
   Input,
   Option,
   PALETTE,
-  Select,
   Tag,
 } from "@zendesk-ui/react-components";
 import { AFFECTED_SYSTEMS } from "../affectedSystems";
@@ -111,6 +110,7 @@ export default function ChangeMetadata({
   const [formData, setFormData] = useState({
     title,
     category: "Standard",
+    riskLevel: "Medium",
     created: "May 10, 2026",
     requester: "Riley Green",
     assignee: "Alex Smith",
@@ -199,6 +199,7 @@ export default function ChangeMetadata({
                 <Field style={{ marginBottom: "16px" }}>
                   <Field.Label>Title *</Field.Label>
                   <Input
+                    isCompact
                     value={formData.title}
                     onChange={(e) =>
                       setFormData({ ...formData, title: e.target.value })
@@ -206,23 +207,60 @@ export default function ChangeMetadata({
                   />
                 </Field>
 
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Change type *</Field.Label>
-                  <Select
-                    value={formData.category}
-                    onChange={(e) =>
-                      setFormData({ ...formData, category: e.target.value })
-                    }
+                <ComboField style={{ marginBottom: "16px" }}>
+                  <ComboField.Label>Change type *</ComboField.Label>
+                  <Combobox
+                    isCompact
+                    isEditable={false}
+                    selectionValue={formData.category}
+                    inputValue={formData.category}
+                    onChange={(changes) => {
+                      if (
+                        changes.selectionValue != null &&
+                        typeof changes.selectionValue === "string"
+                      ) {
+                        setFormData({
+                          ...formData,
+                          category: changes.selectionValue,
+                        });
+                      }
+                    }}
                   >
-                    <option>Standard</option>
-                    <option>Emergency</option>
-                    <option>Normal</option>
-                  </Select>
-                </Field>
+                    <Option value="Standard" label="Standard" />
+                    <Option value="Emergency" label="Emergency" />
+                    <Option value="Normal" label="Normal" />
+                  </Combobox>
+                </ComboField>
+
+                <ComboField style={{ marginBottom: "16px" }}>
+                  <ComboField.Label>Risk level</ComboField.Label>
+                  <Combobox
+                    isCompact
+                    isEditable={false}
+                    selectionValue={formData.riskLevel}
+                    inputValue={formData.riskLevel}
+                    onChange={(changes) => {
+                      if (
+                        changes.selectionValue != null &&
+                        typeof changes.selectionValue === "string"
+                      ) {
+                        setFormData({
+                          ...formData,
+                          riskLevel: changes.selectionValue,
+                        });
+                      }
+                    }}
+                  >
+                    <Option value="Low" label="Low" />
+                    <Option value="Medium" label="Medium" />
+                    <Option value="High" label="High" />
+                  </Combobox>
+                </ComboField>
 
                 <ComboField style={{ marginBottom: "16px" }}>
                   <ComboField.Label>Impacted systems</ComboField.Label>
                   <Combobox
+                    isCompact
                     isAutocomplete
                     isEditable
                     isMultiselectable
@@ -253,41 +291,59 @@ export default function ChangeMetadata({
                   </Combobox>
                 </ComboField>
 
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Requester</Field.Label>
-                  <Select
-                    value={formData.requester}
-                    onChange={(e) =>
-                      setFormData({ ...formData, requester: e.target.value })
-                    }
+                <ComboField style={{ marginBottom: "16px" }}>
+                  <ComboField.Label>Requester</ComboField.Label>
+                  <Combobox
+                    isCompact
+                    isEditable={false}
+                    selectionValue={formData.requester}
+                    inputValue={formData.requester}
+                    onChange={(changes) => {
+                      if (
+                        changes.selectionValue != null &&
+                        typeof changes.selectionValue === "string"
+                      ) {
+                        setFormData({
+                          ...formData,
+                          requester: changes.selectionValue,
+                        });
+                      }
+                    }}
                   >
                     {USERS.map((user) => (
-                      <option key={user} value={user}>
-                        {user}
-                      </option>
+                      <Option key={user} value={user} label={user} />
                     ))}
-                  </Select>
-                </Field>
+                  </Combobox>
+                </ComboField>
 
-                <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Assignee</Field.Label>
-                  <Select
-                    value={formData.assignee}
-                    onChange={(e) =>
-                      setFormData({ ...formData, assignee: e.target.value })
-                    }
+                <ComboField style={{ marginBottom: "16px" }}>
+                  <ComboField.Label>Assignee</ComboField.Label>
+                  <Combobox
+                    isCompact
+                    isEditable={false}
+                    selectionValue={formData.assignee}
+                    inputValue={formData.assignee}
+                    onChange={(changes) => {
+                      if (
+                        changes.selectionValue != null &&
+                        typeof changes.selectionValue === "string"
+                      ) {
+                        setFormData({
+                          ...formData,
+                          assignee: changes.selectionValue,
+                        });
+                      }
+                    }}
                   >
                     {USERS.map((user) => (
-                      <option key={user} value={user}>
-                        {user}
-                      </option>
+                      <Option key={user} value={user} label={user} />
                     ))}
-                  </Select>
-                </Field>
+                  </Combobox>
+                </ComboField>
 
                 <ActionButtons>
-                  <Button onClick={handleCancel}>Cancel</Button>
-                  <Button isPrimary onClick={handleSave}>
+                  <Button isBasic onClick={handleCancel}>Cancel</Button>
+                  <Button onClick={handleSave}>
                     Save
                   </Button>
                 </ActionButtons>
@@ -312,7 +368,7 @@ export default function ChangeMetadata({
                 <InfoRow>
                   <InfoLabel>Risk level</InfoLabel>
                   <InfoValue>
-                    <RiskPill level="Medium" size="small" />
+                    <RiskPill level={formData.riskLevel} size="small" />
                   </InfoValue>
                 </InfoRow>
 

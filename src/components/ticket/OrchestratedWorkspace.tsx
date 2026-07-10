@@ -24,6 +24,7 @@ import {
   Textarea,
   Well,
   XXL,
+  getColor,
 } from "@zendesk-ui/react-components";
 
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
@@ -76,10 +77,19 @@ const TicketLinkIcon = () => (
 
 import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
+import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { Task, Comment, Stage } from "./TicketView";
 import { STAGE_LABELS } from "./TicketView";
 import ApprovalSummary from "./ApprovalSummary";
-import { LINKED_ITEMS } from "./LinkedResourcesPanel";
+import LinkedResourcesPanel, { LINKED_ITEMS } from "./LinkedResourcesPanel";
+import AttachmentTileGrid from "./AttachmentTileGrid";
+import { DEFAULT_ATTACHMENT_TILES } from "./attachmentTileData";
+import {
+  ApprovalRequestWidget,
+  ApprovalRequestsWidget,
+  ScheduleWidget,
+  TasksWidget,
+} from "./WorkflowWidgets";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
@@ -128,42 +138,6 @@ const attachmentPreviewKind = (name: string): PreviewKind => {
   if (CODE_TEXT_EXTS.includes(ext)) return "text";
   return "none";
 };
-
-// Trailing icon button on a file row (Preview / Download), matching the muted,
-// transparent affordance Flora uses for File.Close / File.Delete.
-const FileAction = styled.button`
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-left: 2px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  cursor: pointer;
-  color: ${PALETTE.grey[600]};
-  opacity: 0.85;
-  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
-
-  &:hover {
-    opacity: 1;
-    color: ${PALETTE.grey[800]};
-    background: ${PALETTE.grey[200]};
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px ${PALETTE.blue[600]};
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
 
 // Grey document surface holding the file's rendered content, shared by the
 // full-screen attachment preview.
@@ -627,6 +601,7 @@ const StyledWell = styled(Well)`
   color: ${PALETTE.grey[900]};
 `;
 
+
 // Clickable well used for the prototype full/empty preview toggle on the
 // Tasks and Linked resources cards.
 const ToggleableWell = styled(StyledWell)`
@@ -802,16 +777,53 @@ const CommentContainer = styled.div`
   position: relative;
 `;
 
-// Red dot marking an unread / new comment, shown at the end of the meta row.
-const NewCommentDot = styled.span`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${PALETTE.red[600]};
-  flex-shrink: 0;
+const CommentsList = styled.div<{
+  $visibleCount: number;
+  $showUnreadMarker: boolean;
+}>`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  & > :nth-child(n + ${(p) => p.$visibleCount + 1}) {
+    display: none;
+  }
+
+  ${(p) =>
+    p.$showUnreadMarker &&
+    `
+      & > :nth-child(${p.$visibleCount})
+        > div:nth-child(2)
+        > div:first-child
+        > [data-garden-id="typography.font"]:last-child {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      & > :nth-child(${p.$visibleCount})
+        > div:nth-child(2)
+        > div:first-child
+        > [data-garden-id="typography.font"]:last-child::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: ${PALETTE.red[600]};
+        flex-shrink: 0;
+      }
+    `}
 `;
 
-// Groups the timestamp with the new-comment dot at the end of the meta row.
+const COMMENT_COUNT_BY_STAGE: Record<Stage, number> = {
+  Draft: 0,
+  Approvals: 4,
+  Scheduled: 6,
+  Implementation: 9,
+  Review: 12,
+  Closed: 14,
+};
+
 const CommentMetaEnd = styled.div`
   display: flex;
   align-items: center;
@@ -819,21 +831,42 @@ const CommentMetaEnd = styled.div`
   flex-shrink: 0;
 `;
 
-// "Approver" chip on a comment — opens the related approval thread.
-const ApproverBadge = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
+const ApproverCommentDot = styled.span`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: ${PALETTE.red[600]};
+  flex-shrink: 0;
 `;
 
-const ViewApprovalLink = styled.span`
-  font-size: 12px;
-  color: ${PALETTE.blue[600]};
+// "Approver" chip on a comment — opens the related approval thread.
+const ApproverBadge = styled(Button).attrs({ isBasic: true, isPill: false })`
+  display: inline-flex;
+  align-items: center;
+  gap: ${(p) => p.theme.space.xs};
+  width: auto;
+  min-width: 0;
+  height: auto;
+  border: none;
+  padding: 0;
+  margin-bottom: ${(p) => p.theme.space.xs};
+`;
+
+const ApproverRoleTag = styled(Tag)`
+  && {
+    background: ${(p) =>
+      getColor({ theme: p.theme, variable: "background.subtle" })};
+    border-color: ${(p) =>
+      getColor({ theme: p.theme, variable: "border.default" })};
+    color: ${(p) =>
+      getColor({ theme: p.theme, variable: "foreground.default" })};
+  }
+`;
+
+const ViewApprovalLink = styled(SM)`
+  margin: 0;
+  color: ${(p) =>
+    getColor({ theme: p.theme, variable: "foreground.primary" })};
   white-space: nowrap;
 `;
 
@@ -897,7 +930,11 @@ const SummaryHeader = styled.div`
 
 // Approval roles required before this change can move forward — shown as tags in
 // the Draft summary, mirroring the wizard's "Required approvals" step.
-const REQUIRED_APPROVALS = ["Line manager", "Change Advisory Board (CAB)"];
+const REQUIRED_APPROVALS = [
+  "Security Team Review",
+  "IT Director Approval",
+  "CAB Review",
+];
 
 const ApproverList = styled.div`
   display: flex;
@@ -927,7 +964,8 @@ interface OrchestratedWorkspaceProps {
   tasks: Task[];
   comments: Comment[];
   onTaskToggle: (taskId: number) => void;
-  onOpenTasksPanel: () => void;
+  // Optional phase preselects the side panel's "View tasks for" dropdown.
+  onOpenTasksPanel: (phase?: string) => void;
   onOpenTasksPanelWithAdd?: () => void;
   onSelectApproval: (approvalId: string) => void;
   onViewApprovalFromComment?: (approvalId: string) => void;
@@ -948,12 +986,10 @@ interface OrchestratedWorkspaceProps {
   description?: string;
   onDescriptionChange?: (value: string) => void;
   submitAttempted?: boolean;
-  implementationPlan: string;
-  onImplementationPlanChange: (value: string) => void;
-  testPlan: string;
-  onTestPlanChange: (value: string) => void;
-  backoutPlan: string;
-  onBackoutPlanChange: (value: string) => void;
+  changeReason: string;
+  onChangeReasonChange: (value: string) => void;
+  changeImpact: string;
+  onChangeImpactChange: (value: string) => void;
   selectedTab: string;
   setSelectedTab: (tab: string) => void;
   headerContent?: React.ReactNode;
@@ -971,6 +1007,7 @@ interface OrchestratedWorkspaceProps {
   showSummary?: boolean;
   onToggleSummary?: () => void;
   isCommentsOpen?: boolean;
+  showUnreadCommentMarker?: boolean;
 }
 
 export default function OrchestratedWorkspace({
@@ -996,12 +1033,10 @@ export default function OrchestratedWorkspace({
   description = "",
   onDescriptionChange,
   submitAttempted = false,
-  implementationPlan,
-  onImplementationPlanChange,
-  testPlan,
-  onTestPlanChange,
-  backoutPlan,
-  onBackoutPlanChange,
+  changeReason,
+  onChangeReasonChange,
+  changeImpact,
+  onChangeImpactChange,
   selectedTab,
   setSelectedTab,
   headerContent,
@@ -1013,6 +1048,7 @@ export default function OrchestratedWorkspace({
   showSummary = false,
   onToggleSummary,
   isCommentsOpen = false,
+  showUnreadCommentMarker = false,
 }: OrchestratedWorkspaceProps) {
   const currentStageIndex = stages.indexOf(currentStage);
   // Once canceled or rolled back, the lifecycle stops at the current stage and a
@@ -1033,11 +1069,11 @@ export default function OrchestratedWorkspace({
         : currentStageIndex;
 
   // Prototype-only preview toggles so each state can be demoed. The Tasks card
-  // cycles through its three states (tasks to do → all done → empty); Linked
+  // cycles through its four states (to do → progressed → all done → empty); Linked
   // resources keeps its simple full/empty toggle.
-  const [tasksPreview, setTasksPreview] = useState<"todo" | "done" | "empty">(
-    () => (tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo"),
-  );
+  const [tasksPreview, setTasksPreview] = useState<
+    "todo" | "progress" | "done" | "empty"
+  >(() => (tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo"));
   // Approval card layout preview — click the card to switch between the
   // sequential stepper and the original flat "single" grid.
   const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
@@ -1059,15 +1095,13 @@ export default function OrchestratedWorkspace({
   // Draft approval card toggles between sequential steps (Step 1 / Step 2) and a
   // single flat list of approvers, like the Tasks card's state toggle.
   const [draftApprovalStepped, setDraftApprovalStepped] = useState(true);
-  // The Schedule tile's timing state follows the current step by default —
-  // Scheduled → upcoming, Implementation → live, rollback → overrunning — and
-  // can still be cycled by clicking. The manual override resets whenever the
-  // step changes so each step lands on its natural default.
-  const scheduleStageDefault: "scheduled" | "now" | "overtime" = isRolledBack
-    ? "overtime"
-    : currentStage === "Implementation"
-      ? "now"
-      : "scheduled";
+  // Draft-only Tasks preview: switch the card between "this status" (empty) and a
+  // read-only preview of the tasks planned for each later phase.
+  // The Schedule tile opens on the scheduling-conflict variation by default (like
+  // the tasks card's preview); clicking cycles through the clear and other-changes
+  // variations. The countdown readout still follows the current step. The manual
+  // override resets whenever the step changes so each step re-opens on conflict.
+  const scheduleStageDefault: "scheduled" | "now" | "overtime" = "overtime";
   const [scheduleOverride, setScheduleOverride] = useState<
     "scheduled" | "now" | "overtime" | null
   >(null);
@@ -1081,7 +1115,7 @@ export default function OrchestratedWorkspace({
   const [isDraggingAttachment, setIsDraggingAttachment] = useState(false);
   const [attachments, setAttachments] = useState<
     { name: string; type: AttachmentType }[]
-  >([]);
+  >(() => DEFAULT_ATTACHMENT_TILES.map((file) => ({ ...file })));
   // The attachment currently open in the preview viewer, or null when closed.
   const [previewAttachment, setPreviewAttachment] = useState<{
     name: string;
@@ -1119,9 +1153,8 @@ export default function OrchestratedWorkspace({
 
   // Required-field validation, surfaced once the user tries to submit for
   // approvals. Errors clear live as each field is filled in.
-  const implementationPlanError = submitAttempted && !implementationPlan.trim();
-  const testPlanError = submitAttempted && !testPlan.trim();
-  const backoutPlanError = submitAttempted && !backoutPlan.trim();
+  const changeReasonError = submitAttempted && !changeReason.trim();
+  const changeImpactError = submitAttempted && !changeImpact.trim();
   const approvalError = submitAttempted && !approvalDraft;
 
   const renderApprovers = (list: { name: string; isGroup: boolean }[]) => (
@@ -1332,11 +1365,11 @@ export default function OrchestratedWorkspace({
             {attachments.length > 0 && (
               <FileList style={{ marginTop: "12px" }}>
                 {attachments.map((file, index) => (
-                  <FileList.Item key={index}>
+                  <FileList.Item key={`${file.name}-${index}`}>
                     <File type={file.type}>
                       {file.name}
                       <File.Close
-                        aria-label="Remove file"
+                        aria-label={`Remove ${file.name}`}
                         onClick={() => handleRemoveAttachment(index)}
                       />
                     </File>
@@ -1349,37 +1382,13 @@ export default function OrchestratedWorkspace({
           attachments.length > 0 && (
             <Field style={{ marginTop: "24px" }}>
               <Field.Label>Attachments</Field.Label>
-              <FileList style={{ marginTop: "8px" }}>
-                {attachments.map((file, index) => {
-                  const canPreview =
-                    attachmentPreviewKind(file.name) !== "none";
-                  return (
-                    <FileList.Item key={index}>
-                      <File type={file.type}>
-                        {file.name}
-                        {canPreview && (
-                          <FileAction
-                            type="button"
-                            aria-label={`Preview ${file.name}`}
-                            title="Preview"
-                            onClick={() => setPreviewAttachment(file)}
-                          >
-                            <EyeIcon />
-                          </FileAction>
-                        )}
-                        <FileAction
-                          type="button"
-                          aria-label={`Download ${file.name}`}
-                          title="Download"
-                          onClick={() => handleDownloadAttachment(file)}
-                        >
-                          <DownloadIcon />
-                        </FileAction>
-                      </File>
-                    </FileList.Item>
-                  );
-                })}
-              </FileList>
+              <div style={{ marginTop: "8px" }}>
+                <AttachmentTileGrid
+                  files={attachments}
+                  onPreview={(file) => setPreviewAttachment(file)}
+                  onDownload={handleDownloadAttachment}
+                />
+              </div>
             </Field>
           )
         )}
@@ -1461,20 +1470,16 @@ export default function OrchestratedWorkspace({
   );
 
   const renderScheduleSection = () => {
-    // The three toggle states map to the three timeline cases. Scheduled is the
-    // default ("no other changes"); clicking cycles through the calendar cases.
-    const SCHED: Record<
-      "scheduled" | "now" | "overtime",
-      { variant: ScheduleTimelineVariant; nextLabel: string }
-    > = {
-      scheduled: {
-        variant: "clear",
-        nextLabel: "Show other changes in the calendar",
-      },
-      now: { variant: "others", nextLabel: "Show a scheduling conflict" },
-      overtime: { variant: "conflict", nextLabel: "Show a clear calendar" },
-    };
-    const cfg = SCHED[schedulePreview];
+    const variantByPreview = {
+      scheduled: "clear",
+      now: "others",
+      overtime: "conflict",
+    } as const;
+    const previewByVariant = {
+      clear: "scheduled",
+      others: "now",
+      conflict: "overtime",
+    } as const;
 
     // The countdown readout follows the stage: upcoming in Scheduled, live once
     // implementing, overrunning during a rollback. The "now" marker tracks it —
@@ -1488,52 +1493,62 @@ export default function OrchestratedWorkspace({
 
     return (
       <CardSection>
-        <ToggleableWell
-          role="button"
-          tabIndex={0}
-          aria-label={cfg.nextLabel}
-          onClick={() =>
-            setScheduleOverride(
-              schedulePreview === "scheduled"
-                ? "now"
-                : schedulePreview === "now"
-                  ? "overtime"
-                  : "scheduled",
+        <ScheduleWidget
+          variant={variantByPreview[schedulePreview]}
+          headline={readout.headline}
+          headlineValue={readout.value}
+          now={readout.now}
+          onVariantChange={(variant) =>
+            setScheduleOverride(previewByVariant[variant])
+          }
+          onOpenCalendar={() =>
+            window.open(
+              `${window.location.pathname}?view=calendar`,
+              "_blank",
+              "noopener,noreferrer",
             )
           }
-        >
-          <WellHeader>
-            <LG style={{ margin: 0 }}>Schedule</LG>
-            <Button
-              isBasic
-              onClick={(e) => {
-                e.stopPropagation();
-                window.open(
-                  `${window.location.pathname}?view=calendar`,
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              }}
-            >
-              Calendar
-              <Button.EndIcon>
-                <NewWindowIcon />
-              </Button.EndIcon>
-            </Button>
-          </WellHeader>
-
-          <ScheduleWindowTimeline
-            variant={cfg.variant}
-            headline={readout.headline}
-            headlineValue={readout.value}
-            now={readout.now}
-          />
-        </ToggleableWell>
+        />
       </CardSection>
     );
   };
 
-  const renderTasksSection = () => (
+  const renderTasksSection = () => {
+    const phase =
+      isRolledBack
+        ? "Rolled back"
+        : currentStage === "Review"
+          ? "Review"
+          : "Implementation";
+    return (
+      <CardSection>
+        <TasksWidget
+          tasks={tasks}
+          phase={phase}
+          state={tasksPreview}
+          onStateChange={setTasksPreview}
+          onViewAll={(selectedPhase) => onOpenTasksPanel(selectedPhase)}
+          onTaskToggle={onTaskToggle}
+        />
+      </CardSection>
+    );
+
+    // Legacy implementation retained below temporarily for snapshot comparison.
+    // The rendered prototype and component lab both use TasksWidget above.
+    const taskPhase = isRolledBack ? "Rolled back" : currentStage;
+    const plannedTasks = DRAFT_TASK_PHASES[taskPhase] ?? [];
+    const stageDisplayTasks: Task[] = plannedTasks.map(
+      (plannedTask, index) =>
+        tasks.find((task) => task.title === plannedTask.title) ?? {
+          id: 20000 + index,
+          title: plannedTask.title,
+          description: plannedTask.description,
+          completed: false,
+          isAdHoc: false,
+        },
+    );
+
+    return (
     <CardSection>
       <ToggleableWell
         role="button"
@@ -1583,15 +1598,16 @@ export default function OrchestratedWorkspace({
           // demoed from the same card.
           const showDone = tasksPreview === "done";
           const showTodo = tasksPreview === "todo";
-          const openTasks = tasks.filter((t) => !t.completed);
+          const openTasks = stageDisplayTasks.filter((t) => !t.completed);
           // For the "to do" preview, if the current stage has marked every task
           // complete, still surface them as to-do items so the state is
           // always demoable.
-          const todoTasks = openTasks.length > 0 ? openTasks : tasks;
+          const todoTasks =
+            openTasks.length > 0 ? openTasks : stageDisplayTasks;
           const displayTasks = showTodo ? todoTasks : openTasks;
           const openCount = showDone ? 0 : displayTasks.length;
           const inProgressTasks = displayTasks.slice(0, 3);
-          const totalCount = tasks.length;
+          const totalCount = stageDisplayTasks.length;
           const completedCount = showDone
             ? totalCount
             : Math.max(totalCount - displayTasks.length, 0);
@@ -1805,7 +1821,12 @@ export default function OrchestratedWorkspace({
         )}
       </ToggleableWell>
     </CardSection>
-  );
+    );
+  };
+
+  // Linked resources count for the tab badge — empty in Draft, seeded otherwise.
+  const linkedResourceCount =
+    currentStage === "Draft" ? 0 : LINKED_ITEMS.length;
 
   return (
     <FullHeightTabs>
@@ -1824,6 +1845,19 @@ export default function OrchestratedWorkspace({
         <TabListContainer>
           <Tabs.TabList>
             <Tabs.Tab item="details">Details</Tabs.Tab>
+            <Tabs.Tab item="linked">
+              Linked resources
+              {linkedResourceCount > 0 && (
+                <Tag
+                  size="small"
+                  hue="grey"
+                  isPill
+                  style={{ marginLeft: "8px" }}
+                >
+                  <span>{linkedResourceCount}</span>
+                </Tag>
+              )}
+            </Tabs.Tab>
             <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
           </Tabs.TabList>
         </TabListContainer>
@@ -1918,80 +1952,14 @@ export default function OrchestratedWorkspace({
                     the approvers between sequential steps and a single list. */}
                 {currentStage === "Draft" && approvalDraft && (
                   <CardSection>
-                    <ToggleableWell
-                      role="button"
-                      tabIndex={0}
-                      aria-label={
-                        draftApprovalStepped
-                          ? "Show approvers as a single list"
-                          : "Show approvers grouped by step"
+                    <ApprovalRequestWidget
+                      approvalDraft={approvalDraft}
+                      layout={draftApprovalStepped ? "stepped" : "single"}
+                      onLayoutChange={(layout) =>
+                        setDraftApprovalStepped(layout === "stepped")
                       }
-                      onClick={() => setDraftApprovalStepped((v) => !v)}
-                    >
-                      <SummaryHeader>
-                        <LG style={{ margin: 0 }}>Approval request</LG>
-                        <Button
-                          isBasic
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenApprovals?.();
-                          }}
-                        >
-                          Edit
-                        </Button>
-                      </SummaryHeader>
-
-                      {approvalDraft.approvers.length > 0 &&
-                        (draftApprovalStepped
-                          ? (() => {
-                              const half = Math.ceil(
-                                approvalDraft.approvers.length / 2,
-                              );
-                              const step1 = approvalDraft.approvers.slice(
-                                0,
-                                half,
-                              );
-                              const step2 = approvalDraft.approvers.slice(half);
-                              return (
-                                <>
-                                  <InfoRow>
-                                    <InfoLabel>Step 1</InfoLabel>
-                                    <InfoValue>
-                                      {renderApprovers(step1)}
-                                    </InfoValue>
-                                  </InfoRow>
-                                  {step2.length > 0 && (
-                                    <InfoRow>
-                                      <InfoLabel>Step 2</InfoLabel>
-                                      <InfoValue>
-                                        {renderApprovers(step2)}
-                                      </InfoValue>
-                                    </InfoRow>
-                                  )}
-                                </>
-                              );
-                            })()
-                          : (
-                            <InfoRow>
-                              <InfoLabel>Approvers</InfoLabel>
-                              <InfoValue>
-                                {renderApprovers(approvalDraft.approvers)}
-                              </InfoValue>
-                            </InfoRow>
-                          ))}
-                      {approvalDraft.subject && (
-                        <InfoRow>
-                          <InfoLabel>Subject</InfoLabel>
-                          <InfoValue>{approvalDraft.subject}</InfoValue>
-                        </InfoRow>
-                      )}
-                      {approvalDraft.description && (
-                        <InfoRow>
-                          <InfoLabel>Description</InfoLabel>
-                          <InfoValue>{approvalDraft.description}</InfoValue>
-                        </InfoRow>
-                      )}
-                    </ToggleableWell>
+                      onEdit={onOpenApprovals}
+                    />
                   </CardSection>
                 )}
 
@@ -2015,16 +1983,17 @@ export default function OrchestratedWorkspace({
                     <>
                       {renderTasksSection()}
 
-                      <TaskScheduleRow>
-                        <TasksCol style={{ flex: "1 1 320px" }}>
-                          {renderLinkedResourcesSection()}
-                        </TasksCol>
-                        {currentStage !== "Review" && (
+                      {currentStage !== "Implementation" &&
+                        currentStage !== "Review" && (
+                        <TaskScheduleRow>
+                          <TasksCol style={{ flex: "1 1 320px" }}>
+                            {renderLinkedResourcesSection()}
+                          </TasksCol>
                           <TasksCol style={{ flex: "1 1 320px" }}>
                             {renderScheduleSection()}
                           </TasksCol>
-                        )}
-                      </TaskScheduleRow>
+                        </TaskScheduleRow>
+                      )}
                     </>
                   ))}
 
@@ -2032,34 +2001,20 @@ export default function OrchestratedWorkspace({
                     shown while the change is in approvals (not once canceled). */}
                 {currentStage === "Approvals" && !isCanceled && (
                   <CardSection>
-                    <ToggleableWell
-                      role="button"
-                      tabIndex={0}
-                      aria-label={
-                        approvalLayout === "stepped"
-                          ? "Show single approval layout"
-                          : "Show stepped approval layout"
+                    <ApprovalRequestsWidget
+                      subject={
+                        approvalDraft?.subject ??
+                        "Approval to proceed with this change"
                       }
-                      onClick={() =>
-                        setApprovalLayout((v) =>
-                          v === "stepped" ? "single" : "stepped",
-                        )
+                      description={
+                        approvalDraft?.description ??
+                        "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
                       }
-                    >
-                      <ApprovalSummary
-                        subject={
-                          approvalDraft?.subject ??
-                          "Approval to proceed with this change"
-                        }
-                        description={
-                          approvalDraft?.description ??
-                          "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window."
-                        }
-                        onViewAll={() => onOpenApprovals?.()}
-                        onSelectApproval={onSelectApproval}
-                        layout={approvalLayout}
-                      />
-                    </ToggleableWell>
+                      layout={approvalLayout}
+                      onLayoutChange={setApprovalLayout}
+                      onViewAll={onOpenApprovals}
+                      onSelectApproval={onSelectApproval}
+                    />
                   </CardSection>
                 )}
 
@@ -2075,7 +2030,7 @@ export default function OrchestratedWorkspace({
                   </>
                 )}
 
-                {/* PLANS */}
+                {/* Playbook-defined change fields */}
                 <CardSection
                   style={{
                     padding: currentStage === "Draft" ? "0" : "0 20px",
@@ -2087,25 +2042,25 @@ export default function OrchestratedWorkspace({
                         <PlanField>
                           <Field>
                             <Field.Label>
-                              Implementation plan
+                              Change reason
                               <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                             </Field.Label>
                             <Field.Hint>
-                              How you'll deploy this change, step by step.
+                              Why this change is needed.
                             </Field.Hint>
                             <Textarea
-                              value={implementationPlan}
+                              value={changeReason}
                               rows={5}
                               validation={
-                                implementationPlanError ? "error" : undefined
+                                changeReasonError ? "error" : undefined
                               }
                               onChange={(e) =>
-                                onImplementationPlanChange(e.target.value)
+                                onChangeReasonChange(e.target.value)
                               }
                             />
-                            {implementationPlanError && (
+                            {changeReasonError && (
                               <Field.Message validation="error">
-                                Enter an implementation plan
+                                Enter a change reason
                               </Field.Message>
                             )}
                           </Field>
@@ -2114,49 +2069,23 @@ export default function OrchestratedWorkspace({
                         <PlanField>
                           <Field>
                             <Field.Label>
-                              Test plan
+                              Impact of change
                               <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                             </Field.Label>
                             <Field.Hint>
-                              How you'll confirm the change works after it's
-                              deployed.
+                              How this change could affect services and users.
                             </Field.Hint>
                             <Textarea
-                              value={testPlan}
+                              value={changeImpact}
                               rows={5}
-                              validation={testPlanError ? "error" : undefined}
-                              onChange={(e) => onTestPlanChange(e.target.value)}
-                            />
-                            {testPlanError && (
-                              <Field.Message validation="error">
-                                Enter a test plan
-                              </Field.Message>
-                            )}
-                          </Field>
-                        </PlanField>
-
-                        <PlanField>
-                          <Field>
-                            <Field.Label>
-                              Backout plan
-                              <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                            </Field.Label>
-                            <Field.Hint>
-                              How you'll roll back if the change fails.
-                            </Field.Hint>
-                            <Textarea
-                              value={backoutPlan}
-                              rows={5}
-                              validation={
-                                backoutPlanError ? "error" : undefined
-                              }
+                              validation={changeImpactError ? "error" : undefined}
                               onChange={(e) =>
-                                onBackoutPlanChange(e.target.value)
+                                onChangeImpactChange(e.target.value)
                               }
                             />
-                            {backoutPlanError && (
+                            {changeImpactError && (
                               <Field.Message validation="error">
-                                Enter a backout plan
+                                Describe the impact of the change
                               </Field.Message>
                             )}
                           </Field>
@@ -2165,22 +2094,29 @@ export default function OrchestratedWorkspace({
                     ) : (
                       <>
                         <PlanReadItem>
-                          <PlanReadLabel>Implementation plan</PlanReadLabel>
-                          <PlanReadValue>{implementationPlan}</PlanReadValue>
+                          <PlanReadLabel>Change reason</PlanReadLabel>
+                          <PlanReadValue>{changeReason}</PlanReadValue>
                         </PlanReadItem>
                         <PlanReadItem>
-                          <PlanReadLabel>Test plan</PlanReadLabel>
-                          <PlanReadValue>{testPlan}</PlanReadValue>
-                        </PlanReadItem>
-                        <PlanReadItem>
-                          <PlanReadLabel>Backout plan</PlanReadLabel>
-                          <PlanReadValue>{backoutPlan}</PlanReadValue>
+                          <PlanReadLabel>Impact of change</PlanReadLabel>
+                          <PlanReadValue>{changeImpact}</PlanReadValue>
                         </PlanReadItem>
                       </>
                     )}
                 </CardSection>
 
                 {renderAttachmentsSection()}
+              </TabsContainer>
+            </TabContent>
+          </Tabs.TabPanel>
+
+          <Tabs.TabPanel item="linked">
+            <TabContent>
+              <TabsContainer>
+                <LinkedResourcesPanel
+                  isPage
+                  isDraft={currentStage === "Draft"}
+                />
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>
@@ -2227,12 +2163,9 @@ export default function OrchestratedWorkspace({
                 ) : (
                 <TabsContainer style={{ paddingBottom: "24px" }}>
                   {/* Comments list */}
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "24px",
-                    }}
+                  <CommentsList
+                    $visibleCount={COMMENT_COUNT_BY_STAGE[currentStage]}
+                    $showUnreadMarker={showUnreadCommentMarker}
                   >
                     {/* Comment */}
                     <CommentContainer>
@@ -2366,11 +2299,19 @@ export default function OrchestratedWorkspace({
                           <MD isBold style={{ margin: 0 }}>
                             Jordan Lee
                           </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 16, 2026 11:45 AM
-                          </SM>
+                          <CommentMetaEnd>
+                            <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
+                              May 16, 2026 11:45 AM
+                            </SM>
+                            {currentStage === "Approvals" &&
+                              showUnreadCommentMarker && (
+                              <ApproverCommentDot
+                                aria-label="New approver comment"
+                              />
+                            )}
+                          </CommentMetaEnd>
                         </div>
-                        {(() => {
+                        {currentStage === "Approvals" && (() => {
                           const moreComments =
                             MOCK_APPROVALS.find((a) => a.id === "3")?.comments ??
                             0;
@@ -2379,11 +2320,10 @@ export default function OrchestratedWorkspace({
                               type="button"
                               aria-label={`View ${moreComments} more comments`}
                               onClick={() => onViewApprovalFromComment?.("3")}
-                              style={{ marginBottom: "8px" }}
                             >
-                              <Tag hue="grey" size="small">
+                              <ApproverRoleTag size="small">
                                 <span>Approver</span>
-                              </Tag>
+                              </ApproverRoleTag>
                               <ViewApprovalLink>
                                 +{moreComments} more comments
                               </ViewApprovalLink>
@@ -2736,12 +2676,9 @@ export default function OrchestratedWorkspace({
                           <MD isBold style={{ margin: 0 }}>
                             Morgan Chen
                           </MD>
-                          <CommentMetaEnd>
-                            <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                              May 20, 2026 12:30 AM
-                            </SM>
-                            <NewCommentDot aria-label="New comment" />
-                          </CommentMetaEnd>
+                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
+                            May 20, 2026 12:30 AM
+                          </SM>
                         </div>
                         <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
                           Deployment team is online and ready to begin. Final
@@ -2750,7 +2687,7 @@ export default function OrchestratedWorkspace({
                         </MD>
                       </div>
                     </CommentContainer>
-                  </div>
+                  </CommentsList>
                 </TabsContainer>
                 )}
               </div>
