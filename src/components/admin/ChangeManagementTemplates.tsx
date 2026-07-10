@@ -262,7 +262,7 @@ export const defaultPlaybooks: Playbook[] = [
     lastUpdated: 'Jun 28, 2026',
     shortDescription: 'Coordinate a structured mobile app release across iOS and Android.',
     serviceImpact: 'Low – rolling deployment with feature flags',
-    approvalsRequired: true,
+    approvalsRequired: false,
     opened: false,
   },
   {

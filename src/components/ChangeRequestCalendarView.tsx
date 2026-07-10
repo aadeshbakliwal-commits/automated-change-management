@@ -176,10 +176,10 @@ const TimeGutterLabel = styled.div`
   user-select: none;
 `;
 
-const TimeGridDayCol = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean }>`
+const TimeGridDayCol = styled.div<{ $isToday?: boolean; $hasBlackout?: boolean; $hasMaintenance?: boolean }>`
   position: relative;
   border-left: 1px solid ${PALETTE.grey[200]};
-  background: ${p => p.$hasBlackout ? PALETTE.red[100] + '55' : p.$isToday ? PALETTE.blue[100] + '22' : PALETTE.white};
+  background: ${p => (p.$hasBlackout || p.$hasMaintenance) ? PALETTE.grey[100] : p.$isToday ? PALETTE.blue[100] + '22' : PALETTE.white};
 `;
 
 const HourLine = styled.div`
@@ -244,6 +244,50 @@ const TimeGridEventTime = styled.div`
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+`;
+
+/* All-day banner row in week view — for freeze/maintenance windows */
+const AllDayRow = styled.div`
+  display: grid;
+  grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+  background: ${PALETTE.white};
+  min-height: 28px;
+`;
+
+const AllDayGutter = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  font-size: 9px;
+  color: ${PALETTE.grey[500]};
+  border-right: 1px solid ${PALETTE.grey[200]};
+  user-select: none;
+`;
+
+const AllDayCell = styled.div`
+  position: relative;
+  border-left: 1px solid ${PALETTE.grey[200]};
+  padding: 2px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`;
+
+const AllDayBanner = styled.div<{ $variant: 'freeze' | 'maintenance' }>`
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: ${p => p.$variant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100]};
+  color: ${p => p.$variant === 'freeze' ? PALETTE.red[700] : PALETTE.green[700]};
+  border-left: 3px solid ${p => p.$variant === 'freeze' ? PALETTE.red[500] : PALETTE.green[500]};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
 `;
 
 const CurrentTimeLine = styled.div`
@@ -371,9 +415,10 @@ const ScheduleTime = styled.span`
   line-height: 20px;
 `;
 
-const ScheduleEventContent = styled.div<{ $type?: string; $isWindow?: boolean; $windowVariant?: 'freeze' | 'maintenance' }>`
+const ScheduleEventContent = styled.div<{ $type?: string; $isWindow?: boolean; $windowVariant?: 'freeze' | 'maintenance'; $hasConflict?: boolean }>`
   border-left: 3px solid ${p => {
     if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[500] : PALETTE.green[500];
+    if (p.$hasConflict) return PALETTE.red[600];
     switch (p.$type) {
       case 'Emergency': return PALETTE.red[600];
       case 'Standard': return PALETTE.green[600];
@@ -383,6 +428,7 @@ const ScheduleEventContent = styled.div<{ $type?: string; $isWindow?: boolean; $
   }};
   background: ${p => {
     if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100];
+    if (p.$hasConflict) return PALETTE.red[100];
     switch (p.$type) {
       case 'Emergency': return PALETTE.red[50] ?? PALETTE.red[100];
       case 'Standard': return PALETTE.green[50] ?? PALETTE.green[100];
@@ -719,6 +765,177 @@ const ChangeBlockId = styled.span`
   flex-shrink: 0;
 `;
 
+// ── Overflow / +N more ────────────────────────────────────────────
+
+const MoreChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid ${PALETTE.blue[300]};
+  background: ${PALETTE.blue[50] ?? PALETTE.blue[100]};
+  color: ${PALETTE.blue[700]};
+  cursor: pointer;
+  white-space: nowrap;
+  margin-top: 2px;
+  width: calc(100% - 12px);
+  margin-left: 6px;
+  transition: background 0.15s;
+  &:hover { background: ${PALETTE.blue[100]}; }
+  &:focus-visible { outline: 2px solid ${PALETTE.blue[600]}; outline-offset: 1px; }
+`;
+
+const WeekMoreChip = styled.button`
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid ${PALETTE.blue[300]};
+  background: ${PALETTE.blue[50] ?? PALETTE.blue[100]};
+  color: ${PALETTE.blue[700]};
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+  z-index: 3;
+  &:hover { background: ${PALETTE.blue[100]}; }
+  &:focus-visible { outline: 2px solid ${PALETTE.blue[600]}; outline-offset: 1px; }
+`;
+
+const DayCountBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: ${PALETTE.blue[100]};
+  color: ${PALETTE.blue[700]};
+  border: 1px solid ${PALETTE.blue[200]};
+  margin-left: 8px;
+  flex-shrink: 0;
+`;
+
+// Floating popover panel shown when user clicks "+N more"
+const PopoverOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+`;
+
+const PopoverPanel = styled.div`
+  position: fixed;
+  z-index: 101;
+  width: 280px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  overflow: hidden;
+`;
+
+const PopoverHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+`;
+
+const PopoverTitle = styled.span`
+  font-size: 13px;
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+`;
+
+const PopoverClose = styled.button`
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: ${PALETTE.grey[600]};
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  &:hover { background: ${PALETTE.grey[100]}; }
+`;
+
+const PopoverList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  max-height: 320px;
+  overflow-y: auto;
+`;
+
+const PopoverItem = styled.li<{ $type?: string; $isWindow?: boolean; $windowVariant?: 'freeze' | 'maintenance'; $hasConflict?: boolean }>`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  cursor: ${p => p.$isWindow ? 'default' : 'pointer'};
+  border-left: 3px solid ${p => {
+    if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[500] : PALETTE.green[500];
+    if (p.$hasConflict) return PALETTE.red[600];
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[600];
+      case 'Standard': return PALETTE.green[600];
+      case 'Normal': return PALETTE.blue[600];
+      default: return PALETTE.grey[400];
+    }
+  }};
+  margin: 2px 8px;
+  border-radius: 0 6px 6px 0;
+  background: ${p => {
+    if (p.$isWindow) return p.$windowVariant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100];
+    if (p.$hasConflict) return PALETTE.red[100];
+    switch (p.$type) {
+      case 'Emergency': return PALETTE.red[50] ?? PALETTE.red[100];
+      case 'Standard': return PALETTE.green[50] ?? PALETTE.green[100];
+      case 'Normal': return PALETTE.blue[50] ?? PALETTE.blue[100];
+      default: return PALETTE.grey[50] ?? PALETTE.grey[100];
+    }
+  }};
+  &:hover { filter: brightness(0.97); }
+`;
+
+const PopoverItemLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const PopoverItemMeta = styled.span`
+  font-size: 11px;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
+  flex-shrink: 0;
+`;
+
+const PopoverWindowTag = styled.span<{ $variant: 'freeze' | 'maintenance' }>`
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: ${p => p.$variant === 'freeze' ? PALETTE.red[100] : PALETTE.green[100]};
+  color: ${p => p.$variant === 'freeze' ? PALETTE.red[700] : PALETTE.green[700]};
+  border: 1px solid ${p => p.$variant === 'freeze' ? PALETTE.red[300] : PALETTE.green[300]};
+  flex-shrink: 0;
+`;
+
 // Calendar legend (4.2)
 
 const FieldGrid = styled.div`
@@ -829,7 +1046,7 @@ interface ChangeRequestCalendarViewProps {
 // from the active Change Policy; mocked here for the prototype.
 const blackoutWindows: BlackoutWindow[] = [
   { id: 'security-audit', name: 'Security Audit Freeze', startDate: '2026-05-28', endDate: '2026-05-30', owner: 'Security team', notes: 'No changes to audited systems during the audit window.' },
-  { id: 'month-end-freeze', name: 'Month-End Freeze', startDate: '2026-06-29', endDate: '2026-06-30', owner: 'Change advisory board', notes: 'No non-emergency changes during the month-end close window.' },
+  { id: 'month-end-freeze', name: 'Month-End Freeze', startDate: '2026-06-29', endDate: '2026-07-01', owner: 'Change advisory board', notes: 'No non-emergency changes during the month-end close window.' },
 
   { id: 'holiday-freeze', name: 'Q4 Holiday Freeze', startDate: '2026-12-15', endDate: '2027-01-03', owner: 'Change advisory board', notes: 'No non-emergency changes during Q4 close window.' },
 ];
@@ -889,6 +1106,13 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'schedule'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
   const [selectedWindow, setSelectedWindow] = useState<(BlackoutWindow & { variant: 'freeze' | 'maintenance' }) | null>(null);
+
+  // Jump to schedule view for the week containing a given date
+  const jumpToSchedule = (e: React.MouseEvent, dateStr: string) => {
+    e.stopPropagation();
+    setCurrentDate(new Date(dateStr + 'T12:00:00'));
+    setViewMode('schedule');
+  };
 
   const goToPrevious = () => {
     const newDate = new Date(currentDate);
@@ -970,7 +1194,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
     const startDate = new Date(firstDay);
     startDate.setDate(startDate.getDate() - firstDay.getDay());
 
-    const days = [];
+    const days: Date[] = [];
     const currentDay = new Date(startDate);
 
     for (let i = 0; i < 42; i++) {
@@ -981,9 +1205,9 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
     return days;
   };
 
-  const getMonthWeeks = () => {
+  const getMonthWeeks = (): Date[][] => {
     const days = getMonthDays();
-    const weeks = [];
+    const weeks: Date[][] = [];
     for (let i = 0; i < days.length; i += 7) {
       weeks.push(days.slice(i, i + 7));
     }
@@ -1013,9 +1237,9 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
         for (let i = 0; i < weekDays.length; i++) {
           const day = weekDays[i];
-          const dayStr = day.toISOString().split('T')[0];
-          const startStr = changeStartDate.toISOString().split('T')[0];
-          const endStr = changeEndDate.toISOString().split('T')[0];
+          const dayStr = toLocalDateStr(day);
+          const startStr = toLocalDateStr(changeStartDate);
+          const endStr = toLocalDateStr(changeEndDate);
 
           if (dayStr >= startStr && dayStr <= endStr) {
             if (startColumn === 0) startColumn = i + 1;
@@ -1105,11 +1329,11 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
     return segments;
   };
 
-  const getWeekDays = () => {
+  const getWeekDays = (): Date[] => {
     const startOfWeek = new Date(currentDate);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
 
-    const days = [];
+    const days: Date[] = [];
     for (let i = 0; i < 7; i++) {
       const day = new Date(startOfWeek);
       day.setDate(day.getDate() + i);
@@ -1148,39 +1372,31 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
   };
 
   const getChangesForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = toLocalDateStr(date);
     return data.filter(change => {
       const changeStartDate = new Date(change.scheduled);
       const changeDuration = getChangeDuration(change);
       const changeEndDate = new Date(changeStartDate);
       changeEndDate.setDate(changeEndDate.getDate() + changeDuration - 1);
-
-      return date >= changeStartDate && date <= changeEndDate;
+      return dateStr >= toLocalDateStr(changeStartDate) && dateStr <= toLocalDateStr(changeEndDate);
     }).map(change => {
       const changeStartDate = new Date(change.scheduled);
       const changeDuration = getChangeDuration(change);
       const changeEndDate = new Date(changeStartDate);
       changeEndDate.setDate(changeEndDate.getDate() + changeDuration - 1);
-
-      const isStart = date.toISOString().split('T')[0] === changeStartDate.toISOString().split('T')[0];
-      const isEnd = date.toISOString().split('T')[0] === changeEndDate.toISOString().split('T')[0];
+      const isStart = dateStr === toLocalDateStr(changeStartDate);
+      const isEnd = dateStr === toLocalDateStr(changeEndDate);
       const position = changeDuration === 1 ? 'single' : isStart ? 'start' : isEnd ? 'end' : 'middle';
-
       return { ...change, position, isStart, isEnd, duration: changeDuration };
     });
   };
 
   const hasConflict = (change: ChangeRequest) => {
-    const changeDate = new Date(change.scheduled);
-    // Check if overlaps with blackout window
-    const overlapsBlackout = blackoutWindows.some(window => {
-      const start = new Date(window.startDate);
-      const end = new Date(window.endDate);
-      return changeDate >= start && changeDate <= end;
-    });
-
-    // For MVP, just flag if Normal change overlaps blackout
-    return overlapsBlackout && change.type === 'Normal';
+    const changeStart = toLocalDateStr(new Date(change.scheduled));
+    const changeEnd = change.scheduledEnd
+      ? toLocalDateStr(new Date(change.scheduledEnd))
+      : changeStart;
+    return blackoutWindows.some(w => changeStart <= w.endDate && changeEnd >= w.startDate);
   };
 
   const handleChangeClick = (change: ChangeRequest) => {
@@ -1220,6 +1436,17 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
   const weekViewDays: Date[] = getWeekDays();
 
+  // Build per-day window lists for the all-day banner row
+  const weekWindowsPerDay = weekViewDays.map(date => {
+    const dateStr = toLocalDateStr(date);
+    const allWindows = [
+      ...blackoutWindows.map(w => ({ ...w, variant: 'freeze' as const })),
+      ...maintenanceWindows.map(w => ({ ...w, variant: 'maintenance' as const })),
+    ];
+    return allWindows.filter(w => dateStr >= w.startDate && dateStr <= w.endDate);
+  });
+  const hasAnyAllDay = weekWindowsPerDay.some(ws => ws.length > 0);
+
   const weekViewNode = (
     <TimeGrid>
       <TimeGridHeader>
@@ -1237,6 +1464,30 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         })}
       </TimeGridHeader>
 
+      {/* All-day banner row — only rendered when at least one window spans this week */}
+      {hasAnyAllDay && (
+        <AllDayRow>
+          <AllDayGutter>all-day</AllDayGutter>
+          {weekViewDays.map((date, dayIndex) => {
+            const wins = weekWindowsPerDay[dayIndex];
+            return (
+              <AllDayCell key={dayIndex}>
+                {wins.map(win => (
+                  <AllDayBanner
+                    key={win.id}
+                    $variant={win.variant}
+                    title={win.name}
+                    onClick={() => setSelectedWindow(win)}
+                  >
+                    {win.variant === 'freeze' ? 'FREEZE' : 'MAINT.'} {win.name}
+                  </AllDayBanner>
+                ))}
+              </AllDayCell>
+            );
+          })}
+        </AllDayRow>
+      )}
+
       <div style={{ overflowY: 'auto', maxHeight: 580 }}>
         <TimeGridBody>
           <TimeGutter>
@@ -1251,9 +1502,50 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
             const today = toLocalDateStr(date) === todayStr;
             const events = getEventsForDayCol(date);
             const blackout = hasBlackout(date);
+            const maintenance = hasMaintenance(date);
+            const MAX_WEEK_COLS = 3;
+
+            // Group events by overlapping time slots; assign a column within each group
+            type WeekEventLayout = { change: ChangeRequest; col: number; totalCols: number; topPx: number; heightPx: number };
+            const laid: WeekEventLayout[] = [];
+            const sorted = [...events].sort((a, b) => {
+              const { hour: ah, minute: am } = parseScheduledTime(a.scheduled);
+              const { hour: bh, minute: bm } = parseScheduledTime(b.scheduled);
+              return (ah * 60 + am) - (bh * 60 + bm);
+            });
+
+            sorted.forEach(change => {
+              const { hour, minute } = parseScheduledTime(change.scheduled);
+              const topPx = hour * HOUR_H + (minute / 60) * HOUR_H;
+              const durationH = change.scheduledEnd ? Math.max(1, getChangeDuration(change)) : 1;
+              const heightPx = Math.max(24, durationH * HOUR_H - 4);
+              // Find concurrent events already laid out
+              const concurrent = laid.filter(e => topPx < e.topPx + e.heightPx && topPx + heightPx > e.topPx);
+              const usedCols = new Set(concurrent.map(e => e.col));
+              let col = 0;
+              while (usedCols.has(col)) col++;
+              // Update totalCols for all concurrent events
+              const totalCols = Math.max(col + 1, ...concurrent.map(e => e.totalCols));
+              concurrent.forEach(e => { e.totalCols = totalCols; });
+              laid.push({ change, col, totalCols, topPx, heightPx });
+            });
+
+            // Per hour-slot overflow: find hours that have more than MAX_WEEK_COLS concurrent events
+            const overflowHours = new Map<number, { hidden: ChangeRequest[]; top: number }>();
+            for (let h = 0; h < 24; h++) {
+              const slotTop = h * HOUR_H;
+              const inSlot = laid.filter(e => e.topPx < slotTop + HOUR_H && e.topPx + e.heightPx > slotTop);
+              if (inSlot.length > MAX_WEEK_COLS) {
+                const hidden = inSlot.slice(MAX_WEEK_COLS).map(e => e.change);
+                if (!overflowHours.has(h)) overflowHours.set(h, { hidden, top: slotTop + HOUR_H - 20 });
+              }
+            }
+
+            const dateStr = toLocalDateStr(date);
+            const dayAllItems = getScheduleItemsForDay(date);
 
             return (
-              <TimeGridDayCol key={dayIndex} $isToday={today} $hasBlackout={blackout}>
+              <TimeGridDayCol key={dayIndex} $isToday={today} $hasBlackout={blackout} $hasMaintenance={maintenance}>
                 {Array.from({ length: 24 }, (_, h) => (
                   <div key={h}>
                     <HourLine style={{ top: h * HOUR_H }} />
@@ -1263,32 +1555,52 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
 
                 {today && <CurrentTimeLine style={{ top: currentMinuteOffset }} />}
 
-                {events.map(change => {
-                  const { hour, minute } = parseScheduledTime(change.scheduled);
-                  const topPx = hour * HOUR_H + (minute / 60) * HOUR_H;
-                  const durationH = change.scheduledEnd ? Math.max(1, getChangeDuration(change)) : 1;
-                  const heightPx = Math.max(24, durationH * HOUR_H - 4);
+                {laid.filter(e => e.col < MAX_WEEK_COLS).map(({ change, col, totalCols, topPx, heightPx }) => {
+                  const visibleCols = Math.min(totalCols, MAX_WEEK_COLS);
+                  const colW = 100 / visibleCols;
                   const conflict = hasConflict(change);
+                  const { hour, minute } = parseScheduledTime(change.scheduled);
                   return (
                     <TimeGridEvent
                       key={change.id}
                       $type={change.type}
                       $hasConflict={conflict}
-                      style={{ top: topPx + 1, height: heightPx }}
+                      style={{
+                        top: topPx + 1,
+                        height: heightPx,
+                        left: `calc(${col * colW}% + 2px)`,
+                        right: `calc(${100 - (col + 1) * colW}% + 2px)`,
+                        width: 'auto',
+                      }}
                       onClick={() => handleChangeClick(change)}
                       tabIndex={0}
-                      aria-label={`${change.id}: ${change.subject}, ${change.type}, ${change.status}`}
+                      aria-label={`${conflict ? 'Conflict. ' : ''}${change.id}: ${change.subject}, ${change.type}, ${change.status}`}
                       onKeyDown={(e: React.KeyboardEvent) => {
                         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleChangeClick(change); }
                       }}
                     >
-                      <TimeGridEventTitle>{change.id} · {change.subject}</TimeGridEventTitle>
+                      <TimeGridEventTitle>
+                        {conflict && <ConflictBadge title="Conflict: overlaps with a freeze window" style={{ marginRight: 4 }}>!</ConflictBadge>}
+                        {change.id} · {change.subject}
+                      </TimeGridEventTitle>
                       {heightPx > 32 && (
                         <TimeGridEventTime>{fmtShortTime(hour, minute)} · {change.status}</TimeGridEventTime>
                       )}
                     </TimeGridEvent>
                   );
                 })}
+
+                {/* +N more chip — jumps to schedule view for this day */}
+                {Array.from(overflowHours.entries()).map(([h, { hidden, top }]) => (
+                  <WeekMoreChip
+                    key={`more-${h}`}
+                    style={{ top }}
+                    onClick={e => jumpToSchedule(e, dateStr)}
+                    aria-label={`${hidden.length} more events — view in schedule`}
+                  >
+                    +{hidden.length} more
+                  </WeekMoreChip>
+                ))}
               </TimeGridDayCol>
             );
           })}
@@ -1313,12 +1625,12 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
     const d = new Date(w.startDate + 'T00:00:00');
     return d.getMonth() === visibleMonth && d.getFullYear() === visibleYear;
   }).length;
-  const weekRange = viewMode === 'week' ? (() => {
+  const weekRange = (() => {
     const days = getWeekDays();
     const start = days[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const end = days[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    return `${start} - ${end}`;
-  })() : '';
+    return `${start} – ${end}`;
+  })();
 
   return (
     <>
@@ -1326,6 +1638,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         <CalendarHeader>
           <CalendarTitleGroup>
             <CalendarMonthLabel>{viewMode === 'month' ? monthName : weekRange}</CalendarMonthLabel>
+
 
             <CalendarNav>
               <IconButton size="small" isBasic onClick={goToPrevious} aria-label="Previous">
@@ -1373,35 +1686,63 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         </StatsRow>
 
         {viewMode === 'month' ? (
+          /* ── Month view ─────────────────────────────────────────── */
           <div>
             {getMonthWeeks().map((weekDays, weekIndex) => {
               const weekWindows = getWindowsForWeek(weekDays);
               const windowLanes = weekWindows.length;
               const weekEvents = getEventsForWeek(weekDays);
-              const maxLanes = Math.max(...weekEvents.map(e => e.lane + 1), 0) + windowLanes;
-              const cellHeight = Math.max(120, 32 + 8 + maxLanes * 28);
+              // Max visible lanes before "+N more" kicks in
+              const MAX_LANES = 3;
+              const totalLanes = Math.max(...weekEvents.map((e: any) => e.lane + 1), 0) + windowLanes;
+              const cellHeight = Math.max(120, 32 + 8 + Math.min(totalLanes, MAX_LANES) * 28 + (totalLanes > MAX_LANES ? 22 : 0));
+
+              // Per-day overflow counts for "+N more" chip
+              const overflowPerDay = weekDays.map((date: Date) => {
+                const dateStr = toLocalDateStr(date);
+                const col = weekDays.indexOf(date) + 1;
+                const dayWins = weekWindows.filter((w: any) => col >= w.startColumn && col < w.startColumn + w.span);
+                const dayEvts = weekEvents.filter((e: any) => col >= e.startColumn && col < e.startColumn + e.span);
+                const totalForDay = dayWins.length + dayEvts.length;
+                const hiddenCount = Math.max(0, totalForDay - MAX_LANES);
+                return { hiddenCount, dateStr };
+              });
+
               return (
                 <div key={weekIndex} style={{ position: 'relative', marginTop: weekIndex > 0 ? '-1px' : '0' }}>
                   <CalendarGrid style={{ gridTemplateRows: weekIndex === 0 ? `24px ${cellHeight}px` : `${cellHeight}px` }}>
                     {weekIndex === 0 && ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
                       <DayHeader key={day}>{day}</DayHeader>
                     ))}
-                    {weekDays.map((date, dayIndex) => (
-                      <DayCell
-                        key={dayIndex}
-                        $isToday={isToday(date)}
-                        $isOtherMonth={isOtherMonth(date)}
-                        $hasBlackout={hasBlackout(date)}
-                        $hasMaintenance={hasMaintenance(date)}
-                      >
-                        <DateHeaderArea $isToday={isToday(date)} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
-                          <DayNumber $isToday={isToday(date)}>{date.getDate()}</DayNumber>
-                        </DateHeaderArea>
-                        <EventsArea />
-                      </DayCell>
-                    ))}
+                    {weekDays.map((date: Date, dayIndex: number) => {
+                      const { hiddenCount, dateStr } = overflowPerDay[dayIndex];
+                      return (
+                        <DayCell
+                          key={dayIndex}
+                          $isToday={isToday(date)}
+                          $isOtherMonth={isOtherMonth(date)}
+                          $hasBlackout={hasBlackout(date)}
+                          $hasMaintenance={hasMaintenance(date)}
+                        >
+                          <DateHeaderArea $isToday={isToday(date)} $hasBlackout={hasBlackout(date)} $hasMaintenance={hasMaintenance(date)}>
+                            <DayNumber $isToday={isToday(date)}>{date.getDate()}</DayNumber>
+                          </DateHeaderArea>
+                          <EventsArea>
+                            {hiddenCount > 0 && (
+                              <MoreChip
+                                style={{ position: 'absolute', bottom: 4 }}
+                                onClick={e => jumpToSchedule(e, dateStr)}
+                                aria-label={`${hiddenCount} more events — view in schedule`}
+                              >
+                                +{hiddenCount} more
+                              </MoreChip>
+                            )}
+                          </EventsArea>
+                        </DayCell>
+                      );
+                    })}
                   </CalendarGrid>
-                  {weekWindows.map((win: any, winIndex: number) => (
+                  {weekWindows.slice(0, MAX_LANES).map((win: any, winIndex: number) => (
                     <SpanningWindow
                       key={win.id}
                       $variant={win.variant}
@@ -1415,7 +1756,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                       <WindowBarName>{win.name}</WindowBarName>
                     </SpanningWindow>
                   ))}
-                  {weekEvents.map((event: any) => (
+                  {weekEvents.filter((e: any) => windowLanes + e.lane < MAX_LANES).map((event: any) => (
                     <SpanningEvent
                       key={event.id}
                       $type={event.type}
@@ -1447,6 +1788,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               const dayNum = date.getDate();
               const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
               const monthShort = date.toLocaleDateString('en-US', { month: 'short' });
+              const totalItems = items.length;
 
               return (
                 <ScheduleDayGroup key={toLocalDateStr(date)} aria-label={dayLabel}>
@@ -1458,6 +1800,11 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                       <ScheduleDayName>{dayName}, {monthShort}</ScheduleDayName>
                       <ScheduleDayFull aria-hidden="true">{dayLabel}</ScheduleDayFull>
                     </ScheduleDayLabel>
+                    {totalItems > 0 && (
+                      <DayCountBadge aria-label={`${totalItems} event${totalItems !== 1 ? 's' : ''}`}>
+                        {totalItems}
+                      </DayCountBadge>
+                    )}
                   </ScheduleDayHeader>
 
                   {items.length === 0 ? (
@@ -1505,7 +1852,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                             <ScheduleTimeCol>
                               <ScheduleTime>{formatScheduleTime(change.scheduled)}</ScheduleTime>
                             </ScheduleTimeCol>
-                            <ScheduleEventContent $type={change.type}>
+                            <ScheduleEventContent $type={change.type} $hasConflict={conflict}>
                               {conflict && (
                                 <ConflictBadge title="Conflict: overlaps with a freeze window" aria-label="Conflict warning">!</ConflictBadge>
                               )}
@@ -1648,6 +1995,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
           </StyledFooter>
         </Drawer>
       )}
+
 
     </>
   );

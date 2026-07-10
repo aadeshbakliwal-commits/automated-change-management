@@ -569,7 +569,7 @@ const MOCK_DATA: ChangeRequest[] = [
     type: 'Normal',
     status: 'Pending approval',
     risk: 65,
-    scheduled: '2026-07-01 10:00 UTC',
+    scheduled: '2026-07-02 10:00 UTC',
     owner: 'Riley Green'
   },
   {
@@ -578,7 +578,7 @@ const MOCK_DATA: ChangeRequest[] = [
     type: 'Normal',
     status: 'Pending approval',
     risk: 55,
-    scheduled: '2026-07-01 03:00 UTC',
+    scheduled: '2026-07-02 03:00 UTC',
     owner: 'Sam Taylor'
   },
   {
@@ -643,6 +643,115 @@ const MOCK_DATA: ChangeRequest[] = [
     risk: 75,
     scheduled: '2026-07-28 02:00 UTC',
     owner: 'Sam Taylor'
+  },
+  // Jul 10 2026 — overflow demo (10+ changes on the same day)
+  {
+    id: 'CHG-1280',
+    subject: 'DB Schema Migration - Users Table',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 60,
+    scheduled: '2026-07-10 01:00 UTC',
+    owner: 'Jordan Lee'
+  },
+  {
+    id: 'CHG-1281',
+    subject: 'TLS Certificate Rotation',
+    type: 'Standard',
+    status: 'Scheduled',
+    risk: 25,
+    scheduled: '2026-07-10 02:00 UTC',
+    owner: 'Sam Taylor'
+  },
+  {
+    id: 'CHG-1282',
+    subject: 'Nginx Config Reload',
+    type: 'Standard',
+    status: 'Pending approval',
+    risk: 15,
+    scheduled: '2026-07-10 03:00 UTC',
+    owner: 'Riley Green'
+  },
+  {
+    id: 'CHG-1283',
+    subject: 'Redis Cluster Failover Test',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 45,
+    scheduled: '2026-07-10 04:00 UTC',
+    owner: 'Morgan Chen'
+  },
+  {
+    id: 'CHG-1284',
+    subject: 'Emergency OS Patch - CVE-2026-1234',
+    type: 'Emergency',
+    status: 'Scheduled',
+    risk: 90,
+    scheduled: '2026-07-10 05:00 UTC',
+    owner: 'Alex Smith'
+  },
+  {
+    id: 'CHG-1285',
+    subject: 'Kubernetes Node Pool Resize',
+    type: 'Normal',
+    status: 'Pending approval',
+    risk: 55,
+    scheduled: '2026-07-10 06:00 UTC',
+    owner: 'Taylor Kim'
+  },
+  {
+    id: 'CHG-1286',
+    subject: 'CDN Cache Purge - Global',
+    type: 'Standard',
+    status: 'Scheduled',
+    risk: 10,
+    scheduled: '2026-07-10 07:00 UTC',
+    owner: 'Casey Brown'
+  },
+  {
+    id: 'CHG-1287',
+    subject: 'Kafka Topic Partition Rebalance',
+    type: 'Normal',
+    status: 'Pending approval',
+    risk: 70,
+    scheduled: '2026-07-10 08:00 UTC',
+    owner: 'Jordan Lee'
+  },
+  {
+    id: 'CHG-1288',
+    subject: 'Secrets Rotation - Prod Vault',
+    type: 'Standard',
+    status: 'Scheduled',
+    risk: 30,
+    scheduled: '2026-07-10 09:00 UTC',
+    owner: 'Sam Taylor'
+  },
+  {
+    id: 'CHG-1289',
+    subject: 'Elasticsearch Index Rebuild',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 40,
+    scheduled: '2026-07-10 10:00 UTC',
+    owner: 'Riley Green'
+  },
+  {
+    id: 'CHG-1290',
+    subject: 'VPC Peering Route Update',
+    type: 'Standard',
+    status: 'Pending approval',
+    risk: 50,
+    scheduled: '2026-07-10 11:00 UTC',
+    owner: 'Morgan Chen'
+  },
+  {
+    id: 'CHG-1291',
+    subject: 'Auth Token Expiry Policy Change',
+    type: 'Normal',
+    status: 'Scheduled',
+    risk: 35,
+    scheduled: '2026-07-10 12:00 UTC',
+    owner: 'Alex Smith'
   }
 ];
 

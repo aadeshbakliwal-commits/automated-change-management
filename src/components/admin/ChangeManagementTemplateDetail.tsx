@@ -13,12 +13,14 @@ import {
   Breadcrumb,
   Tag,
   Table,
+  Alert,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import ApproverTag from '../ApproverTag';
 import RiskPill from '../RiskPill';
+import { defaultPlaybooks } from './ChangeManagementTemplates';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
@@ -506,13 +508,22 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
-  // Detect which playbook was opened from the URL.
-  const isDraftPlaybook = location.pathname.includes('CHG-HOTFIX-001');
-  const displayName = isDraftPlaybook ? 'Production Hotfix' : templateData.name;
-  const displayStatus = isDraftPlaybook ? 'Draft' : templateData.status;
-  const statusStyle = isDraftPlaybook
+  // Extract template ID from URL and look up the matching playbook.
+  const urlParts = location.pathname.split('/');
+  const urlTemplateId = urlParts[urlParts.length - 1];
+  const matchedPlaybook = defaultPlaybooks.find(p => p.id === urlTemplateId);
+
+  const displayName = matchedPlaybook ? matchedPlaybook.name : templateData.name;
+  const rawStatus = matchedPlaybook ? matchedPlaybook.status : templateData.status;
+  const displayStatus = rawStatus === 'draft' ? 'Draft' : rawStatus === 'inactive' ? 'Inactive' : 'Active';
+  const statusStyle = (rawStatus === 'draft' || rawStatus === 'inactive')
     ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
     : { background: PALETTE.green[100], color: PALETTE.green[700] };
+  const displayChangeType = matchedPlaybook ? matchedPlaybook.changeType : templateData.changeType;
+  const displayCategory = matchedPlaybook ? matchedPlaybook.category : templateData.category;
+  const displayRisk = matchedPlaybook ? matchedPlaybook.riskLevel : templateData.riskLevel;
+  const displayLastUpdated = matchedPlaybook ? matchedPlaybook.lastUpdated : templateData.updatedDate;
+  const noApprovalsRequired = matchedPlaybook ? !matchedPlaybook.approvalsRequired : false;
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
@@ -579,10 +590,10 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
       {/* Title + status */}
       <PageTitleRow>
         <PageTitle>{displayName}</PageTitle>
-        <Tag size="medium" style={{ background: statusStyle.background, color: statusStyle.color, borderColor: 'transparent' }}>
+        <Tag size="medium" hue={rawStatus === 'active' ? 'green' : undefined}>
           <span>{displayStatus}</span>
         </Tag>
-        {isDraftPlaybook ? (
+        {rawStatus === 'draft' ? (
           <Button onClick={handleEdit} style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <SparkleIcon style={{ width: 16, height: 16 }} />
             Edit
@@ -597,7 +608,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         Select this playbook to request standard user access provisioning. It includes predefined access details, blast radius tracking, and required lead times.
       </PageDescription>
       <MetaText>
-        Last updated at {templateData.updatedDate} · Modified by {templateData.owner}
+        Last updated at {displayLastUpdated} · Modified by {templateData.owner}
       </MetaText>
 
       {/* Info strip */}
@@ -608,18 +619,18 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         </InfoItem>
         <InfoItem>
           <InfoLabel>Category</InfoLabel>
-          <InfoValue>{templateData.category}</InfoValue>
+          <InfoValue>{displayCategory}</InfoValue>
         </InfoItem>
         <InfoItem>
           <InfoLabel>Change type</InfoLabel>
           <div>
-            <ChangeTypeLabel type={templateData.changeType} />
+            <ChangeTypeLabel type={displayChangeType} />
           </div>
         </InfoItem>
         <InfoItem>
           <InfoLabel>Risk</InfoLabel>
           <div>
-            <RiskPill level={templateData.riskLevel} />
+            <RiskPill level={displayRisk} />
           </div>
         </InfoItem>
         <InfoItem>
@@ -671,30 +682,37 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <SectionTitle>Approvals</SectionTitle>
         <SectionDesc>Who must approve before implementation.</SectionDesc>
       </SectionHeader>
-      <Card>
-        <ApprovalMessageBox style={{ padding: '0 0 16px 0', margin: '0 0 0 0' }}>
-          <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
-          <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
-        </ApprovalMessageBox>
+      {noApprovalsRequired ? (
+        <Alert type="info">
+          <Alert.Title>No approvals required</Alert.Title>
+          This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
+        </Alert>
+      ) : (
+        <Card>
+          <ApprovalMessageBox style={{ padding: '0 0 16px 0', margin: '0 0 0 0' }}>
+            <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
+            <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
+          </ApprovalMessageBox>
 
-        {templateData.approvals.steps.map((step, index, arr) => (
-          <ApprovalStep key={index} data-last={index === arr.length - 1}>
-            <StepHeaderRow>
-              <StepTitleText>{step.title}</StepTitleText>
-            </StepHeaderRow>
-            <ApproverTagsRow>
-              {step.approvers.map((approver, aIndex) => (
-                <WideApproverTag key={aIndex} name={approver.role} />
-              ))}
-            </ApproverTagsRow>
-          </ApprovalStep>
-        ))}
-      </Card>
+          {templateData.approvals.steps.map((step, index, arr) => (
+            <ApprovalStep key={index} data-last={index === arr.length - 1}>
+              <StepHeaderRow>
+                <StepTitleText>{step.title}</StepTitleText>
+              </StepHeaderRow>
+              <ApproverTagsRow>
+                {step.approvers.map((approver, aIndex) => (
+                  <WideApproverTag key={aIndex} name={approver.role} />
+                ))}
+              </ApproverTagsRow>
+            </ApprovalStep>
+          ))}
+        </Card>
+      )}
 
       {/* Post-approval actions */}
       <SectionHeader>
-        <SectionTitle>Post-approval actions</SectionTitle>
-        <SectionDesc>Manual tasks that trigger after approval — happy path, rollback, and wrap-up.</SectionDesc>
+        <SectionTitle>{noApprovalsRequired ? 'Implementation' : 'Post-approval actions'}</SectionTitle>
+        <SectionDesc>{noApprovalsRequired ? 'Manual tasks for implementation — happy path, rollback, and wrap-up.' : 'Manual tasks that trigger after approval — happy path, rollback, and wrap-up.'}</SectionDesc>
       </SectionHeader>
       <Card>
         <PostActionsGrid>
@@ -733,7 +751,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     </PageWrapper>
     </ScrollArea>
 
-      {isDraftPlaybook ? (
+      {rawStatus === 'draft' ? (
         <ActionFooter>
           <Button isBasic onClick={handleCancel}>
             Cancel
