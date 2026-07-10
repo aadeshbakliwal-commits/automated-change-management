@@ -1285,9 +1285,21 @@ export default function OrchestratedWorkspace({
             <MD style={{ margin: 0 }}>{description}</MD>
           </Field>
         )}
+      </CardSection>
+    </>
+  );
 
+  // Attachments live at the bottom of the change form, below the plans.
+  const renderAttachmentsSection = () => (
+    <>
+      <CardSection
+        style={{
+          padding: currentStage === "Draft" ? "0" : "0 20px",
+          maxWidth: 600,
+        }}
+      >
         {currentStage === "Draft" ? (
-          <Field style={{ marginTop: "24px" }}>
+          <Field>
             <Field.Label>Attachments</Field.Label>
             <Field.Hint>
               Add runbooks, diagrams, or supporting files for this change.
@@ -1559,7 +1571,8 @@ export default function OrchestratedWorkspace({
               </WellEmptyIcon>
               <WellEmptyTitle>No tasks yet</WellEmptyTitle>
               <WellEmptyText>
-                Add tasks to prepare and carry out this change.
+                Add tasks to prepare and carry out this change. All tasks must
+                be done before submitting to the next step.
               </WellEmptyText>
             </WellEmpty>
           </>
@@ -2167,6 +2180,7 @@ export default function OrchestratedWorkspace({
                     )}
                 </CardSection>
 
+                {renderAttachmentsSection()}
               </TabsContainer>
             </TabContent>
           </Tabs.TabPanel>

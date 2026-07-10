@@ -688,7 +688,8 @@ function TicketViewBody({
         scheduleData.plannedEnd.trim() !== "";
 
       if (hasSchedule && !scheduleConflict) {
-        setPendingSubmit("begin");
+        // No confirmation modal for this step — go straight to implementation.
+        setCurrentStatus("Implementation");
         return;
       }
 
@@ -753,8 +754,8 @@ function TicketViewBody({
               Change request couldn't be submitted to scheduled
             </Notification.Title>
             <Notification.Paragraph>
-              All approvers must approve before this change can move to the next
-              status.
+              All approvers must approve before this change can be submitted to
+              the next step.
             </Notification.Paragraph>
             <Notification.Close aria-label="Close" onClick={close} />
           </Notification>

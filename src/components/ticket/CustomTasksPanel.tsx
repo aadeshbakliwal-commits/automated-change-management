@@ -904,8 +904,8 @@ export default function CustomTasksPanel({
           </TasksEmptyIcon>
           <TasksEmptyTitle>No tasks yet</TasksEmptyTitle>
           <TasksEmptyText>
-            Add tasks to prepare and carry out this change. They'll move with it
-            through the next steps.
+            Add tasks to prepare and carry out this change. All tasks must be
+            done before submitting to the next step.
           </TasksEmptyText>
           <div style={{ marginTop: "16px" }}>
             <Button onClick={openAddTaskForm}>Add task</Button>
