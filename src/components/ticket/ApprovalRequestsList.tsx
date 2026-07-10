@@ -5,12 +5,15 @@ import {
   Combobox,
   ComboboxField as ComboField,
   Field,
+  IconButton,
   Input,
   Option,
   OptGroup,
   PALETTE,
+  Tag,
   Textarea,
 } from "@zendesk-ui/react-components";
+import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import ApprovalSummary from "./ApprovalSummary";
@@ -86,7 +89,122 @@ const FormActions = styled.div`
 
 const WithdrawRow = styled.div`
   display: flex;
+  justify-content: flex-end;
   margin-top: 24px;
+`;
+
+// Back header shown when drilled into a parallel approval request's detail.
+const BackHeader = styled.div`
+  padding: 24px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+`;
+
+// Clickable panel header that toggles between the single summary and the
+// parallel list of approval requests.
+const ToggleHeader = styled.button`
+  appearance: none;
+  font: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  padding: 24px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px ${PALETTE.blue[400]};
+  }
+`;
+
+// Parallel approvals list — one row per request (icon, subject, description,
+// date, and a "Decision pending" tag on the pending rows). Mirrors the
+// "Parallel approvals" Figma reference.
+const ParallelRow = styled.button`
+  appearance: none;
+  font: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 0;
+
+  &:not(:last-of-type) {
+    border-bottom: 1px solid ${PALETTE.grey[200]};
+  }
+
+  &:hover {
+    background: ${PALETTE.grey[100]};
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px ${PALETTE.blue[400]};
+  }
+`;
+
+const RowIcon = styled.span`
+  flex-shrink: 0;
+  display: flex;
+  padding-top: 2px;
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const RowMain = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const RowTopLine = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+const RowSubject = styled.span`
+  font-size: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const RowDate = styled.span`
+  flex-shrink: 0;
+  font-size: 12px;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
+`;
+
+const RowDesc = styled.span`
+  font-size: 13px;
+  color: ${PALETTE.grey[700]};
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const RowTagWrap = styled.div`
+  margin-top: 2px;
 `;
 
 export interface ApprovalDraft {
@@ -124,6 +242,12 @@ export default function ApprovalRequestsList({
   const [approvers, setApprovers] = useState<string[]>(
     savedDraft?.approvers.map((a) => a.name) ?? [],
   );
+  // Side-panel layout: the single summary (default) or the parallel list of
+  // approval requests. Toggled by clicking the panel header.
+  const [layout, setLayout] = useState<"single" | "parallel">("single");
+  // In the parallel workflow, the request drilled into (its stacked detail), or
+  // null while showing the list.
+  const [parallelDetailId, setParallelDetailId] = useState<string | null>(null);
   // Fit as many approver tags as the combobox width allows, then "+ N more".
   const approverWrapRef = useRef<HTMLDivElement>(null);
   const approverMaxTags = useFitTagCount(approvers, approverWrapRef);
@@ -229,27 +353,99 @@ export default function ApprovalRequestsList({
     );
   }
 
+  const subjectText =
+    savedDraft?.subject ?? "Approval to proceed with this change";
+  const descriptionText =
+    savedDraft?.description ??
+    "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.";
+
+  // Multi-step (parallel) workflow: drilled into a request's stacked detail.
+  const showParallelDetail = layout === "parallel" && parallelDetailId != null;
+
   return (
     <Container>
-      <Header>
-        <Title>Approval requests</Title>
-      </Header>
-      <Content>
-        <ApprovalSummary
-          stacked
-          hideHeader
-          subject={savedDraft?.subject ?? "Approval to proceed with this change"}
-          description={
-            savedDraft?.description ??
-            "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window."
+      {showParallelDetail ? (
+        <BackHeader>
+          <IconButton
+            isBasic
+            size="small"
+            onClick={() => setParallelDetailId(null)}
+          >
+            <ChevronLeftIcon />
+          </IconButton>
+          <Title>Approval request</Title>
+        </BackHeader>
+      ) : (
+        <ToggleHeader
+          type="button"
+          aria-label={
+            layout === "single"
+              ? "Show parallel approvals list"
+              : "Show approval summary"
           }
-          approvals={approvals}
-          onSelectApproval={onSelectApproval}
-        />
-        {canWithdraw && (
-          <WithdrawRow>
-            <Button>Withdraw request</Button>
-          </WithdrawRow>
+          onClick={() => {
+            setParallelDetailId(null);
+            setLayout((l) => (l === "single" ? "parallel" : "single"));
+          }}
+        >
+          <Title>Approval requests</Title>
+        </ToggleHeader>
+      )}
+      <Content>
+        {layout === "single" ? (
+          <>
+            <ApprovalSummary
+              stacked
+              hideHeader
+              subject={subjectText}
+              description={descriptionText}
+              approvals={approvals}
+              onSelectApproval={onSelectApproval}
+            />
+            {canWithdraw && (
+              <WithdrawRow>
+                <Button>Withdraw request</Button>
+              </WithdrawRow>
+            )}
+          </>
+        ) : showParallelDetail ? (
+          // Drilled into a parallel request — its stacked approval summary.
+          <ApprovalSummary
+            stacked
+            hideHeader
+            subject={subjectText}
+            description={descriptionText}
+            approvals={approvals}
+            onSelectApproval={onSelectApproval}
+          />
+        ) : (
+          <div>
+            {approvals.slice(0, 2).map((approval) => (
+              <ParallelRow
+                key={approval.id}
+                type="button"
+                onClick={() => setParallelDetailId(approval.id)}
+              >
+                <RowIcon>
+                  <UserGroupIcon />
+                </RowIcon>
+                <RowMain>
+                  <RowTopLine>
+                    <RowSubject>{subjectText}</RowSubject>
+                    <RowDate>{approval.date}</RowDate>
+                  </RowTopLine>
+                  <RowDesc>{descriptionText}</RowDesc>
+                  {approval.status === "pending" && (
+                    <RowTagWrap>
+                      <Tag hue="blue">
+                        <span>Decision pending</span>
+                      </Tag>
+                    </RowTagWrap>
+                  )}
+                </RowMain>
+              </ParallelRow>
+            ))}
+          </div>
         )}
       </Content>
     </Container>

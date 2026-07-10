@@ -214,7 +214,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
 
         <Nav.Item
           icon={<ChangeManagementIcon />}
-          isCurrent={selectedNavItem === 'change-requests' && !selectedTabId}
+          isCurrent={selectedNavItem === 'change-requests'}
           onAction={handleNavToChangeRequests}
         >
           Change requests

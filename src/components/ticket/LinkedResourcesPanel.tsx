@@ -487,7 +487,7 @@ export default function LinkedResourcesPanel({
             <LinkItem key={index}>
               <LinkType>
                 {item.type}
-                <Tag size="small" hue={item.hue}>
+                <Tag size="small" hue="grey">
                   <span>{item.status}</span>
                 </Tag>
               </LinkType>

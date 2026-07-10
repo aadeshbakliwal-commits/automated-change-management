@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import styled, { css, keyframes } from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 import {
   Accordion,
@@ -78,14 +78,15 @@ import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
 import type { Task, Comment, Stage } from "./TicketView";
 import { STAGE_LABELS } from "./TicketView";
-import { getStageTagColors } from "../stageColors";
 import ApprovalSummary from "./ApprovalSummary";
 import { LINKED_ITEMS } from "./LinkedResourcesPanel";
+import ScheduleWindowTimeline, {
+  type ScheduleTimelineVariant,
+} from "../ScheduleWindowTimeline";
 import { MOCK_APPROVALS } from "./approvalsData";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
-import { formatPlanned } from "../scheduleConflicts";
 import ApproverTag from "../ApproverTag";
-
+import { formatPlanned } from "../scheduleConflicts";
 // The set of file icons Flora's <File> knows how to render.
 type AttachmentType =
   | "image"
@@ -529,8 +530,8 @@ const CardSection = styled.div`
   }
 `;
 
-// Tasks (2/3) + Schedule (1/3) on one line; each has a flex-basis so the
-// Schedule tile wraps to the next line when the row gets too narrow.
+// Linked resources (2/3) + Schedule (1/3) share this row, below the full-width
+// Tasks card; the flex-basis lets them stack when the row gets too narrow.
 const TaskScheduleRow = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -540,7 +541,7 @@ const TaskScheduleRow = styled.div`
 `;
 
 const TasksCol = styled.div`
-  flex: 2 1 380px;
+  flex: 1 1 320px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -554,52 +555,6 @@ const TasksCol = styled.div`
   & > * > * {
     flex: 1;
   }
-`;
-
-const ScheduleCol = styled.div`
-  flex: 1 1 260px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-
-  & > * {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  & > * > * {
-    flex: 1;
-  }
-`;
-
-// Ring + countdown text for the Schedule tile. The row fills the remaining
-// tile height and centers its content both ways. The text has a fixed width so
-// the group width — and therefore the ring's position — stays identical across
-// the three states, no matter how long the label is.
-const SchedRingRow = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: ${(p) => p.theme.space.md};
-  margin-top: ${(p) => p.theme.space.md};
-  padding: ${(p) => p.theme.space.md};
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: ${(p) => p.theme.borderRadii.md};
-`;
-
-const SchedRingWrap = styled.div`
-  position: relative;
-  width: 96px;
-  height: 96px;
-  flex-shrink: 0;
-`;
-
-const SchedText = styled.div`
-  width: 100px;
-  flex-shrink: 0;
-  text-align: left;
 `;
 
 const SectionDivider = styled.div`
@@ -732,20 +687,13 @@ const WellEmptyText = styled.div`
   max-width: 320px;
 `;
 
-// Status "header" area: a full-bleed, status-colored radial gradient that wraps
-// any terminal-state banner plus the stage stepper, with a divider line below.
-// It bleeds up to just under the tabs (canceling TabContent's 20px + the
-// TabsContainer's 24px top padding) and out to the panel's side edges. The
-// active step's circle/label are tinted by the current status color; the active
-// step is targeted by position (Garden marks it only via internal state), so
-// $activeIndex must match the Stepper's activeIndex.
-const StageHeader = styled.div<{
-  $accentBg?: string;
-  $accentFg?: string;
-  $accentAlpha?: string;
-  $accentGradient?: string;
-  $activeIndex?: number;
-}>`
+// Status "header" area: a full-bleed neutral grey gradient that wraps any
+// terminal-state banner plus the stage stepper, with a divider line below. It
+// bleeds up to just under the tabs (canceling TabContent's 20px + the
+// TabsContainer's 24px top padding) and out to the panel's side edges. Every
+// stage uses the same grey gradient, and the stepper keeps Garden's default
+// step colors (no per-status tinting).
+const StageHeader = styled.div`
   /* Full-width band: the gradient + bottom divider span the whole panel. The
      inner wrapper keeps the stepper aligned to the content column below. Pull up
      by TabContent's 20px top padding so the band tucks under the tabs. */
@@ -753,34 +701,16 @@ const StageHeader = styled.div<{
   padding: 32px 0 20px;
   border-bottom: 1px solid ${PALETTE.grey[300]};
   color: ${PALETTE.grey[900]};
-  /* Subtle top-to-bottom tint in the active status color, fading to white. The
-     status "background" tints are pastel [100]/[200] values, so dark text and
-     the step labels retain WCAG AA contrast across the whole gradient. */
-  background: ${(p) =>
-    p.$accentBg
-      ? `linear-gradient(180deg, ${p.$accentGradient ?? p.$accentBg}${p.$accentAlpha ?? ""} 0%, ${PALETTE.white} 100%)`
-      : PALETTE.white};
+  background: linear-gradient(
+    180deg,
+    ${PALETTE.grey[100]} 0%,
+    ${PALETTE.white} 100%
+  );
 
   /* White glow behind every circle for contrast against the gradient tint. */
   [data-garden-id="accordions.step_icon"] {
     box-shadow: 0 0 16px 8px ${PALETTE.white};
   }
-
-  /* Only the active step is tinted; other steps keep Garden's default styling. */
-  ${(p) =>
-    p.$accentBg && p.$accentFg && p.$activeIndex != null
-      ? css`
-          ol > li:nth-of-type(${p.$activeIndex + 1})
-            [data-garden-id="accordions.step_icon"] {
-            background: ${p.$accentBg};
-            color: ${p.$accentFg};
-          }
-          ol > li:nth-of-type(${p.$activeIndex + 1})
-            [data-garden-id="accordions.step_label"] {
-            color: ${p.$accentFg};
-          }
-        `
-      : ""}
 `;
 
 // Constrains the header's banner + stepper to the same column as the content
@@ -1102,24 +1032,6 @@ export default function OrchestratedWorkspace({
         ? currentStageIndex + 1
         : currentStageIndex;
 
-  // Color the active step's circle with the current status color (mirrors the
-  // header status tag / terminal-state logic in TicketView).
-  const activeStatusLabel = isCanceled
-    ? "Canceled"
-    : isClosedAfterRollback
-      ? "Canceled"
-      : isRolledBack
-        ? "Rolled back"
-        : STAGE_LABELS[currentStage];
-  const stepperAccent = getStageTagColors(activeStatusLabel);
-  // Implemented (yellow) is the most saturated tint, so make its gradient tint
-  // extra transparent (~5% opacity) to keep the header light.
-  const stepperAccentAlpha = activeStatusLabel === "Implemented" ? "0D" : "";
-  // Implemented's header gradient is tinted with the brown label color rather
-  // than the light yellow tag background.
-  const stepperAccentGradient =
-    activeStatusLabel === "Implemented" ? stepperAccent.color : undefined;
-
   // Prototype-only preview toggles so each state can be demoed. The Tasks card
   // cycles through its three states (tasks to do → all done → empty); Linked
   // resources keeps its simple full/empty toggle.
@@ -1143,7 +1055,10 @@ export default function OrchestratedWorkspace({
       if (el) el.scrollTop = el.scrollHeight;
     });
   }, [isCommentsOpen]);
-  const [resourcesPreviewEmpty, setResourcesPreviewEmpty] = useState(true);
+  const [resourcesPreviewEmpty, setResourcesPreviewEmpty] = useState(false);
+  // Draft approval card toggles between sequential steps (Step 1 / Step 2) and a
+  // single flat list of approvers, like the Tasks card's state toggle.
+  const [draftApprovalStepped, setDraftApprovalStepped] = useState(true);
   // The Schedule tile's timing state follows the current step by default —
   // Scheduled → upcoming, Implementation → live, rollback → overrunning — and
   // can still be cycled by clicking. The manual override resets whenever the
@@ -1209,9 +1124,7 @@ export default function OrchestratedWorkspace({
   const backoutPlanError = submitAttempted && !backoutPlan.trim();
   const approvalError = submitAttempted && !approvalDraft;
 
-  const renderApprovers = (
-    list: { name: string; isGroup: boolean }[],
-  ) => (
+  const renderApprovers = (list: { name: string; isGroup: boolean }[]) => (
     <ApproverList>
       {list.map((approver) => (
         <ApproverTag
@@ -1313,7 +1226,7 @@ export default function OrchestratedWorkspace({
                 }}
               >
                 {item.type}
-                <Tag size="small" hue={item.hue}>
+                <Tag size="small" hue="grey">
                   <span>{item.status}</span>
                 </Tag>
               </div>
@@ -1536,34 +1449,30 @@ export default function OrchestratedWorkspace({
   );
 
   const renderScheduleSection = () => {
-    const SCHED = {
+    // The three toggle states map to the three timeline cases. Scheduled is the
+    // default ("no other changes"); clicking cycles through the calendar cases.
+    const SCHED: Record<
+      "scheduled" | "now" | "overtime",
+      { variant: ScheduleTimelineVariant; nextLabel: string }
+    > = {
       scheduled: {
-        color: PALETTE.blue[600],
-        elapsed: 0,
-        headline: "Starts in",
-        value: "2 days",
-        nextLabel: "Show live window state",
+        variant: "clear",
+        nextLabel: "Show other changes in the calendar",
       },
-      now: {
-        color: PALETTE.green[600],
-        elapsed: 0.625,
-        headline: "Ends in",
-        value: "1 hour",
-        nextLabel: "Show overrunning window state",
-      },
-      overtime: {
-        color: PALETTE.red[600],
-        elapsed: 1.167,
-        headline: "Overran by",
-        value: "3 hours",
-        nextLabel: "Show upcoming window state",
-      },
-    } as const;
+      now: { variant: "others", nextLabel: "Show a scheduling conflict" },
+      overtime: { variant: "conflict", nextLabel: "Show a clear calendar" },
+    };
     const cfg = SCHED[schedulePreview];
-    const RADIUS = 43;
-    const CIRC = 2 * Math.PI * RADIUS;
-    const progress = Math.min(cfg.elapsed, 1);
-    const overshoot = Math.max(cfg.elapsed - 1, 0);
+
+    // The countdown readout follows the stage: upcoming in Scheduled, live once
+    // implementing, overrunning during a rollback. The "now" marker tracks it —
+    // before the change when upcoming, near the end when ending, past it when
+    // overrunning. (The change spans 20%–80% of the width.)
+    const readout = isRolledBack
+      ? { headline: "Overran by", value: "3 hours", now: 0.92 }
+      : currentStage === "Implementation"
+        ? { headline: "Ends in", value: "1 hour", now: 0.74 }
+        : { headline: "Starts in", value: "2 days", now: 0.1 };
 
     return (
       <CardSection>
@@ -1601,54 +1510,12 @@ export default function OrchestratedWorkspace({
             </Button>
           </WellHeader>
 
-          <SchedRingRow>
-            <SchedRingWrap>
-              <svg width="96" height="96" viewBox="0 0 96 96">
-                <circle
-                  cx="48"
-                  cy="48"
-                  r={RADIUS}
-                  fill="none"
-                  stroke={PALETTE.grey[200]}
-                  strokeWidth="8"
-                />
-                {progress > 0 && (
-                  <circle
-                    cx="48"
-                    cy="48"
-                    r={RADIUS}
-                    fill="none"
-                    stroke={cfg.color}
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={`${CIRC * progress} ${CIRC}`}
-                    transform="rotate(-90 48 48)"
-                  />
-                )}
-                {overshoot > 0 && (
-                  <circle
-                    cx="48"
-                    cy="48"
-                    r={RADIUS}
-                    fill="none"
-                    stroke={PALETTE.red[600]}
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={`${CIRC * Math.min(overshoot, 1)} ${CIRC}`}
-                    transform="rotate(-90 48 48)"
-                  />
-                )}
-              </svg>
-            </SchedRingWrap>
-            <SchedText>
-              <Field>
-                <Field.Label>{cfg.headline}</Field.Label>
-                <MD as="div" style={{ margin: 0 }}>
-                  {cfg.value}
-                </MD>
-              </Field>
-            </SchedText>
-          </SchedRingRow>
+          <ScheduleWindowTimeline
+            variant={cfg.variant}
+            headline={readout.headline}
+            headlineValue={readout.value}
+            now={readout.now}
+          />
         </ToggleableWell>
       </CardSection>
     );
@@ -1953,13 +1820,7 @@ export default function OrchestratedWorkspace({
             <TabContent>
                 {/* STATUS HEADER — full-width status gradient + divider; the
                     banner and stepper stay aligned to the column below. */}
-                <StageHeader
-                  $accentBg={stepperAccent.background}
-                  $accentFg={stepperAccent.color}
-                  $accentAlpha={stepperAccentAlpha}
-                  $accentGradient={stepperAccentGradient}
-                  $activeIndex={stepperActiveIndex}
-                >
+                <StageHeader>
                   <StageHeaderInner>
                   {isCanceled && (
                     <Alert type="error">
@@ -2039,7 +1900,89 @@ export default function OrchestratedWorkspace({
                     </SectionHeader>
                   )}
 
-                {/* In Draft the description sits right under the review header. */}
+                {/* APPROVAL REQUEST (Draft only, once the playbook preselected
+                    approvals) — sits above the description. Clickable to toggle
+                    the approvers between sequential steps and a single list. */}
+                {currentStage === "Draft" && approvalDraft && (
+                  <CardSection>
+                    <ToggleableWell
+                      role="button"
+                      tabIndex={0}
+                      aria-label={
+                        draftApprovalStepped
+                          ? "Show approvers as a single list"
+                          : "Show approvers grouped by step"
+                      }
+                      onClick={() => setDraftApprovalStepped((v) => !v)}
+                    >
+                      <SummaryHeader>
+                        <LG style={{ margin: 0 }}>Approval request</LG>
+                        <Button
+                          isBasic
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenApprovals?.();
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      </SummaryHeader>
+
+                      {approvalDraft.approvers.length > 0 &&
+                        (draftApprovalStepped
+                          ? (() => {
+                              const half = Math.ceil(
+                                approvalDraft.approvers.length / 2,
+                              );
+                              const step1 = approvalDraft.approvers.slice(
+                                0,
+                                half,
+                              );
+                              const step2 = approvalDraft.approvers.slice(half);
+                              return (
+                                <>
+                                  <InfoRow>
+                                    <InfoLabel>Step 1</InfoLabel>
+                                    <InfoValue>
+                                      {renderApprovers(step1)}
+                                    </InfoValue>
+                                  </InfoRow>
+                                  {step2.length > 0 && (
+                                    <InfoRow>
+                                      <InfoLabel>Step 2</InfoLabel>
+                                      <InfoValue>
+                                        {renderApprovers(step2)}
+                                      </InfoValue>
+                                    </InfoRow>
+                                  )}
+                                </>
+                              );
+                            })()
+                          : (
+                            <InfoRow>
+                              <InfoLabel>Approvers</InfoLabel>
+                              <InfoValue>
+                                {renderApprovers(approvalDraft.approvers)}
+                              </InfoValue>
+                            </InfoRow>
+                          ))}
+                      {approvalDraft.subject && (
+                        <InfoRow>
+                          <InfoLabel>Subject</InfoLabel>
+                          <InfoValue>{approvalDraft.subject}</InfoValue>
+                        </InfoRow>
+                      )}
+                      {approvalDraft.description && (
+                        <InfoRow>
+                          <InfoLabel>Description</InfoLabel>
+                          <InfoValue>{approvalDraft.description}</InfoValue>
+                        </InfoRow>
+                      )}
+                    </ToggleableWell>
+                  </CardSection>
+                )}
+
+                {/* In Draft the description sits under the approval request. */}
                 {currentStage === "Draft" && renderDescriptionSection()}
 
                 {/* Once scheduled (and through implementation): tasks section.
@@ -2047,22 +1990,34 @@ export default function OrchestratedWorkspace({
                     rollback tasks. Hidden once canceled. */}
                 {(currentStage === "Scheduled" ||
                   currentStage === "Implementation" ||
+                  currentStage === "Review" ||
                   isRolledBack) &&
                   !isCanceled &&
-                  !isClosedAfterRollback && (
-                    <TaskScheduleRow>
-                      <TasksCol>{renderTasksSection()}</TasksCol>
-                      {/* Schedule tile is only relevant before the change is
-                          implemented — hidden once in the Implemented stage. */}
-                      {currentStage !== "Implementation" && (
-                        <ScheduleCol>{renderScheduleSection()}</ScheduleCol>
-                      )}
-                    </TaskScheduleRow>
-                  )}
+                  !isClosedAfterRollback &&
+                  (currentStage === "Scheduled" ? (
+                    // Scheduled: only the schedule timeline, full width — tasks
+                    // and linked resources come into play once implementing.
+                    renderScheduleSection()
+                  ) : (
+                    <>
+                      {renderTasksSection()}
+
+                      <TaskScheduleRow>
+                        <TasksCol style={{ flex: "1 1 320px" }}>
+                          {renderLinkedResourcesSection()}
+                        </TasksCol>
+                        {currentStage !== "Review" && (
+                          <TasksCol style={{ flex: "1 1 320px" }}>
+                            {renderScheduleSection()}
+                          </TasksCol>
+                        )}
+                      </TaskScheduleRow>
+                    </>
+                  ))}
 
                 {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
-                    shown while the change is in approvals. */}
-                {currentStage === "Approvals" && (
+                    shown while the change is in approvals (not once canceled). */}
+                {currentStage === "Approvals" && !isCanceled && (
                   <CardSection>
                     <ToggleableWell
                       role="button"
@@ -2105,45 +2060,6 @@ export default function OrchestratedWorkspace({
                     )}
                     {renderDescriptionSection()}
                   </>
-                )}
-
-                {/* APPROVAL REQUESTS (Draft only — later stages show the
-                    ApprovalSummary at the top of the tab). Shown only once the
-                    playbook has preselected approvals into the draft. */}
-                {currentStage === "Draft" && approvalDraft && (
-                <CardSection>
-                  <StyledWell>
-                    <SummaryHeader>
-                      <LG style={{ margin: 0 }}>
-                        Approval request
-                      </LG>
-                      <Button isBasic onClick={() => onOpenApprovals?.()}>
-                        Edit
-                      </Button>
-                    </SummaryHeader>
-
-                    {approvalDraft.approvers.length > 0 && (
-                      <InfoRow>
-                        <InfoLabel>Approvers</InfoLabel>
-                        <InfoValue>
-                          {renderApprovers(approvalDraft.approvers)}
-                        </InfoValue>
-                      </InfoRow>
-                    )}
-                    {approvalDraft.subject && (
-                      <InfoRow>
-                        <InfoLabel>Subject</InfoLabel>
-                        <InfoValue>{approvalDraft.subject}</InfoValue>
-                      </InfoRow>
-                    )}
-                    {approvalDraft.description && (
-                      <InfoRow>
-                        <InfoLabel>Description</InfoLabel>
-                        <InfoValue>{approvalDraft.description}</InfoValue>
-                      </InfoRow>
-                    )}
-                  </StyledWell>
-                </CardSection>
                 )}
 
                 {/* PLANS */}

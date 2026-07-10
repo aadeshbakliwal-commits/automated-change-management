@@ -354,26 +354,21 @@ const PlaybookTileTags = styled.div`
   margin-top: auto;
 `;
 
-// Change type shown as a light tag with a leading colored dot (dot colors match
-// the create-wizard playbook tiles).
-const TypeBadge = styled(Tag)`
-  gap: 4px;
-`;
+// Playbook status tag — matches the playbooks table (Active is green, the rest
+// use the neutral default).
+const PLAYBOOK_STATUS_HUE: Record<string, string | undefined> = {
+  active: 'green',
+  draft: undefined,
+  inactive: undefined,
+  archived: undefined,
+};
 
-const TypeDot = styled.span<{ $color: string }>`
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: ${p => p.$color};
-  flex-shrink: 0;
-`;
-
-const changeTypeDotColor = (type: string) =>
-  type === 'Emergency'
-    ? PALETTE.red[600]
-    : type === 'Normal'
-      ? PALETTE.blue[600]
-      : PALETTE.green[600];
+const PLAYBOOK_STATUS_LABELS: Record<string, string> = {
+  active: 'Active',
+  draft: 'Draft',
+  inactive: 'Inactive',
+  archived: 'Archived',
+};
 
 const WorkflowsCard = styled.div`
   background: ${PALETTE.white};
@@ -1180,11 +1175,11 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 </PlaybookTileHead>
                 <PlaybookTileDesc>{playbook.shortDescription}</PlaybookTileDesc>
                 <PlaybookTileTags>
-                  <TypeBadge size="small">
-                    <TypeDot $color={changeTypeDotColor(playbook.changeType)} />
-                    <span>{playbook.changeType}</span>
-                  </TypeBadge>
-                  <RiskPill level={playbook.riskLevel} size="small" />
+                  <Tag size="small" hue={PLAYBOOK_STATUS_HUE[playbook.status]}>
+                    <span>
+                      {PLAYBOOK_STATUS_LABELS[playbook.status] ?? 'Inactive'}
+                    </span>
+                  </Tag>
                 </PlaybookTileTags>
               </PlaybookTile>
             ))}

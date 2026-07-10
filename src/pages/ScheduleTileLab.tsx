@@ -2,8 +2,10 @@ import { useState } from "react";
 import styled, { keyframes } from "styled-components";
 import {
   PALETTE,
+  Alert,
   Anchor,
   Button,
+  DEFAULT_THEME,
   Field,
   LG,
   MD,
@@ -15,6 +17,7 @@ import ClockIcon from "@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react";
 import CalendarIcon from "@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react";
 import AlertIcon from "@zendeskgarden/svg-icons/src/16/alert-error-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
+import { getStageTagColors } from "../components/stageColors";
 
 // Exploration page — a new "Scheduled window" tile, sized like the Tasks well on
 // the ticket workspace (~852×264). It reframes the project's calendar language
@@ -226,15 +229,15 @@ const TileHead = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 16px;
 `;
 
 const TileTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   color: ${PALETTE.grey[900]};
 
@@ -1326,12 +1329,443 @@ function VariationPhases({ scenario }: { scenario: ScenarioConfig }) {
 }
 
 /* --------------------------------------------------------------------------
+ * Variation 7 — Schedule window (change-anchored mini timeline)
+ * The current change is the hero: always centred and ~60% of the width. The
+ * axis around it adapts to the change span — an hour axis for a single-day
+ * change, a day-of-week axis for a multi-day one — and everything else (tick
+ * labels, grid dividers, any freeze window) is sized relative to the change.
+ * Carries a "View calendar" button in the header (opens in a new tab).
+ * ------------------------------------------------------------------------ */
+
+// The change always occupies the centre 60% of the width; the surrounding 20%
+// on each side is context (before/after the change window).
+const CHANGE_SPAN = { left: 20, width: 60 }; // %, always centred
+
+// Change blocks are coloured by change type (same mapping as the calendar).
+type ChangeType = "Standard" | "Normal" | "Emergency";
+
+const CHANGE_TYPE_COLOR: Record<ChangeType, { bg: string; border: string }> = {
+  Standard: { bg: PALETTE.green[100], border: PALETTE.green[600] },
+  Normal: { bg: PALETTE.blue[100], border: PALETTE.blue[600] },
+  Emergency: { bg: PALETTE.red[100], border: PALETTE.red[600] },
+};
+
+// Ticks share their fractions with the change edges (0.2 / 0.8), so the header
+// labels, the grid dividers and the change block always line up exactly.
+interface WeekViz {
+  ticks: { at: number; label: string }[]; // 0..1 across the width
+  freeze: { start: number; end: number } | null;
+  // Other co-scheduled changes on the same calendar (left/width as % of width),
+  // coloured by change type and tagged with their current stage.
+  others: {
+    left: number;
+    width: number;
+    label: string;
+    type: ChangeType;
+    stage: string;
+  }[];
+  now: number; // 0..1 position of the "now" marker
+}
+
+// Variation 7 only ever renders in the Scheduled stage, so every case is an
+// upcoming change ("Starts in 2 days") on a day view. The three cases differ
+// only in what else sits on the calendar around it.
+const V7_VIZ: Record<Scenario, WeekViz> = {
+  // Case 2 — Other changes in the calendar: a co-scheduled change (CHG-1044,
+  // a Normal change mid-implementation) plus a weekend freeze after this change.
+  scheduled: {
+    ticks: [
+      { at: 0.2, label: "Thu" },
+      { at: 0.5, label: "Fri" },
+      { at: 0.8, label: "Sat" },
+    ],
+    freeze: { start: 0.8, end: 1 },
+    others: [
+      {
+        left: 0,
+        width: 30,
+        label: "CHG-1044",
+        type: "Normal",
+        stage: "Implementation",
+      },
+    ],
+    now: 0.1,
+  },
+  // Case 1 — No other changes: just this change on an otherwise clear calendar.
+  now: {
+    ticks: [
+      { at: 0.2, label: "Thu" },
+      { at: 0.5, label: "Fri" },
+      { at: 0.8, label: "Sat" },
+    ],
+    freeze: null,
+    others: [],
+    now: 0.1,
+  },
+  // Case 3 — Conflict: this change overlaps a freeze window → amber warning.
+  overtime: {
+    ticks: [
+      { at: 0.2, label: "Thu" },
+      { at: 0.5, label: "Fri" },
+      { at: 0.8, label: "Sat" },
+    ],
+    freeze: { start: 0.62, end: 1 },
+    others: [],
+    now: 0.1,
+  },
+};
+
+// One-line countdown readout above the timeline (label + coarse value).
+const WeekReadout = styled(Field)`
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 12px;
+`;
+
+// Bordered wrapper — fills the tile and reads as a continuous calendar grid
+// (dividers run full height, header + track).
+const WeekGrid = styled.div`
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: ${(p) => p.theme.borderRadii.md};
+  overflow: hidden;
+`;
+
+// Header band holding the axis tick labels.
+const WeekHeader = styled.div`
+  position: relative;
+  flex-shrink: 0;
+  height: 28px;
+  background: ${PALETTE.grey[100]};
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+`;
+
+const WeekTickLabel = styled.span<{ $at: number }>`
+  position: absolute;
+  top: 50%;
+  left: ${(p) => p.$at * 100}%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: ${PALETTE.grey[700]};
+  white-space: nowrap;
+`;
+
+const WeekTrack = styled.div`
+  position: relative;
+  flex: 1;
+  display: flex;
+  background: ${PALETTE.white};
+`;
+
+// Bars live in evenly-spaced lanes, vertically centred in the track with
+// comfortable inner padding.
+const WeekLanes = styled.div`
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: ${(p) => p.theme.space.sm};
+  padding: ${(p) => p.theme.space.md} 0;
+`;
+
+const WeekLane = styled.div`
+  position: relative;
+  width: 100%;
+  height: 24px;
+`;
+
+// A single full-height divider; both header ticks and track bars are positioned
+// from the same fractions, so these always align with the labels above them.
+const WeekGridLine = styled.span<{ $at: number }>`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: ${(p) => p.$at * 100}%;
+  width: 1px;
+  background: ${PALETTE.grey[200]};
+  z-index: 1;
+  pointer-events: none;
+`;
+
+// Freeze / maintenance window bar — mirrors SpanningWindow in the calendar.
+const WeekFreezeBar = styled.div<{ $left: number; $width: number }>`
+  position: absolute;
+  top: 0;
+  height: 24px;
+  left: ${(p) => p.$left}%;
+  width: ${(p) => p.$width}%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: ${PALETTE.red[100]};
+  color: ${PALETTE.red[700]};
+  border: 1px solid ${PALETTE.red[400]};
+  border-left: 3px solid ${PALETTE.red[400]};
+`;
+
+const WeekBarName = styled.span`
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+// Another co-scheduled change on the calendar — coloured by its change type so
+// it reads like the calendar's change blocks, tagged with its current stage.
+const WeekOtherBar = styled.div<{
+  $left: number;
+  $width: number;
+  $type: ChangeType;
+}>`
+  position: absolute;
+  top: 0;
+  height: 24px;
+  left: ${(p) => p.$left}%;
+  width: ${(p) => p.$width}%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[800]};
+  overflow: hidden;
+  white-space: nowrap;
+  background: ${(p) => CHANGE_TYPE_COLOR[p.$type].bg};
+  border: 1px solid ${(p) => CHANGE_TYPE_COLOR[p.$type].border};
+  border-left: 3px solid ${(p) => CHANGE_TYPE_COLOR[p.$type].border};
+`;
+
+const WeekOtherLabel = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+// Stage tag on a change block — uses the shared stage-color palette.
+const WeekStageTag = styled.span<{ $stage: string }>`
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  background: ${(p) => getStageTagColors(p.$stage).background};
+  color: ${(p) => getStageTagColors(p.$stage).color};
+`;
+
+// "Now" marker — a full-height line across the grid with a small NOW label.
+const WeekNowLine = styled.span<{ $at: number }>`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: ${(p) => p.$at * 100}%;
+  width: 2px;
+  background: ${PALETTE.grey[900]};
+  z-index: 3;
+  pointer-events: none;
+`;
+
+const WeekNowTag = styled.span<{ $at: number }>`
+  position: absolute;
+  top: 2px;
+  left: ${(p) => p.$at * 100}%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: ${PALETTE.white};
+  background: ${PALETTE.grey[900]};
+  padding: 0 4px;
+  border-radius: 3px;
+  pointer-events: none;
+`;
+
+// "This change" bar — always green (the change is the subject), with the green
+// border restored (mirrors the freeze bar). A conflict is surfaced by the amber
+// warning icon inside.
+const WeekChangeBar = styled.div<{
+  $left: number;
+  $width: number;
+}>`
+  position: absolute;
+  top: 0;
+  height: 24px;
+  left: ${(p) => p.$left}%;
+  width: ${(p) => p.$width}%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  color: ${PALETTE.grey[800]};
+  overflow: hidden;
+  white-space: nowrap;
+  background: ${PALETTE.green[100]};
+  border: 1px solid ${PALETTE.green[600]};
+  border-left: 3px solid ${PALETTE.green[600]};
+`;
+
+const WeekChangeLabel = styled.span`
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+// Always the "Scheduled" stage, in the shared stage-color tag.
+const WeekChangeStatus = styled.span`
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 9px;
+  line-height: 14px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  background: ${getStageTagColors("Scheduled").background};
+  color: ${getStageTagColors("Scheduled").color};
+`;
+
+function VariationScheduleOverview({ scenario }: { scenario: ScenarioConfig }) {
+  const viz = V7_VIZ[scenario.id];
+  // The change spans the centre 60%; a freeze overlapping that range conflicts.
+  const conflict = viz.freeze
+    ? viz.freeze.start < 0.8 && viz.freeze.end > 0.2
+    : false;
+
+  return (
+    <Tile>
+      <TileHead>
+        <LG tag="div" style={{ margin: 0 }}>
+          Schedule window
+        </LG>
+        <Button
+          isBasic
+          onClick={() =>
+            window.open("/lab/schedule-tile", "_blank", "noopener,noreferrer")
+          }
+        >
+          View calendar
+          <Button.EndIcon>
+            <NewWindowIcon />
+          </Button.EndIcon>
+        </Button>
+      </TileHead>
+
+      <WeekReadout>
+        <Field.Label>Starts in</Field.Label>
+        <MD as="div" style={{ margin: 0, fontWeight: 600 }}>
+          2 days
+        </MD>
+      </WeekReadout>
+
+      <WeekGrid>
+        <WeekHeader>
+          {viz.ticks.map((t) => (
+            <WeekTickLabel key={t.label} $at={t.at}>
+              {t.label}
+            </WeekTickLabel>
+          ))}
+        </WeekHeader>
+
+        <WeekTrack>
+          <WeekLanes>
+            {(viz.freeze || viz.others.length > 0) && (
+              <WeekLane>
+                {viz.others.map((o) => (
+                  <WeekOtherBar
+                    key={o.label}
+                    $left={o.left}
+                    $width={o.width}
+                    $type={o.type}
+                  >
+                    <WeekOtherLabel>{o.label}</WeekOtherLabel>
+                    <WeekStageTag $stage={o.stage}>{o.stage}</WeekStageTag>
+                  </WeekOtherBar>
+                ))}
+                {viz.freeze && (
+                  <WeekFreezeBar
+                    $left={viz.freeze.start * 100}
+                    $width={(viz.freeze.end - viz.freeze.start) * 100}
+                  >
+                    FREEZE
+                    <WeekBarName>Change freeze</WeekBarName>
+                  </WeekFreezeBar>
+                )}
+              </WeekLane>
+            )}
+            <WeekLane>
+              <WeekChangeBar
+                $left={CHANGE_SPAN.left}
+                $width={CHANGE_SPAN.width}
+              >
+                <WeekChangeLabel>CHG-1050 · This change</WeekChangeLabel>
+                <WeekChangeStatus>Scheduled</WeekChangeStatus>
+              </WeekChangeBar>
+            </WeekLane>
+          </WeekLanes>
+        </WeekTrack>
+
+        {viz.ticks.map((t) => (
+          <WeekGridLine key={t.label} $at={t.at} />
+        ))}
+
+        <WeekNowLine $at={viz.now} />
+        <WeekNowTag $at={viz.now}>NOW</WeekNowTag>
+      </WeekGrid>
+
+      {conflict && (
+        <Alert type="warning" style={{ marginTop: DEFAULT_THEME.space.md }}>
+          <Alert.Title>Scheduling conflict</Alert.Title>
+          <Alert.Paragraph>
+            This change overlaps a change-freeze window. Select a different time
+            or adjust the planned start and end.
+          </Alert.Paragraph>
+        </Alert>
+      )}
+    </Tile>
+  );
+}
+
+/* --------------------------------------------------------------------------
  * Page
  * ------------------------------------------------------------------------ */
 
 const VARIATIONS: {
   title: string;
   desc: string;
+  // Optional per-variation caption; falls back to the scenario's state label.
+  caption?: (s: ScenarioConfig) => string;
   render: (s: ScenarioConfig) => React.ReactNode;
 }[] = [
   {
@@ -1343,6 +1777,17 @@ const VARIATIONS: {
     title: "6 — Horizontal 3-phase progress bar",
     desc: "No ring — a single horizontal bar split into three phases (before \u2192 window \u2192 overrun), the middle window segment the biggest. The current state highlights its phase, each labelled with its countdown and full date. Icon-less title, with a \"View full calendar\" link that opens in a new tab.",
     render: (s) => <VariationPhases scenario={s} />,
+  },
+  {
+    title: "7 — Change-anchored mini timeline (Scheduled stage)",
+    caption: (s) =>
+      s.id === "now"
+        ? "No other changes"
+        : s.id === "overtime"
+          ? "Conflict"
+          : "Other changes in calendar",
+    desc: "Shown only while a change is Scheduled, so it's always an upcoming change (\"Starts in 2 days\") on a day view, centred and ~60% of the width with the freeze/other blocks sized around it. Change blocks are coloured by change type and carry a stage tag (this change is always \"Scheduled\"; co-scheduled changes show their own stage). A \"NOW\" marker shows the current time on the timeline. Three calendar cases: no other changes (a clear calendar), other changes in the calendar (a co-scheduled Normal change mid-implementation plus a weekend freeze), and conflict (this change overlaps a freeze, surfacing a warning alert below the tile). Full-height dividers line up with the day labels, and a \"View calendar\" button opens in a new tab.",
+    render: (s) => <VariationScheduleOverview scenario={s} />,
   },
 ];
 
@@ -1358,7 +1803,7 @@ export default function ScheduleTileLab() {
         <PageSub>
           A new tile for the ticket workspace, sized like the Tasks well, that
           shows where a change is relative to its scheduled implementation
-          window. Six treatments, each shown in the three states a change
+          window. Seven treatments, each shown in the three states a change
           moves through: scheduled and counting down, live now, and overrunning.
           Colors follow the project's calendar (blue upcoming, green active, red
           overrun). Standalone lab page — the prototype is unchanged.
@@ -1388,7 +1833,9 @@ export default function ScheduleTileLab() {
             <TileStack>
               {shown.map((s) => (
                 <TileFrame key={s.id}>
-                  <StateCaption $tone={s.id}>{s.stateLabel}</StateCaption>
+                  <StateCaption $tone={s.id}>
+                    {v.caption ? v.caption(s) : s.stateLabel}
+                  </StateCaption>
                   {v.render(s)}
                 </TileFrame>
               ))}

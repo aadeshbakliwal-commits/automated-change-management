@@ -185,6 +185,12 @@ const StepLabelRow = styled.div`
   gap: 8px;
 `;
 
+// Muted "Y of X approved" count shown after the status pill on the current step.
+const StepApprovedCount = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[600]};
+`;
+
 // Tiles inside an expanded step — 3 per row.
 const StepTiles = styled(ApproverTiles)`
   margin-top: 12px;
@@ -539,6 +545,9 @@ export default function ApprovalSummary({
             const isUpcoming = index > activeStep;
             const labelStatus: ApprovalRequest["status"] =
               index < activeStep ? "approved" : "pending";
+            const approvedInStep = group.filter(
+              (a) => a.status === "approved",
+            ).length;
             return (
               <Stepper.Step key={index}>
                 <Stepper.Label
@@ -551,9 +560,18 @@ export default function ApprovalSummary({
                   <StepLabelRow>
                     <span>Step {index + 1}</span>
                     {!isUpcoming && (
-                      <StatusPill $status={labelStatus}>
-                        {statusLabel(labelStatus)}
-                      </StatusPill>
+                      <Tag hue={labelStatus === "approved" ? "green" : "blue"}>
+                        <span>
+                          {labelStatus === "approved"
+                            ? "Approved"
+                            : "Decision pending"}
+                        </span>
+                      </Tag>
+                    )}
+                    {index === activeStep && (
+                      <StepApprovedCount>
+                        · {approvedInStep} of {group.length} approved
+                      </StepApprovedCount>
                     )}
                   </StepLabelRow>
                 </Stepper.Label>

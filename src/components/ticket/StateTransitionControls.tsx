@@ -72,11 +72,11 @@ export default function StateTransitionControls({
                 zIndex={10000}
               >
                 <Item
-                  value="delete"
+                  value="cancel-request"
                   type="danger"
-                  onClick={() => onTransition?.("delete")}
+                  onClick={() => onTransition?.("cancel-request")}
                 >
-                  Delete draft
+                  Cancel request
                 </Item>
               </Menu>
             </SplitButton>
@@ -103,12 +103,6 @@ export default function StateTransitionControls({
               zIndex={10000}
             >
               <Item
-                value="back-to-draft"
-                onClick={() => onTransition?.("back-to-draft")}
-              >
-                Back to draft
-              </Item>
-              <Item
                 value="cancel-request"
                 type="danger"
                 onClick={() => onTransition?.("cancel-request")}
@@ -122,7 +116,7 @@ export default function StateTransitionControls({
         return (
           <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("begin")}>
-              Submit to implemented
+              Submit to implementation
             </Button>
             <Menu
               button={(props) => (
@@ -139,12 +133,6 @@ export default function StateTransitionControls({
               zIndex={10000}
             >
               <Item
-                value="back-to-draft"
-                onClick={() => onTransition?.("back-to-draft")}
-              >
-                Back to draft
-              </Item>
-              <Item
                 value="cancel-request"
                 type="danger"
                 onClick={() => onTransition?.("cancel-request")}
@@ -155,6 +143,17 @@ export default function StateTransitionControls({
           </SplitButton>
         );
       case "Implementation":
+        return (
+          <>
+            <Button isDanger onClick={() => onTransition?.("rollback")}>
+              Initiate rollback
+            </Button>
+            <Button isPrimary onClick={() => onTransition?.("review")}>
+              Submit to review
+            </Button>
+          </>
+        );
+      case "Review":
         return (
           <>
             <Button isDanger onClick={() => onTransition?.("rollback")}>

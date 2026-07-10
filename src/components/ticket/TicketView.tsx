@@ -62,6 +62,7 @@ export type Stage =
   | "Approvals"
   | "Scheduled"
   | "Implementation"
+  | "Review"
   | "Closed";
 
 // Display labels for the lifecycle stages. The Stage values above stay stable so
@@ -70,8 +71,45 @@ export const STAGE_LABELS: Record<Stage, string> = {
   Draft: "Draft",
   Approvals: "Pending approval",
   Scheduled: "Scheduled",
-  Implementation: "Implemented",
+  Implementation: "Implementation",
+  Review: "Review",
   Closed: "Closed",
+};
+
+// Forward "Submit to …" transitions. Each moves the change one stage on and
+// can't be undone, so it's confirmed first — after any validation passes. The
+// label doubles as the modal title and the confirm button.
+type SubmitAction = "submit" | "approve" | "begin" | "review" | "complete";
+
+const SUBMIT_STEPS: Record<
+  SubmitAction,
+  { label: string; body: string; target: Stage }
+> = {
+  submit: {
+    label: "Submit for approval",
+    body: "Once you submit this change for approval, you can't undo it.",
+    target: "Approvals",
+  },
+  approve: {
+    label: "Submit to scheduled",
+    body: "Once you submit this change to scheduled, you can't undo it.",
+    target: "Scheduled",
+  },
+  begin: {
+    label: "Submit to implementation",
+    body: "This change isn't scheduled to start yet. Once you submit it to implementation, you can't undo it.",
+    target: "Implementation",
+  },
+  review: {
+    label: "Submit to review",
+    body: "Once you submit this change to review, you can't undo it.",
+    target: "Review",
+  },
+  complete: {
+    label: "Submit to close",
+    body: "Once you close this change, you can't make further changes or roll it back.",
+    target: "Closed",
+  },
 };
 
 export interface LinkedTicket {
@@ -370,6 +408,7 @@ function TicketViewBody({
     "Approvals",
     "Scheduled",
     "Implementation",
+    "Review",
     "Closed",
   ];
   const currentStageIndex = stages.indexOf(currentStatus as Stage);
@@ -395,7 +434,7 @@ function TicketViewBody({
   const [draftTasks, setDraftTasks] = useState<Task[]>([]);
   // Once the change is implemented (or closed), every task is done.
   const stageTasks =
-    currentStatus === "Implementation" || currentStatus === "Closed"
+    currentStatus === "Review" || currentStatus === "Closed"
       ? tasks.map((task) => ({ ...task, completed: true }))
       : tasks;
   const [comments, setComments] = useState<Comment[]>([
@@ -532,14 +571,10 @@ function TicketViewBody({
   const [rollbackReasonInput, setRollbackReasonInput] = useState("");
   const [rollbackReasonError, setRollbackReasonError] = useState(false);
 
-  // Closing is irreversible, so it's gated behind a confirmation modal. The
-  // pending action distinguishes a clean close ("complete") from a close after
-  // rollback ("close").
-  const [showCloseModal, setShowCloseModal] = useState(false);
-  const [pendingClose, setPendingClose] = useState<"complete" | "close" | null>(
-    null,
-  );
   const [closedAfterRollback, setClosedAfterRollback] = useState(false);
+  // Every forward "Submit to …" step is irreversible, so it's gated behind a
+  // confirmation modal (shown only after any validation passes).
+  const [pendingSubmit, setPendingSubmit] = useState<SubmitAction | null>(null);
   const isRolledBack = rollbackReason != null && !isCanceled;
 
   // Label shown in the header status tag, reflecting rollback states.
@@ -571,16 +606,11 @@ function TicketViewBody({
     setShowRollbackModal(false);
   };
 
-  const handleConfirmClose = () => {
-    if (pendingClose === "close") {
-      // Close after a rollback — keep the rollback reason and warning banner.
-      setClosedAfterRollback(true);
-    } else {
-      // Clean close from Implementation.
-      setCurrentStatus("Closed");
-    }
-    setShowCloseModal(false);
-    setPendingClose(null);
+  const handleConfirmSubmit = () => {
+    if (!pendingSubmit) return;
+    if (pendingSubmit === "submit") setSubmitAttempted(false);
+    setCurrentStatus(SUBMIT_STEPS[pendingSubmit].target);
+    setPendingSubmit(null);
   };
 
   const handleTransition = (action: string) => {
@@ -615,8 +645,7 @@ function TicketViewBody({
     // "Submit to close" from Implementation is a clean close — confirm first,
     // since closing locks the change (no more edits or rollback).
     if (action === "complete") {
-      setPendingClose(action);
-      setShowCloseModal(true);
+      setPendingSubmit("complete");
       return;
     }
 
@@ -631,8 +660,7 @@ function TicketViewBody({
         approvalDraft != null;
 
       if (isReadyForApprovals) {
-        setSubmitAttempted(false);
-        setCurrentStatus("Approvals");
+        setPendingSubmit("submit");
         return;
       }
 
@@ -640,10 +668,66 @@ function TicketViewBody({
         ({ close }) => (
           <Notification type="error" style={{ maxWidth: 380 }}>
             <Notification.Title>
-              Change request couldn't be submitted
+              Change request couldn't be submitted for approval
             </Notification.Title>
             <Notification.Paragraph>
-              Complete the required fields before submitting for approvals.
+              Complete the required fields before submitting for approval.
+            </Notification.Paragraph>
+            <Notification.Close aria-label="Close" onClick={close} />
+          </Notification>
+        ),
+        { placement: "top-end" },
+      );
+      return;
+    }
+
+    // Scheduled → Implementation: require a valid, conflict-free schedule.
+    if (action === "begin") {
+      const hasSchedule =
+        scheduleData.plannedStart.trim() !== "" &&
+        scheduleData.plannedEnd.trim() !== "";
+
+      if (hasSchedule && !scheduleConflict) {
+        setPendingSubmit("begin");
+        return;
+      }
+
+      addToast(
+        ({ close }) => (
+          <Notification type="error" style={{ maxWidth: 380 }}>
+            <Notification.Title>
+              Change request couldn't be submitted to implementation
+            </Notification.Title>
+            <Notification.Paragraph>
+              {scheduleConflict
+                ? "Resolve the scheduling conflict before starting implementation."
+                : "Set a planned start and end before starting implementation."}
+            </Notification.Paragraph>
+            <Notification.Close aria-label="Close" onClick={close} />
+          </Notification>
+        ),
+        { placement: "top-end" },
+      );
+      return;
+    }
+
+    // Implementation → Review: require every task completed.
+    if (action === "review") {
+      const allTasksDone = stageTasks.every((task) => task.completed);
+
+      if (allTasksDone) {
+        setPendingSubmit("review");
+        return;
+      }
+
+      addToast(
+        ({ close }) => (
+          <Notification type="error" style={{ maxWidth: 380 }}>
+            <Notification.Title>
+              Change request couldn't be submitted to review
+            </Notification.Title>
+            <Notification.Paragraph>
+              Complete all tasks before submitting for review.
             </Notification.Paragraph>
             <Notification.Close aria-label="Close" onClick={close} />
           </Notification>
@@ -658,7 +742,7 @@ function TicketViewBody({
       const allApproved = MOCK_APPROVALS.every((a) => a.status === "approved");
 
       if (allApproved) {
-        setCurrentStatus("Scheduled");
+        setPendingSubmit("approve");
         return;
       }
 
@@ -666,7 +750,7 @@ function TicketViewBody({
         ({ close }) => (
           <Notification type="error" style={{ maxWidth: 380 }}>
             <Notification.Title>
-              Change request couldn't be scheduled
+              Change request couldn't be submitted to scheduled
             </Notification.Title>
             <Notification.Paragraph>
               All approvers must approve before this change can move to the next
@@ -1071,35 +1155,21 @@ function TicketViewBody({
         </Modal>
       )}
 
-      {showCloseModal && (
-        <Modal
-          onClose={() => {
-            setShowCloseModal(false);
-            setPendingClose(null);
-          }}
-        >
+      {pendingSubmit && (
+        <Modal onClose={() => setPendingSubmit(null)}>
           <ModalHeader>
-            Close this change
+            {SUBMIT_STEPS[pendingSubmit].label}
             <ModalClose aria-label="Close modal" />
           </ModalHeader>
-          <ModalBody>
-            Once you close this change, you can't make further changes or roll it
-            back.
-          </ModalBody>
+          <ModalBody>{SUBMIT_STEPS[pendingSubmit].body}</ModalBody>
           <ModalFooter
             style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
           >
-            <Button
-              isBasic
-              onClick={() => {
-                setShowCloseModal(false);
-                setPendingClose(null);
-              }}
-            >
+            <Button isBasic onClick={() => setPendingSubmit(null)}>
               Cancel
             </Button>
-            <Button isPrimary onClick={handleConfirmClose}>
-              Close change
+            <Button isPrimary onClick={handleConfirmSubmit}>
+              {SUBMIT_STEPS[pendingSubmit].label}
             </Button>
           </ModalFooter>
         </Modal>

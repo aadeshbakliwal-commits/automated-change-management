@@ -20,6 +20,8 @@ import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react'
 // No Flora equivalent yet — Garden fallback (per flora-check).
 import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
+import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
+import WarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-fill.svg?react';
 const PageWrapper = styled.div`
   padding: 32px 40px;
   /* Content width 1280px plus the left/right 40px gutters. */
@@ -125,21 +127,26 @@ const StatusCard = styled.div`
   border-radius: 12px;
 `;
 
+// Status pill: an icon-led tag with a light background and a strong (saturated)
+// text/icon color — the inverse of the solid playbook-status tags.
 const StatusLabel = styled.div<{ $action?: boolean }>`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 20px;
   font-weight: 600;
+  background: ${props => (props.$action ? PALETTE.orange[100] : PALETTE.green[100])};
   color: ${props => (props.$action ? PALETTE.orange[700] : PALETTE.green[700])};
-`;
 
-const StatusDot = styled.span<{ $color: string }>`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${props => props.$color};
-  flex-shrink: 0;
+  svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
 `;
 
 const StatusTitle = styled(MD)`
@@ -229,24 +236,24 @@ const CONFIG_CARDS = [
   {
     title: 'Policy published',
     description: 'Your change management policy is live and enforced.',
-    link: 'Upload new policy',
+    link: 'Add new policy',
     action: false,
   },
   {
     title: '3 playbooks ready',
-    description: 'Standard, Normal, and Emergency change playbooks active.',
+    description: 'Standard, Normal, and Emergency change playbooks are active.',
     link: 'Create new playbook',
     action: false,
   },
   {
     title: 'Calendar configured',
-    description: 'Freeze windows and release schedule synced to Outlook.',
+    description: 'Freeze windows and the release schedule are synced to Outlook.',
     link: 'Configure calendar',
     action: false,
   },
   {
     title: 'CAB groups',
-    description: '9 reviewers across 3 groups assigned to approve changes.',
+    description: '9 reviewers across 3 groups are assigned to approve changes.',
     link: 'Manage CAB groups',
     action: true,
   },
@@ -336,8 +343,8 @@ export default function ChangeManagementOverview() {
                 {CONFIG_CARDS.map(card => (
                   <StatusCard key={card.title}>
                     <StatusLabel $action={card.action}>
-                      <StatusDot $color={card.action ? PALETTE.orange[600] : PALETTE.green[600]} />
-                      {card.action ? 'Action needed' : 'Configured'}
+                      {card.action ? <WarningIcon /> : <CheckCircleIcon />}
+                      {card.action ? 'Action needed' : 'Completed'}
                     </StatusLabel>
                     <StatusTitle>{card.title}</StatusTitle>
                     <StatusDesc>{card.description}</StatusDesc>
@@ -361,9 +368,12 @@ export default function ChangeManagementOverview() {
               <CardGrid style={{ marginTop: 16 }}>
                 {FLOW_CARDS.map(card => (
                   <FlowCard key={card.title}>
-                    <FlowIconChip $bg={card.chip} $color={card.iconColor}>
-                      <card.Icon />
-                    </FlowIconChip>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, width: '100%' }}>
+                      <FlowIconChip $bg={card.chip} $color={card.iconColor}>
+                        <card.Icon />
+                      </FlowIconChip>
+                      <NewWindowIcon style={{ width: 16, height: 16, color: PALETTE.grey[600], flexShrink: 0 }} />
+                    </div>
                     <FlowTitle>{card.title}</FlowTitle>
                     <FlowDesc>{card.description}</FlowDesc>
                   </FlowCard>
@@ -379,7 +389,7 @@ export default function ChangeManagementOverview() {
               <CardGrid>
                 {RESOURCES.map(resource => (
                   <FlowCard key={resource.title}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, width: '100%' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
                         <FlowTitle>{resource.title}</FlowTitle>
                         <FlowDesc>{resource.description}</FlowDesc>

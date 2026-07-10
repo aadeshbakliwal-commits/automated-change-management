@@ -14,8 +14,11 @@ export function getStageTagColors(label: string): StageTagColors {
       return { background: PALETTE.blue[100], color: PALETTE.blue[700] };
     case "Scheduled":
       return { background: PALETTE.purple[100], color: PALETTE.purple[700] };
+    case "Implementation":
     case "Implemented":
       return { background: PALETTE.yellow[200], color: PALETTE.yellow[800] };
+    case "Review":
+      return { background: PALETTE.kale[100], color: PALETTE.kale[700] };
     case "Closed":
       return { background: PALETTE.green[100], color: PALETTE.green[700] };
     case "Rolled back":

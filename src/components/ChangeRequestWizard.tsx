@@ -38,8 +38,6 @@ import { useFitTagCount } from './useFitTagCount';
 import RiskPill from './RiskPill';
 import { AFFECTED_SYSTEMS } from './affectedSystems';
 import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
-import AttachmentsField, { type Attachment } from './AttachmentsField';
-
 // Flora exposes forms Label / Hint / Message as compound subcomponents of Field.
 const Label = Field.Label;
 const Hint = Field.Hint;
@@ -404,9 +402,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   // Validation for the required Basics fields, surfaced when Next is clicked empty.
   const [basicsErrors, setBasicsErrors] = useState<{ subject?: boolean; description?: boolean }>({});
 
-  // User-supplied attachments captured in The basics and carried into the ticket.
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-
   // Step 4 — Approvals. Mirrors the fields in the ticket approval side panel.
   // Prepopulated with the required approvers proposed in the next step, so the
   // combobox is never empty.
@@ -534,7 +529,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     conflict: getScheduleConflict(slot.start.toISOString(), slot.end.toISOString(), blackoutWindows),
   }));
 
-  const isLastStep = currentStep === 4;
+  const isLastStep = currentStep === 3;
 
   return (
     <Container>
@@ -548,10 +543,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
             <Stepper activeIndex={currentStep}>
               <Stepper.Step>
-                <Stepper.Label>
-                  Select playbook
-                  <RequiredIndicator aria-hidden="true">* (required)</RequiredIndicator>
-                </Stepper.Label>
+                <Stepper.Label>Select playbook</Stepper.Label>
                 <Stepper.Content>
             {currentStep === 0 && (
               <>
@@ -615,10 +607,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
-                <Stepper.Label>
-                  The basics
-                  <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                </Stepper.Label>
+                <Stepper.Label>The basics</Stepper.Label>
                 <Stepper.Content>
             {currentStep === 1 && (
               <StepContent>
@@ -667,14 +656,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   </FormSection>
 
                   <FormSection>
-                    <AttachmentsField
-                      attachments={attachments}
-                      onChange={setAttachments}
-                      hint="Add runbooks, diagrams, or supporting files for this change."
-                    />
-                  </FormSection>
-
-                  <FormSection>
                     <ComboField>
                       <ComboField.Label>
                         Impacted systems
@@ -717,72 +698,15 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
-                <Stepper.Label>The details</Stepper.Label>
+                <Stepper.Label>Schedule</Stepper.Label>
                 <Stepper.Content>
             {currentStep === 2 && (
-              <StepContent>
-                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
-                    The playbook you selected defines these additional details. You can update them later.
-                  </Hint>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Implementation plan</Label>
-                      <Hint>Describe the steps to carry out the change.</Hint>
-                      <Textarea
-                        value={formData.implementationPlan}
-                        onChange={(e) =>
-                          setFormData({ ...formData, implementationPlan: e.target.value })
-                        }
-                        rows={5}
-                      />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Test plan</Label>
-                      <Hint>Describe how you'll validate the change.</Hint>
-                      <Textarea
-                        value={formData.testPlan}
-                        onChange={(e) =>
-                          setFormData({ ...formData, testPlan: e.target.value })
-                        }
-                        rows={5}
-                      />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Backout plan</Label>
-                      <Hint>Describe how to roll back the change if it fails.</Hint>
-                      <Textarea
-                        value={formData.backoutPlan}
-                        onChange={(e) =>
-                          setFormData({ ...formData, backoutPlan: e.target.value })
-                        }
-                        rows={5}
-                      />
-                    </Field>
-                  </FormSection>
-              </StepContent>
-            )}
-                </Stepper.Content>
-              </Stepper.Step>
-              <Stepper.Step>
-                <Stepper.Label>
-                  Schedule
-                  <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                </Stepper.Label>
-                <Stepper.Content>
-            {currentStep === 3 && (
               <>
                   <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
                     Select a suggested time, or set a custom start and end time
                   </Hint>
                   {changeType !== 'emergency' && (
-                    <FormSection>
+                    <FormSection style={{ marginBottom: DEFAULT_THEME.space.lg }}>
                       <Field style={{ marginBottom: DEFAULT_THEME.space.xs }}>
                         <Label>Recommended</Label>
                       </Field>
@@ -813,7 +737,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </FormSection>
                   )}
 
-                  <FormSection>
+                  <FormSection style={{ marginBottom: DEFAULT_THEME.space.lg }}>
                     <TwoColRow>
                       <DateTimeField
                         label="Start"
@@ -837,7 +761,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </TwoColRow>
                   </FormSection>
 
-                  <FormSection>
+                  <FormSection style={{ marginBottom: 16 }}>
                     <div style={{ maxWidth: 280 }}>
                       <DurationField
                         start={formData.plannedStart}
@@ -863,18 +787,15 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
-                <Stepper.Label>
-                  Approvals
-                  <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                </Stepper.Label>
+                <Stepper.Label>Approvals</Stepper.Label>
                 <Stepper.Content>
-            {currentStep === 4 && (
+            {currentStep === 3 && (
               <StepContent>
                   <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
                     Request the approvals this change needs. You can update them later.
                   </Hint>
 
-                  <FormSection>
+                  <FormSection style={{ marginBottom: 16 }}>
                     <ComboField>
                       <ComboField.Label>Approvers</ComboField.Label>
                       <ComboField.Hint>Those who approve or deny the request.</ComboField.Hint>
@@ -926,7 +847,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </ComboField>
                   </FormSection>
 
-                  <FormSection>
+                  <FormSection style={{ marginBottom: 16 }}>
                     <Field>
                       <Label>Subject</Label>
                       <Hint>What you need approved.</Hint>
@@ -937,7 +858,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </Field>
                   </FormSection>
 
-                  <FormSection>
+                  <FormSection style={{ marginBottom: 16 }}>
                     <Field>
                       <Label>Description</Label>
                       <Hint>The info the approver needs to make a decision.</Hint>
@@ -968,16 +889,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
           {currentStep > 0 && (
             <Button isBasic onClick={() => setCurrentStep(currentStep - 1)}>
               Back
-            </Button>
-          )}
-          {currentStep === 2 && (
-            <Button
-              onClick={() => {
-                setBasicsErrors({});
-                setCurrentStep(currentStep + 1);
-              }}
-            >
-              Skip for later
             </Button>
           )}
           <Button

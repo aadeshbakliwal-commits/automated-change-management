@@ -8,7 +8,6 @@ import {
   MD,
   PALETTE,
   SM,
-  Tag,
   Textarea,
 } from "@zendesk-ui/react-components";
 import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
@@ -138,6 +137,23 @@ const CommentText = styled(MD)`
 const CommentInput = styled.div`
   display: flex;
   gap: 12px;
+`;
+
+// Status pill matching the parallel-approvals tokens (same as ApprovalSummary).
+const StatusPill = styled.span<{ $approved: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  ${(p) =>
+    p.$approved
+      ? "background: #ddf0c9; color: #25390f;"
+      : "background: #e4eaf6; color: #1f335a;"}
 `;
 
 interface ApprovalRequestPanelProps {
@@ -283,17 +299,12 @@ export default function ApprovalRequestPanel({
           <MetadataRow>
             <MetadataLabel>Status</MetadataLabel>
             <MetadataValue>
-              <Tag hue={approval.status === "approved" ? "green" : "blue"}>
-                <span>
-                  {approval.status === "approved"
-                    ? "Approved"
-                    : "Decision pending"}
-                </span>
-              </Tag>
+              <StatusPill $approved={approval.status === "approved"}>
+                {approval.status === "approved" ? "Approved" : "Pending"}
+              </StatusPill>
             </MetadataValue>
           </MetadataRow>
         </MetadataSection>
-
 
         <CommentsSection>
           <CommentsHeader>Comments</CommentsHeader>
