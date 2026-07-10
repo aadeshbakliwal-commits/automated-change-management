@@ -168,11 +168,12 @@ const TabsRow = styled.div`
   }
 `;
 
-/* Flora tab count badge — filled circle, blue when active, grey otherwise */
-const TabCount = styled.span<{ $active: boolean }>`
-  margin-left: 4px;
-  /* Match the tab label color when active, muted grey otherwise. */
-  color: ${(p) => (p.$active ? "inherit" : PALETTE.grey[600])};
+const TabCount = styled(Tag).attrs({
+  size: 'small',
+  hue: 'grey',
+  isPill: true,
+})`
+  margin-left: 8px;
 `;
 
 
@@ -567,16 +568,16 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
             <Tab item="all">
-              All<TabCount $active={selectedTab === 'all'}>({counts.all})</TabCount>
+              All<TabCount><span>{counts.all}</span></TabCount>
             </Tab>
             <Tab item="standard">
-              Standard<TabCount $active={selectedTab === 'standard'}>({counts.standard})</TabCount>
+              Standard<TabCount><span>{counts.standard}</span></TabCount>
             </Tab>
             <Tab item="normal">
-              Normal<TabCount $active={selectedTab === 'normal'}>({counts.normal})</TabCount>
+              Normal<TabCount><span>{counts.normal}</span></TabCount>
             </Tab>
             <Tab item="emergency">
-              Emergency<TabCount $active={selectedTab === 'emergency'}>({counts.emergency})</TabCount>
+              Emergency<TabCount><span>{counts.emergency}</span></TabCount>
             </Tab>
           </TabList>
         </Tabs>

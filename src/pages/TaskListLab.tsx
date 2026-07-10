@@ -19,34 +19,10 @@ interface Phase {
   tasks: Task[];
 }
 
+// Tasks are planned for the phases where work actually happens — Implementation,
+// Review, and Rollback. Phase labels use the prototype's real stage tags
+// (see getStageTagColors).
 const PHASES: Phase[] = [
-  {
-    label: "Approvals",
-    colorKey: "Pending approval",
-    tasks: [
-      {
-        title: "Review security implications",
-        description:
-          "Assess OAuth 2.0 implementation for potential vulnerabilities.",
-      },
-      {
-        title: "Obtain security team approval",
-        description:
-          "Ensure all authentication endpoints are secured and follow OAuth 2.0 standards.",
-      },
-    ],
-  },
-  {
-    label: "Scheduled",
-    colorKey: "Scheduled",
-    tasks: [
-      {
-        title: "Schedule deployment window",
-        description:
-          "Coordinate with DevOps to deploy during the approved maintenance window.",
-      },
-    ],
-  },
   {
     label: "Implementation",
     colorKey: "Implementation",
@@ -79,6 +55,28 @@ const PHASES: Phase[] = [
       {
         title: "Notify stakeholders",
         description: "Send a deployment notification to all affected teams.",
+      },
+    ],
+  },
+  {
+    // Contingency tasks derived from the change's backout plan.
+    label: "Rolled back",
+    colorKey: "Rolled back",
+    tasks: [
+      {
+        title: "Disable OAuth 2.0 feature flag",
+        description:
+          "Flip auth.oauth2.enabled to false in LaunchDarkly to revert to OAuth 1.0.",
+      },
+      {
+        title: "Run database rollback scripts",
+        description:
+          "Execute db/rollback/oauth_v1_revert.sql to restore the previous auth schema.",
+      },
+      {
+        title: "Verify authentication restored",
+        description:
+          "Confirm login, token refresh, and logout work on OAuth 1.0 after rollback.",
       },
     ],
   },
@@ -142,6 +140,9 @@ const CardDesc = styled.p`
 const Widget = styled(Well)`
   padding: 20px;
   color: ${PALETTE.grey[900]};
+  box-shadow:
+    0 1px 3px rgba(47, 57, 65, 0.08),
+    0 4px 12px rgba(47, 57, 65, 0.06);
 `;
 
 // Header shared across variations: "Tasks" + total count.
@@ -368,92 +369,68 @@ function VariationTimeline() {
 }
 
 /* --------------------------------------------------------------------------
- * Variation 3 — Grouped rows with a phase column
+ * Variation 3 — Phase board (one column per phase)
  * ------------------------------------------------------------------------ */
 
-const GroupRow = styled.div`
+const Board = styled.div`
   display: grid;
-  grid-template-columns: 132px 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  padding: 14px 0;
-
-  & + & {
-    border-top: 1px solid ${PALETTE.grey[200]};
-  }
+  align-items: start;
 `;
 
-const GroupPhaseCol = styled.div`
-  padding-top: 2px;
-`;
-
-const GroupTaskList = styled.div`
+const BoardCol = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-`;
-
-const GroupTask = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-
-  svg {
-    width: 15px;
-    height: 15px;
-    color: ${PALETTE.grey[500]};
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-`;
-
-const GroupTaskText = styled.div`
   min-width: 0;
 `;
 
-const GroupTaskTitle = styled.div`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
+const BoardColHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
 `;
 
-const GroupTaskDesc = styled.div`
-  font-size: 13px;
-  line-height: 18px;
+const BoardColCount = styled.span`
+  font-size: 12px;
   color: ${PALETTE.grey[600]};
-  margin-top: 2px;
 `;
 
 function VariationColumns() {
   return (
     <VariationSection>
-      <CardTitle>3 — Phase column</CardTitle>
+      <CardTitle>3 — Phase board</CardTitle>
       <CardDesc>
-        Two-column rows — the phase tag on the left, its tasks on the right —
-        so all phases scan as one aligned table.
+        One column per phase — Implementation, Review, and rollback — with each
+        phase's tasks stacked beneath its tag, so the plan reads across the
+        phases that have work.
       </CardDesc>
       <Widget>
         <ListHeader>
           <ListTitle>Tasks</ListTitle>
           <ListCount>{TASK_TOTAL} planned</ListCount>
         </ListHeader>
-        {PHASES.map((phase) => (
-        <GroupRow key={phase.label}>
-          <GroupPhaseCol>
-            <PhaseTag $key={phase.colorKey}>{phase.label}</PhaseTag>
-          </GroupPhaseCol>
-          <GroupTaskList>
-            {phase.tasks.map((task) => (
-              <GroupTask key={task.title}>
-                <CheckCircleIcon />
-                <GroupTaskText>
-                  <GroupTaskTitle>{task.title}</GroupTaskTitle>
-                  <GroupTaskDesc>{task.description}</GroupTaskDesc>
-                </GroupTaskText>
-              </GroupTask>
-            ))}
-          </GroupTaskList>
-        </GroupRow>
-        ))}
+        <Board>
+          {PHASES.map((phase) => (
+            <BoardCol key={phase.label}>
+              <BoardColHead>
+                <PhaseTag $key={phase.colorKey}>{phase.label}</PhaseTag>
+                <BoardColCount>{phase.tasks.length}</BoardColCount>
+              </BoardColHead>
+              {phase.tasks.map((task, i) => (
+                <StepRow key={task.title}>
+                  <StepNum>{i + 1}</StepNum>
+                  <StepBody>
+                    <StepTitle>{task.title}</StepTitle>
+                    <StepDesc>{task.description}</StepDesc>
+                  </StepBody>
+                </StepRow>
+              ))}
+            </BoardCol>
+          ))}
+        </Board>
       </Widget>
     </VariationSection>
   );

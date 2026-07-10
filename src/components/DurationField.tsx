@@ -38,7 +38,7 @@ const UnitWrap = styled.div`
 export default function DurationField({
   start,
   onChange,
-  label = "Duration",
+  label = "Lead time",
   hint,
 }: {
   start: string;

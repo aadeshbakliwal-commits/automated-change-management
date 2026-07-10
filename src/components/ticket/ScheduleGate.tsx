@@ -166,7 +166,7 @@ export default function ScheduleGate({
                 </InfoRow>
 
                 <InfoRow>
-                  <Label>Duration</Label>
+                  <Label>Lead time</Label>
                   <Value>
                     {(() => {
                       const minutes = getDurationMinutes(plannedStart, plannedEnd);

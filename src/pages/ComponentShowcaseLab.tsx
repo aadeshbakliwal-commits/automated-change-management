@@ -1,0 +1,393 @@
+import { useState } from "react";
+import styled from "styled-components";
+import {
+  Code,
+  LG,
+  MD,
+  PALETTE,
+  SM,
+  ThemeProvider,
+  ToggleButton,
+  XXL,
+} from "@zendesk-ui/react-components";
+
+import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
+import AttachmentTileGrid from "../components/ticket/AttachmentTileGrid";
+import { DEFAULT_ATTACHMENT_TILES } from "../components/ticket/attachmentTileData";
+import {
+  ApprovalRequestWidget,
+  ApprovalRequestsWidget,
+  ScheduleWidget,
+  TasksWidget,
+  type ApprovalRequestWidgetLayout,
+  type ApprovalRequestsWidgetLayout,
+  type TasksWidgetState,
+} from "../components/ticket/WorkflowWidgets";
+import { MOCK_APPROVALS } from "../components/ticket/approvalsData";
+import type { ApprovalDraft } from "../components/ticket/ApprovalRequestsList";
+import {
+  PolicyProcessingPreview,
+  type PolicyProcessingState,
+} from "./PolicyUploadErrorLab";
+
+const Page = styled.div`
+  min-height: 100vh;
+  background: ${PALETTE.grey[100]};
+  padding: 40px 32px 80px;
+`;
+
+const Inner = styled.div`
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+`;
+
+const PageHeader = styled.header`
+  margin-bottom: 40px;
+`;
+
+const PageTitle = styled(XXL).attrs({ tag: "h1" })`
+  margin: 0 0 8px;
+  color: ${PALETTE.grey[900]};
+`;
+
+const PageDescription = styled(MD)`
+  max-width: 760px;
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const Section = styled.section`
+  margin-bottom: 48px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+`;
+
+const SectionHeader = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+`;
+
+const SectionCopy = styled.div`
+  min-width: 0;
+`;
+
+const SectionTitle = styled(LG).attrs({ tag: "h2" })`
+  margin: 0 0 4px;
+  color: ${PALETTE.grey[900]};
+`;
+
+const SectionDescription = styled(MD)`
+  max-width: 720px;
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const Source = styled(SM)`
+  margin: 8px 0 0;
+  color: ${PALETTE.grey[600]};
+`;
+
+const Controls = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+`;
+
+const ControlLabel = styled(SM)`
+  margin: 0 4px 0 0;
+  color: ${PALETTE.grey[700]};
+  font-weight: 600;
+`;
+
+const Preview = styled.div`
+  padding: 24px;
+  overflow: hidden;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+`;
+
+const PolicyPreview = styled(Preview)`
+  padding: 32px 40px 48px;
+`;
+
+const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
+  approvers: MOCK_APPROVALS.slice(0, 3).map((approval) => ({
+    name: approval.title,
+    isGroup: approval.isGroup ?? false,
+  })),
+  subject: "Approval to proceed with this change",
+  description:
+    "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.",
+};
+
+const scheduleLabels: Record<ScheduleTimelineVariant, string> = {
+  clear: "Clear",
+  others: "Other changes",
+  conflict: "Conflict",
+};
+
+const taskStateLabels: Record<TasksWidgetState, string> = {
+  todo: "To do",
+  progress: "Progressed (3/8)",
+  done: "All done",
+  empty: "Empty",
+};
+
+const policyLabels: Record<PolicyProcessingState, string> = {
+  loading: "Loading",
+  "wrong-document": "Wrong document",
+  error: "Processing failed",
+};
+
+export default function ComponentShowcaseLab() {
+  const [draftApprovalLayout, setDraftApprovalLayout] =
+    useState<ApprovalRequestWidgetLayout>("stepped");
+  const [approvalLayout, setApprovalLayout] =
+    useState<ApprovalRequestsWidgetLayout>("stepped");
+  const [scheduleVariant, setScheduleVariant] =
+    useState<ScheduleTimelineVariant>("conflict");
+  const [taskState, setTaskState] = useState<TasksWidgetState>("todo");
+  const [policyState, setPolicyState] =
+    useState<PolicyProcessingState>("wrong-document");
+
+  return (
+    <ThemeProvider>
+      <Page>
+        <Inner>
+          <PageHeader>
+            <PageTitle>Change management component lab</PageTitle>
+            <PageDescription>
+              Shared production components and their supported variations. These
+              previews import the same components used in the prototype, so
+              component updates appear here automatically.
+            </PageDescription>
+          </PageHeader>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Approval request</SectionTitle>
+                <SectionDescription>
+                  Draft-stage summary of the approval request configured by the
+                  requester. Compare the sequential workflow with the condensed
+                  approver list.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>ApprovalRequestWidget</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Controls aria-label="Approval request variations">
+              <ControlLabel>Layout</ControlLabel>
+              {(["stepped", "single"] as const).map((layout) => (
+                <ToggleButton
+                  key={layout}
+                  size="small"
+                  isPressed={draftApprovalLayout === layout}
+                  onClick={() => setDraftApprovalLayout(layout)}
+                >
+                  {layout === "stepped" ? "Multistep" : "Single step"}
+                </ToggleButton>
+              ))}
+            </Controls>
+            <Preview>
+              <ApprovalRequestWidget
+                approvalDraft={DEFAULT_APPROVAL_DRAFT}
+                layout={draftApprovalLayout}
+                onLayoutChange={setDraftApprovalLayout}
+                onEdit={() => undefined}
+              />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Attachment tiles</SectionTitle>
+                <SectionDescription>
+                  Compact Flora tiles for previewable and unsupported files.
+                  Preview appears only when the file type supports it.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>AttachmentTileGrid</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Preview>
+              <AttachmentTileGrid
+                files={DEFAULT_ATTACHMENT_TILES}
+                onPreview={() => undefined}
+                onDownload={() => undefined}
+              />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Approval requests</SectionTitle>
+                <SectionDescription>
+                  Pending-approval summary with progress, approver states, and
+                  the 2-step workflow. Switch to the flat layout to compare all
+                  approvers at once.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>ApprovalRequestsWidget</Code> and{" "}
+                  <Code>ApprovalSummary</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Controls aria-label="Approval requests variations">
+              <ControlLabel>Layout</ControlLabel>
+              {(["stepped", "single"] as const).map((layout) => (
+                <ToggleButton
+                  key={layout}
+                  size="small"
+                  isPressed={approvalLayout === layout}
+                  onClick={() => setApprovalLayout(layout)}
+                >
+                  {layout === "stepped" ? "Multistep" : "Single step"}
+                </ToggleButton>
+              ))}
+            </Controls>
+            <Preview>
+              <ApprovalRequestsWidget
+                layout={approvalLayout}
+                onLayoutChange={setApprovalLayout}
+                subject={DEFAULT_APPROVAL_DRAFT.subject}
+                description={DEFAULT_APPROVAL_DRAFT.description}
+                onViewAll={() => undefined}
+              />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Schedule</SectionTitle>
+                <SectionDescription>
+                  Calendar context for a scheduled change. Variations cover a
+                  clear window, overlapping changes, and a freeze-window
+                  conflict.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>ScheduleWidget</Code> and{" "}
+                  <Code>ScheduleWindowTimeline</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Controls aria-label="Schedule variations">
+              <ControlLabel>Calendar state</ControlLabel>
+              {(Object.keys(scheduleLabels) as ScheduleTimelineVariant[]).map(
+                (variant) => (
+                  <ToggleButton
+                    key={variant}
+                    size="small"
+                    isPressed={scheduleVariant === variant}
+                    onClick={() => setScheduleVariant(variant)}
+                  >
+                    {scheduleLabels[variant]}
+                  </ToggleButton>
+                ),
+              )}
+            </Controls>
+            <Preview>
+              <ScheduleWidget
+                variant={scheduleVariant}
+                headline="Starts in"
+                headlineValue="2 days"
+                now={0.1}
+                onVariantChange={setScheduleVariant}
+                onOpenCalendar={() => undefined}
+              />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Tasks</SectionTitle>
+                <SectionDescription>
+                  Implementation work across empty, to-do, progressed, and
+                  completed states. The widget shows up to 3 tasks; the Tasks
+                  side panel remains the full-list view.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>TasksWidget</Code> and{" "}
+                  <Code>DRAFT_TASK_PHASES</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Controls aria-label="Tasks variations">
+              <ControlLabel>State</ControlLabel>
+              {(Object.keys(taskStateLabels) as TasksWidgetState[]).map(
+                (state) => (
+                  <ToggleButton
+                    key={state}
+                    size="small"
+                    isPressed={taskState === state}
+                    onClick={() => setTaskState(state)}
+                  >
+                    {taskStateLabels[state]}
+                  </ToggleButton>
+                ),
+              )}
+            </Controls>
+            <Preview>
+              <TasksWidget
+                tasks={[]}
+                phase="Implementation"
+                state={taskState}
+                maxVisible={3}
+                onStateChange={setTaskState}
+                onViewAll={() => undefined}
+              />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Policy processing</SectionTitle>
+                <SectionDescription>
+                  Change-policy ingestion after upload. Compare the loading
+                  state with wrong-document and processing-failure outcomes.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>PolicyProcessingPreview</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Controls aria-label="Policy processing variations">
+              <ControlLabel>State</ControlLabel>
+              {(Object.keys(policyLabels) as PolicyProcessingState[]).map(
+                (state) => (
+                  <ToggleButton
+                    key={state}
+                    size="small"
+                    isPressed={policyState === state}
+                    onClick={() => setPolicyState(state)}
+                  >
+                    {policyLabels[state]}
+                  </ToggleButton>
+                ),
+              )}
+            </Controls>
+            <PolicyPreview>
+              <PolicyProcessingPreview state={policyState} />
+            </PolicyPreview>
+          </Section>
+        </Inner>
+      </Page>
+    </ThemeProvider>
+  );
+}

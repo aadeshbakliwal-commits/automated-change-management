@@ -277,13 +277,14 @@ const ITEMS_PER_PAGE = 12;
 
 // Approver options for the Approvals step, mirroring the ticket approval panel.
 const APPROVER_GROUPS = [
-  'Change Advisory Board (CAB)',
-  'Emergency CAB (ECAB)',
-  'Line manager',
-  'Security team',
-  'Infrastructure team',
+  'Security Team Review',
+  'Infrastructure Team',
 ];
-const APPROVER_USERS = ['Alex Rivera', 'Sam Taylor', 'Jordan Lee', 'Morgan Chen'];
+const APPROVER_USERS = [
+  'IT Director Approval',
+  'CAB Review',
+  'Line Manager',
+];
 
 type ChangeType = 'standard' | 'normal' | 'emergency';
 
@@ -373,10 +374,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     description: '',
     priority: '',
     urgency: '',
-    risk: '',
-    implementationPlan: '',
-    testPlan: '',
-    backoutPlan: '',
+    risk: 'Medium',
+    changeReason: '',
+    changeImpact: '',
     plannedStart: '',
     plannedEnd: '',
     expectedDowntime: '',
@@ -406,8 +406,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   // Prepopulated with the required approvers proposed in the next step, so the
   // combobox is never empty.
   const [approvalApprovers, setApprovalApprovers] = useState<string[]>([
-    'Line manager',
-    'Change Advisory Board (CAB)',
+    'Security Team Review',
+    'IT Director Approval',
+    'CAB Review',
   ]);
   // Fit as many approver tags as the combobox width allows, then "+ N more".
   const approverWrapRef = useRef<HTMLDivElement>(null);
@@ -416,7 +417,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
     'Approval to proceed with this change'
   );
   const [approvalDescription, setApprovalDescription] = useState(
-    'Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.'
+    'Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.'
   );
 
   // Step 1 — playbook selection. "Default" is pre-selected and can only be
@@ -509,7 +510,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
       changeType,
       ...formData,
       approvalDraft,
-      riskLevel: playbookRisk,
+      riskLevel: formData.risk || playbookRisk,
     });
   };
 
@@ -658,6 +659,43 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   <FormSection>
                     <ComboField>
                       <ComboField.Label>
+                        Risk level
+                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+                      </ComboField.Label>
+                      <Combobox
+                        isEditable={false}
+                        selectionValue={formData.risk}
+                        inputValue={formData.risk}
+                        aria-required="true"
+                        onChange={(changes) => {
+                          if (
+                            changes.selectionValue != null &&
+                            typeof changes.selectionValue === 'string'
+                          ) {
+                            setFormData({
+                              ...formData,
+                              risk: changes.selectionValue,
+                            });
+                          }
+                        }}
+                      >
+                        <Option value="Low" label="Low">
+                          Low
+                        </Option>
+                        <Option value="Medium" label="Medium">
+                          Medium
+                          <Option.Meta>Recommended</Option.Meta>
+                        </Option>
+                        <Option value="High" label="High">
+                          High
+                        </Option>
+                      </Combobox>
+                    </ComboField>
+                  </FormSection>
+
+                  <FormSection>
+                    <ComboField>
+                      <ComboField.Label>
                         Impacted systems
                         <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                       </ComboField.Label>
@@ -761,6 +799,16 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </TwoColRow>
                   </FormSection>
 
+                  {scheduleConflict && (
+                    <Alert
+                      type="warning"
+                      style={{ marginBottom: DEFAULT_THEME.space.lg }}
+                    >
+                      <Alert.Title>Scheduling conflict</Alert.Title>
+                      This time overlaps with {scheduleConflict.name}. Select a different slot or adjust the planned start and end.
+                    </Alert>
+                  )}
+
                   <FormSection style={{ marginBottom: 16 }}>
                     <div style={{ maxWidth: 280 }}>
                       <DurationField
@@ -775,13 +823,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       />
                     </div>
                   </FormSection>
-
-                  {scheduleConflict && (
-                    <Alert type="warning" style={{ marginTop: DEFAULT_THEME.space.md }}>
-                      <Alert.Title>Scheduling conflict</Alert.Title>
-                      This time overlaps with {scheduleConflict.name}. Select a different slot or adjust the planned start and end.
-                    </Alert>
-                  )}
               </>
             )}
                 </Stepper.Content>

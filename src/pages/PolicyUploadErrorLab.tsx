@@ -31,7 +31,7 @@ import TriangleExclamationIcon from '@zendesk-ui/assets/icons/20px/triangle-excl
 // primary "Re-upload policy" action. Nothing in the real
 // ChangeManagementWorkspace is touched.
 
-type Screen = 'loading' | 'wrong-document' | 'error';
+export type PolicyProcessingState = 'loading' | 'wrong-document' | 'error';
 
 /* --------------------------------------------------------------------------
  * Lab scaffold
@@ -306,18 +306,30 @@ function ErrorScreen({ kind }: { kind: 'wrong-document' | 'error' }) {
   );
 }
 
+export function PolicyProcessingPreview({
+  state,
+}: {
+  state: PolicyProcessingState;
+}) {
+  return state === 'loading' ? (
+    <LoadingScreen />
+  ) : (
+    <ErrorScreen kind={state} />
+  );
+}
+
 /* --------------------------------------------------------------------------
  * Page
  * ------------------------------------------------------------------------ */
 
-const SCREENS: { id: Screen; label: string }[] = [
+const SCREENS: { id: PolicyProcessingState; label: string }[] = [
   { id: 'loading', label: 'Loading' },
   { id: 'wrong-document', label: 'Error · wrong document' },
   { id: 'error', label: 'Error · upload failed' },
 ];
 
 export default function PolicyUploadErrorLab() {
-  const [screen, setScreen] = useState<Screen>('wrong-document');
+  const [screen, setScreen] = useState<PolicyProcessingState>('wrong-document');
 
   return (
     <ThemeProvider>
@@ -349,11 +361,7 @@ export default function PolicyUploadErrorLab() {
 
           <ScreenFrame>
             <ScreenBody>
-              {screen === 'loading' ? (
-                <LoadingScreen />
-              ) : (
-                <ErrorScreen kind={screen} />
-              )}
+              <PolicyProcessingPreview state={screen} />
             </ScreenBody>
           </ScreenFrame>
         </Inner>

@@ -1,42 +1,47 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   Button,
   Combobox,
   ComboboxField as ComboField,
   Field,
-  IconButton,
   Input,
+  MD,
   Option,
   OptGroup,
-  PALETTE,
-  Tag,
   Textarea,
+  getColor,
 } from "@zendesk-ui/react-components";
-import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
-import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
-import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import UserIcon from "@zendesk-ui/assets/icons/20px/person-fill.svg?react";
+import UserGroupIcon from "@zendesk-ui/assets/icons/20px/people-fill.svg?react";
 import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { ApproverTagContent } from "../ApproverTag";
 import { useFitTagCount } from "../useFitTagCount";
 
 const APPROVER_GROUPS = [
-  "Change Advisory Board (CAB)",
-  "Emergency CAB (ECAB)",
-  "Line manager",
-  "Security team",
-  "Infrastructure team",
+  "Security Team Review",
 ];
-const APPROVER_USERS = ["Alex Rivera", "Sam Taylor", "Jordan Lee", "Morgan Chen"];
+const APPROVER_USERS = [
+  "IT Director Approval",
+  "CAB Review",
+];
+const STEP_1_APPROVERS = [
+  "Security Team Review",
+  "IT Director Approval",
+  "CAB Review",
+];
+const AVAILABLE_APPROVERS = [...APPROVER_GROUPS, ...APPROVER_USERS];
 
 const Container = styled.div`
   width: 360px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: white;
-  border-left: 1px solid #d8dcde;
+  background: ${(p) =>
+    getColor({ theme: p.theme, variable: "background.default" })};
+  border-left: 1px solid
+    ${(p) => getColor({ theme: p.theme, variable: "border.default" })};
   height: 100%;
 `;
 
@@ -44,167 +49,56 @@ const Container = styled.div`
 // matching the Figma "Parallel approvals" reference used across the prototype.
 const ApproverCombobox = styled(Combobox)`
   [data-garden-id='tags.tag_view'] {
-    border-radius: 16px;
-    padding-left: 4px;
-    background: #e9ebed;
-    color: #49545c;
+    border-radius: ${(p) => p.theme.borderRadii.full};
+    padding-left: ${(p) => p.theme.space.xxs};
+    background: ${(p) =>
+      getColor({ theme: p.theme, variable: "background.subtle" })};
+    color: ${(p) =>
+      getColor({ theme: p.theme, variable: "foreground.default" })};
     font-weight: 600;
   }
 `;
 
 const Header = styled.div`
-  padding: 24px 20px;
+  padding: calc(${(p) => p.theme.space.md} + ${(p) => p.theme.space.xxs})
+    ${(p) => p.theme.space.md};
   display: flex;
   align-items: center;
   justify-content: space-between;
 `;
 
-const Title = styled.h2`
+const Title = styled(MD).attrs({ tag: "h2" })`
   font-size: 16px;
   font-weight: 600;
-  color: ${PALETTE.grey[900]};
+  color: ${(p) =>
+    getColor({ theme: p.theme, variable: "foreground.default" })};
   margin: 0;
 `;
 
 const Content = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 0 20px 20px;
+  padding: 0 ${(p) => p.theme.space.md} ${(p) => p.theme.space.md};
 `;
 
 const FormBody = styled.div`
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: ${(p) => p.theme.space.md};
 `;
 
 const FormRow = styled.div`
-  margin-bottom: 16px;
-`;
-
-const FormActions = styled.div`
-  display: flex;
-  justify-content: flex-end;
+  margin-bottom: calc(
+    ${(p) => p.theme.space.sm} + ${(p) => p.theme.space.xxs}
+  );
 `;
 
 const WithdrawRow = styled.div`
   display: flex;
   justify-content: flex-end;
-  margin-top: 24px;
-`;
-
-// Back header shown when drilled into a parallel approval request's detail.
-const BackHeader = styled.div`
-  padding: 24px 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-// Clickable panel header that toggles between the single summary and the
-// parallel list of approval requests.
-const ToggleHeader = styled.button`
-  appearance: none;
-  font: inherit;
-  border: none;
-  background: none;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  padding: 24px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px ${PALETTE.blue[400]};
-  }
-`;
-
-// Parallel approvals list — one row per request (icon, subject, description,
-// date, and a "Decision pending" tag on the pending rows). Mirrors the
-// "Parallel approvals" Figma reference.
-const ParallelRow = styled.button`
-  appearance: none;
-  font: inherit;
-  border: none;
-  background: none;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 16px 0;
-
-  &:not(:last-of-type) {
-    border-bottom: 1px solid ${PALETTE.grey[200]};
-  }
-
-  &:hover {
-    background: ${PALETTE.grey[100]};
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px ${PALETTE.blue[400]};
-  }
-`;
-
-const RowIcon = styled.span`
-  flex-shrink: 0;
-  display: flex;
-  padding-top: 2px;
-  color: ${PALETTE.grey[600]};
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-const RowMain = styled.div`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const RowTopLine = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-`;
-
-const RowSubject = styled.span`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${PALETTE.grey[900]};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const RowDate = styled.span`
-  flex-shrink: 0;
-  font-size: 12px;
-  color: ${PALETTE.grey[600]};
-  white-space: nowrap;
-`;
-
-const RowDesc = styled.span`
-  font-size: 13px;
-  color: ${PALETTE.grey[700]};
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const RowTagWrap = styled.div`
-  margin-top: 2px;
+  margin-top: calc(
+    ${(p) => p.theme.space.md} + ${(p) => p.theme.space.xxs}
+  );
 `;
 
 export interface ApprovalDraft {
@@ -237,20 +131,28 @@ export default function ApprovalRequestsList({
   );
   const [description, setDescription] = useState(
     savedDraft?.description ??
-      "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.",
+      "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.",
   );
   const [approvers, setApprovers] = useState<string[]>(
-    savedDraft?.approvers.map((a) => a.name) ?? [],
+    savedDraft
+      ? savedDraft.approvers
+          .map((approver) => approver.name)
+          .filter((name) => STEP_1_APPROVERS.includes(name))
+      : STEP_1_APPROVERS,
   );
-  // Side-panel layout: the single summary (default) or the parallel list of
-  // approval requests. Toggled by clicking the panel header.
-  const [layout, setLayout] = useState<"single" | "parallel">("single");
-  // In the parallel workflow, the request drilled into (its stacked detail), or
-  // null while showing the list.
-  const [parallelDetailId, setParallelDetailId] = useState<string | null>(null);
   // Fit as many approver tags as the combobox width allows, then "+ N more".
   const approverWrapRef = useRef<HTMLDivElement>(null);
-  const approverMaxTags = useFitTagCount(approvers, approverWrapRef);
+  const selectedApprovers = useMemo(
+    () =>
+      approvers.filter((approver) =>
+        AVAILABLE_APPROVERS.includes(approver),
+      ),
+    [approvers],
+  );
+  const approverMaxTags = useFitTagCount(
+    selectedApprovers,
+    approverWrapRef,
+  );
 
   // The approval draft auto-persists as the form changes, so it's saved along
   // with the rest of the change via the main "Save draft" action — no separate
@@ -258,14 +160,14 @@ export default function ApprovalRequestsList({
   useEffect(() => {
     if (!isDraft) return;
     onSaveDraft?.({
-      approvers: approvers.map((name) => ({
+      approvers: selectedApprovers.map((name) => ({
         name,
         isGroup: APPROVER_GROUPS.includes(name),
       })),
       subject,
       description,
     });
-  }, [isDraft, approvers, subject, description, onSaveDraft]);
+  }, [isDraft, selectedApprovers, subject, description, onSaveDraft]);
 
   // In a draft there are no pending approvals yet — show the create form instead
   // of the list, using the same input fields as the create-request wizard.
@@ -287,8 +189,11 @@ export default function ApprovalRequestsList({
                 isAutocomplete
                 isMultiselectable
                 maxTags={approverMaxTags}
+                selectionValue={selectedApprovers}
                 placeholder={
-                  approvers.length > 0 ? undefined : "Search users and groups"
+                  selectedApprovers.length > 0
+                    ? undefined
+                    : "Search users and groups"
                 }
                 onChange={(changes) => {
                   if (changes.selectionValue !== undefined) {
@@ -302,7 +207,7 @@ export default function ApprovalRequestsList({
                     <Option
                       key={group}
                       value={group}
-                      isSelected={approvers.includes(group)}
+                      isSelected={selectedApprovers.includes(group)}
                       icon={<UserGroupIcon />}
                       tagProps={{
                         children: <ApproverTagContent name={group} isGroup />,
@@ -315,7 +220,7 @@ export default function ApprovalRequestsList({
                     <Option
                       key={user}
                       value={user}
-                      isSelected={approvers.includes(user)}
+                      isSelected={selectedApprovers.includes(user)}
                       icon={<UserIcon />}
                       tagProps={{ children: <ApproverTagContent name={user} /> }}
                     />
@@ -357,59 +262,15 @@ export default function ApprovalRequestsList({
     savedDraft?.subject ?? "Approval to proceed with this change";
   const descriptionText =
     savedDraft?.description ??
-    "Review the change details, risk assessment, and implementation and rollback plans, then approve to schedule the implementation window.";
-
-  // Multi-step (parallel) workflow: drilled into a request's stacked detail.
-  const showParallelDetail = layout === "parallel" && parallelDetailId != null;
+    "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.";
 
   return (
     <Container>
-      {showParallelDetail ? (
-        <BackHeader>
-          <IconButton
-            isBasic
-            size="small"
-            onClick={() => setParallelDetailId(null)}
-          >
-            <ChevronLeftIcon />
-          </IconButton>
-          <Title>Approval request</Title>
-        </BackHeader>
-      ) : (
-        <ToggleHeader
-          type="button"
-          aria-label={
-            layout === "single"
-              ? "Show parallel approvals list"
-              : "Show approval summary"
-          }
-          onClick={() => {
-            setParallelDetailId(null);
-            setLayout((l) => (l === "single" ? "parallel" : "single"));
-          }}
-        >
-          <Title>Approval requests</Title>
-        </ToggleHeader>
-      )}
+      <Header>
+        <Title>Approval requests</Title>
+      </Header>
       <Content>
-        {layout === "single" ? (
-          <>
-            <ApprovalSummary
-              stacked
-              hideHeader
-              subject={subjectText}
-              description={descriptionText}
-              approvals={approvals}
-              onSelectApproval={onSelectApproval}
-            />
-            {canWithdraw && (
-              <WithdrawRow>
-                <Button>Withdraw request</Button>
-              </WithdrawRow>
-            )}
-          </>
-        ) : showParallelDetail ? (
-          // Drilled into a parallel request — its stacked approval summary.
+        <>
           <ApprovalSummary
             stacked
             hideHeader
@@ -418,35 +279,12 @@ export default function ApprovalRequestsList({
             approvals={approvals}
             onSelectApproval={onSelectApproval}
           />
-        ) : (
-          <div>
-            {approvals.slice(0, 2).map((approval) => (
-              <ParallelRow
-                key={approval.id}
-                type="button"
-                onClick={() => setParallelDetailId(approval.id)}
-              >
-                <RowIcon>
-                  <UserGroupIcon />
-                </RowIcon>
-                <RowMain>
-                  <RowTopLine>
-                    <RowSubject>{subjectText}</RowSubject>
-                    <RowDate>{approval.date}</RowDate>
-                  </RowTopLine>
-                  <RowDesc>{descriptionText}</RowDesc>
-                  {approval.status === "pending" && (
-                    <RowTagWrap>
-                      <Tag hue="blue">
-                        <span>Decision pending</span>
-                      </Tag>
-                    </RowTagWrap>
-                  )}
-                </RowMain>
-              </ParallelRow>
-            ))}
-          </div>
-        )}
+          {canWithdraw && (
+            <WithdrawRow>
+              <Button>Withdraw request</Button>
+            </WithdrawRow>
+          )}
+        </>
       </Content>
     </Container>
   );
