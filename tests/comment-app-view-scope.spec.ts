@@ -53,6 +53,7 @@ test.describe('Design Comments — pins only render where their element exists',
   test.beforeEach(async ({ page }) => {
     await page.addInitScript((payload) => {
       window.localStorage.setItem(payload.key, payload.data);
+      window.localStorage.setItem('dc:hidden', '0');
     }, { key: STORE_KEY, data: JSON.stringify(seed) });
   });
 

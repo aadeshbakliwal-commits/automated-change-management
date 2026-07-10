@@ -124,31 +124,107 @@
   // --------------------------------------------------------------------------
   function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
   function cssAttr(v) { return String(v).replace(/(["\\])/g, '\\$1'); }
-  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
-  function safeQueryAll(sel) { try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; } }
-  function isVisible(node) {
-    if (!node || !node.getBoundingClientRect) return false;
-    var r = node.getBoundingClientRect();
-    return r.width > 0 || r.height > 0;
+  function safeQueryAll(sel, root) {
+    try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+    catch (e) { return []; }
   }
-  function normText(s) { return (s || '').replace(/\s+/g, ' ').trim().slice(0, 120); }
+  function safeCount(sel, root) { return safeQueryAll(sel, root).length; }
+  function safeMatches(node, sel) {
+    try { return !!(node && node.matches && node.matches(sel)); }
+    catch (e) { return false; }
+  }
+  function composedParent(node) {
+    if (!node) return null;
+    if (node.parentElement) return node.parentElement;
+    var root = node.getRootNode && node.getRootNode();
+    return root && root.host ? root.host : null;
+  }
+  function isCommentNode(node) {
+    return !!(typeof S !== 'undefined' && S && S.host && node &&
+      (node === S.host || (node.getRootNode && node.getRootNode() === S.shadow)));
+  }
+  // "Rendered" intentionally means present in layout, not necessarily inside the
+  // viewport. A target may be off-screen now and become visible after scrolling.
+  function isRendered(node) {
+    if (!node || !node.getBoundingClientRect || node.isConnected === false || isCommentNode(node)) return false;
+    if (!node.getClientRects || !node.getClientRects().length) return false;
+    var r = node.getBoundingClientRect();
+    if (!(r.width > 0 || r.height > 0)) return false;
+    try {
+      var cs = getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+    } catch (e) {}
+    return true;
+  }
+  function fullText(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function normText(s) { return fullText(s).slice(0, 180); }
+  function canonicalText(s) {
+    return fullText(s).toLowerCase().replace(/\d+(?:[.,]\d+)*/g, '#').replace(/[^\p{L}\p{N}#]+/gu, ' ').trim();
+  }
+  function textSimilarity(a, b) {
+    a = canonicalText(a); b = canonicalText(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length > 7 && b.length > 7 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1)) return 0.86;
+    var aa = a.split(' '), bb = b.split(' '), set = {}, common = 0;
+    aa.forEach(function (x) { if (x) set[x] = 1; });
+    bb.forEach(function (x) { if (x && set[x]) common++; });
+    return common / Math.max(aa.length, bb.length, 1);
+  }
 
-  // Stable attributes survive re-renders far better than styled-components' hashed
-  // class names, so we prefer them both when building and when resolving anchors.
-  var STABLE_ATTRS = ['data-testid', 'data-test-id', 'data-cy', 'name', 'aria-label', 'href', 'placeholder', 'alt', 'title', 'type', 'role'];
+  // Stable attributes survive React re-renders far better than classes. We also
+  // capture useful row/entity keys, but deliberately ignore transient inspector
+  // attributes such as data-cursor-element-id.
+  var STABLE_ATTRS = [
+    'data-dc-id', 'data-testid', 'data-test-id', 'data-cy', 'data-id',
+    'data-key', 'data-row-key', 'data-item-id', 'data-entity-id',
+    'data-garden-id', 'name', 'aria-label', 'aria-labelledby', 'href',
+    'placeholder', 'alt', 'title', 'for', 'value', 'type', 'role'
+  ];
+  var STRONG_ATTRS = {
+    id: 1, 'data-dc-id': 1, 'data-testid': 1, 'data-test-id': 1,
+    'data-cy': 1, 'data-id': 1, 'data-key': 1, 'data-row-key': 1,
+    'data-item-id': 1, 'data-entity-id': 1, name: 1, 'aria-label': 1,
+    href: 1, placeholder: 1, alt: 1, 'for': 1
+  };
+  function queryRoot(node) {
+    var root = node && node.getRootNode && node.getRootNode();
+    return root && root.querySelectorAll ? root : document;
+  }
+  function captureAttrs(node) {
+    var attrs = {};
+    if (node && node.id) attrs.id = node.id;
+    for (var i = 0; node && i < STABLE_ATTRS.length; i++) {
+      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (v) attrs[STABLE_ATTRS[i]] = v;
+    }
+    return attrs;
+  }
+  function hasStrongAttrs(attrs) {
+    for (var k in (attrs || {})) if (attrs.hasOwnProperty(k) && STRONG_ATTRS[k]) return true;
+    return false;
+  }
 
-  // A unique, stable selector for one element (its id or a stable attribute), or null.
+  // A unique, root-local selector for one element (id or stable attribute).
   function stableToken(node) {
-    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    if (!node || !node.tagName) return null;
+    var root = queryRoot(node);
     var tag = node.tagName.toLowerCase();
+    if (root === document && (node === document.body || node === document.documentElement)) return tag;
+    if (node.id && safeCount('#' + cssEscape(node.id), root) === 1) return '#' + cssEscape(node.id);
     for (var i = 0; i < STABLE_ATTRS.length; i++) {
       var val = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
       if (val) {
         var sel = tag + '[' + STABLE_ATTRS[i] + '="' + cssAttr(val) + '"]';
-        if (safeCount(sel) === 1) return sel;
+        if (safeCount(sel, root) === 1) return sel;
       }
     }
     return null;
+  }
+  function looksStableSelector(sel) {
+    return !!(sel && sel.indexOf('>') === -1 &&
+      (/^#/.test(sel) || /^(?:html|body)$/.test(sel) ||
+       /\[(?:data-dc-id|data-testid|data-test-id|data-cy|data-id|data-key|data-row-key|data-item-id|data-entity-id|data-garden-id|name|aria-label|href|placeholder|alt|for)=/.test(sel)));
   }
 
   function cssPath(node) {
@@ -156,9 +232,9 @@
     var direct = stableToken(node);
     if (direct) return direct;
     var parts = [], n = node, depth = 0;
-    while (n && n.nodeType === 1 && n !== document.body && depth < 8) {
+    while (n && n.nodeType === 1 && depth < 10) {
       var token = stableToken(n);
-      if (token) { parts.unshift(token); break; } // anchor the path to a stable ancestor
+      if (token) { parts.unshift(token); break; }
       var seg = n.tagName.toLowerCase();
       var parent = n.parentElement;
       if (parent) {
@@ -166,107 +242,333 @@
         if (same.length > 1) seg += ':nth-of-type(' + (same.indexOf(n) + 1) + ')';
       }
       parts.unshift(seg);
-      n = n.parentElement; depth++;
+      n = parent;
+      depth++;
     }
     return parts.join(' > ');
   }
 
-  function computeAnchor(node, clientX, clientY) {
-    var r = node.getBoundingClientRect();
-    var attrs = {};
-    for (var i = 0; i < STABLE_ATTRS.length; i++) {
-      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
-      if (v) attrs[STABLE_ATTRS[i]] = v;
-    }
+  function descriptor(node) {
+    if (!node || !node.tagName) return null;
+    var raw = fullText(node.textContent);
     return {
+      tag: node.tagName.toLowerCase(),
+      attrs: captureAttrs(node),
+      // Large container text changes constantly and is a poor identity signal.
+      text: raw && raw.length <= 240 ? raw : ''
+    };
+  }
+  function usefulContext(d, targetText) {
+    return !!(d && (hasStrongAttrs(d.attrs) ||
+      (d.text && canonicalText(d.text) !== canonicalText(targetText))));
+  }
+  function findContext(node, targetText) {
+    var n = composedParent(node), fallback = null, depth = 0;
+    while (n && depth++ < 7 && n !== document.body && n !== document.documentElement && !isCommentNode(n)) {
+      var d = descriptor(n);
+      if (!fallback && d) fallback = d;
+      if (usefulContext(d, targetText)) return d;
+      n = composedParent(n);
+    }
+    return fallback;
+  }
+  function descriptorMatches(node, d) {
+    if (!node || !d || !node.tagName) return false;
+    var strongSeen = false;
+    for (var k in (d.attrs || {})) {
+      if (!d.attrs.hasOwnProperty(k) || !STRONG_ATTRS[k]) continue;
+      strongSeen = true;
+      if (String(node.getAttribute(k) || '') === String(d.attrs[k])) return true;
+    }
+    if (strongSeen && !d.text) return false;
+    if (d.text) {
+      var candidateText = fullText(node.textContent);
+      // Do not let a broad list/container impersonate one of its rows merely
+      // because it contains that row's text somewhere in its subtree.
+      if (candidateText.length > Math.min(d.text.length * 1.8, d.text.length + 24)) return false;
+      if (textSimilarity(candidateText, d.text) >= 0.72) return true;
+    }
+    return false;
+  }
+  function contextMatches(node, a) {
+    if (!a || !a.context) return false;
+    var n = composedParent(node), depth = 0;
+    while (n && depth++ < 8 && n !== document.body && n !== document.documentElement && !isCommentNode(n)) {
+      if (descriptorMatches(n, a.context)) return true;
+      n = composedParent(n);
+    }
+    return false;
+  }
+
+  function countSameText(node, text) {
+    if (!node || !node.tagName || !text) return 0;
+    var nodes = safeQueryAll(node.tagName.toLowerCase(), queryRoot(node)), needle = canonicalText(text), count = 0;
+    for (var i = 0; i < nodes.length; i++) if (canonicalText(nodes[i].textContent) === needle) count++;
+    return count;
+  }
+  function isViewportAnchored(node) {
+    var n = node, depth = 0;
+    while (n && depth++ < 20 && n !== document.documentElement) {
+      try { if (getComputedStyle(n).position === 'fixed') return true; } catch (e) {}
+      n = composedParent(n);
+    }
+    return false;
+  }
+  function chooseAnchorNode(node) {
+    if (node && node.nodeType === 3) node = node.parentElement;
+    if (!(node instanceof Element) || isCommentNode(node)) return document.body || document.documentElement;
+
+    // SVG paths and decorative spans are routinely replaced by icon components.
+    // Anchor those clicks to their semantic control instead.
+    var interactive = node.closest && node.closest(
+      'button,a[href],input,textarea,select,summary,label,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="option"]'
+    );
+    if (interactive && !isCommentNode(interactive)) node = interactive;
+    else {
+      var tag = node.tagName.toLowerCase();
+      if (/^(?:path|use|g|rect|circle|line|polyline|polygon|ellipse)$/.test(tag)) {
+        var svg = node.closest && node.closest('svg');
+        if (svg) node = svg;
+      }
+    }
+    var depth = 0;
+    while (node && depth++ < 6 && !isRendered(node)) node = composedParent(node);
+    return node instanceof Element && !isCommentNode(node) ? node : (document.body || document.documentElement);
+  }
+
+  function computeAnchor(node, clientX, clientY) {
+    node = chooseAnchorNode(node);
+    var r = node.getBoundingClientRect();
+    var root = queryRoot(node);
+    var text = normText(node.textContent);
+    var pageX = clientX + window.scrollX, pageY = clientY + window.scrollY;
+    var stable = stableToken(node);
+    var surface = node === document.body || node === document.documentElement;
+    var repeated = !!(text && countSameText(node, text) > 1);
+    var context = findContext(node, text);
+    return {
+      version: 2,
       selector: cssPath(node),
+      stableSelector: stable,
       tag: node.tagName ? node.tagName.toLowerCase() : null,
-      attrs: attrs,
-      elementText: normText(node.textContent),
+      attrs: captureAttrs(node),
+      elementText: text,
+      context: context,
+      repeatedText: repeated,
+      needsContext: !!(!stable && (repeated || !text) && usefulContext(context, text)),
+      inShadow: root !== document,
+      fixed: isViewportAnchored(node),
+      surface: surface,
       relX: r.width ? clamp((clientX - r.left) / r.width, 0, 1) : 0.5,
       relY: r.height ? clamp((clientY - r.top) / r.height, 0, 1) : 0.5,
-      pageRelX: (clientX + window.scrollX) / (document.documentElement.scrollWidth || 1),
-      pageRelY: (clientY + window.scrollY) / (document.documentElement.scrollHeight || 1)
+      pageX: pageX,
+      pageY: pageY,
+      pageRelX: pageX / (document.documentElement.scrollWidth || 1),
+      pageRelY: pageY / (document.documentElement.scrollHeight || 1),
+      viewportRelX: clientX / (window.innerWidth || 1),
+      viewportRelY: clientY / (window.innerHeight || 1)
     };
   }
 
   function expectedPage(a) {
     return {
-      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
-      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
+      // v2 anchors retain the exact click point for duplicate disambiguation.
+      // Legacy anchors fall back to their normalized document coordinates.
+      x: a.pageX != null ? a.pageX :
+        (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
+      y: a.pageY != null ? a.pageY :
+        (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
     };
   }
-  function nodeCenter(node) {
-    var r = node.getBoundingClientRect();
-    return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
+  function expectedPoint(a) {
+    if (a && a.fixed && a.viewportRelX != null && a.viewportRelY != null) {
+      return { x: a.viewportRelX * window.innerWidth, y: a.viewportRelY * window.innerHeight, client: true };
+    }
+    var p = expectedPage(a || {});
+    return { x: p.x, y: p.y, client: false };
   }
-  // From candidates, the visible one nearest the original drop point.
-  function nearestNode(nodes, exp) {
-    var best = null, bestD = Infinity;
+  function nodeCenter(node, clientSpace) {
+    var r = node.getBoundingClientRect();
+    return {
+      x: r.left + r.width / 2 + (clientSpace ? 0 : window.scrollX),
+      y: r.top + r.height / 2 + (clientSpace ? 0 : window.scrollY)
+    };
+  }
+
+  function collectOpenRoots(root, out) {
+    if (!root || out.indexOf(root) !== -1) return;
+    out.push(root);
+    var nodes = safeQueryAll('*', root);
     for (var i = 0; i < nodes.length; i++) {
-      if (!isVisible(nodes[i])) continue;
-      var c = nodeCenter(nodes[i]);
-      var dx = c.x - exp.x, dy = c.y - exp.y, d = dx * dx + dy * dy;
-      if (d < bestD) { bestD = d; best = nodes[i]; }
+      if (nodes[i].shadowRoot && !(typeof S !== 'undefined' && S && nodes[i].shadowRoot === S.shadow)) {
+        collectOpenRoots(nodes[i].shadowRoot, out);
+      }
+    }
+  }
+  function searchRoots(a) {
+    if (!a || !a.inShadow) return [document];
+    var roots = [];
+    collectOpenRoots(document, roots);
+    return roots;
+  }
+  function queryAcross(sel, roots) {
+    var out = [];
+    for (var i = 0; i < roots.length; i++) out = out.concat(safeQueryAll(sel, roots[i]));
+    return out;
+  }
+  function addCandidates(entries, nodes, source) {
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i], existing = null;
+      for (var j = 0; j < entries.length; j++) if (entries[j].node === node) { existing = entries[j]; break; }
+      if (existing) existing.source = Math.max(existing.source, source);
+      else entries.push({ node: node, source: source });
+    }
+  }
+  function directStableSelector(a) {
+    if (!a) return '';
+    return a.stableSelector || (looksStableSelector(a.selector) ? a.selector : '');
+  }
+  function hasStrongAttrMatch(node, a) {
+    for (var k in ((a && a.attrs) || {})) {
+      if (!a.attrs.hasOwnProperty(k) || !STRONG_ATTRS[k]) continue;
+      if (String(node.getAttribute(k) || '') === String(a.attrs[k])) return true;
+    }
+    return false;
+  }
+  function collectCandidates(a, allowText) {
+    var entries = [], roots = searchRoots(a), stable = directStableSelector(a);
+    if (stable) addCandidates(entries, queryAcross(stable, roots), 100);
+    if (a.selector && a.selector !== stable) addCandidates(entries, queryAcross(a.selector, roots), 55);
+    if (a.attrs) {
+      for (var k in a.attrs) {
+        if (!a.attrs.hasOwnProperty(k) || !a.attrs[k]) continue;
+        var sel = (a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]';
+        addCandidates(entries, queryAcross(sel, roots), STRONG_ATTRS[k] ? 72 : 38);
+      }
+    }
+    if (allowText && a.elementText) {
+      var nodes = queryAcross(a.tag || '*', roots);
+      for (var i = 0; i < nodes.length; i++) {
+        if (textSimilarity(nodes[i].textContent, a.elementText) >= 0.72) addCandidates(entries, [nodes[i]], 50);
+      }
+      // The semantic tag can change during a refactor. Only do the broad scan
+      // when the targeted searches found nothing, since it is comparatively costly.
+      if (!entries.length) {
+        nodes = queryAcross('*', roots);
+        for (i = 0; i < nodes.length; i++) {
+          if (textSimilarity(nodes[i].textContent, a.elementText) >= 0.86) addCandidates(entries, [nodes[i]], 44);
+        }
+      }
+    }
+    return entries;
+  }
+  function candidateAcceptable(node, a, source) {
+    if (!isRendered(node)) return false;
+    if (a.tag && node.tagName && node.tagName.toLowerCase() !== a.tag && source < 90) return false;
+    // Preserve the exact-selector behavior of already-saved v1 comments. They
+    // predate contextual fingerprints, so rejecting a changed label would make
+    // an otherwise valid old pin disappear after this upgrade.
+    if (!a.version && a.selector && safeMatches(node, a.selector)) return true;
+    var stable = directStableSelector(a);
+    var stableMatch = !!(stable && safeMatches(node, stable));
+    var strongMatch = hasStrongAttrMatch(node, a);
+    var contextMatch = contextMatches(node, a);
+    var similarity = a.elementText ? textSimilarity(node.textContent, a.elementText) : 0;
+    if ((a.repeatedText || a.needsContext) && a.context && !contextMatch && !stableMatch) return false;
+    if (stableMatch || strongMatch) return true;
+    if (a.elementText) {
+      if (similarity >= 0.55) return true;
+      return !!(contextMatch && source >= 55);
+    }
+    return source >= 55 || contextMatch;
+  }
+  function candidateScore(node, a, source, exp) {
+    var score = source;
+    if (a.elementText) score += textSimilarity(node.textContent, a.elementText) * 35;
+    if (contextMatches(node, a)) score += 28;
+    if (hasStrongAttrMatch(node, a)) score += 22;
+    var c = nodeCenter(node, exp.client);
+    var dx = c.x - exp.x, dy = c.y - exp.y;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    score -= Math.min(18, distance / Math.max(window.innerWidth, window.innerHeight, 1) * 18);
+    return score;
+  }
+  function findBestNode(a, allowText) {
+    var entries = collectCandidates(a, allowText), exp = expectedPoint(a);
+    var best = null, bestScore = -Infinity;
+    for (var i = 0; i < entries.length; i++) {
+      if (!candidateAcceptable(entries[i].node, a, entries[i].source)) continue;
+      var score = candidateScore(entries[i].node, a, entries[i].source, exp);
+      if (score > bestScore) { bestScore = score; best = entries[i].node; }
     }
     return best;
   }
-
-  // Cheap lookups (cost ~one querySelectorAll): exact selector, then stable attrs.
-  function findNodeCheap(a, exp) {
-    if (a.selector) {
-      var hits = safeQueryAll(a.selector);
-      if (hits.length === 1) { if (isVisible(hits[0])) return hits[0]; }
-      else if (hits.length > 1) { var n = nearestNode(hits, exp); if (n) return n; }
-    }
-    if (a.attrs) {
-      for (var k in a.attrs) {
-        if (!a.attrs.hasOwnProperty(k)) continue;
-        var cands = safeQueryAll((a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]');
-        if (cands.length === 1) { if (isVisible(cands[0])) return cands[0]; }
-        else if (cands.length > 1) { var nn = nearestNode(cands, exp); if (nn) return nn; }
-      }
-    }
-    return null;
-  }
-  // Expensive lookup: match by visible text, preferring the tightest element
-  // (smallest subtree) and, among ties, the one nearest the original drop point.
-  function findByText(tag, text, exp) {
-    var needle = normText(text);
-    if (!needle) return null;
-    var nodes = safeQueryAll(tag || '*'), matches = [];
-    for (var i = 0; i < nodes.length; i++) {
-      if (!isVisible(nodes[i])) continue;
-      if (normText(nodes[i].textContent) === needle) matches.push(nodes[i]);
-    }
-    if (!matches.length) return null;
-    matches.sort(function (a, b) { return a.getElementsByTagName('*').length - b.getElementsByTagName('*').length; });
-    var tightest = matches[0].getElementsByTagName('*').length;
-    var tight = matches.filter(function (n) { return n.getElementsByTagName('*').length === tightest; });
-    return (exp && nearestNode(tight, exp)) || tight[0];
-  }
-  function findNodeByText(a, exp) {
-    return findByText(a.tag, a.elementText, exp) || findByText('*', a.elementText, exp);
+  function cachedNodeMatches(node, a) {
+    if (!isRendered(node)) return false;
+    if (a.tag && node.tagName && node.tagName.toLowerCase() !== a.tag) return false;
+    if (!a.version && a.selector && safeMatches(node, a.selector)) return true;
+    var stable = directStableSelector(a);
+    if (stable && safeMatches(node, stable)) return true;
+    var strongMatch = hasStrongAttrMatch(node, a);
+    if ((a.repeatedText || a.needsContext) && a.context && !contextMatches(node, a)) return false;
+    if (a.elementText && textSimilarity(node.textContent, a.elementText) < 0.4 &&
+        !strongMatch && !(a.context && contextMatches(node, a))) return false;
+    return true;
   }
 
+  // A fixed overlay is not clipped by the app's nested scroll containers. Check
+  // the anchor point against every clipping ancestor so a pin never "floats"
+  // outside the card/table/panel its target has scrolled out of.
+  function pointIsVisible(node, clientX, clientY) {
+    if (!isRendered(node)) return false;
+    if (clientX < 0 || clientY < 0 || clientX > window.innerWidth || clientY > window.innerHeight) return false;
+    var n = composedParent(node), depth = 0;
+    while (n && depth++ < 30) {
+      if (n === document.body || n === document.documentElement) { n = composedParent(n); continue; }
+      try {
+        var cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+        var clipsX = /^(?:auto|scroll|hidden|clip)$/.test(cs.overflowX);
+        var clipsY = /^(?:auto|scroll|hidden|clip)$/.test(cs.overflowY);
+        if (clipsX || clipsY) {
+          var r = n.getBoundingClientRect();
+          if ((clipsX && (clientX < r.left || clientX > r.right)) ||
+              (clipsY && (clientY < r.top || clientY > r.bottom))) return false;
+        }
+      } catch (e) {}
+      n = composedParent(n);
+    }
+    return true;
+  }
   function posFromNode(node, a) {
-    var r = node.getBoundingClientRect();
+    var clientX, clientY;
+    if (a.surface) {
+      var exp = expectedPage(a);
+      clientX = exp.x - window.scrollX;
+      clientY = exp.y - window.scrollY;
+    } else {
+      var r = node.getBoundingClientRect();
+      clientX = r.left + (a.relX != null ? a.relX : 0.5) * r.width;
+      clientY = r.top + (a.relY != null ? a.relY : 0.5) * r.height;
+    }
     return {
-      x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
-      y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
-      found: true, node: node
+      x: clientX + window.scrollX,
+      y: clientY + window.scrollY,
+      found: true,
+      visible: pointIsVisible(node, clientX, clientY),
+      node: node
     };
   }
-  // Returns page coords (x,y), whether the element was found, and the node itself.
-  // `allowText` gates the expensive text scan, which the per-frame loop skips.
+  // Returns page coords, whether the element was found, whether its exact anchor
+  // point is currently visible, and the live node. Existing v1 anchors continue
+  // to resolve through selector/attributes/text; v2 adds context and Shadow DOM.
   function resolveAnchor(a, allowText) {
-    if (!a) return { x: 0, y: 0, found: false, node: null };
+    if (!a) return { x: 0, y: 0, found: false, visible: false, node: null };
     if (allowText === undefined) allowText = true;
     var exp = expectedPage(a);
-    var node = findNodeCheap(a, exp);
-    if (!node && allowText) node = findNodeByText(a, exp);
+    var node = findBestNode(a, allowText);
     if (node) return posFromNode(node, a);
-    return { x: exp.x, y: exp.y, found: false, node: null };
+    return { x: exp.x, y: exp.y, found: false, visible: false, node: null };
   }
 
   // --------------------------------------------------------------------------
@@ -424,7 +726,8 @@
   var S = {
     cfg: null, store: null, online: false, isLocal: false, name: '',
     threads: [], commentMode: false, filter: 'open',
-    host: null, shadow: null, ui: {}, activeThreadId: null, gone: false
+    host: null, shadow: null, ui: {}, activeThreadId: null,
+    composerAddress: null, gone: false
   };
 
   function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
@@ -589,7 +892,10 @@
   function buildUI() {
     S.host = document.createElement('div');
     S.host.id = 'design-comments-root';
-    S.host.style.cssText = 'all:initial';
+    // Keep the zero-size Shadow DOM host at the viewport origin. Appending an
+    // unpositioned div after the page used to leave its DOM box at page-bottom,
+    // which made fixed descendants vulnerable to transformed/root layouts.
+    S.host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:' + Z;
     S.shadow = S.host.attachShadow({ mode: 'open' });
     document.documentElement.appendChild(S.host);
 
@@ -631,8 +937,13 @@
     });
     applyStatus();
 
-    S.hidden = false;
-    try { S.hidden = localStorage.getItem('dc:hidden') === '1'; } catch (e) {}
+    // Start collapsed for first-time visitors. Once they explicitly show/hide
+    // the widget, preserve that choice across reloads.
+    S.hidden = true;
+    try {
+      var savedHidden = localStorage.getItem('dc:hidden');
+      S.hidden = savedHidden == null ? true : savedHidden === '1';
+    } catch (e) {}
     applyHidden();
   }
 
@@ -710,7 +1021,7 @@
   }
   function setHidden(on) {
     S.hidden = on;
-    try { localStorage.setItem('dc:hidden', on ? '1' : ''); } catch (e) {}
+    try { localStorage.setItem('dc:hidden', on ? '1' : '0'); } catch (e) {}
     if (on) {
       closePanel();
       closePopover();
@@ -793,13 +1104,8 @@
     var ch = cleanHash(h);
     return /^#!?\//.test(ch) ? ch : '';
   }
-  function isVisible(node) {
-    if (!node) return false;
-    if (S.host && (node === S.host || S.host.contains(node))) return false; // our own UI
-    return !!(node.getClientRects && node.getClientRects().length);
-  }
   function headingText(node) {
-    return isVisible(node) ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    return isRendered(node) ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
   }
   // A stable-but-distinguishing fingerprint of the current view's main content.
   // <h1>s are collected (they don't change as side panels/tabs toggle) plus the
@@ -860,6 +1166,9 @@
     var v = currentView();
     return normRoute(v.pathname) + '\u0001' + v.search + '\u0001' + v.hash + '\u0001' + v.sig;
   }
+  function currentAddressKey() {
+    return normRoute(location.pathname) + '\u0001' + (location.search || '') + '\u0001' + routeHash(location.hash);
+  }
   // The richer view key persisted on a thread (new threads only). It lives
   // inside the existing `anchor` JSON, so neither LocalStore nor SupabaseStore
   // needs a new field/column.
@@ -867,9 +1176,21 @@
   function captureView() {
     return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig(), heads: viewHeads() };
   }
+  // URL-addressable identity is a hard boundary. DOM headings are only a hint:
+  // stateful UIs can legitimately change headings while the anchored element
+  // remains mounted, so pin rendering additionally relies on anchor resolution.
+  function onThisAddress(t, cv) {
+    if (!onThisRoute(t)) return false;
+    var v = threadView(t);
+    if (!v) return true;
+    cv = cv || currentView();
+    if (v.s != null && v.s !== cv.search) return false;
+    if (v.h != null && v.h !== cv.hash) return false;
+    return true;
+  }
   // Does thread `t` belong to the view currently on screen?
   function onThisView(t, cv) {
-    if (!onThisRoute(t)) return false;            // pathname must always match
+    if (!onThisAddress(t, cv)) return false;
     var v = threadView(t);
     if (!v) return true;                          // legacy thread → route-only match
     cv = cv || currentView();
@@ -897,7 +1218,9 @@
     var k = currentViewKey();
     if (k === lastViewKey) return;
     lastViewKey = k;
-    closeComposer();
+    // Rendering a heading late changes the soft DOM signature, but it is not a
+    // navigation and must not tear down a comment the reviewer is typing.
+    if (S.ui.composer && S.composerAddress !== currentAddressKey()) closeComposer();
     // Keep an open comment popover if it still belongs to the current view, so a
     // deep-linked/just-opened comment doesn't close itself when the SPA finishes
     // rendering and the view signature shifts. Only close once we've actually
@@ -913,11 +1236,11 @@
   function renderPins() {
     if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
-    // Pins only render on the exact view where they were created (avoids
-    // cross-page AND cross-view ghosts — e.g. a list pin leaking onto a detail
-    // tab that shares the same URL path).
+    // A different path/query/hash is always excluded. State-only views that
+    // share an address are decided by the stronger signal: whether this exact
+    // anchored element can be resolved on the current screen.
     var cv = currentView();
-    var list = visibleThreads().filter(function (t) { return onThisView(t, cv); });
+    var list = visibleThreads().filter(function (t) { return onThisAddress(t, cv); });
     list.forEach(function (t, i) {
       var pos = resolveAnchor(t.anchor);
       var pin = el('<button class="dc-pin"></button>');
@@ -937,7 +1260,7 @@
       // element appears). This stops comments made on one view — e.g. the create
       // wizard — from floating onto another view like the requests list, where
       // their element doesn't exist.
-      if (!pos.found) pin.style.display = 'none';
+      if (!pos.found || !pos.visible) pin.style.display = 'none';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
       pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
@@ -962,25 +1285,33 @@
       // Fast path: the cached element is still live on screen — just re-read its
       // box. This runs every frame so the pin tracks scrolling and layout shifts
       // without an expensive DOM lookup.
-      if (pin._node && document.contains(pin._node) && isVisible(pin._node)) {
-        var p = posFromNode(pin._node, a);
-        pin.style.display = '';
-        pin.style.left = (p.x - window.scrollX) + 'px';
-        pin.style.top = (p.y - window.scrollY) + 'px';
-        return;
+      var now = Date.now();
+      if (pin._node && pin._node.isConnected && isRendered(pin._node)) {
+        // Virtualized lists can recycle the same DOM node for a different row.
+        // Revalidate identity periodically instead of trusting connectivity alone.
+        if ((now - (pin._lastIdentity || 0)) > 400) {
+          pin._lastIdentity = now;
+          if (!cachedNodeMatches(pin._node, a)) pin._node = null;
+        }
+        if (pin._node) {
+          var p = posFromNode(pin._node, a);
+          pin.style.display = p.visible ? '' : 'none';
+          pin.style.left = (p.x - window.scrollX) + 'px';
+          pin.style.top = (p.y - window.scrollY) + 'px';
+          return;
+        }
       }
       // Cache miss (element re-rendered or removed). Retry with the cheap
       // strategies every frame; gate the expensive text scan to a few times a
       // second so a moved element can still be recovered without hurting perf.
-      var now = Date.now();
-      var allowText = (now - (pin._lastText || 0)) > 300;
+      var allowText = (now - (pin._lastText || 0)) > 500;
       if (allowText) pin._lastText = now;
       var pos = resolveAnchor(a, allowText);
       pin._node = pos.node;
       // Hide the pin whenever its anchored element isn't on the current screen
       // (and re-show it the moment it is) — keeps pins glued to real elements and
       // off views where their target doesn't exist.
-      if (!pos.found) { pin.style.display = 'none'; return; }
+      if (!pos.found || !pos.visible) { pin.style.display = 'none'; return; }
       pin.style.display = '';
       pin.style.left = (pos.x - window.scrollX) + 'px';
       pin.style.top = (pos.y - window.scrollY) + 'px';
@@ -992,6 +1323,7 @@
   // --------------------------------------------------------------------------
   function closeComposer() {
     if (S.ui.composer) { S.ui.composer.remove(); S.ui.composer = null; }
+    S.composerAddress = null;
   }
   // Reusable name field: editable input the first time, then a read-only field
   // with an Edit button. Editing + changing the name propagates to past comments.
@@ -1055,6 +1387,7 @@
     );
     S.shadow.appendChild(pop);
     S.ui.composer = pop;
+    S.composerAddress = currentAddressKey();
     placeFixed(pop, clientX, clientY);
 
     var body = pop.querySelector('.dc-body');
@@ -1452,7 +1785,13 @@
     if (path.indexOf(S.host) !== -1) return; // our own UI
     e.preventDefault();
     e.stopPropagation();
-    var target = document.elementFromPoint(e.clientX, e.clientY) || document.body;
+    // composedPath preserves the real target inside an open Shadow DOM; a plain
+    // document.elementFromPoint call only returns its outer host.
+    var target = null;
+    for (var i = 0; i < path.length; i++) {
+      if (path[i] instanceof Element && !isCommentNode(path[i])) { target = path[i]; break; }
+    }
+    target = target || document.elementFromPoint(e.clientX, e.clientY) || document.body;
     var anchor = computeAnchor(target, e.clientX, e.clientY);
     openComposer(e.clientX, e.clientY, anchor);
   }
@@ -1588,7 +1927,7 @@
   }
 
   window.CommentApp = Object.assign(window.CommentApp || {}, {
-    version: '0.1.0',
+    version: '0.2.0',
     init: init,
     refresh: refresh,
     toggle: function () { setCommentMode(!S.commentMode); },
