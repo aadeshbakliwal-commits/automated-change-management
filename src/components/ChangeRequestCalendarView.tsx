@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import {
   ThemeProvider,
   PALETTE,
+  DEFAULT_THEME,
   Tag,
   Button,
   IconButton,
@@ -55,16 +56,10 @@ const CalendarMonthLabel = styled.span`
   color: ${PALETTE.grey[900]};
 `;
 
-const StatsRow = styled.div`
-  font-size: 14px;
-  line-height: 20px;
+const StatsRow = styled(MD)`
+  margin-top: ${DEFAULT_THEME.space.base * 4}px;
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
   color: ${PALETTE.grey[700]};
-  padding: ${p => p.theme.space.xs} ${p => p.theme.space.sm} ${p => p.theme.space.md};
-`;
-
-const StatValue = styled.span`
-  font-weight: ${p => p.theme.fontWeights.bold};
-  color: ${PALETTE.grey[900]};
 `;
 
 const ViewToggle = styled.div`
@@ -1682,7 +1677,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
         </CalendarHeader>
 
         <StatsRow>
-          Total changes <StatValue>{changesThisMonth + maintenanceThisMonth + freezeThisMonth}</StatValue> · Upcoming changes <StatValue>{changesThisMonth}</StatValue> · Maintenance windows <StatValue>{maintenanceThisMonth}</StatValue> · Freeze periods <StatValue>{freezeThisMonth}</StatValue>
+          {changesThisMonth + maintenanceThisMonth + freezeThisMonth} total changes · {changesThisMonth} upcoming changes · {maintenanceThisMonth} maintenance windows · {freezeThisMonth} freeze periods
         </StatsRow>
 
         {viewMode === 'month' ? (

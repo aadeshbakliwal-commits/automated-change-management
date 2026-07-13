@@ -20,6 +20,7 @@ interface SubmittedDraft {
   plannedEnd: string;
   changeReason: string;
   changeImpact: string;
+  priority: string;
   riskLevel: string;
 }
 
@@ -79,6 +80,7 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
         plannedEnd: data?.plannedEnd || '',
         changeReason: data?.changeReason || '',
         changeImpact: data?.changeImpact || '',
+        priority: data?.priority || '',
         riskLevel: data?.riskLevel || '',
       },
     }));
@@ -101,7 +103,9 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
           plannedEnd={submitted.plannedEnd || undefined}
           initialChangeReason={submitted.changeReason}
           initialChangeImpact={submitted.changeImpact}
+          initialPriority={submitted.priority}
           initialRiskLevel={submitted.riskLevel}
+          initialAttachments={[]}
           onBack={handleCancelCreate}
         />
       );

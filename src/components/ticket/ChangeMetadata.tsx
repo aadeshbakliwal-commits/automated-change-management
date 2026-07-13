@@ -99,17 +99,20 @@ const changeTypeColor = (type: string) => {
 interface ChangeMetadataProps {
   title?: string;
   description?: string;
+  priority?: string;
   readOnly?: boolean;
 }
 
 export default function ChangeMetadata({
   title = "Auth Service Upgrade - Q2 2026",
+  priority = "Medium",
   readOnly = false,
 }: ChangeMetadataProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     title,
     category: "Standard",
+    priority,
     riskLevel: "Medium",
     created: "May 10, 2026",
     requester: "Riley Green",
@@ -197,9 +200,11 @@ export default function ChangeMetadata({
             {isEditing ? (
               <>
                 <Field style={{ marginBottom: "16px" }}>
-                  <Field.Label>Title *</Field.Label>
+                  <Field.Label>Title</Field.Label>
                   <Input
                     isCompact
+                    required
+                    aria-required="true"
                     value={formData.title}
                     onChange={(e) =>
                       setFormData({ ...formData, title: e.target.value })
@@ -208,10 +213,11 @@ export default function ChangeMetadata({
                 </Field>
 
                 <ComboField style={{ marginBottom: "16px" }}>
-                  <ComboField.Label>Change type *</ComboField.Label>
+                  <ComboField.Label>Change type</ComboField.Label>
                   <Combobox
                     isCompact
                     isEditable={false}
+                    aria-required="true"
                     selectionValue={formData.category}
                     inputValue={formData.category}
                     onChange={(changes) => {
@@ -229,6 +235,31 @@ export default function ChangeMetadata({
                     <Option value="Standard" label="Standard" />
                     <Option value="Emergency" label="Emergency" />
                     <Option value="Normal" label="Normal" />
+                  </Combobox>
+                </ComboField>
+
+                <ComboField style={{ marginBottom: "16px" }}>
+                  <ComboField.Label>Priority</ComboField.Label>
+                  <Combobox
+                    isCompact
+                    isEditable={false}
+                    selectionValue={formData.priority}
+                    inputValue={formData.priority}
+                    onChange={(changes) => {
+                      if (
+                        changes.selectionValue != null &&
+                        typeof changes.selectionValue === "string"
+                      ) {
+                        setFormData({
+                          ...formData,
+                          priority: changes.selectionValue,
+                        });
+                      }
+                    }}
+                  >
+                    <Option value="Low" label="Low" />
+                    <Option value="Medium" label="Medium" />
+                    <Option value="High" label="High" />
                   </Combobox>
                 </ComboField>
 
@@ -363,6 +394,11 @@ export default function ChangeMetadata({
                       Standard
                     </TypeValue>
                   </InfoValue>
+                </InfoRow>
+
+                <InfoRow>
+                  <InfoLabel>Priority</InfoLabel>
+                  <InfoValue>{formData.priority || "—"}</InfoValue>
                 </InfoRow>
 
                 <InfoRow>

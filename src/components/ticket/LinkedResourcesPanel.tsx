@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   Anchor,
@@ -14,11 +14,13 @@ import {
   Option,
   PALETTE,
   Tag,
+  Well,
 } from "@zendesk-ui/react-components";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
+import { useFitTagCount } from "../useFitTagCount";
 
 // Renders as a 360px side panel by default, or a full-width tab page ($page).
 const Container = styled.div<{ $page?: boolean }>`
@@ -67,21 +69,38 @@ const AddBody = styled.div``;
 
 // Page variant: the add form opens inline in a card above the list, rather than
 // replacing the whole view like the side panel does.
-const InlineAddCard = styled.div`
+const InlineAddCard = styled(Well)`
   width: 100%;
   max-width: 600px;
   box-sizing: border-box;
-  border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 8px;
-  padding: 16px;
+  padding: 20px;
   margin-bottom: 16px;
+  color: ${PALETTE.grey[900]};
 `;
 
-const InlineAddTitle = styled.div`
-  font-size: 14px;
-  font-weight: 600;
+const InlineAddTitle = styled(LG).attrs({ tag: "h3" })`
+  margin: 0 0 16px;
   color: ${PALETTE.grey[900]};
-  margin-bottom: 12px;
+`;
+
+const MenuItemContent = styled.div`
+  display: flex;
+  min-width: 176px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0;
+`;
+
+const MenuItemTitle = styled.div`
+  color: ${PALETTE.grey[900]};
+  font-size: 14px;
+  line-height: 20px;
+`;
+
+const MenuItemDescription = styled.div`
+  color: ${PALETTE.grey[600]};
+  font-size: 12px;
+  line-height: 16px;
 `;
 
 // Actions sit directly beneath the input, spaced with Flora's `md` (20px) gap.
@@ -218,60 +237,36 @@ export const LINKED_ITEMS: LinkedItem[] = [
   },
 ];
 
-type ResourceKey = "jira" | "github" | "custom-url" | "incident" | "problem";
+type ResourceKey = "external-link" | "zendesk";
 
-// A URL resource takes a pasted link; a search resource is picked from
-// integrated records. Order matches the menu (link types first, then search).
+// External links share one URL flow; Zendesk records share one searchable,
+// multiselect flow.
 const RESOURCE_TYPES: Record<
   ResourceKey,
   {
     menuLabel: string;
+    menuDescription: string;
     kind: "url" | "search";
     title: string;
     inputLabel: string;
     placeholder: string;
-    hue: string;
   }
 > = {
-  jira: {
-    menuLabel: "Jira",
+  "external-link": {
+    menuLabel: "External link",
+    menuDescription: "Jira, GitHub, Custom",
     kind: "url",
-    title: "Add Jira",
-    inputLabel: "Link",
-    placeholder: "https://your-org.atlassian.net/browse/AUTH-1234",
-    hue: "blue",
-  },
-  github: {
-    menuLabel: "GitHub",
-    kind: "url",
-    title: "Add GitHub",
-    inputLabel: "Link",
-    placeholder: "https://github.com/org/repo/pull/1234",
-    hue: "green",
-  },
-  "custom-url": {
-    menuLabel: "Custom URL",
-    kind: "url",
-    title: "Add Custom URL",
+    title: "Add external link",
     inputLabel: "Link",
     placeholder: "https://",
-    hue: "grey",
   },
-  incident: {
-    menuLabel: "Incident",
+  zendesk: {
+    menuLabel: "Zendesk",
+    menuDescription: "Incident, Problem",
     kind: "search",
-    title: "Add Incident",
-    inputLabel: "Search incidents",
+    title: "Add Zendesk",
+    inputLabel: "Search incidents and problems",
     placeholder: "Search by ID or title",
-    hue: "grey",
-  },
-  problem: {
-    menuLabel: "Problem",
-    kind: "search",
-    title: "Add Problem",
-    inputLabel: "Search problems",
-    placeholder: "Search by ID or title",
-    hue: "yellow",
   },
 };
 
@@ -291,26 +286,97 @@ const INTEGRATED_RESOURCES: Record<
   ],
 };
 
-const MENU_ORDER: ResourceKey[] = [
-  "jira",
-  "github",
-  "custom-url",
-  "incident",
-  "problem",
+const ZENDESK_RESOURCES = [
+  ...INTEGRATED_RESOURCES.incident.map((resource) => ({
+    ...resource,
+    type: "Incident",
+    hue: "grey",
+  })),
+  ...INTEGRATED_RESOURCES.problem.map((resource) => ({
+    ...resource,
+    type: "Problem",
+    hue: "yellow",
+  })),
 ];
 
-const titleFromUrl = (value: string) => {
+const MENU_ORDER: ResourceKey[] = ["external-link", "zendesk"];
+
+const generatedResourceFromUrl = (value: string) => {
   const trimmed = value.trim();
-  if (!trimmed) return "";
+  const fallback = {
+    type: "Custom URL",
+    label: "Open link",
+    description: "Linked resource",
+    hue: "grey",
+  };
+  if (!trimmed) return fallback;
 
   try {
     const parsed = new URL(trimmed);
-    const segment = decodeURIComponent(
-      parsed.pathname.replace(/\/+$/, "").split("/").pop() || "",
-    );
-    return segment || parsed.hostname.replace(/^www\./, "");
+    const hostname = parsed.hostname.replace(/^www\./, "");
+    const segments = parsed.pathname
+      .replace(/\/+$/, "")
+      .split("/")
+      .filter(Boolean)
+      .map((segment) => decodeURIComponent(segment));
+    const lastSegment = segments.at(-1) || "";
+    const browseIndex = segments.findIndex((segment) => segment === "browse");
+    const isJira = hostname.includes("atlassian") || browseIndex >= 0;
+    const isGitHub =
+      hostname === "github.com" || hostname.endsWith(".github.com");
+
+    if (isJira) {
+      const issueKey = (
+        browseIndex >= 0 ? segments[browseIndex + 1] : lastSegment
+      )?.toUpperCase();
+      return {
+        type: "Jira",
+        label: issueKey || hostname,
+        description: issueKey ? `Jira issue ${issueKey}` : "Jira issue",
+        hue: "blue",
+      };
+    }
+
+    if (isGitHub) {
+      const resourceIndex = segments.findIndex(
+        (segment) => segment === "pull" || segment === "issues",
+      );
+      const resourceType =
+        segments[resourceIndex] === "issues" ? "Issue" : "Pull request";
+      const number =
+        resourceIndex >= 0 ? segments[resourceIndex + 1] : lastSegment;
+      const repository = segments.slice(0, 2).join("/");
+      const label = number ? `#${number.replace(/^#/, "")}` : parsed.hostname;
+
+      return {
+        type: "GitHub",
+        label,
+        description: repository
+          ? `${repository} · ${resourceType} ${label}`
+          : `${resourceType} ${label}`,
+        hue: "green",
+      };
+    }
+
+    const generatedTitle = (lastSegment || parsed.hostname)
+      .replace(/\.[a-z0-9]+$/i, "")
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    return {
+      type: "Custom URL",
+      label: hostname,
+      description: generatedTitle || hostname,
+      hue: "grey",
+    };
   } catch {
-    return trimmed.replace(/\/+$/, "").split("/").pop() || trimmed;
+    const segment = trimmed.replace(/\/+$/, "").split("/").pop() || trimmed;
+    return {
+      type: "Custom URL",
+      label: segment,
+      description: segment.replace(/[-_]+/g, " "),
+      hue: "grey",
+    };
   }
 };
 
@@ -326,8 +392,21 @@ export default function LinkedResourcesPanel({
   const [resourceTitle, setResourceTitle] = useState("");
   const [titleWasEdited, setTitleWasEdited] = useState(false);
   const [url, setUrl] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState(false);
+  const zendeskComboboxRef = useRef<HTMLDivElement>(null);
+  const selectedZendeskLabels = useMemo(
+    () =>
+      selectedIds.map((id) => {
+        const resource = ZENDESK_RESOURCES.find((item) => item.id === id);
+        return resource ? `${resource.id} — ${resource.title}` : id;
+      }),
+    [selectedIds],
+  );
+  const zendeskMaxTags = useFitTagCount(
+    selectedZendeskLabels,
+    zendeskComboboxRef,
+  );
 
   useEffect(() => {
     if (!isDraft) {
@@ -342,21 +421,17 @@ export default function LinkedResourcesPanel({
     setResourceTitle("");
     setTitleWasEdited(false);
     setUrl("");
-    setSelectedId(null);
+    setSelectedIds([]);
     setError(false);
   };
 
   const cfg = addType ? RESOURCE_TYPES[addType] : null;
 
   const canAdd =
-    cfg?.kind === "url" ? url.trim().length > 0 : selectedId != null;
+    cfg?.kind === "url" ? url.trim().length > 0 : selectedIds.length > 0;
 
   const errorMessage =
-    cfg?.kind === "url"
-      ? "Enter a link"
-      : addType === "problem"
-        ? "Select a problem"
-        : "Select an incident";
+    cfg?.kind === "url" ? "Enter a link" : "Select an incident or problem";
 
   const handleAdd = () => {
     if (!cfg || !addType) return;
@@ -366,33 +441,33 @@ export default function LinkedResourcesPanel({
     }
     if (cfg.kind === "url") {
       const trimmed = url.trim();
-      const segment = trimmed.replace(/\/+$/, "").split("/").pop() || trimmed;
+      const generated = generatedResourceFromUrl(trimmed);
       setItems((prev) => [
         ...prev,
         {
-          type: cfg.menuLabel,
-          label: resourceTitle.trim() || "Open link",
-          description: segment,
+          type: generated.type,
+          label: generated.label,
+          description: resourceTitle.trim() || generated.description,
           url: trimmed,
           status: "Linked",
-          hue: cfg.hue,
+          hue: generated.hue,
         },
       ]);
     } else {
-      const res = INTEGRATED_RESOURCES[addType as "incident" | "problem"].find(
-        (r) => r.id === selectedId,
+      const selectedResources = ZENDESK_RESOURCES.filter((resource) =>
+        selectedIds.includes(resource.id),
       );
-      if (!res) return;
+      if (selectedResources.length === 0) return;
       setItems((prev) => [
         ...prev,
-        {
-          type: cfg.menuLabel,
-          label: res.id,
-          description: res.title,
+        ...selectedResources.map((resource) => ({
+          type: resource.type,
+          label: resource.id,
+          description: resource.title,
           url: "#",
           status: "Linked",
-          hue: cfg.hue,
-        },
+          hue: resource.hue,
+        })),
       ]);
     }
     resetAdd();
@@ -400,7 +475,12 @@ export default function LinkedResourcesPanel({
 
   const menuItems = MENU_ORDER.map((key) => (
     <Item key={key} value={key}>
-      {RESOURCE_TYPES[key].menuLabel}
+      <MenuItemContent>
+        <MenuItemTitle>{RESOURCE_TYPES[key].menuLabel}</MenuItemTitle>
+        <MenuItemDescription>
+          {RESOURCE_TYPES[key].menuDescription}
+        </MenuItemDescription>
+      </MenuItemContent>
     </Item>
   ));
 
@@ -418,7 +498,9 @@ export default function LinkedResourcesPanel({
               const nextUrl = e.target.value;
               setUrl(nextUrl);
               if (!titleWasEdited) {
-                setResourceTitle(titleFromUrl(nextUrl));
+                setResourceTitle(
+                  generatedResourceFromUrl(nextUrl).description,
+                );
               }
               if (error) setError(false);
             }}
@@ -441,26 +523,35 @@ export default function LinkedResourcesPanel({
     ) : (
       <ComboField>
         <ComboField.Label>{cfg.inputLabel}</ComboField.Label>
-        <Combobox
-          isAutocomplete
-          validation={error ? "error" : undefined}
-          onChange={(changes) => {
-            if (changes.selectionValue !== undefined) {
-              const v = changes.selectionValue;
-              setSelectedId(typeof v === "string" ? v : null);
-              if (error) setError(false);
-            }
-          }}
-        >
-          {INTEGRATED_RESOURCES[addType as "incident" | "problem"].map((r) => (
-            <Option
-              key={r.id}
-              value={r.id}
-              label={`${r.id} — ${r.title}`}
-              isSelected={selectedId === r.id}
-            />
-          ))}
-        </Combobox>
+        <div ref={zendeskComboboxRef} style={{ minWidth: 0 }}>
+          <Combobox
+            isAutocomplete
+            isMultiselectable
+            maxTags={zendeskMaxTags}
+            selectionValue={selectedIds}
+            placeholder={selectedIds.length > 0 ? undefined : cfg.placeholder}
+            validation={error ? "error" : undefined}
+            onChange={(changes) => {
+              if (changes.selectionValue !== undefined) {
+                const v = changes.selectionValue;
+                setSelectedIds(Array.isArray(v) ? v : v ? [v] : []);
+                if (error) setError(false);
+              }
+            }}
+          >
+            {ZENDESK_RESOURCES.map((resource) => (
+              <Option
+                key={resource.id}
+                value={resource.id}
+                label={`${resource.id} — ${resource.title}`}
+                isSelected={selectedIds.includes(resource.id)}
+              >
+                {resource.id} — {resource.title}
+                <Option.Meta>{resource.type}</Option.Meta>
+              </Option>
+            ))}
+          </Combobox>
+        </div>
         {error && (
           <ComboField.Message validation="error">
             {errorMessage}
@@ -553,8 +644,8 @@ export default function LinkedResourcesPanel({
           </EmptyIcon>
           <EmptyTitle>No linked resources yet</EmptyTitle>
           <EmptyText>
-            Jira issues, pull requests, incidents, and problems linked to this
-            change will show up here.
+            External links, incidents, and problems linked to this change will
+            show up here.
           </EmptyText>
           {/* Page relies on the header "Add" button; the side panel keeps this. */}
           {!isPage && (

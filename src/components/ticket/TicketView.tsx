@@ -49,6 +49,7 @@ import ApprovalRequestsList, {
 } from "./ApprovalRequestsList";
 import { MOCK_APPROVALS } from "./approvalsData";
 import OrchestratedWorkspace from "./OrchestratedWorkspace";
+import type { AttachmentTileFile } from "./AttachmentTileGrid";
 import { getScheduleConflict } from "../scheduleConflicts";
 
 // Flora exposes these as compound subcomponents of Modal.
@@ -409,7 +410,9 @@ interface TicketViewProps {
   plannedEnd?: string;
   initialChangeReason?: string;
   initialChangeImpact?: string;
+  initialPriority?: string;
   initialRiskLevel?: string;
+  initialAttachments?: AttachmentTileFile[];
 }
 
 export default function TicketView(props: TicketViewProps) {
@@ -434,7 +437,9 @@ function TicketViewBody({
   plannedEnd = "2026-05-15T04:00",
   initialChangeReason,
   initialChangeImpact,
+  initialPriority,
   initialRiskLevel,
+  initialAttachments,
 }: TicketViewProps) {
   const { addToast } = useToast();
   const [currentStatus, setCurrentStatus] = useState<Stage>(
@@ -983,6 +988,7 @@ function TicketViewBody({
                   </StickyHeaderWrapper>
                 }
                 changeId={changeId ?? "CHG-1234"}
+                initialAttachments={initialAttachments}
                 currentStage={currentStatus as Stage}
                 stages={stages}
                 cancelReason={cancelReason}
@@ -1144,6 +1150,7 @@ function TicketViewBody({
               <ChangeMetadata
                 title={title}
                 description={descriptionValue}
+                priority={initialPriority}
                 readOnly={currentStatus !== "Draft"}
               />
             </Section>

@@ -148,8 +148,15 @@ const FormSection = styled.div`
   margin-bottom: ${(p) => p.theme.space.lg};
 `;
 
-const RequiredIndicator = styled.span`
-  margin-left: ${(p) => p.theme.space.xxs};
+const FormRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${(p) => p.theme.space.md};
+  margin-bottom: ${(p) => p.theme.space.lg};
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
 /* ---- Playbook selection (step 1) ---- */
@@ -372,7 +379,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   const [formData, setFormData] = useState({
     subject: '',
     description: '',
-    priority: '',
+    priority: 'Medium',
     urgency: '',
     risk: 'Medium',
     changeReason: '',
@@ -614,11 +621,9 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
               <StepContent>
                   <FormSection>
                     <Field>
-                      <Label>
-                        Title
-                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                      </Label>
+                      <Label>Title</Label>
                       <Input
+                        required
                         value={formData.subject}
                         onChange={(e) => {
                           setFormData({ ...formData, subject: e.target.value });
@@ -635,12 +640,10 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
                   <FormSection>
                     <Field>
-                      <Label>
-                        Description
-                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                      </Label>
+                      <Label>Description</Label>
                       <Hint>Share what is changing and why.</Hint>
                       <Textarea
+                        required
                         value={formData.description}
                         onChange={(e) => {
                           setFormData({ ...formData, description: e.target.value });
@@ -656,12 +659,39 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     </Field>
                   </FormSection>
 
-                  <FormSection>
+                  <FormRow>
                     <ComboField>
-                      <ComboField.Label>
-                        Risk level
-                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                      </ComboField.Label>
+                      <ComboField.Label>Priority</ComboField.Label>
+                      <Combobox
+                        isEditable={false}
+                        selectionValue={formData.priority}
+                        inputValue={formData.priority}
+                        onChange={(changes) => {
+                          if (
+                            changes.selectionValue != null &&
+                            typeof changes.selectionValue === 'string'
+                          ) {
+                            setFormData({
+                              ...formData,
+                              priority: changes.selectionValue,
+                            });
+                          }
+                        }}
+                      >
+                        <Option value="Low" label="Low">
+                          Low
+                        </Option>
+                        <Option value="Medium" label="Medium">
+                          Medium
+                        </Option>
+                        <Option value="High" label="High">
+                          High
+                        </Option>
+                      </Combobox>
+                    </ComboField>
+
+                    <ComboField>
+                      <ComboField.Label>Risk level</ComboField.Label>
                       <Combobox
                         isEditable={false}
                         selectionValue={formData.risk}
@@ -691,14 +721,11 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         </Option>
                       </Combobox>
                     </ComboField>
-                  </FormSection>
+                  </FormRow>
 
                   <FormSection>
                     <ComboField>
-                      <ComboField.Label>
-                        Impacted systems
-                        <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                      </ComboField.Label>
+                      <ComboField.Label>Impacted systems</ComboField.Label>
                       <ComboField.Hint>
                         List the systems that will be impacted by the change request.
                       </ComboField.Hint>
@@ -706,6 +733,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         isAutocomplete
                         isEditable
                         isMultiselectable
+                        aria-required="true"
                         maxTags={3}
                         inputValue={systemInput}
                         onChange={handleSystemsChange}
@@ -813,7 +841,6 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     <div style={{ maxWidth: 280 }}>
                       <DurationField
                         start={formData.plannedStart}
-                        hint="Time needed to carry out the change."
                         onChange={(end) => {
                           // Resizing the window is a manual edit, so it no
                           // longer matches a recommended slot.

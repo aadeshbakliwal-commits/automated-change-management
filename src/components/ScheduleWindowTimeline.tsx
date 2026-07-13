@@ -64,7 +64,15 @@ const VIZ: Record<ScheduleTimelineVariant, Viz> = {
   conflict: {
     ticks: TICKS,
     freeze: { start: 0.62, end: 1 },
-    others: [],
+    others: [
+      {
+        left: 0,
+        width: 30,
+        label: "CHG-1044",
+        type: "Normal",
+        stage: "Implementation",
+      },
+    ],
     now: 0.1,
     conflict: true,
   },

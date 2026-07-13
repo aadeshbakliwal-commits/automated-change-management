@@ -981,6 +981,9 @@ interface OrchestratedWorkspaceProps {
   scheduleConflictName?: string;
   // Change identifier (e.g. "CHG-1234"), shown in the attachment preview breadcrumb.
   changeId?: string;
+  // Undefined keeps the sample files used by existing list records; an explicit
+  // empty array starts a newly created draft without attachments.
+  initialAttachments?: { name: string; type: AttachmentType }[];
   riskLevel?: string;
   onRiskLevelChange?: (value: string) => void;
   description?: string;
@@ -1029,6 +1032,7 @@ export default function OrchestratedWorkspace({
   hasScheduleConflict = false,
   scheduleConflictName,
   changeId,
+  initialAttachments,
   riskLevel = "",
   description = "",
   onDescriptionChange,
@@ -1115,7 +1119,11 @@ export default function OrchestratedWorkspace({
   const [isDraggingAttachment, setIsDraggingAttachment] = useState(false);
   const [attachments, setAttachments] = useState<
     { name: string; type: AttachmentType }[]
-  >(() => DEFAULT_ATTACHMENT_TILES.map((file) => ({ ...file })));
+  >(() =>
+    (initialAttachments ?? DEFAULT_ATTACHMENT_TILES).map((file) => ({
+      ...file,
+    })),
+  );
   // The attachment currently open in the preview viewer, or null when closed.
   const [previewAttachment, setPreviewAttachment] = useState<{
     name: string;
