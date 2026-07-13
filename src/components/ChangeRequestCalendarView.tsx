@@ -1765,7 +1765,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
                         {hasConflict(event) && <ConflictBadge title="Conflict: overlaps with a freeze window">!</ConflictBadge>}
                         <ChangeBlockId>{event.id}</ChangeBlockId>
                         <ChangeBlockTitle>{event.subject}</ChangeBlockTitle>
-                        <StatusPill $status={event.status}>{event.status}</StatusPill>
+                        <Tag size="small" style={{ ...getStageTagColors(event.status), borderColor: 'transparent', marginLeft: 'auto', flexShrink: 0 }}>{event.status}</Tag>
                       </ChangeBlockHeader>
                     </SpanningEvent>
                   ))}
