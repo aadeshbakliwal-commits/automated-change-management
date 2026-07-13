@@ -352,6 +352,7 @@ interface CustomTasksPanelProps {
   currentStage?: string;
   // Preselects the "View tasks for" dropdown (synced from the in-workspace card).
   initialPreviewPhase?: string;
+  readOnly?: boolean;
 }
 
 export default function CustomTasksPanel({
@@ -361,6 +362,7 @@ export default function CustomTasksPanel({
   onAddTaskStarted,
   currentStage,
   initialPreviewPhase,
+  readOnly = false,
 }: CustomTasksPanelProps) {
   const currentPhaseLabel =
     currentStage === "Approvals"
@@ -427,11 +429,11 @@ export default function CustomTasksPanel({
 
   // Handle startAddingTask prop
   useEffect(() => {
-    if (startAddingTask && !isAddingTask) {
+    if (!readOnly && startAddingTask && !isAddingTask) {
       setIsAddingTask(true);
       onAddTaskStarted?.();
     }
-  }, [startAddingTask, isAddingTask, onAddTaskStarted]);
+  }, [startAddingTask, isAddingTask, onAddTaskStarted, readOnly]);
 
   // Auto-clear deleted task
   useEffect(() => {
@@ -923,7 +925,7 @@ export default function CustomTasksPanel({
         <HeaderContent>
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
-            {!isPreviewing && hasCurrentPlannedTasks && (
+            {!readOnly && !isPreviewing && hasCurrentPlannedTasks && (
               <IconButton
                 isPill={false}
                 isBasic
@@ -942,7 +944,7 @@ export default function CustomTasksPanel({
       </StickyHeader>
 
       {/* Browse tasks for the current phase and any upcoming task phases. */}
-      {currentStage !== "Closed" && (
+      {!readOnly && currentStage !== "Closed" && (
         <div style={{ marginBottom: "16px" }}>
           <ComboboxField>
             <ComboboxField.Label>View tasks for</ComboboxField.Label>
@@ -985,7 +987,17 @@ export default function CustomTasksPanel({
         </div>
       )}
 
-      {isPreviewing ? (
+      {readOnly ? (
+        <TasksEmpty>
+          <TasksEmptyIcon>
+            <ClipboardListIcon />
+          </TasksEmptyIcon>
+          <TasksEmptyTitle>No tasks</TasksEmptyTitle>
+          <TasksEmptyText>
+            You can’t add or manage tasks after a change is canceled.
+          </TasksEmptyText>
+        </TasksEmpty>
+      ) : isPreviewing ? (
         <>
           <Notification
             type="info"
@@ -1006,19 +1018,24 @@ export default function CustomTasksPanel({
                     index < previewTasks.length - 1 ? "12px" : "0",
                 }}
               >
-                <div
-                  style={{
-                    width: "32px",
-                    height: "20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                    color: PALETTE.grey[500],
-                  }}
+                <Tooltip
+                  content="You can complete this task when the change reaches its planned status."
+                  size="medium"
                 >
-                  <CircleStrokeIcon />
-                </div>
+                  <div
+                    style={{
+                      width: "32px",
+                      height: "20px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                      color: PALETTE.grey[500],
+                    }}
+                  >
+                    <CircleStrokeIcon />
+                  </div>
+                </Tooltip>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <MD
                     style={{
@@ -1120,7 +1137,7 @@ export default function CustomTasksPanel({
                       }
                     }}
                   >
-                    {isHovered && (
+                    {isHovered && !readOnly && (
                       <GripHandle
                         draggable
                         onDragStart={(e) => {
@@ -1160,7 +1177,10 @@ export default function CustomTasksPanel({
                           <IconButton
                             isBasic
                             size="small"
-                            onClick={() => toggleTask(task.id)}
+                            disabled={readOnly}
+                            onClick={() => {
+                              if (!readOnly) toggleTask(task.id);
+                            }}
                             aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
                           >
                             {task.completed ? (
@@ -1200,7 +1220,7 @@ export default function CustomTasksPanel({
                           </div>
                         )}
                       </TaskTextContainer>
-                      {isHovered && (
+                      {isHovered && !readOnly && (
                         <TaskActions
                           isAbsolute={
                             !task.description &&
@@ -1389,7 +1409,7 @@ export default function CustomTasksPanel({
             containerStyle={{ margin: "12px 0 8px 0" }}
           />
         ) : (
-          !editingTaskId && (
+          !readOnly && !editingTaskId && (
             <div
               style={{
                 display: "flex",

@@ -10,10 +10,13 @@ import {
   Progress,
   SM,
   Tag,
+  Tooltip,
   Well,
 } from "@zendesk-ui/react-components";
 import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
+import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
@@ -533,17 +536,35 @@ export function TasksWidget({
               </MD>
               {displayTasks.slice(0, maxVisible).map((task) => (
                 <TaskRow key={task.id}>
-                  <IconButton
-                    isBasic
-                    size="small"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onTaskToggle?.(task.id);
-                    }}
-                    aria-label={`Mark ${task.title} as complete`}
-                  >
-                    <CircleIcon />
-                  </IconButton>
+                  {task.linkedTicket ? (
+                    <Tooltip content="Task completes when the linked ticket is solved">
+                      <IconButton
+                        isBasic
+                        size="small"
+                        onClick={(event) => event.stopPropagation()}
+                        aria-label="Task completes when the linked ticket is solved"
+                        style={{ cursor: "default", opacity: 0.6 }}
+                      >
+                        {task.completed ? (
+                          <CheckCircleFillIcon />
+                        ) : (
+                          <CircleStrokeIcon />
+                        )}
+                      </IconButton>
+                    </Tooltip>
+                  ) : (
+                    <IconButton
+                      isBasic
+                      size="small"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onTaskToggle?.(task.id);
+                      }}
+                      aria-label={`Mark ${task.title} as complete`}
+                    >
+                      <CircleIcon />
+                    </IconButton>
+                  )}
                   <TaskBody>
                     <MD
                       style={{
