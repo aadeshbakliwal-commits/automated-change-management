@@ -330,6 +330,90 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
   const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard } => {
     const lowerMessage = message.toLowerCase();
 
+    // ── Create new playbook — guided flow ─────────────────────────
+    // Step 1: kick off — ask for title & description
+    if (lowerMessage === 'create new playbook') {
+      return {
+        text: "Let's create a new change playbook together. I'll walk you through it step by step.\n\nFirst, what should we call this playbook, and what's it for? For example: \"Database Schema Update — for structured database migrations with rollback.\""
+      };
+    }
+    // Step 2: user gave title/description → confirm and ask for request fields
+    if (lowerMessage.startsWith('title:') || lowerMessage.includes('playbook for') || lowerMessage.includes('call it')) {
+      return {
+        text: "Great — I've captured the title and description. Here's the draft so far.\n\nNext, what fields should the requester fill in? I've pre-filled the standard ones — you can keep these or tell me what to add or remove.",
+        previewCard: {
+          title: 'Request form fields',
+          items: [
+            'Title — Textbox (required)',
+            'Description — Text area (required)',
+            'Requester — Textbox (auto, can be null)',
+            'Change ID — Textbox (auto-generated, can be null)',
+            'Affected systems — Multi-select (required)',
+          ],
+          actions: [
+            { label: 'Looks good, continue', onClick: (messageId: string) => sendMessageInternal('Confirm request fields', messageId) },
+          ]
+        }
+      };
+    }
+    // Step 3: fields confirmed → ask for approval flow
+    if (lowerMessage === 'confirm request fields' || lowerMessage.includes('add field')) {
+      return {
+        text: "Fields saved. Now let's define who approves this change before it's implemented.\n\nHere's a suggested approval flow based on your policy — you can adjust the steps.",
+        previewCard: {
+          title: 'Approval steps',
+          items: [
+            'Step 1 — Line manager (single approver)',
+            'Step 2 — System owner + Security reviewer (all must approve)',
+            'Step 3 — Change Advisory Board (for High risk only)',
+          ],
+          actions: [
+            { label: 'Confirm approvals', onClick: (messageId: string) => sendMessageInternal('Confirm approvals', messageId) },
+          ]
+        }
+      };
+    }
+    // Step 4: approvals confirmed → propose intent / classification
+    if (lowerMessage === 'confirm approvals') {
+      return {
+        text: "Based on the fields and approval flow, here's how I'd classify this playbook. Confirm the intent so I can set the right risk and change type.",
+        previewCard: {
+          title: 'Suggested classification',
+          items: [
+            'Change type: Normal — production-impacting, needs assessment',
+            'Risk level: Medium — reversible with a documented backout plan',
+            'Category: Infrastructure',
+          ],
+          actions: [
+            { label: 'Confirm classification', onClick: (messageId: string) => sendMessageInternal('Confirm classification', messageId) },
+          ]
+        }
+      };
+    }
+    // Step 5: classification confirmed → propose post-approval implementation steps
+    if (lowerMessage === 'confirm classification') {
+      return {
+        text: "Almost there. Here are the post-approval implementation steps — the happy path, rollback, and wrap-up. Review and confirm to finish.",
+        previewCard: {
+          title: 'Implementation checklist',
+          items: [
+            'Implementation: Run migration, verify data integrity, smoke-test',
+            'If it fails: Execute backout plan, restore from snapshot, notify stakeholders',
+            'If successful: Mark implemented in ITSM, close change, post status update',
+          ],
+          actions: [
+            { label: 'Create playbook', onClick: (messageId: string) => sendMessageInternal('Confirm create playbook', messageId) },
+          ]
+        }
+      };
+    }
+    // Step 6: final confirmation → done
+    if (lowerMessage === 'confirm create playbook') {
+      return {
+        text: "Done! Your new playbook has been created as a Draft. You'll find it at the top of the Change playbooks list under the Draft group. You can review the full details, edit any section, and publish it when you're ready."
+      };
+    }
+
     // Handle action confirmations
     if (lowerMessage === 'add fields') {
       return {
@@ -489,22 +573,25 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
   const handleSendMessage = () => {
     if (!inputValue.trim() || isLoading) return;
 
+    const messageText = inputValue;
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       type: 'user',
-      text: inputValue
+      text: messageText
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInputValue('');
     setIsLoading(true);
 
-    // Simulate assistant response
+    // Route through the scripted responses so the guided flows work from the input box too
     setTimeout(() => {
+      const response = getResponseForMessage(messageText);
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         type: 'assistant',
-        text: "I'm here to help you with your change management process. What would you like to know?"
+        text: response.text,
+        previewCard: response.previewCard
       };
       setMessages(prev => [...prev, assistantMessage]);
       setIsLoading(false);

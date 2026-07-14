@@ -548,7 +548,12 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             Learn about Change playbooks
           </LearnMoreLink>
         </PageTitleSection>
-        <NewPlaybookButton isPrimary>
+        <NewPlaybookButton
+          isPrimary
+          onClick={() => {
+            copilotMessageHandler?.sendMessage('Create new playbook');
+          }}
+        >
           Create new playbook
         </NewPlaybookButton>
       </PageHeaderWithActions>
