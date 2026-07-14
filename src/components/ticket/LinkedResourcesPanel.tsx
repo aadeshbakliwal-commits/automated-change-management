@@ -264,7 +264,7 @@ const RESOURCE_TYPES: Record<
     menuLabel: "Zendesk",
     menuDescription: "Incident, Problem",
     kind: "search",
-    title: "Add Zendesk",
+    title: "Add Zendesk resources",
     inputLabel: "Search incidents and problems",
     placeholder: "Search by ID or title",
   },
@@ -383,9 +383,11 @@ const generatedResourceFromUrl = (value: string) => {
 export default function LinkedResourcesPanel({
   isDraft = false,
   isPage = false,
+  readOnly = false,
 }: {
   isDraft?: boolean;
   isPage?: boolean;
+  readOnly?: boolean;
 }) {
   const [items, setItems] = useState<LinkedItem[]>(isDraft ? [] : LINKED_ITEMS);
   const [addType, setAddType] = useState<ResourceKey | null>(null);
@@ -574,7 +576,7 @@ export default function LinkedResourcesPanel({
 
   // Side panel add view — replaces the whole panel. The page variant instead
   // opens an inline add card above the list (handled in the main return).
-  if (cfg && addType && !isPage) {
+  if (cfg && addType && !isPage && !readOnly) {
     return (
       <Container $page={isPage}>
         <AddHeader>
@@ -598,38 +600,40 @@ export default function LinkedResourcesPanel({
     <Container $page={isPage}>
       <Header>
         <HeaderTitle>Linked resources</HeaderTitle>
-        <Menu
-          button={(props) =>
-            isPage ? (
-              <Button {...props}>
-                Add
-                <Button.EndIcon>
-                  <ChevronDownIcon />
-                </Button.EndIcon>
-              </Button>
-            ) : (
-              <IconButton
-                {...props}
-                isPill={false}
-                isBasic
-                size="small"
-                aria-label="Link a resource"
-              >
-                <PlusIcon />
-              </IconButton>
-            )
-          }
-          placement="bottom-end"
-          onChange={(changes: { value?: string }) => {
-            if (changes.value) setAddType(changes.value as ResourceKey);
-          }}
-        >
-          {menuItems}
-        </Menu>
+        {!readOnly && (
+          <Menu
+            button={(props) =>
+              isPage ? (
+                <Button {...props}>
+                  Add
+                  <Button.EndIcon>
+                    <ChevronDownIcon />
+                  </Button.EndIcon>
+                </Button>
+              ) : (
+                <IconButton
+                  {...props}
+                  isPill={false}
+                  isBasic
+                  size="small"
+                  aria-label="Link a resource"
+                >
+                  <PlusIcon />
+                </IconButton>
+              )
+            }
+            placement="bottom-end"
+            onChange={(changes: { value?: string }) => {
+              if (changes.value) setAddType(changes.value as ResourceKey);
+            }}
+          >
+            {menuItems}
+          </Menu>
+        )}
       </Header>
 
       {/* Page variant: add form opens inline above the list. */}
-      {isPage && cfg && addType && (
+      {isPage && !readOnly && cfg && addType && (
         <InlineAddCard>
           <InlineAddTitle>{cfg.title}</InlineAddTitle>
           {addFields}
@@ -637,7 +641,7 @@ export default function LinkedResourcesPanel({
         </InlineAddCard>
       )}
 
-      {items.length === 0 && !(isPage && addType) ? (
+      {items.length === 0 && !(isPage && !readOnly && addType) ? (
         <Empty>
           <EmptyIcon>
             <LinkIcon />
@@ -648,7 +652,7 @@ export default function LinkedResourcesPanel({
             show up here.
           </EmptyText>
           {/* Page relies on the header "Add" button; the side panel keeps this. */}
-          {!isPage && (
+          {!isPage && !readOnly && (
             <EmptyAction>
               <Menu
                 button={(props) => (

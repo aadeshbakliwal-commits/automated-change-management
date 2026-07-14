@@ -4,6 +4,7 @@ import {
   FileList,
   MD,
   PALETTE,
+  Tooltip,
   Well,
 } from "@zendesk-ui/react-components";
 import FilePdfIcon from "@zendesk-ui/assets/icons/20px/file-pdf-fill.svg?react";
@@ -166,6 +167,14 @@ const FileAction = styled.button`
   }
 `;
 
+const FileName = styled.span`
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 const extensionFromName = (name: string) =>
   name.split(".").pop()?.toUpperCase() || "FILE";
 
@@ -203,26 +212,30 @@ export default function AttachmentTileGrid({
             <FileList>
               <FileList.Item>
                 <File type={file.type}>
-                  {file.name}
+                  <Tooltip content={file.name} size="medium">
+                    <FileName>{file.name}</FileName>
+                  </Tooltip>
                   {onPreview && isPreviewable(file) && (
-                    <FileAction
-                      type="button"
-                      aria-label={`Preview ${file.name}`}
-                      title="Preview"
-                      onClick={() => onPreview(file)}
-                    >
-                      <PreviewIcon />
-                    </FileAction>
+                    <Tooltip content="View">
+                      <FileAction
+                        type="button"
+                        aria-label={`View ${file.name}`}
+                        onClick={() => onPreview(file)}
+                      >
+                        <PreviewIcon />
+                      </FileAction>
+                    </Tooltip>
                   )}
                   {onDownload && (
-                    <FileAction
-                      type="button"
-                      aria-label={`Download ${file.name}`}
-                      title="Download"
-                      onClick={() => onDownload(file)}
-                    >
-                      <DownloadIcon />
-                    </FileAction>
+                    <Tooltip content="Download">
+                      <FileAction
+                        type="button"
+                        aria-label={`Download ${file.name}`}
+                        onClick={() => onDownload(file)}
+                      >
+                        <DownloadIcon />
+                      </FileAction>
+                    </Tooltip>
                   )}
                   {onRemove && (
                     <File.Close

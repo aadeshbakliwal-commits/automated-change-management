@@ -477,9 +477,10 @@ function TicketViewBody({
   // Draft starts with an empty task list — the requester adds their own tasks,
   // which carry forward as the change moves through the next stages.
   const [draftTasks, setDraftTasks] = useState<Task[]>([]);
-  // Once the change is implemented (or closed), every task is done.
+  // Review tasks remain open until the user completes them. A closed change
+  // continues to render its task history as complete.
   const stageTasks =
-    currentStatus === "Review" || currentStatus === "Closed"
+    currentStatus === "Closed"
       ? tasks.map((task) => ({ ...task, completed: true }))
       : tasks;
   const [comments, setComments] = useState<Comment[]>([
@@ -1101,6 +1102,7 @@ function TicketViewBody({
                     ? setDraftTasks
                     : setTasks
                 }
+                readOnly={isCanceled}
                 startAddingTask={shouldStartAddTask}
                 onAddTaskStarted={() => setShouldStartAddTask(false)}
               />
@@ -1126,16 +1128,11 @@ function TicketViewBody({
               ) : (
                 <ApprovalRequestsList
                   onSelectApproval={(id) => setSelectedApprovalId(id)}
-                  isDraft={currentStatus === "Draft"}
+                  isDraft={currentStatus === "Draft" && !isCanceled}
                   savedDraft={approvalDraft}
                   onSaveDraft={setApprovalDraft}
                   approvals={stageApprovals}
-                  canWithdraw={
-                    !isCanceled &&
-                    currentStatus !== "Scheduled" &&
-                    currentStatus !== "Implementation" &&
-                    currentStatus !== "Closed"
-                  }
+                  canWithdraw={!isCanceled && currentStatus === "Approvals"}
                 />
               ))}
 
@@ -1151,7 +1148,7 @@ function TicketViewBody({
                 title={title}
                 description={descriptionValue}
                 priority={initialPriority}
-                readOnly={currentStatus !== "Draft"}
+                readOnly={currentStatus !== "Draft" || isCanceled}
               />
             </Section>
 
@@ -1167,7 +1164,7 @@ function TicketViewBody({
                 }
                 startEditing={startScheduleEdit}
                 onEditStarted={() => setStartScheduleEdit(false)}
-                readOnly={currentStatus !== "Draft"}
+                readOnly={currentStatus !== "Draft" || isCanceled}
               />
             </Section>
           </IntelligenceColumn>
@@ -1179,6 +1176,7 @@ function TicketViewBody({
             isDraft={
               currentStatus === "Draft" || currentStatus === "Approvals"
             }
+            readOnly={isCanceled}
           />
         )}
 

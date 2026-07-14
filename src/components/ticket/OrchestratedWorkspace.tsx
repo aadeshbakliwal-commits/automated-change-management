@@ -1058,6 +1058,7 @@ export default function OrchestratedWorkspace({
   // Once canceled or rolled back, the lifecycle stops at the current stage and a
   // terminal step ("Canceled" / "Rolled back" [/ "Closed"]) is shown onward.
   const isCanceled = cancelReason != null;
+  const isEditableDraft = currentStage === "Draft" && !isCanceled;
   const isRolledBack = rollbackReason != null && !isCanceled;
   const isClosedAfterRollback = closedAfterRollback && isRolledBack;
   const stepperTruncated = isCanceled || isRolledBack;
@@ -1304,11 +1305,11 @@ export default function OrchestratedWorkspace({
     <>
       <CardSection
         style={{
-          padding: currentStage === "Draft" ? "0" : "0 20px",
+          padding: isEditableDraft ? "0" : "0 20px",
           maxWidth: 600,
         }}
       >
-        {currentStage === "Draft" ? (
+        {isEditableDraft ? (
           <Field>
             <Field.Label>
               Description
@@ -1335,11 +1336,11 @@ export default function OrchestratedWorkspace({
     <>
       <CardSection
         style={{
-          padding: currentStage === "Draft" ? "0" : "0 20px",
+          padding: isEditableDraft ? "0" : "0 20px",
           maxWidth: 600,
         }}
       >
-        {currentStage === "Draft" ? (
+        {isEditableDraft ? (
           <Field>
             <Field.Label>Attachments</Field.Label>
             <Field.Hint>
@@ -1958,7 +1959,7 @@ export default function OrchestratedWorkspace({
                 {/* APPROVAL REQUEST (Draft only, once the playbook preselected
                     approvals) — sits above the description. Clickable to toggle
                     the approvers between sequential steps and a single list. */}
-                {currentStage === "Draft" && approvalDraft && (
+                {isEditableDraft && approvalDraft && (
                   <CardSection>
                     <ApprovalRequestWidget
                       approvalDraft={approvalDraft}
@@ -2041,11 +2042,11 @@ export default function OrchestratedWorkspace({
                 {/* Playbook-defined change fields */}
                 <CardSection
                   style={{
-                    padding: currentStage === "Draft" ? "0" : "0 20px",
+                    padding: isEditableDraft ? "0" : "0 20px",
                     maxWidth: 600,
                   }}
                 >
-                  {currentStage === "Draft" ? (
+                  {isEditableDraft ? (
                       <>
                         <PlanField>
                           <Field>
@@ -2053,9 +2054,6 @@ export default function OrchestratedWorkspace({
                               Change reason
                               <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                             </Field.Label>
-                            <Field.Hint>
-                              Why this change is needed.
-                            </Field.Hint>
                             <Textarea
                               value={changeReason}
                               rows={5}
@@ -2080,9 +2078,6 @@ export default function OrchestratedWorkspace({
                               Impact of change
                               <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                             </Field.Label>
-                            <Field.Hint>
-                              How this change could affect services and users.
-                            </Field.Hint>
                             <Textarea
                               value={changeImpact}
                               rows={5}
@@ -2124,6 +2119,7 @@ export default function OrchestratedWorkspace({
                 <LinkedResourcesPanel
                   isPage
                   isDraft={currentStage === "Draft"}
+                  readOnly={isCanceled}
                 />
               </TabsContainer>
             </TabContent>
