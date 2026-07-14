@@ -514,7 +514,11 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const matchedPlaybook = defaultPlaybooks.find(p => p.id === urlTemplateId);
 
   const displayName = matchedPlaybook ? matchedPlaybook.name : templateData.name;
-  const rawStatus = matchedPlaybook ? matchedPlaybook.status : templateData.status;
+  // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow,
+  // so it should present as a Draft (with the Publish/Cancel footer) on its detail page.
+  const rawStatus = urlTemplateId === 'CHG-DB-001'
+    ? 'draft'
+    : (matchedPlaybook ? matchedPlaybook.status : templateData.status);
   const displayStatus = rawStatus === 'draft' ? 'Draft' : rawStatus === 'inactive' ? 'Inactive' : 'Active';
   const statusStyle = (rawStatus === 'draft' || rawStatus === 'inactive')
     ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
@@ -756,7 +760,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button onClick={handleSaveChanges}>Save draft</Button>
           <Button isPrimary onClick={handlePublishChanges}>
             Publish
           </Button>

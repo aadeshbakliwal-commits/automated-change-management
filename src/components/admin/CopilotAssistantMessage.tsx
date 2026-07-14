@@ -9,44 +9,10 @@ const MessageWrapper = styled.div`
   width: 100%;
 `;
 
-const AvatarLabelRow = styled.div`
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-start;
-`;
-
-const AssistantLabel = styled.div`
-  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  letter-spacing: -0.154px;
-  color: ${PALETTE.grey[900]};
-  text-align: left;
-`;
-
-const Avatar = styled.div`
-  width: 24px;
-  height: 24px;
-  border-radius: 99px;
-  background: linear-gradient(135deg, #8D59B1 30%, #406CC4 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-`;
-
-const SparkleIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M10.6165 2.2605C10.5107 1.90802 10.1863 1.66663 9.81832 1.66663C9.45032 1.66663 9.1259 1.90802 9.02015 2.2605C8.42065 4.25868 7.64362 5.68364 6.57281 6.75445C5.502 7.82526 4.07704 8.60229 2.07886 9.20179C1.72638 9.30754 1.48499 9.63196 1.48499 9.99996C1.48499 10.368 1.72638 10.6924 2.07886 10.7981C4.07704 11.3976 5.502 12.1746 6.57281 13.2455C7.64362 14.3163 8.42065 15.7412 9.02015 17.7394C9.1259 18.0919 9.45032 18.3333 9.81832 18.3333C10.1863 18.3333 10.5107 18.0919 10.6165 17.7394C11.216 15.7412 11.993 14.3163 13.0638 13.2455C14.1347 12.1746 15.5596 11.3976 17.5577 10.7981C17.9102 10.6924 18.1517 10.368 18.1517 9.99996C18.1517 9.63196 17.9102 9.30754 17.5577 9.20179C15.5596 8.60229 14.1347 7.82526 13.0638 6.75445C11.993 5.68364 11.216 4.25868 10.6165 2.2605Z" fill="white"/>
-  </svg>
-);
-
 const ContentWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
 `;
 
@@ -62,15 +28,89 @@ const MessageText = styled.p`
   width: 100%;
 `;
 
+// Bordered card that groups the numbered "what we'll define" checklist.
+const NumberedCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  border: 1px solid ${PALETTE.grey[200]};
+  border-radius: 12px;
+  overflow: hidden;
+  width: 100%;
+  background: ${PALETTE.white};
+`;
+
+const NumberedRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const NumberBadge = styled.span`
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: ${PALETTE.purple[100]};
+  color: ${PALETTE.purple[700]};
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+`;
+
+const NumberedText = styled.span`
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.154px;
+  color: ${PALETTE.grey[900]};
+  padding-top: 1px;
+`;
+
 interface CopilotAssistantMessageProps {
   text: string;
 }
 
+// Renders assistant text as spaced blocks. Blocks whose every line is a
+// numbered item ("1. …") become a bordered, stacked checklist card; other
+// blocks render as paragraphs. Blocks are separated by a blank line (\n\n).
 export default function CopilotAssistantMessage({ text }: CopilotAssistantMessageProps) {
+  const blocks = text.split('\n\n').map(b => b.trim()).filter(Boolean);
+
   return (
     <MessageWrapper>
       <ContentWrapper>
-        <MessageText>{text}</MessageText>
+        {blocks.map((block, blockIndex) => {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          const numberedPattern = /^\d+\.\s+(.*)$/;
+          const isNumberedList = lines.length > 1 && lines.every(l => numberedPattern.test(l));
+
+          if (isNumberedList) {
+            return (
+              <NumberedCard key={blockIndex}>
+                {lines.map((line, i) => {
+                  const match = line.match(numberedPattern);
+                  return (
+                    <NumberedRow key={i}>
+                      <NumberBadge>{i + 1}</NumberBadge>
+                      <NumberedText>{match ? match[1] : line}</NumberedText>
+                    </NumberedRow>
+                  );
+                })}
+              </NumberedCard>
+            );
+          }
+
+          return <MessageText key={blockIndex}>{block}</MessageText>;
+        })}
       </ContentWrapper>
     </MessageWrapper>
   );
