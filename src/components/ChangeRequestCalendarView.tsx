@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import styled from 'styled-components';
 import {
   ThemeProvider,
@@ -29,6 +29,17 @@ const CalendarContainer = styled.div`
   background: ${PALETTE.white};
 `;
 
+// Sticky block holding the title, nav, view toggle, back link, and stats row
+// so they stay visible while the calendar/schedule body scrolls.
+const StickyHeader = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: ${PALETTE.white};
+  padding-bottom: 8px;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+`;
+
 const CalendarHeader = styled.div`
   display: flex;
   justify-content: space-between;
@@ -54,6 +65,26 @@ const CalendarMonthLabel = styled.span`
   line-height: 24px;
   font-weight: ${p => p.theme.fontWeights.bold};
   color: ${PALETTE.grey[900]};
+`;
+
+// "← Back to month view" link shown under the title after a "+N more" jump.
+const BackToViewLink = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 4px 0 0 0;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: ${PALETTE.blue[600]};
+
+  &:hover { text-decoration: underline; }
+
+  svg { width: 12px; height: 12px; }
 `;
 
 const StatsRow = styled(MD)`
@@ -1101,13 +1132,32 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'schedule'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
   const [selectedWindow, setSelectedWindow] = useState<(BlackoutWindow & { variant: 'freeze' | 'maintenance' }) | null>(null);
+  // The view the user came from before jumping to schedule (for the "back" affordance).
+  const [returnToView, setReturnToView] = useState<'month' | 'week' | null>(null);
+  // Date string the schedule view should auto-scroll to after a "+N more" jump.
+  const [scrollToDate, setScrollToDate] = useState<string | null>(null);
+  // Refs to each schedule day group, keyed by YYYY-MM-DD, so we can scroll one into view.
+  const scheduleDayRefs = useRef<Record<string, HTMLElement | null>>({});
 
-  // Jump to schedule view for the week containing a given date
+  // Jump to schedule view for the week containing a given date, remembering where we came from.
   const jumpToSchedule = (e: React.MouseEvent, dateStr: string) => {
     e.stopPropagation();
+    setReturnToView(viewMode === 'schedule' ? (returnToView ?? 'month') : (viewMode as 'month' | 'week'));
     setCurrentDate(new Date(dateStr + 'T12:00:00'));
+    setScrollToDate(dateStr);
     setViewMode('schedule');
   };
+
+  // After switching to schedule with a target date, scroll that day into view.
+  useEffect(() => {
+    if (viewMode === 'schedule' && scrollToDate) {
+      const el = scheduleDayRefs.current[scrollToDate];
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      setScrollToDate(null);
+    }
+  }, [viewMode, scrollToDate]);
 
   const goToPrevious = () => {
     const newDate = new Date(currentDate);
@@ -1630,6 +1680,7 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
   return (
     <>
       <CalendarContainer>
+        <StickyHeader>
         <CalendarHeader>
           <CalendarTitleGroup>
             <CalendarMonthLabel>{viewMode === 'month' ? monthName : weekRange}</CalendarMonthLabel>
@@ -1676,9 +1727,18 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
           </ViewToggle>
         </CalendarHeader>
 
+        {viewMode === 'schedule' && returnToView && (
+          <BackToViewLink
+            onClick={() => { setViewMode(returnToView); setReturnToView(null); }}
+          >
+            <ChevronLeftIcon /> Back to {returnToView} view
+          </BackToViewLink>
+        )}
+
         <StatsRow>
           {changesThisMonth + maintenanceThisMonth + freezeThisMonth} total changes · {changesThisMonth} upcoming changes · {maintenanceThisMonth} maintenance windows · {freezeThisMonth} freeze periods
         </StatsRow>
+        </StickyHeader>
 
         {viewMode === 'month' ? (
           /* ── Month view ─────────────────────────────────────────── */
@@ -1786,7 +1846,11 @@ function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeReque
               const totalItems = items.length;
 
               return (
-                <ScheduleDayGroup key={toLocalDateStr(date)} aria-label={dayLabel}>
+                <ScheduleDayGroup
+                  key={toLocalDateStr(date)}
+                  ref={(el: HTMLElement | null) => { scheduleDayRefs.current[toLocalDateStr(date)] = el; }}
+                  aria-label={dayLabel}
+                >
                   <ScheduleDayHeader $isToday={today}>
                     <ScheduleDayBadge $isToday={today} aria-hidden="true">
                       {dayNum}

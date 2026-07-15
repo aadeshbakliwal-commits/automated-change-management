@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { XL, MD, SM } from '@zendeskgarden/react-typography';
@@ -284,7 +285,25 @@ interface Message {
   type: 'user' | 'assistant';
   text: string;
   previewCard?: PreviewCard;
+  // When set, renders a text link under the message that navigates to this playbook's detail page.
+  navigateToPlaybookId?: string;
 }
+
+// Text link (matches the preview card's "View full preview" link), not a button.
+const ViewPlaybookLink = styled.span`
+  font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.154px;
+  color: #4f6bbf;
+  cursor: pointer;
+  align-self: flex-start;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
 
 const SendButton = styled.button`
   position: absolute;
@@ -321,14 +340,96 @@ interface AdminCopilotPanelProps {
 }
 
 export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingMessage, onMessageSent }: AdminCopilotPanelProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const processedMessageRef = useRef<string | null>(null);
 
-  const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard } => {
+  // Build a version-aware path to a playbook's detail page (e.g. /v7/admin/change-process/templates/CHG-DB-001).
+  const goToPlaybook = (playbookId: string) => {
+    const versionMatch = location.pathname.match(/\/(v\d+)/);
+    const basePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
+    navigate(`${basePath}/change-process/templates/${playbookId}`);
+  };
+  // Mirror of messages so getResponseForMessage can read the latest history synchronously.
+  const messagesRef = useRef<Message[]>([]);
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+
+  const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard; navigateToPlaybookId?: string } => {
     const lowerMessage = message.toLowerCase();
+
+    // ── Create new playbook — describe-then-generate flow ─────────
+    // Step 1: kick off — explain what we'll capture, invite a description
+    if (lowerMessage === 'create new playbook') {
+      return {
+        text: "Let's create a new change playbook together. To build it, I'll help you define:\n\n1. Playbook title\n2. Description\n3. Request fields (with type, and whether a value can be null)\n4. Approval steps\n5. Implementation steps (including what happens if it fails or succeeds)\n\nIf you're not sure about all of these yet, just describe the change in your own words — as much detail as you can — and I'll draft the whole playbook for you. What change is this playbook for?"
+      };
+    }
+    // Step 2: user described the change → generate the FULL playbook draft at once
+    // Any substantive free-text description (not one of the scripted commands) triggers generation.
+    const isKnownCommand = [
+      'confirm create playbook', 'edit draft',
+      'add fields', 'update matrix', 'add gate', 'add compliance fields',
+    ].includes(lowerMessage);
+    const looksLikeDescription =
+      !isKnownCommand &&
+      messagesRef.current.some(m => m.type === 'assistant' && m.text.includes("What change is this playbook for?")) &&
+      message.trim().length > 12;
+
+    if (looksLikeDescription) {
+      return {
+        text: "Here's a complete playbook draft based on your description. Review each section — you can ask me to change anything, or create it as a draft to refine later.",
+        previewCard: {
+          title: 'Suggested playbook',
+          items: [
+            'Title: Database Schema Update',
+            'Description: Structured database migrations with a verified rollback path and stakeholder notifications.',
+            'Field · Title — Textbox (required)',
+            'Field · Description — Text area (required)',
+            'Field · Requester — Textbox (auto, can be null)',
+            'Field · Change ID — Textbox (auto-generated, can be null)',
+            'Field · Affected systems — Multi-select (required)',
+            'Approval 1 — Line manager (single approver)',
+            'Approval 2 — System owner + Security reviewer (all must approve)',
+            'Approval 3 — Change Advisory Board (High risk only)',
+            'Implementation — Run migration, verify integrity, smoke-test',
+            'If implementation fails — Execute backout plan, restore snapshot, notify stakeholders',
+            'If implementation succeeds — Mark implemented in ITSM, close change, post status update',
+          ],
+          actions: [
+            { label: 'Create playbook', onClick: (messageId: string) => sendMessageInternal('Confirm create playbook', messageId) },
+            { label: 'Edit draft', onClick: (messageId: string) => sendMessageInternal('Edit draft', messageId) },
+          ]
+        }
+      };
+    }
+
+    // Edit — let the user refine a specific section instead of rejecting the whole draft
+    if (lowerMessage === 'edit draft') {
+      return {
+        text: "Sure — tell me what you'd like to change and I'll update just that part. What would you like to adjust?"
+      };
+    }
+
+    // Final confirmation → done, with a CTA into the new playbook's detail page
+    if (lowerMessage === 'confirm create playbook') {
+      return {
+        text: "Done! Your new playbook has been created as a Draft. You'll find it at the top of the Change playbooks list under the Draft group. You can review the full details, edit any section, and publish it when you're ready.",
+        navigateToPlaybookId: 'CHG-DB-001'
+      };
+    }
+
+    // Edit an existing playbook — triggered from the row action menu ("Edit the ... playbook")
+    if (lowerMessage.startsWith('edit the') && lowerMessage.includes('playbook')) {
+      const nameMatch = message.match(/Edit the "(.+?)" playbook/i);
+      const playbookName = nameMatch ? nameMatch[1] : 'this playbook';
+      return {
+        text: `Sure — let's edit the "${playbookName}" playbook. Tell me what you'd like to change and I'll update just that part. What would you like to adjust?`
+      };
+    }
 
     // Handle action confirmations
     if (lowerMessage === 'add fields') {
@@ -445,7 +546,8 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
         id: `assistant-${Date.now()}`,
         type: 'assistant',
         text: response.text,
-        previewCard: response.previewCard
+        previewCard: response.previewCard,
+        navigateToPlaybookId: response.navigateToPlaybookId
       };
       setMessages(prev => [...prev, assistantMessage]);
       setIsLoading(false);
@@ -489,22 +591,26 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
   const handleSendMessage = () => {
     if (!inputValue.trim() || isLoading) return;
 
+    const messageText = inputValue;
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       type: 'user',
-      text: inputValue
+      text: messageText
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInputValue('');
     setIsLoading(true);
 
-    // Simulate assistant response
+    // Route through the scripted responses so the guided flows work from the input box too
     setTimeout(() => {
+      const response = getResponseForMessage(messageText);
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         type: 'assistant',
-        text: "I'm here to help you with your change management process. What would you like to know?"
+        text: response.text,
+        previewCard: response.previewCard,
+        navigateToPlaybookId: response.navigateToPlaybookId
       };
       setMessages(prev => [...prev, assistantMessage]);
       setIsLoading(false);
@@ -623,6 +729,11 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
                           />
                         )}
                       </>
+                    )}
+                    {message.navigateToPlaybookId && (
+                      <ViewPlaybookLink onClick={() => goToPlaybook(message.navigateToPlaybookId!)}>
+                        View playbook
+                      </ViewPlaybookLink>
                     )}
                   </div>
                 );

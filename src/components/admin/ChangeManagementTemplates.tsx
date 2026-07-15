@@ -168,12 +168,22 @@ const TabsRow = styled.div`
   }
 `;
 
-const TabCount = styled(Tag).attrs({
-  size: 'small',
-  hue: 'grey',
-  isPill: true,
-})`
+// Count badge next to each tab label. Blue with white text when the tab is
+// active; light grey otherwise — matching the Flora tab-count pattern.
+const TabCount = styled.span<{ $active?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
   margin-left: 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  background: ${p => (p.$active ? PALETTE.blue[600] : PALETTE.grey[200])};
+  color: ${p => (p.$active ? PALETTE.white : PALETTE.grey[700])};
 `;
 
 
@@ -478,8 +488,14 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const handleMenuSelect = (value: string, playbook: Playbook) => {
     switch (value) {
       case 'view':
+        navigate(`/admin/change-process/templates/${playbook.id}`);
+        break;
       case 'edit':
         navigate(`/admin/change-process/templates/${playbook.id}`);
+        if (copilotMessageHandler) {
+          copilotMessageHandler.openCopilot();
+          copilotMessageHandler.sendMessage(`Edit the "${playbook.name}" playbook`);
+        }
         break;
       case 'clone':
         navigate(`/admin/change-process/templates/${playbook.id}`);
@@ -548,7 +564,12 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             Learn about Change playbooks
           </LearnMoreLink>
         </PageTitleSection>
-        <NewPlaybookButton isPrimary>
+        <NewPlaybookButton
+          isPrimary
+          onClick={() => {
+            copilotMessageHandler?.sendMessage('Create new playbook');
+          }}
+        >
           Create new playbook
         </NewPlaybookButton>
       </PageHeaderWithActions>
@@ -568,16 +589,16 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
             <Tab item="all">
-              All<TabCount><span>{counts.all}</span></TabCount>
+              All<TabCount $active={selectedTab === 'all'}>{counts.all}</TabCount>
             </Tab>
             <Tab item="standard">
-              Standard<TabCount><span>{counts.standard}</span></TabCount>
+              Standard<TabCount $active={selectedTab === 'standard'}>{counts.standard}</TabCount>
             </Tab>
             <Tab item="normal">
-              Normal<TabCount><span>{counts.normal}</span></TabCount>
+              Normal<TabCount $active={selectedTab === 'normal'}>{counts.normal}</TabCount>
             </Tab>
             <Tab item="emergency">
-              Emergency<TabCount><span>{counts.emergency}</span></TabCount>
+              Emergency<TabCount $active={selectedTab === 'emergency'}>{counts.emergency}</TabCount>
             </Tab>
           </TabList>
         </Tabs>
@@ -679,18 +700,18 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Modal onClose={() => setPlaybookToDeactivate(null)}>
           <Modal.Header isDanger>Deactivate playbook</Modal.Header>
           <Modal.Body>
-            Are you sure you want to deactivate the “{playbookToDeactivate.name}” playbook?
-            It will no longer be available for new change requests. You can reactivate it later.
+            If you deactivate, this playbook won't be available for new change requests.
+            This isn't permanent. You can reactivate it later.
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>
               <Button isBasic onClick={() => setPlaybookToDeactivate(null)}>
-                No, keep active
+                Cancel
               </Button>
             </Modal.FooterItem>
             <Modal.FooterItem>
               <Button isPrimary isDanger onClick={handleConfirmDeactivate}>
-                Yes, deactivate
+                Deactivate
               </Button>
             </Modal.FooterItem>
           </Modal.Footer>
@@ -702,8 +723,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Modal onClose={() => setPlaybookToActivate(null)}>
           <Modal.Header>Activate playbook</Modal.Header>
           <Modal.Body>
-            Activate the “{playbookToActivate.name}” playbook? Once active, it will be
-            available for new change requests.
+            Once activated, this playbook will be available for new change requests.
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>
