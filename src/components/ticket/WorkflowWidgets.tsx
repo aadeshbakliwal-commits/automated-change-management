@@ -29,7 +29,7 @@ import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
-import type { Task } from "./TicketView";
+import type { Task } from "./CustomTasksPanel";
 
 const WidgetWell = styled(Well)`
   padding: 20px;

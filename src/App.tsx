@@ -24,6 +24,7 @@ import AdminIconLab from './pages/AdminIconLab';
 import PolicyUploadErrorLab from './pages/PolicyUploadErrorLab';
 import ChangeIconLab from './pages/ChangeIconLab';
 import ComponentShowcaseLab from './pages/ComponentShowcaseLab';
+import TaskVisionLab from './pages/TaskVisionLab';
 import { getLatestVersion, getVersion } from './versions';
 import StatusRiskExplore from './pages/StatusRiskExplore';
 import PlaybooksFinal from './pages/PlaybooksFinal';
@@ -122,6 +123,7 @@ function App() {
           <Route path="/lab/policy-upload-error" element={<PolicyUploadErrorLab />} />
           <Route path="/lab/change-icon" element={<ChangeIconLab />} />
           <Route path="/lab/components" element={<ComponentShowcaseLab />} />
+          <Route path="/lab/task-vision" element={<TaskVisionLab />} />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

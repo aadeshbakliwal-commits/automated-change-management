@@ -64,7 +64,7 @@ const Container = styled.div`
   position: relative;
 `;
 
-const StickyHeader = styled.div<{ showDivider: boolean }>`
+const StickyHeader = styled.div<{ $showDivider: boolean }>`
   position: sticky;
   top: -20px;
   background-color: #fff;
@@ -76,7 +76,7 @@ const StickyHeader = styled.div<{ showDivider: boolean }>`
   padding-left: 20px;
   padding-right: 20px;
   border-bottom: ${(props) =>
-    props.showDivider ? "1px solid #d8dcde" : "none"};
+    props.$showDivider ? "1px solid #d8dcde" : "none"};
 `;
 
 const HeaderContent = styled.div`
@@ -141,19 +141,19 @@ const TasksEmptyAction = styled.div`
   margin-top: 20px;
 `;
 
-const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
+const TaskItem = styled.div<{ $isHovered: boolean; $isDragging: boolean }>`
   position: relative;
   background-color: ${(props) =>
-    props.isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
-  opacity: ${(props) => (props.isDragging ? 0.4 : 1)};
+    props.$isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
+  opacity: ${(props) => (props.$isDragging ? 0.4 : 1)};
   cursor: default;
   transition: background-color 0.15s ease;
   padding-bottom: 8px;
 `;
 
-const TaskContent = styled.div<{ hasDescription: boolean }>`
+const TaskContent = styled.div<{ $hasDescription: boolean }>`
   display: flex;
-  align-items: ${(props) => (props.hasDescription ? "flex-start" : "center")};
+  align-items: ${(props) => (props.$hasDescription ? "flex-start" : "center")};
   gap: 4px;
   padding: 8px 20px;
 `;
@@ -166,42 +166,42 @@ const TaskCheckbox = styled.div`
   height: 20px;
 `;
 
-const TaskTextContainer = styled.div<{ lockedHeight?: number }>`
+const TaskTextContainer = styled.div<{ $lockedHeight?: number }>`
   flex: 1;
   min-width: 0;
   ${(props) =>
-    props.lockedHeight &&
+    props.$lockedHeight &&
     `
-    max-height: ${props.lockedHeight}px;
+    max-height: ${props.$lockedHeight}px;
     overflow: hidden;
   `}
 `;
 
 const TaskTitle = styled(MD)<{
-  completed: boolean;
-  isHovered: boolean;
-  hasDescription: boolean;
-  lockedLines?: number;
+  $completed: boolean;
+  $isHovered: boolean;
+  $hasDescription: boolean;
+  $lockedLines?: number;
 }>`
   margin: 0;
-  margin-bottom: ${(props) => (props.hasDescription ? "2px" : "0")};
+  margin-bottom: ${(props) => (props.$hasDescription ? "2px" : "0")};
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   line-height: 20px;
-  text-decoration: ${(props) => (props.completed ? "line-through" : "none")};
+  text-decoration: ${(props) => (props.$completed ? "line-through" : "none")};
 
   ${(props) =>
-    props.lockedLines &&
+    props.$lockedLines &&
     `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: ${props.lockedLines};
+    -webkit-line-clamp: ${props.$lockedLines};
   `}
 
   ${(props) =>
-    props.isHovered &&
-    !props.hasDescription &&
+    props.$isHovered &&
+    !props.$hasDescription &&
     `
     overflow: hidden;
     text-overflow: ellipsis;
@@ -210,27 +210,27 @@ const TaskTitle = styled(MD)<{
   `}
 `;
 
-const TaskDescription = styled(SM)<{ lockedLines?: number }>`
+const TaskDescription = styled(SM)<{ $lockedLines?: number }>`
   color: ${PALETTE.grey[700]};
   margin: 0;
 
   ${(props) =>
-    props.lockedLines &&
+    props.$lockedLines &&
     `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: ${props.lockedLines};
+    -webkit-line-clamp: ${props.$lockedLines};
   `}
 `;
 
-const TaskActions = styled.div<{ isAbsolute: boolean }>`
+const TaskActions = styled.div<{ $isAbsolute: boolean }>`
   flex-shrink: 0;
   margin-left: 8px;
   margin-right: -8px;
 
   ${(props) =>
-    props.isAbsolute &&
+    props.$isAbsolute &&
     `
     position: absolute;
     right: 12px;
@@ -239,7 +239,7 @@ const TaskActions = styled.div<{ isAbsolute: boolean }>`
   `}
 `;
 
-const GripHandle = styled.div<{ isDragging: boolean }>`
+const GripHandle = styled.div<{ $isDragging: boolean }>`
   position: absolute;
   left: 0px;
   top: 0;
@@ -249,7 +249,7 @@ const GripHandle = styled.div<{ isDragging: boolean }>`
   align-items: center;
   justify-content: center;
   color: ${PALETTE.grey[700]};
-  cursor: ${(props) => (props.isDragging ? "grabbing" : "grab")};
+  cursor: ${(props) => (props.$isDragging ? "grabbing" : "grab")};
   z-index: 1;
 `;
 
@@ -941,7 +941,7 @@ export default function CustomTasksPanel({
         </NotificationContainer>
       )}
       {/* Sticky Header */}
-      <StickyHeader showDivider={showHeaderDivider}>
+      <StickyHeader $showDivider={showHeaderDivider}>
         <HeaderContent>
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
@@ -1153,8 +1153,8 @@ export default function CustomTasksPanel({
                 {!isDragging && (
                   <TaskItem
                     ref={setTaskRef(task.id)}
-                    isHovered={isHovered}
-                    isDragging={isDragging}
+                    $isHovered={isHovered}
+                    $isDragging={isDragging}
                     onMouseEnter={() => handleMouseEnter(task.id)}
                     onMouseLeave={() => handleMouseLeave(task.id)}
                     onFocusCapture={() => handleMouseEnter(task.id)}
@@ -1175,13 +1175,13 @@ export default function CustomTasksPanel({
                           setIsDraggingActive(false);
                           handleDragEnd();
                         }}
-                        isDragging={isDraggingActive && draggedTask === task.id}
+                        $isDragging={isDraggingActive && draggedTask === task.id}
                       >
                         <GripIcon />
                       </GripHandle>
                     )}
                     <TaskContent
-                      hasDescription={!!task.description || task.isAdHoc}
+                      $hasDescription={!!task.description || task.isAdHoc}
                     >
                       <TaskCheckbox>
                         {task.linkedTicket ? (
@@ -1220,21 +1220,21 @@ export default function CustomTasksPanel({
                       </TaskCheckbox>
                       <TaskTextContainer
                         ref={setTextContainerRef(task.id)}
-                        lockedHeight={lockedData?.containerHeight}
+                        $lockedHeight={lockedData?.containerHeight}
                       >
                         <TaskTitle
                           ref={setTitleRef(task.id)}
-                          completed={task.completed}
-                          isHovered={isHovered}
-                          hasDescription={!!task.description}
-                          lockedLines={lockedData?.titleLines}
+                          $completed={task.completed}
+                          $isHovered={isHovered}
+                          $hasDescription={!!task.description}
+                          $lockedLines={lockedData?.titleLines}
                         >
                           {task.title}
                         </TaskTitle>
                         {task.description && (
                           <TaskDescription
                             ref={setDescriptionRef(task.id)}
-                            lockedLines={lockedData?.descLines}
+                            $lockedLines={lockedData?.descLines}
                           >
                             {renderDescription(task.description)}
                           </TaskDescription>
@@ -1249,7 +1249,7 @@ export default function CustomTasksPanel({
                       </TaskTextContainer>
                       {isHovered && !readOnly && (
                         <TaskActions
-                          isAbsolute={
+                          $isAbsolute={
                             !task.description &&
                             !task.isAdHoc &&
                             !task.linkedTicket
