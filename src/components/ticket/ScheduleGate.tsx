@@ -61,7 +61,6 @@ export default function ScheduleGate({
   plannedStart,
   plannedEnd,
   hasConflict = false,
-  conflictName,
   onSave,
   startEditing,
   onEditStarted,
@@ -179,8 +178,9 @@ export default function ScheduleGate({
                   <ConflictAlert type="warning">
                     <Alert.Title>Scheduling conflict</Alert.Title>
                     <Alert.Paragraph>
-                      This window overlaps with {conflictName || "another scheduled window"}.
-                      Pick a different slot before scheduling.
+                      The selected time conflicts with another scheduled change
+                      or window. Select a different time or adjust the planned
+                      start and end.
                     </Alert.Paragraph>
                   </ConflictAlert>
                 )}

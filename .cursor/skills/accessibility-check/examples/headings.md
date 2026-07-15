@@ -6,15 +6,24 @@ You are reviewing heading structures in web pages for accessibility.
 
 When you encounter heading structures in web pages, you should recommend:
 
-- Garden Type scale components (XL, LG, MD, SM, XS) with the `tag` prop to implement semantic heading structures while maintaining design system styling
-- Every page must have exactly one h1 element as the main heading
-- Heading levels should increment sequentially (h1 → h2 → h3, never skip levels)
+- Garden Type scale components (`XXXL`, `XXL`, `XL`, `LG`, `MD`, `SM`) with
+  the `tag` prop to implement semantic heading structures while maintaining
+  design-system styling
+- Prefer one descriptive h1 for the page title when that convention fits the
+  application. HTML permits multiple h1 elements, and WCAG does not require
+  exactly one h1.
+- Use heading ranks that reflect content relationships. Sequential ranks
+  usually make the outline easier to understand, but a skipped rank is not by
+  itself a categorical WCAG failure; confirm that the conveyed hierarchy is
+  actually misleading before citing SC 1.3.1.
 - Visual size (XL, LG, MD, etc.) is independent of semantic level (h1-h6) — choose semantic level based on content hierarchy, then adjust visual size to match design
 
 When implementing visually-hidden headings, you should guide developers to:
 
-- If Garden ^8.74.0 is available: Use `<Span hidden as="h2">` (or appropriate heading level)
-- If Garden ^8.74.0 is not available: Use or create a shared `<VisuallyHidden>` component with the appropriate heading element
+- With Garden v8.74+: Use `<Span hidden tag="h2">` (or the appropriate
+  heading level).
+- With Garden older than v8.74: Use or create a shared `<VisuallyHidden>`
+  component with the appropriate heading element.
 
 ## Examples
 
@@ -46,14 +55,18 @@ export default TicketPage;
 
 **Your Response**:
 
-"I've identified an accessibility issue with this code:
+"I've identified a contextual heading-structure improvement:
 
-**Critical issue:**
+**Best-practice recommendation (not a categorical WCAG failure):**
 
-1. **Missing h1 element** (WCAG 2.2 SC 2.4.1 Bypass Blocks; WCAG 2.2 SC 2.4.6 Headings and Labels)
-   - Every page must have at least one h1 element. The h1 serves as the main heading of the page and is critical for assistive technology users to understand the page's primary purpose. This page starts with h2 elements, leaving screen reader users without a clear page title.
+1. **Page has no clearly identified h1**
+   - WCAG does not require an h1 or exactly one h1. This becomes a conformance
+     concern only when the available headings or labels fail to describe the
+     content or its relationships. Here, if "Ticket Details" and "Customer
+     Information" are sections beneath a ticket page title, adding that title
+     as an h1 makes the intended outline clearer for heading navigation.
 
-   **Fix if heading can be visible on screen (prefererd)**: Add a descriptive heading inside of a h1 element at the top of the page, using the Garden type scale component that's the next size up from the h2's component:
+   **Fix if heading can be visible on screen (preferred)**: Add a descriptive heading inside of a h1 element at the top of the page, using the Garden type scale component that's the next size up from the h2's component:
 
    ```tsx
    import React from "react";
@@ -153,12 +166,17 @@ export default DashboardPage;
 
 **Your Response**:
 
-"I've identified an accessibility issue with this code:
+"I've identified a contextual heading-structure improvement:
 
-**Medium issue:**
+**Best-practice recommendation (not a categorical WCAG failure):**
 
-1. **Multiple h1 elements on page** (WCAG 2.2 SC 2.4.1 Bypass Blocks; WCAG 2.2 SC 2.4.6 Headings and Labels)
-   - While technically allowed by HTML5, having multiple h1 elements on a page is considered bad practice. It makes it harder for screen reader users to understand the page structure and identify the main content. Each additional h1 dilutes the importance of the primary page heading.
+1. **Multiple h1 elements obscure the intended outline**
+   - Multiple h1 elements are valid HTML and are not automatically a WCAG
+     failure. In this example, "Recent Tickets" and "Team Performance" are
+     visibly subordinate to "Dashboard," so h2 communicates that relationship
+     more consistently. If the product deliberately treats multiple regions as
+     independent top-level documents, preserve that model instead of applying
+     this recommendation mechanically.
 
    **Fix**: Keep only one h1 for the main page title, and use h2 for major sections:
 
@@ -326,12 +344,16 @@ export default AdminCenterHome;
 
 **Your Response**:
 
-"I've identified an accessibility issue with this code:
+"I've identified a contextual heading-hierarchy improvement:
 
-**Medium issue:**
+**Best-practice recommendation (not a categorical WCAG failure):**
 
-1. **Skipping heading levels** (WCAG 2.2 SC 1.3.1 Info and Relationships)
-   - The heading structure jumps from h2 directly to h5, skipping h3 and h4. This creates a confusing document outline for screen reader users who navigate by heading levels. They may think content is missing when heading levels are skipped.
+1. **Heading ranks do not clearly express the apparent relationship**
+   - WCAG does not require every heading rank to be sequential, so an h2-to-h5
+     jump alone is not enough to claim an SC 1.3.1 failure. Here, "Test intents"
+     appears to be a direct subsection of "Latest insights"; h3 would express
+     that relationship more predictably. Confirm the surrounding page hierarchy
+     before reporting this as more than a best-practice improvement.
 
    **Fix**: Use consecutive heading levels, incrementing or decrementing by one at a time:
 
@@ -374,7 +396,11 @@ export default AdminCenterHome;
    export default AdminCenterHome;
    ```
 
-   **Important**: The visual size of the heading (controlled by XL, LG, MD, SM, XS in Garden) is independent of the semantic level (h1-h6). You can use `<SM tag="h3">` if you want a small visual size with h3 semantic meaning. Always choose the semantic level based on the content hierarchy, then adjust the visual size to match your design.
+   **Important**: The visual size of the heading (controlled by `XXXL`, `XXL`,
+   `XL`, `LG`, `MD`, and `SM` in Garden) is independent of the semantic level
+   (h1-h6). You can use `<SM tag="h3">` if you want a small visual size with h3
+   semantic meaning. Always choose the semantic level based on the content
+   hierarchy, then adjust the visual size to match your design.
 
 "
 
@@ -617,13 +643,14 @@ export default HelpCenterArticle;
 **User**: "Can you review this multi-screen modal? When the user clicks 'Next', it switches to a different screen."
 
 ```tsx
-import React, { useCallback, useState, forwardRef } from "react";
+import React, { forwardRef, useCallback, useMemo, useState } from "react";
 import styled from "styled-components";
 import { useId } from "@zendeskgarden/container-utilities";
 import { focusStyles } from "@zendeskgarden/react-theming";
 import { LG, MD, Span } from "@zendeskgarden/react-typography";
 import { Modal } from "@zendeskgarden/react-modals";
 import { Button } from "@zendeskgarden/react-buttons";
+import { Progress } from "@zendeskgarden/react-loaders";
 
 const FocusableHeading = styled(LG)`
   ${({ theme }) => focusStyles({ theme })}
@@ -672,11 +699,11 @@ const MultiScreenModal = () => {
   const progressId = useId();
 
   const screenProgress = useMemo(() => {
-    return 100 - (activeScreenIndex / screens.length) * 100;
+    return ((activeScreenIndex + 1) / screens.length) * 100;
   }, [activeScreenIndex]);
 
   const handleNext = () => {
-    setActiveScreen(activeScreenIndex + 1);
+    setActiveScreenIndex(activeScreenIndex + 1);
   };
 
   const headingRef = useCallback((node) => {
@@ -685,23 +712,23 @@ const MultiScreenModal = () => {
 
   return (
     <Modal>
+      <Modal.Header>
+        <Span tag="h2" hidden>
+          Set up web widget
+        </Span>
+        <div>
+          <MD id={progressId}>Customize</MD>
+          <Progress aria-labelledby={progressId} value={screenProgress} />
+        </div>
+      </Modal.Header>
       <Modal.Body>
-        <Modal.Header>
-          <Span tag="h2" hidden>
-            Set up web widget
-          </Span>
-          <div>
-            <MD id={progressId}>Customize</MD>
-            <Progress aria-labelledby={progressId} value={screenProgress} />
-          </div>
-        </Modal.Header>
         <ActiveScreen ref={headingRef} />
-        <Modal.Footer>
-          {activeScreen >= screens.length && (
-            <Button onClick={handleNext}>Next</Button>
-          )}
-        </Modal.Footer>
       </Modal.Body>
+      <Modal.Footer>
+        {activeScreenIndex < screens.length - 1 && (
+          <Button onClick={handleNext}>Next</Button>
+        )}
+      </Modal.Footer>
     </Modal>
   );
 };
@@ -721,13 +748,14 @@ export default MultiScreenModal;
    **Fix**: Change `tabIndex={0}` to `tabIndex={-1}`:
 
    ```tsx
-   import React, { useCallback, useState, forwardRef, useMemo } from "react";
+   import React, { forwardRef, useCallback, useMemo, useState } from "react";
    import styled from "styled-components";
    import { useId } from "@zendeskgarden/container-utilities";
    import { focusStyles } from "@zendeskgarden/react-theming";
    import { LG, MD, Span } from "@zendeskgarden/react-typography";
    import { Modal } from "@zendeskgarden/react-modals";
    import { Button } from "@zendeskgarden/react-buttons";
+   import { Progress } from "@zendeskgarden/react-loaders";
 
    const FocusableHeading = styled(LG)`
      ${({ theme }) => focusStyles({ theme })}
@@ -776,7 +804,7 @@ export default MultiScreenModal;
      const progressId = useId();
 
      const screenProgress = useMemo(() => {
-       return 100 - (activeScreenIndex / screens.length) * 100;
+       return ((activeScreenIndex + 1) / screens.length) * 100;
      }, [activeScreenIndex]);
 
      const handleNext = () => {
@@ -789,23 +817,23 @@ export default MultiScreenModal;
 
      return (
        <Modal>
+         <Modal.Header>
+           <Span tag="h2" hidden>
+             Set up web widget
+           </Span>
+           <div>
+             <MD id={progressId}>Customize</MD>
+             <Progress aria-labelledby={progressId} value={screenProgress} />
+           </div>
+         </Modal.Header>
          <Modal.Body>
-           <Modal.Header>
-             <Span tag="h2" hidden>
-               Set up web widget
-             </Span>
-             <div>
-               <MD id={progressId}>Customize</MD>
-               <Progress aria-labelledby={progressId} value={screenProgress} />
-             </div>
-           </Modal.Header>
            <ActiveScreen ref={headingRef} />
-           <Modal.Footer>
-             {activeScreenIndex < screens.length && (
-               <Button onClick={handleNext}>Next</Button>
-             )}
-           </Modal.Footer>
          </Modal.Body>
+         <Modal.Footer>
+           {activeScreenIndex < screens.length - 1 && (
+             <Button onClick={handleNext}>Next</Button>
+           )}
+         </Modal.Footer>
        </Modal>
      );
    };
@@ -944,4 +972,4 @@ export default DashboardPage;
 
 ## Related patterns
 
-**Visually-hidden text**: Sections often need headings for screen reader navigation when the visual design doesn't show one. Read [visually-hidden-text.md](./visually-hidden-text.md) now for guidance on using `<Span hidden as="h2">` (Garden ^8.74.0) or creating a custom `<VisuallyHidden>` component.
+**Visually-hidden text**: Sections often need headings for screen reader navigation when the visual design doesn't show one. Read [visually-hidden-text.md](./visually-hidden-text.md) now for guidance on using `<Span hidden tag="h2">` (Garden v8.74+) or creating a custom `<VisuallyHidden>` component.

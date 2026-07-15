@@ -12,10 +12,13 @@ When you encounter a menu containing navigation links, you should recommend:
 - The menu button must have an accessible name (use `aria-label` for icon-only buttons)
 - **Links inside a menu are still navigation links** — even though they're wrapped in a menu component, they navigate to different pages
 
-When implementing this pattern, you should check the Garden version requirements:
+When implementing this pattern, check the Garden version requirements:
 
-- If Garden ^9.7.0 is available (preferred): Use `@zendeskgarden/react-dropdowns` (not `.legacy`). Navigation link support was added in v9.7.0, implementing the [WAI-ARIA Menu Button Pattern for links](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/). When an `Item` has an `href` prop, it renders as an anchor element with `role="menuitem"` inside a `<ul role="menu">`.
-- If Garden ^9.7.0 is not available: Encourage upgrading to Garden ^9.7.0 to use the built-in navigation link support in `@zendeskgarden/react-dropdowns`. As a last resort, if upgrading is not possible, use the `useMenu` hook from `@zendeskgarden/container-menu` (requires ^1.0.0 for href support) to build a custom navigation menu that follows the APG pattern.
+- With Garden v9.7+ (preferred): Use `@zendeskgarden/react-dropdowns`
+  (not `.legacy`). An `Item` with `href` renders as a link in the menu.
+- With Garden older than v9.7: recommend upgrading. If that is not possible,
+  use ordinary links in a labeled `<nav>` rather than adding an unverified
+  low-level container dependency or simulating links with `onChange`.
 
 ## Examples
 
@@ -28,7 +31,7 @@ When implementing this pattern, you should check the Garden version requirements
 ```tsx
 import React from "react";
 import { Tooltip } from "@zendeskgarden/react-tooltips";
-import { Menu, Item, Separator } from "@zendeskgarden/react-dropdowns";
+import { Menu, Item } from "@zendeskgarden/react-dropdowns";
 import { IconButton } from "@zendeskgarden/react-buttons";
 import { ReactComponent as UserIcon } from "@zendeskgarden/svg-icons/src/16/user-solo-fill.svg";
 import { translate as t } from "utils/i18n";
@@ -39,7 +42,6 @@ const UserAccountMenu = ({ user }) => {
       profile: `/users/${user.id}`,
       settings: "/settings",
       preferences: "/preferences",
-      logout: "/logout",
     };
     window.location.href = routes[value];
   };
@@ -47,8 +49,12 @@ const UserAccountMenu = ({ user }) => {
   return (
     <Menu
       button={(props) => (
-        <Tooltip content={t("txt.navigation.user_menu"} isLabel>
-          <IconButton {...props}>
+        <Tooltip content={t("txt.navigation.user_menu")}>
+          <IconButton
+            {...props}
+            aria-label={t("txt.navigation.user_menu")}
+            aria-describedby={undefined}
+          >
             <UserIcon aria-hidden="true" />
           </IconButton>
         </Tooltip>
@@ -58,8 +64,6 @@ const UserAccountMenu = ({ user }) => {
       <Item value="profile">{t("txt.navigation.my_profile")}</Item>
       <Item value="settings">{t("txt.navigation.account_settings")}</Item>
       <Item value="preferences">{t("txt.navigation.preferences")}</Item>
-      <Separator />
-      <Item value="logout">{t("txt.navigation.sign_out")}</Item>
     </Menu>
   );
 };
@@ -71,36 +75,39 @@ export default UserAccountMenu;
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
-1. **Navigation links implemented as menu items without href** (WCAG 2.2 SC 1.3.1 Info and Relationships; WCAG 2.2 SC 4.1.2 Name, Role, Value)
+1. **Navigation destinations do not use native links**
    - Using `onChange` with `window.location.href` makes these menu items behave like navigation links, but screen readers announce them as generic menu items without exposing link semantics
    - Users cannot right-click to open in a new tab, copy the link URL, or use standard browser navigation features
    - Search engines cannot discover these navigation destinations
+   - This is not automatically a WCAG failure when the menu remains fully
+     operable, but native links provide more robust semantics and browser
+     behavior for destinations.
 
-   **Fix if Garden ^9.7.0 is available (preferred)**: Add the `href` prop to each `<Item>` component:
+   **Fix with Garden v9.7+ (preferred)**: Add the `href` prop to each navigation `<Item>`:
 
    ```tsx
    import React from "react";
-   import { Menu, Item, Separator } from "@zendeskgarden/react-dropdowns";
-   import { Button } from "@zendeskgarden/react-buttons";
-   import { Avatar } from "@zendeskgarden/react-avatars";
+   import { Tooltip } from "@zendeskgarden/react-tooltips";
+   import { Menu, Item } from "@zendeskgarden/react-dropdowns";
+   import { IconButton } from "@zendeskgarden/react-buttons";
+   import { ReactComponent as UserIcon } from "@zendeskgarden/svg-icons/src/16/user-solo-fill.svg";
    import { translate as t } from "utils/i18n";
 
    const UserAccountMenu = ({ user }) => {
      return (
        <Menu
          button={(props) => (
-           <Button
-             {...props}
-             isBasic
-             aria-label={t("txt.navigation.user_menu", { name: user.name })}
-           >
-             <Avatar size="small">
-               <img src={user.avatarUrl} alt="" />
-             </Avatar>
-             <Button.Text>{user.name}</Button.Text>
-           </Button>
+           <Tooltip content={t("txt.navigation.user_menu")}>
+             <IconButton
+               {...props}
+               aria-label={t("txt.navigation.user_menu")}
+               aria-describedby={undefined}
+             >
+               <UserIcon aria-hidden="true" />
+             </IconButton>
+           </Tooltip>
          )}
        >
          <Item value="profile" href={`/users/${user.id}`}>
@@ -112,10 +119,6 @@ export default UserAccountMenu;
          <Item value="preferences" href="/preferences">
            {t("txt.navigation.preferences")}
          </Item>
-         <Separator />
-         <Item value="logout" href="/logout">
-           {t("txt.navigation.sign_out")}
-         </Item>
        </Menu>
      );
    };
@@ -125,8 +128,9 @@ export default UserAccountMenu;
 
    **Important**: When an `<Item>` has an `href` prop, Garden automatically renders it as an anchor element with `role="menuitem"` inside a `<ul role="menu">`, following the [WAI-ARIA Menu Button Pattern for links](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/). This preserves standard link behavior (right-click, new tab, URL preview) while maintaining the menu interaction pattern. Remove the `onChange` handler entirely; navigation is handled by the browser's native link behavior.
 
-   **Fix if Garden ^9.7.0 is not available**: I recommend upgrading to Garden ^9.7.0 to use the built-in navigation link support in `@zendeskgarden/react-dropdowns`. This provides the best accessibility and maintainability.
-
-   As a last resort, if upgrading is not possible, you can use the `useMenu` hook from `@zendeskgarden/container-menu` (requires ^1.0.0 for href support) to build a custom navigation menu that follows the [WAI-ARIA Navigation Menu Button Example](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/examples/menu-button-links/). See the [useMenu documentation](https://github.com/zendeskgarden/react-containers/tree/main/packages/menu) for implementation details.
+   **Fix with Garden older than v9.7**: Upgrade to Garden v9.7+ or render
+   ordinary links in a labeled `<nav>`. Keep actions such as "Sign out" as
+   actions; do not give them an `href` unless they truly navigate with normal
+   link behavior.
 
 "

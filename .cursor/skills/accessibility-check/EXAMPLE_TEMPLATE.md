@@ -36,27 +36,31 @@ Examples: (WCAG 2.2 SC 1.3.1 Info and Relationships)
          (WCAG 2.2 SC 4.1.2 Name, Role, Value)
          (WCAG 2.2 SC 2.4.4 Link Purpose in Context)
 
+State the conformance level when it matters. The skill targets AA. SC 2.4.8
+Location and SC 2.5.5 Target Size (Enhanced, 44 by 44 CSS pixels) are AAA;
+SC 2.5.8 Target Size (Minimum, 24 by 24 CSS pixels or an exception) is AA.
+Do not cite the former Parsing criterion, which was removed in WCAG 2.2.
+
 **Version Conditionals**:
-  If Garden ^X.Y.Z is available (preferred): [explanation]
-  If Garden ^X.Y.Z is not available: [explanation]
+  With Garden vX.Y+ (preferred): [explanation]
+  With Garden older than vX.Y: [fallback explanation]
 
 **Code Block Languages**: tsx, jsx, css, html
 
 **Scope & Philosophy: HOW vs WHY**
 
 Garden skill examples focus on implementation patterns with Garden components.
-Specialist agents (like live-region-controller, aria-specialist) handle conceptual
-"why" questions about ARIA patterns, WCAG requirements, and when to use specific attributes.
+Establish the correct semantic or ARIA pattern before applying a Garden API.
+Explain enough of the user impact and standard to justify the recommendation.
+If the pattern or Garden behavior cannot be verified, say so and require a
+runtime/manual check instead of inventing a handoff.
 
 In your examples:
 - ✅ SHOW: How to implement with Garden components (`<Span hidden role="status">`)
 - ✅ SHOW: What ARIA attributes to use in the code
 - ✅ SHOW: Garden-specific patterns and version conditionals
-- ❌ DON'T EXPLAIN: Why role="status" vs role="alert" (specialist's domain)
-- ❌ DON'T EXPLAIN: Deep WCAG interpretation (specialist's domain)
-- ❌ DON'T EXPLAIN: When to use live regions vs focus management (specialist's domain)
-
-The specialist agents provide the "what you need," your example shows "how to build it with Garden."
+- ✅ EXPLAIN: Why the chosen semantics affect users and when an alternative fits
+- ❌ DON'T CLAIM: Conformance or assistive-technology support without evidence
 
 **Intro Tone**:
 - For audit/review: "You are reviewing instances of..."
@@ -154,9 +158,9 @@ REQUIRED SECTION - Implementation
 This section explains how to build the pattern correctly with Garden components.
 Each concept has an intro line followed by bullets.
 
-VOICE: Use second person ("you") to address Claude directly. This makes it clear that
-the Implementation section is "instructions for Claude about how to guide developers"
-rather than code to show users. The Examples section shows what Claude should say to users.
+VOICE: Use second person ("you") to address the agent directly. This makes it clear that
+the Implementation section contains instructions for guiding developers rather
+than code to show users. The Examples section shows what the agent should say.
 
 Examples of second-person voice:
 - "When you encounter this pattern, recommend..."
@@ -172,7 +176,7 @@ Avoid imperative/third person like:
 
 <!-- How to implement correctly, including Garden version constraints.
 Each concept has an intro line followed by bullets.
-Use second person ("you") to address Claude. -->
+Use second person ("you") to address the agent. -->
 
 When you encounter this pattern, you should recommend:
 
@@ -181,8 +185,8 @@ When you encounter this pattern, you should recommend:
 
 When implementing this pattern, you should guide developers to:
 
-- If Garden ^{{VERSION}} is available: {{guidance}}
-- If Garden ^{{VERSION}} is not available: {{fallback guidance}}
+- With Garden v{{VERSION}}+: {{guidance}}
+- With Garden older than v{{VERSION}}: {{fallback guidance}}
 
 <!-- =========================================================================
 REQUIRED SECTION - Examples

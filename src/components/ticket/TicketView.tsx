@@ -51,6 +51,7 @@ import { MOCK_APPROVALS } from "./approvalsData";
 import OrchestratedWorkspace from "./OrchestratedWorkspace";
 import type { AttachmentTileFile } from "./AttachmentTileGrid";
 import { getScheduleConflict } from "../scheduleConflicts";
+import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 
 // Flora exposes these as compound subcomponents of Modal.
 const ModalHeader = Modal.Header;
@@ -384,6 +385,14 @@ const INITIAL_TASKS: Task[] = [
     isAdHoc: false,
     stage: null, // No stage - cross-cutting concern
   },
+  ...DRAFT_TASK_PHASES["Rolled back"].map((task, index) => ({
+    id: 30000 + index,
+    title: task.title,
+    description: task.description,
+    completed: false,
+    isAdHoc: false,
+    stage: null,
+  })),
 ];
 
 // Approvals are preselected by the playbook, so a Draft always starts with a
@@ -474,6 +483,12 @@ function TicketViewBody({
   );
   const [showSummary, setShowSummary] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const arePhaseTasksComplete = (phase: string) =>
+    (DRAFT_TASK_PHASES[phase] ?? []).every((plannedTask) =>
+      tasks.some(
+        (task) => task.title === plannedTask.title && task.completed,
+      ),
+    );
   // Draft starts with an empty task list — the requester adds their own tasks,
   // which carry forward as the change moves through the next stages.
   const [draftTasks, setDraftTasks] = useState<Task[]>([]);
@@ -730,9 +745,26 @@ function TicketViewBody({
       return;
     }
 
-    // Close after a rollback finalizes straight away — the rollback reason is
-    // already captured and shown in the banner, so there's nothing more to ask.
+    // A rollback can only be finalized after every rollback task is complete.
     if (action === "close") {
+      if (!arePhaseTasksComplete("Rolled back")) {
+        addToast(
+          ({ close }) => (
+            <Notification type="error" style={{ maxWidth: 380 }}>
+              <Notification.Title>
+                Change request couldn't be canceled
+              </Notification.Title>
+              <Notification.Paragraph>
+                Complete all rollback tasks before canceling the change request.
+              </Notification.Paragraph>
+              <Notification.Close aria-label="Close" onClick={close} />
+            </Notification>
+          ),
+          { placement: "top-end" },
+        );
+        return;
+      }
+
       setClosedAfterRollback(true);
       showChangeManagementPanel();
       return;
@@ -740,7 +772,7 @@ function TicketViewBody({
 
     // Review → Closed: close immediately once validation passes.
     if (action === "complete") {
-      const allTasksDone = tasks.every((task) => task.completed);
+      const allTasksDone = arePhaseTasksComplete("Review");
 
       if (allTasksDone) {
         setCurrentStatus("Closed");
@@ -830,7 +862,7 @@ function TicketViewBody({
 
     // Implementation → Review: require every task completed.
     if (action === "review") {
-      const allTasksDone = stageTasks.every((task) => task.completed);
+      const allTasksDone = arePhaseTasksComplete("Implementation");
 
       if (allTasksDone) {
         setPendingSubmit("review");
@@ -1258,8 +1290,8 @@ function TicketViewBody({
           </ModalHeader>
           <ModalBody>
             <MD style={{ marginBottom: 16 }}>
-              Rolling back reverts this change to its last stable state and
-              reopens its tasks.
+              Rolling back reverts this change to its last stable state.
+              Complete all rollback tasks before submitting to cancel.
             </MD>
             <Field>
               <Field.Label>Reason for rolling back</Field.Label>

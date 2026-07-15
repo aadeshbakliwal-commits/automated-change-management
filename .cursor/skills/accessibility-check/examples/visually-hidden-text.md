@@ -13,8 +13,9 @@ When you identify content that is conveyed visually but not explicitly stated in
 
 When implementing this pattern, guide developers to use the appropriate component based on Garden version:
 
-- If Garden ^8.74.0 is available: Use the `<Span hidden>` component
-- If Garden ^8.74.0 is not available: Use or create a shared `<VisuallyHidden>` component in the codebase
+- With Garden v8.74+: Use the `<Span hidden>` component.
+- With Garden older than v8.74: Use or create a shared
+  `<VisuallyHidden>` component in the codebase.
 
 ## Examples
 
@@ -30,7 +31,7 @@ import styled from "styled-components";
 import { Button } from "@zendeskgarden/react-buttons";
 import { translate as t } from "utils/i18n";
 
-const VisuallyHiddenText = styled.div`
+const VisuallyHiddenText = styled.span`
   display: none;
 `;
 
@@ -96,7 +97,7 @@ Translation keys:
 1. **Using display: none to hide content** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - Elements with `display: none` are completely hidden from the accessibility tree. Screen readers will not announce "(starts a new conversation with Copilot)" at all. Use the visually-hidden pattern instead.
 
-   **Fix if Garden ^8.74.0 is available (preferred)**: Use Garden's `<Span hidden>` which uses the visually-hidden pattern (accessible to screen readers):
+   **Fix with Garden v8.74+ (preferred)**: Use Garden's `<Span hidden>` which uses the visually-hidden pattern (accessible to screen readers):
 
    ```tsx
    import React from "react";
@@ -126,7 +127,7 @@ Translation keys:
    export default QuickPrompts;
    ```
 
-   **Fix if Garden ^8.74.0 is not available**: Use or create a shared `<VisuallyHidden>` component:
+   **Fix with Garden older than v8.74**: Use or create a shared `<VisuallyHidden>` component:
 
    ```tsx
    import React from "react";
@@ -176,7 +177,7 @@ const WorkListItem = () => {
       </Anchor>
       <MD>Open</MD>
       <MD>Conversation ended</MD>
-      <MD tag="time" datetime="2026-03-31T19:17:44.000Z">
+      <MD tag="time" dateTime="2026-03-31T19:17:44.000Z">
         Mar 31, 2026 5:44 pm
       </MD>
       <MD>#376</MD>
@@ -196,7 +197,7 @@ export default WorkListItem;
 1. **Missing terms** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - Visual relationships between labels and values are implied by design but not explicit in the markup. Screen reader users won't have the context to understand what each value represents.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add visually-hidden keys with the Garden `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Add visually-hidden keys with the Garden `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -226,7 +227,7 @@ export default WorkListItem;
          </div>
          <div>
            <Span hidden>Last message timestamp:</Span>
-           <MD tag="time" datetime="2026-03-31T19:17:44.000Z">
+           <MD tag="time" dateTime="2026-03-31T19:17:44.000Z">
              Mar 31, 2026 5:44 pm
            </MD>
          </div>
@@ -241,7 +242,7 @@ export default WorkListItem;
    export default WorkListItem;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use or create a shared `<VisuallyHidden>` component and then use it to add visually-hidden keys:
+   **Fix with Garden older than v8.74**: Use or create a shared `<VisuallyHidden>` component and then use it to add visually-hidden keys:
 
    ```tsx
    import React from "react";
@@ -272,7 +273,7 @@ export default WorkListItem;
          </div>
          <div>
            <VisuallyHidden>Last message timestamp:</VisuallyHidden>
-           <MD tag="time" datetime="2026-03-31T19:17:44.000Z">
+           <MD tag="time" dateTime="2026-03-31T19:17:44.000Z">
              Mar 31, 2026 5:44 pm
            </MD>
          </div>
@@ -338,7 +339,7 @@ export default ChatLog;
 1. **Missing sender name** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - Sender identity is implied through visual design but not explicit in the markup. Screen reader users need explicit identification to distinguish between different speakers in the conversation.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add the message sender's name with the Garden `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Add the message sender's name with the Garden `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -380,7 +381,7 @@ export default ChatLog;
    export default ChatLog;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use or create a shared `<VisuallyHidden>` component:
+   **Fix with Garden older than v8.74**: Use or create a shared `<VisuallyHidden>` component:
 
    ```tsx
    import React from "react";
@@ -437,11 +438,11 @@ export default ChatLog;
 
 ```tsx
 import React from 'react';
-import styled from 'styled-components`;
+import styled from 'styled-components';
 import { Button } from "@zendeskgarden/react-buttons";
 import { translate as t } from "utils/i18n";
 
-const VisuallyHidden = styled.div`
+const VisuallyHidden = styled.span`
   position: absolute;
   width: 1px;
   height: 1px;
@@ -451,7 +452,7 @@ const VisuallyHidden = styled.div`
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-`
+`;
 
 const QuickPrompts = () => {
   return (
@@ -515,7 +516,7 @@ Translation keys:
 1. **Not using Garden components**
    - The code creates a custom visually-hidden component instead of using Garden's built-in component. Using Garden components ensures consistency with the design system.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Replace the custom component with Garden's `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Replace the custom component with Garden's `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -545,7 +546,9 @@ Translation keys:
    export default QuickPrompts;
    ```
 
-   **If Garden package is not ^8.74.0**: Upgrade Garden to access the `<Span hidden>` component.
+   **With Garden older than v8.74**: Reuse the codebase's shared
+   `<VisuallyHidden>` component, or upgrade Garden before adopting
+   `<Span hidden>`.
 
 "
 

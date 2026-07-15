@@ -32,10 +32,13 @@ import ProductVoiceIcon from '@zendesk-ui/assets/icons/20px/product-voice.svg?re
 import ProductAnalyticsIcon from '@zendesk-ui/assets/icons/20px/product-analytics.svg?react';
 import ProductAdminCenterIcon from '@zendesk-ui/assets/icons/20px/product-admin-center.svg?react';
 
+const IS_CUSTOMER_BUILD = import.meta.env.MODE === 'customer';
+
 interface GlobalNavProps {
   children: ReactNode;
   versionButton?: ReactNode;
   onProductSwitch?: (product: string) => void;
+  isCustomerDemo?: boolean;
 }
 
 // Shared "Add" menu options — used by both the header Add button (no tabs) and
@@ -50,7 +53,12 @@ export const ADD_MENU_ITEMS = [
   { value: 'change-request', label: 'Change request' },
 ];
 
-export default function GlobalNav({ children, versionButton, onProductSwitch }: GlobalNavProps) {
+export default function GlobalNav({
+  children,
+  versionButton,
+  onProductSwitch,
+  isCustomerDemo = false,
+}: GlobalNavProps) {
   const [selectedNavItem, setSelectedNavItem] = useState('change-requests');
   const [tabs, setTabs] = useState<Array<{ id: string; name: string; preview: string; icon: React.ReactNode }>>([]);
   const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
@@ -97,15 +105,34 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
     }
   };
 
-  const products = [
-    { value: 'support', label: 'Support', href: '#', icon: <ProductSupportIcon />, isSelected: true },
-    { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
-    { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
-    { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
-    { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
-    { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
-    { value: 'admin-center', label: 'Admin center', icon: <ProductAdminCenterIcon />, onClick: () => handleProductChange('admin-center') },
-  ];
+  const customerMode = IS_CUSTOMER_BUILD || isCustomerDemo;
+  const supportProduct = {
+    value: 'support',
+    label: 'Support',
+    href: '#',
+    icon: <ProductSupportIcon />,
+    isSelected: true,
+  };
+  const adminProduct = {
+    value: 'admin-center',
+    label: 'Admin center',
+    icon: <ProductAdminCenterIcon />,
+    onClick: () => handleProductChange('admin-center'),
+  };
+  const products = customerMode
+    ? [supportProduct, adminProduct]
+    : [
+        supportProduct,
+        { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
+        { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
+        { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
+        { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
+        { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
+        adminProduct,
+      ];
+  const addMenuItems = customerMode
+    ? ADD_MENU_ITEMS.filter((item) => item.value === 'change-request')
+    : ADD_MENU_ITEMS;
 
   return (
     <Product locale="en-US" products={products}>
@@ -125,7 +152,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
                 )}
               >
                 <Header.MenuItemGroup legend="New">
-                  {ADD_MENU_ITEMS.map((item) => (
+                  {addMenuItems.map((item) => (
                     <Header.MenuItem
                       key={item.value}
                       value={item.value}
@@ -142,7 +169,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
               selectedTabId={selectedTabId}
               onSelectTab={setSelectedTabId}
               onCloseTab={handleCloseTab}
-              addMenuItems={ADD_MENU_ITEMS}
+              addMenuItems={addMenuItems}
               onAddSelect={handleAddMenuSelect}
             />
           </>
@@ -155,7 +182,7 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
         <Header.IconButton tooltip="Help">
           <HelpIcon />
         </Header.IconButton>
-        <ProfileMenu name="User Name" status="available">
+        <ProfileMenu name={customerMode ? "Demo user" : "User Name"} status="available">
           <ProfileMenu.Item value="profile">Profile</ProfileMenu.Item>
           <ProfileMenu.Item value="settings">Settings</ProfileMenu.Item>
           <ProfileMenu.Item value="signout">Sign out</ProfileMenu.Item>
@@ -164,53 +191,57 @@ export default function GlobalNav({ children, versionButton, onProductSwitch }: 
 
       {/* Main Navigation */}
       <Nav>
-        <Nav.Item
-          icon={<HomeIcon />}
-          isCurrent={selectedNavItem === 'home'}
-          onAction={() => setSelectedNavItem('home')}
-        >
-          Home
-        </Nav.Item>
+        {!customerMode && (
+          <>
+            <Nav.Item
+              icon={<HomeIcon />}
+              isCurrent={selectedNavItem === 'home'}
+              onAction={() => setSelectedNavItem('home')}
+            >
+              Home
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<InboxIcon />}
-          isCurrent={selectedNavItem === 'views'}
-          onAction={() => setSelectedNavItem('views')}
-        >
-          Views
-        </Nav.Item>
+            <Nav.Item
+              icon={<InboxIcon />}
+              isCurrent={selectedNavItem === 'views'}
+              onAction={() => setSelectedNavItem('views')}
+            >
+              Views
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<PeopleIcon />}
-          isCurrent={selectedNavItem === 'customers'}
-          onAction={() => setSelectedNavItem('customers')}
-        >
-          Customers
-        </Nav.Item>
+            <Nav.Item
+              icon={<PeopleIcon />}
+              isCurrent={selectedNavItem === 'customers'}
+              onAction={() => setSelectedNavItem('customers')}
+            >
+              Customers
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<BuildingIcon />}
-          isCurrent={selectedNavItem === 'organizations'}
-          onAction={() => setSelectedNavItem('organizations')}
-        >
-          Organizations
-        </Nav.Item>
+            <Nav.Item
+              icon={<BuildingIcon />}
+              isCurrent={selectedNavItem === 'organizations'}
+              onAction={() => setSelectedNavItem('organizations')}
+            >
+              Organizations
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<ShapesIcon />}
-          isCurrent={selectedNavItem === 'custom-objects'}
-          onAction={() => setSelectedNavItem('custom-objects')}
-        >
-          Custom objects
-        </Nav.Item>
+            <Nav.Item
+              icon={<ShapesIcon />}
+              isCurrent={selectedNavItem === 'custom-objects'}
+              onAction={() => setSelectedNavItem('custom-objects')}
+            >
+              Custom objects
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<FoldersIcon />}
-          isCurrent={selectedNavItem === 'asset-management'}
-          onAction={() => setSelectedNavItem('asset-management')}
-        >
-          Asset management
-        </Nav.Item>
+            <Nav.Item
+              icon={<FoldersIcon />}
+              isCurrent={selectedNavItem === 'asset-management'}
+              onAction={() => setSelectedNavItem('asset-management')}
+            >
+              Asset management
+            </Nav.Item>
+          </>
+        )}
 
         <Nav.Item
           icon={<ChangeManagementIcon />}

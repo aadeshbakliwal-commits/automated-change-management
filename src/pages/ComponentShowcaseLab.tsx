@@ -23,6 +23,10 @@ import {
   type ApprovalRequestsWidgetLayout,
   type TasksWidgetState,
 } from "../components/ticket/WorkflowWidgets";
+import {
+  DraftTaskPlanWidget,
+  getDraftPlannedPhases,
+} from "../components/ticket/DraftTaskPlanWidget";
 import { MOCK_APPROVALS } from "../components/ticket/approvalsData";
 import type { ApprovalDraft } from "../components/ticket/ApprovalRequestsList";
 import {
@@ -119,6 +123,19 @@ const PolicyPreview = styled(Preview)`
   padding: 32px 40px 48px;
 `;
 
+const PlannedTaskExamples = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+`;
+
+const PlannedTaskExampleLabel = styled(SM)`
+  display: block;
+  margin: 0 0 8px;
+  color: ${PALETTE.grey[700]};
+  font-weight: 600;
+`;
+
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
   approvers: MOCK_APPROVALS.slice(0, 3).map((approval) => ({
     name: approval.title,
@@ -135,12 +152,36 @@ const scheduleLabels: Record<ScheduleTimelineVariant, string> = {
   conflict: "Conflict",
 };
 
+type ScheduleTimingState = "upcoming" | "progress" | "overdue";
+
+const scheduleTimingLabels: Record<ScheduleTimingState, string> = {
+  upcoming: "Upcoming",
+  progress: "In progress",
+  overdue: "Overdue",
+};
+
+const scheduleTimingReadouts: Record<
+  ScheduleTimingState,
+  { headline: string; value: string; now: number }
+> = {
+  upcoming: { headline: "Starts in", value: "2 days", now: 0.1 },
+  progress: { headline: "Ends in", value: "2 days", now: 0.74 },
+  overdue: { headline: "Overdue by", value: "3 hours", now: 0.92 },
+};
+
 const taskStateLabels: Record<TasksWidgetState, string> = {
   todo: "To do",
   progress: "Progressed (3/8)",
   done: "All done",
   empty: "Empty",
 };
+
+const allPlannedTaskPhases = getDraftPlannedPhases();
+const plannedTaskExamples = [
+  { label: "Basic · 3 planned steps", phases: allPlannedTaskPhases },
+  { label: "1 planned step", phases: allPlannedTaskPhases.slice(0, 1) },
+  { label: "2 planned steps", phases: allPlannedTaskPhases.slice(0, 2) },
+];
 
 const policyLabels: Record<PolicyProcessingState, string> = {
   loading: "Loading",
@@ -155,6 +196,8 @@ export default function ComponentShowcaseLab() {
     useState<ApprovalRequestsWidgetLayout>("stepped");
   const [scheduleVariant, setScheduleVariant] =
     useState<ScheduleTimelineVariant>("conflict");
+  const [scheduleTiming, setScheduleTiming] =
+    useState<ScheduleTimingState>("upcoming");
   const [taskState, setTaskState] = useState<TasksWidgetState>("todo");
   const [policyState, setPolicyState] =
     useState<PolicyProcessingState>("wrong-document");
@@ -275,9 +318,9 @@ export default function ComponentShowcaseLab() {
               <SectionCopy>
                 <SectionTitle>Schedule</SectionTitle>
                 <SectionDescription>
-                  Calendar context for a scheduled change. Variations cover a
-                  clear window, overlapping changes, and a freeze-window
-                  conflict.
+                  Calendar context and timing for a scheduled change. Compare
+                  clear, overlapping, and conflicting windows before, during,
+                  and after the planned time.
                 </SectionDescription>
                 <Source>
                   Source: <Code>ScheduleWidget</Code> and{" "}
@@ -300,12 +343,27 @@ export default function ComponentShowcaseLab() {
                 ),
               )}
             </Controls>
+            <Controls aria-label="Schedule timing variations">
+              <ControlLabel>Timing</ControlLabel>
+              {(
+                Object.keys(scheduleTimingLabels) as ScheduleTimingState[]
+              ).map((timing) => (
+                <ToggleButton
+                  key={timing}
+                  size="small"
+                  isPressed={scheduleTiming === timing}
+                  onClick={() => setScheduleTiming(timing)}
+                >
+                  {scheduleTimingLabels[timing]}
+                </ToggleButton>
+              ))}
+            </Controls>
             <Preview>
               <ScheduleWidget
                 variant={scheduleVariant}
-                headline="Starts in"
-                headlineValue="2 days"
-                now={0.1}
+                headline={scheduleTimingReadouts[scheduleTiming].headline}
+                headlineValue={scheduleTimingReadouts[scheduleTiming].value}
+                now={scheduleTimingReadouts[scheduleTiming].now}
                 onVariantChange={setScheduleVariant}
                 onOpenCalendar={() => undefined}
               />
@@ -351,6 +409,39 @@ export default function ComponentShowcaseLab() {
                 onStateChange={setTaskState}
                 onViewAll={() => undefined}
               />
+            </Preview>
+          </Section>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Planned tasks (Draft)</SectionTitle>
+                <SectionDescription>
+                  Full-width Draft summary of how many tasks are planned for
+                  each upcoming step. Selecting a step opens the Tasks side
+                  panel with that status preselected.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>DraftTaskPlanWidget</Code> and{" "}
+                  <Code>DRAFT_TASK_PHASES</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <Preview>
+              <PlannedTaskExamples>
+                {plannedTaskExamples.map((example) => (
+                  <div key={example.label}>
+                    <PlannedTaskExampleLabel>
+                      {example.label}
+                    </PlannedTaskExampleLabel>
+                    <DraftTaskPlanWidget
+                      plannedPhases={example.phases}
+                      onOpenTasks={() => undefined}
+                      onViewAll={() => undefined}
+                    />
+                  </div>
+                ))}
+              </PlannedTaskExamples>
             </Preview>
           </Section>
 

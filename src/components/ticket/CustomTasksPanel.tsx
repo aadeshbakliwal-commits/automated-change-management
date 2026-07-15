@@ -137,6 +137,10 @@ const TasksEmptyText = styled.div`
   max-width: 320px;
 `;
 
+const TasksEmptyAction = styled.div`
+  margin-top: 20px;
+`;
+
 const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
   position: relative;
   background-color: ${(props) =>
@@ -302,10 +306,14 @@ const LinkedTicketBadge = styled.div`
 `;
 
 export type Stage =
-  | "Review"
+  | "Draft"
+  | "Approvals"
   | "Scheduled"
   | "Implementation"
-  | "Post-Implementation";
+  | "Review"
+  | "Post-Implementation"
+  | "Rolled back"
+  | "Closed";
 
 export interface LinkedTicket {
   ticketNumber: string;
@@ -368,6 +376,7 @@ export default function CustomTasksPanel({
     currentStage === "Approvals"
       ? "Pending approval"
       : currentStage ?? "Draft";
+  const activeStageKey = currentStage ?? "Draft";
 
   const [previewPhase, setPreviewPhase] = useState(
     initialPreviewPhase ?? currentPhaseLabel,
@@ -569,6 +578,7 @@ export default function CustomTasksPanel({
         description: taskDescription,
         completed: false,
         isAdHoc: true,
+        stage: activeStageKey as Stage,
       };
       setTasks([...tasks, newTask]);
       setLastCreatedTaskId(newTask.id);
@@ -862,18 +872,28 @@ export default function CustomTasksPanel({
       : [];
   const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
   const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
-  const visibleTasks: Task[] = hasCurrentPlannedTasks
-    ? currentPlannedTasks.map(
-        (plannedTask, index) =>
-          tasks.find((task) => task.title === plannedTask.title) ?? {
-            id: 10000 + index,
-            title: plannedTask.title,
-            description: plannedTask.description,
-            completed: false,
-            isAdHoc: false,
-          },
-      )
-    : [];
+  const plannedTaskTitles = new Set(
+    currentPlannedTasks.map((plannedTask) => plannedTask.title),
+  );
+  const plannedTasks: Task[] = currentPlannedTasks.map(
+    (plannedTask, index) =>
+      tasks.find((task) => task.title === plannedTask.title) ?? {
+        id: 10000 + index,
+        title: plannedTask.title,
+        description: plannedTask.description,
+        completed: false,
+        isAdHoc: false,
+      },
+  );
+  const activeCustomTasks = tasks.filter(
+    (task) =>
+      task.isAdHoc &&
+      !plannedTaskTitles.has(task.title) &&
+      (task.stage === activeStageKey ||
+        task.stage === null ||
+        task.stage === undefined),
+  );
+  const visibleTasks: Task[] = [...plannedTasks, ...activeCustomTasks];
   const currentTaskCount = visibleTasks.length;
   const isPreviewing = previewPhase !== currentPhaseLabel;
   const previewTasks = DRAFT_TASK_PHASES[previewPhase] ?? [];
@@ -925,7 +945,9 @@ export default function CustomTasksPanel({
         <HeaderContent>
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
-            {!readOnly && !isPreviewing && hasCurrentPlannedTasks && (
+            {!readOnly &&
+              !isPreviewing &&
+              (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
               <IconButton
                 isPill={false}
                 isBasic
@@ -1067,6 +1089,11 @@ export default function CustomTasksPanel({
               ? "You can’t add or manage tasks after a change is closed."
               : "There are no planned tasks for this status."}
           </TasksEmptyText>
+          {currentStage !== "Closed" && (
+            <TasksEmptyAction>
+              <Button onClick={openAddTaskForm}>Add task</Button>
+            </TasksEmptyAction>
+          )}
         </TasksEmpty>
       ) : (
         <>

@@ -11,8 +11,9 @@ When you encounter deleted text, you should ensure screen reader users understan
 
 When implementing this pattern, you should choose the appropriate component for visually-hidden text based on Garden version:
 
-- If Garden ^8.74.0 is available: use the `<Span hidden>` component
-- If Garden ^8.74.0 is not available: use or create a shared `<VisuallyHidden>` component in the codebase
+- With Garden v8.74+: use the `<Span hidden>` component.
+- With Garden older than v8.74: use or create a shared
+  `<VisuallyHidden>` component in the codebase.
 
 ## Examples
 
@@ -53,7 +54,7 @@ export default Component;
 1. **Missing programmatic context** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - "Deleted" state is conveyed only through visual styling. Screen reader users won't have any indication that this text represents deleted content.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -80,7 +81,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use or create a shared visually-hidden component to add extra context:
+   **Fix with Garden older than v8.74**: Use or create a shared visually-hidden component to add extra context:
 
    ```tsx
    import React from "react";
@@ -116,6 +117,7 @@ export default Component;
 
 ```tsx
 import React from "react";
+import styled from "styled-components";
 import { Span } from "@zendeskgarden/react-typography";
 
 const StyledDeletedText = styled(Span)`
@@ -144,7 +146,7 @@ export default Component;
 1. **Missing visually-hidden context** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - While using Garden's `<Span tag="del">` provides semantic meaning, screen reader support for the `<del>` element is poor and inconsistent. Screen reader users may not reliably understand that this text represents deleted content without additional context.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -172,7 +174,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use or create a shared visually-hidden component to add extra context:
+   **Fix with Garden older than v8.74**: Use or create a shared visually-hidden component to add extra context:
 
    ```tsx
    import React from "react";

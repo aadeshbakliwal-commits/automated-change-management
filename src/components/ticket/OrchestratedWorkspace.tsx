@@ -90,6 +90,7 @@ import {
   ScheduleWidget,
   TasksWidget,
 } from "./WorkflowWidgets";
+import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
@@ -379,6 +380,11 @@ const TabListContainer = styled.div`
   }
 `;
 
+const TabLabel = styled.span`
+  display: inline-flex;
+  align-items: center;
+`;
+
 const SummarySection = styled.div`
   padding: 0 20px 16px 20px;
   background: white;
@@ -501,6 +507,16 @@ const CardSection = styled.div`
 
   &:last-child {
     margin-bottom: 0;
+  }
+`;
+
+const DraftOverviewStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  & > * {
+    min-width: 0;
   }
 `;
 
@@ -698,7 +714,7 @@ const StageHeaderInner = styled.div`
   display: flex;
   flex-direction: column;
   /* Flora spacing between a terminal-state banner and the stepper. */
-  gap: 20px;
+  gap: ${(p) => p.theme.space.lg};
 `;
 
 const RequiredIndicator = styled.span`
@@ -1097,6 +1113,9 @@ export default function OrchestratedWorkspace({
     });
   }, [isCommentsOpen]);
   const [resourcesPreviewEmpty, setResourcesPreviewEmpty] = useState(false);
+  const [linkedResourceCount, setLinkedResourceCount] = useState(() =>
+    currentStage === "Draft" ? 0 : LINKED_ITEMS.length,
+  );
   // Draft approval card toggles between sequential steps (Step 1 / Step 2) and a
   // single flat list of approvers, like the Tasks card's state toggle.
   const [draftApprovalStepped, setDraftApprovalStepped] = useState(true);
@@ -1495,7 +1514,7 @@ export default function OrchestratedWorkspace({
     // before the change when upcoming, near the end when ending, past it when
     // overrunning. (The change spans 20%–80% of the width.)
     const readout = isRolledBack
-      ? { headline: "Overran by", value: "3 hours", now: 0.92 }
+      ? { headline: "Overdue by", value: "3 hours", now: 0.92 }
       : currentStage === "Implementation"
         ? { headline: "Ends in", value: "1 hour", now: 0.74 }
         : { headline: "Starts in", value: "2 days", now: 0.1 };
@@ -1833,10 +1852,6 @@ export default function OrchestratedWorkspace({
     );
   };
 
-  // Linked resources count for the tab badge — empty in Draft, seeded otherwise.
-  const linkedResourceCount =
-    currentStage === "Draft" ? 0 : LINKED_ITEMS.length;
-
   return (
     <FullHeightTabs>
       <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
@@ -1855,17 +1870,19 @@ export default function OrchestratedWorkspace({
           <Tabs.TabList>
             <Tabs.Tab item="details">Details</Tabs.Tab>
             <Tabs.Tab item="linked">
-              Linked resources
-              {linkedResourceCount > 0 && (
-                <Tag
-                  size="small"
-                  hue="grey"
-                  isPill
-                  style={{ marginLeft: "8px" }}
-                >
-                  <span>{linkedResourceCount}</span>
-                </Tag>
-              )}
+              <TabLabel>
+                Linked resources
+                {linkedResourceCount > 0 && (
+                  <Tag
+                    size="small"
+                    hue="grey"
+                    isPill
+                    style={{ marginLeft: "8px" }}
+                  >
+                    <span>{linkedResourceCount}</span>
+                  </Tag>
+                )}
+              </TabLabel>
             </Tabs.Tab>
             <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
           </Tabs.TabList>
@@ -1961,14 +1978,20 @@ export default function OrchestratedWorkspace({
                     the approvers between sequential steps and a single list. */}
                 {isEditableDraft && approvalDraft && (
                   <CardSection>
-                    <ApprovalRequestWidget
-                      approvalDraft={approvalDraft}
-                      layout={draftApprovalStepped ? "stepped" : "single"}
-                      onLayoutChange={(layout) =>
-                        setDraftApprovalStepped(layout === "stepped")
-                      }
-                      onEdit={onOpenApprovals}
-                    />
+                    <DraftOverviewStack>
+                      <ApprovalRequestWidget
+                        approvalDraft={approvalDraft}
+                        layout={draftApprovalStepped ? "stepped" : "single"}
+                        onLayoutChange={(layout) =>
+                          setDraftApprovalStepped(layout === "stepped")
+                        }
+                        onEdit={onOpenApprovals}
+                      />
+                      <DraftTaskPlanWidget
+                        onOpenTasks={onOpenTasksPanel}
+                        onViewAll={() => onOpenTasksPanel()}
+                      />
+                    </DraftOverviewStack>
                   </CardSection>
                 )}
 
@@ -2028,11 +2051,10 @@ export default function OrchestratedWorkspace({
                 )}
 
                 {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
-                    request box. A divider separates it, except in the Closed
-                    stage. */}
+                    request box. Terminal states don't show a divider. */}
                 {currentStage !== "Draft" && (
                   <>
-                    {currentStage !== "Closed" && !isCanceled && (
+                    {currentStage !== "Closed" && !stepperTruncated && (
                       <SectionDivider />
                     )}
                     {renderDescriptionSection()}
@@ -2120,6 +2142,7 @@ export default function OrchestratedWorkspace({
                   isPage
                   isDraft={currentStage === "Draft"}
                   readOnly={isCanceled}
+                  onCountChange={setLinkedResourceCount}
                 />
               </TabsContainer>
             </TabContent>

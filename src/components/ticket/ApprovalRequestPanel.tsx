@@ -234,13 +234,13 @@ export default function ApprovalRequestPanel({
   const comments = [
     {
       id: 1,
-      author: "Don Ton",
+      author: "Morgan Example",
       time: "Apr 11 at 5:32 AM",
       text: "hello",
     },
     {
       id: 2,
-      author: "Don Ton",
+      author: "Morgan Example",
       time: "Apr 11 at 5:32 AM",
       text: "test test",
     },
@@ -276,7 +276,7 @@ export default function ApprovalRequestPanel({
         <MetadataSection>
           <MetadataRow>
             <MetadataLabel>Sent by</MetadataLabel>
-            <MetadataValue>Don Ton</MetadataValue>
+            <MetadataValue>Morgan Example</MetadataValue>
           </MetadataRow>
 
           <MetadataRow>

@@ -11,7 +11,6 @@ import FilePdfIcon from "@zendesk-ui/assets/icons/20px/file-pdf-fill.svg?react";
 import DownloadIcon from "@zendesk-ui/assets/icons/20px/cloud-arrow-down-fill.svg?react";
 // Flora's icon library has no eye/preview metaphor yet — Garden fallback.
 import PreviewIcon from "@zendeskgarden/svg-icons/src/16/eye-stroke.svg?react";
-import ImagePreview from "../../../screenshots/change-policy-full.png";
 
 export type AttachmentTileType =
   | "image"
@@ -73,13 +72,6 @@ const Preview = styled.div`
   overflow: hidden;
   background: ${PALETTE.grey[100]};
   border-bottom: 1px solid ${PALETTE.grey[200]};
-`;
-
-const ImageThumbnail = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
 `;
 
 const PdfThumbnail = styled.div`
@@ -203,7 +195,7 @@ export default function AttachmentTileGrid({
                 <PdfLines />
               </PdfThumbnail>
             ) : file.type === "image" ? (
-              <ImageThumbnail src={ImagePreview} alt="" />
+              <ExtensionLabel>Image</ExtensionLabel>
             ) : (
               <ExtensionLabel>{extensionFromName(file.name)}</ExtensionLabel>
             )}

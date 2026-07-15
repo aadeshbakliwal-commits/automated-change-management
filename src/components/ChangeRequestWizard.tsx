@@ -833,7 +833,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                       style={{ marginBottom: DEFAULT_THEME.space.lg }}
                     >
                       <Alert.Title>Scheduling conflict</Alert.Title>
-                      This time overlaps with {scheduleConflict.name}. Select a different slot or adjust the planned start and end.
+                      The selected time conflicts with another scheduled change or window. Select a different time or adjust the planned start and end.
                     </Alert>
                   )}
 

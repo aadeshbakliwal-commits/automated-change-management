@@ -384,10 +384,12 @@ export default function LinkedResourcesPanel({
   isDraft = false,
   isPage = false,
   readOnly = false,
+  onCountChange,
 }: {
   isDraft?: boolean;
   isPage?: boolean;
   readOnly?: boolean;
+  onCountChange?: (count: number) => void;
 }) {
   const [items, setItems] = useState<LinkedItem[]>(isDraft ? [] : LINKED_ITEMS);
   const [addType, setAddType] = useState<ResourceKey | null>(null);
@@ -417,6 +419,10 @@ export default function LinkedResourcesPanel({
       );
     }
   }, [isDraft]);
+
+  useEffect(() => {
+    onCountChange?.(items.length);
+  }, [items.length, onCountChange]);
 
   const resetAdd = () => {
     setAddType(null);
