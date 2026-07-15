@@ -700,18 +700,18 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Modal onClose={() => setPlaybookToDeactivate(null)}>
           <Modal.Header isDanger>Deactivate playbook</Modal.Header>
           <Modal.Body>
-            Are you sure you want to deactivate the “{playbookToDeactivate.name}” playbook?
-            It will no longer be available for new change requests. You can reactivate it later.
+            If you deactivate, this playbook won't be available for new change requests.
+            This isn't permanent. You can reactivate it later.
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>
               <Button isBasic onClick={() => setPlaybookToDeactivate(null)}>
-                No, keep active
+                Cancel
               </Button>
             </Modal.FooterItem>
             <Modal.FooterItem>
               <Button isPrimary isDanger onClick={handleConfirmDeactivate}>
-                Yes, deactivate
+                Deactivate
               </Button>
             </Modal.FooterItem>
           </Modal.Footer>
@@ -723,8 +723,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Modal onClose={() => setPlaybookToActivate(null)}>
           <Modal.Header>Activate playbook</Modal.Header>
           <Modal.Body>
-            Activate the “{playbookToActivate.name}” playbook? Once active, it will be
-            available for new change requests.
+            Once activated, this playbook will be available for new change requests.
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>
