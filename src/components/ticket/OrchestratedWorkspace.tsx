@@ -1877,7 +1877,13 @@ export default function OrchestratedWorkspace({
                     size="small"
                     hue="grey"
                     isPill
-                    style={{ marginLeft: "8px" }}
+                    style={{
+                      marginLeft: "8px",
+                      ...(selectedTab !== "linked" && {
+                        backgroundColor: PALETTE.grey[200],
+                        color: PALETTE.grey[800],
+                      }),
+                    }}
                   >
                     <span>{linkedResourceCount}</span>
                   </Tag>

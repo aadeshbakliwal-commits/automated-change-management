@@ -28,6 +28,7 @@ import {
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
+import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
 import TriangleExclamationFillIcon from '@zendesk-ui/assets/icons/20px/triangle-exclamation-fill.svg?react';
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
 import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemplates';
@@ -363,7 +364,11 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
   const formatWindowChip = (start: Date, end: Date) => {
     const d = (x: Date) =>
-      x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      x.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
     const t = (x: Date) =>
       x.toLocaleTimeString('en-US', {
         hour: 'numeric',
@@ -683,6 +688,7 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                         </Option>
                         <Option value="Medium" label="Medium">
                           Medium
+                          <Option.Meta>Recommended</Option.Meta>
                         </Option>
                         <Option value="High" label="High">
                           High
@@ -834,6 +840,29 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                     >
                       <Alert.Title>Scheduling conflict</Alert.Title>
                       The selected time conflicts with another scheduled change or window. Select a different time or adjust the planned start and end.
+                      <div style={{ marginTop: DEFAULT_THEME.space.base * 3 }}>
+                        <Button
+                          isLink
+                          aria-label="Calendar (opens in a new tab)"
+                          onClick={() =>
+                            window.open(
+                              `${window.location.pathname}?view=calendar`,
+                              '_blank',
+                              'noopener,noreferrer',
+                            )
+                          }
+                        >
+                          Calendar
+                          <Button.EndIcon
+                            style={{
+                              width: DEFAULT_THEME.iconSizes.md,
+                              height: DEFAULT_THEME.iconSizes.md,
+                            }}
+                          >
+                            <NewWindowIcon />
+                          </Button.EndIcon>
+                        </Button>
+                      </div>
                     </Alert>
                   )}
 

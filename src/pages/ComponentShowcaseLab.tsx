@@ -123,19 +123,6 @@ const PolicyPreview = styled(Preview)`
   padding: 32px 40px 48px;
 `;
 
-const PlannedTaskExamples = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-`;
-
-const PlannedTaskExampleLabel = styled(SM)`
-  display: block;
-  margin: 0 0 8px;
-  color: ${PALETTE.grey[700]};
-  font-weight: 600;
-`;
-
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
   approvers: MOCK_APPROVALS.slice(0, 3).map((approval) => ({
     name: approval.title,
@@ -199,8 +186,10 @@ export default function ComponentShowcaseLab() {
   const [scheduleTiming, setScheduleTiming] =
     useState<ScheduleTimingState>("upcoming");
   const [taskState, setTaskState] = useState<TasksWidgetState>("todo");
+  const [plannedTaskExampleIndex, setPlannedTaskExampleIndex] = useState(0);
   const [policyState, setPolicyState] =
     useState<PolicyProcessingState>("wrong-document");
+  const plannedTaskExample = plannedTaskExamples[plannedTaskExampleIndex];
 
   return (
     <ThemeProvider>
@@ -427,21 +416,25 @@ export default function ComponentShowcaseLab() {
                 </Source>
               </SectionCopy>
             </SectionHeader>
+            <Controls role="group" aria-label="Planned tasks variations">
+              <ControlLabel>Variation</ControlLabel>
+              {plannedTaskExamples.map((example, index) => (
+                <ToggleButton
+                  key={example.label}
+                  size="small"
+                  isPressed={plannedTaskExampleIndex === index}
+                  onClick={() => setPlannedTaskExampleIndex(index)}
+                >
+                  {example.label}
+                </ToggleButton>
+              ))}
+            </Controls>
             <Preview>
-              <PlannedTaskExamples>
-                {plannedTaskExamples.map((example) => (
-                  <div key={example.label}>
-                    <PlannedTaskExampleLabel>
-                      {example.label}
-                    </PlannedTaskExampleLabel>
-                    <DraftTaskPlanWidget
-                      plannedPhases={example.phases}
-                      onOpenTasks={() => undefined}
-                      onViewAll={() => undefined}
-                    />
-                  </div>
-                ))}
-              </PlannedTaskExamples>
+              <DraftTaskPlanWidget
+                plannedPhases={plannedTaskExample.phases}
+                onOpenTasks={() => undefined}
+                onViewAll={() => undefined}
+              />
             </Preview>
           </Section>
 

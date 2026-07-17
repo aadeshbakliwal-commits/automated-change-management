@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import styled from 'styled-components';
+import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import styled from "styled-components";
 import {
   ThemeProvider,
   XXL,
@@ -14,38 +14,41 @@ import {
   Tag,
   Table,
   Alert,
-} from '@zendesk-ui/react-components';
-import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
-import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
-import ChangeTypeLabel from '../ChangeTypeLabel';
-import ApproverTag from '../ApproverTag';
-import RiskPill from '../RiskPill';
-import { defaultPlaybooks } from './ChangeManagementTemplates';
+  Well,
+  OffsetPagination,
+  Tooltip,
+} from "@zendesk-ui/react-components";
+import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
+import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react";
+import ChangeTypeLabel from "../ChangeTypeLabel";
+import ApproverTag from "../ApproverTag";
+import RiskPill from "../RiskPill";
+import { getStageTagColors } from "../stageColors";
+import { PLANNED_TASK_PREVIEW_TOOLTIP } from "../ticket/taskAssignment";
+import { defaultPlaybooks } from "./ChangeManagementTemplates";
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
-import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
-import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 
 const ContentWrapper = styled.div`
   display: flex;
+  flex-direction: column;
   gap: 0;
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
   width: 100%;
   max-width: 100%;
-  min-width: 0;
+  overflow: hidden;
   box-sizing: border-box;
-  position: relative;
 `;
 
 const ScrollArea = styled.div`
   flex: 1;
   min-width: 0;
+  min-height: 0;
   max-width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  height: 100%;
-  padding-bottom: 88px;
   box-sizing: border-box;
 `;
 
@@ -60,10 +63,7 @@ const ActionFooter = styled.div`
   padding: 20px 40px;
   background-color: ${PALETTE.white};
   border-top: 1px solid ${PALETTE.grey[300]};
-  position: absolute;
-  bottom: 48px;
-  left: 0;
-  right: 0;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -86,7 +86,7 @@ const PageTitleRow = styled.div`
   margin-bottom: 8px;
 `;
 
-const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
+const PageTitle = styled(XXL).attrs({ tag: "h1" })`
   margin: 0;
   color: ${PALETTE.grey[900]};
 `;
@@ -142,12 +142,12 @@ const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  background: ${props => HUE_TINTS[props.$hue || 'blue'].bg};
+  background: ${(props) => HUE_TINTS[props.$hue || "blue"].bg};
 
   svg {
     width: 20px;
     height: 20px;
-    color: ${props => HUE_TINTS[props.$hue || 'blue'].fg};
+    color: ${(props) => HUE_TINTS[props.$hue || "blue"].fg};
   }
 `;
 
@@ -222,7 +222,7 @@ const PolicyLink = styled(Anchor)`
 
 const TwoCol = styled.div<{ $stacked?: boolean }>`
   display: grid;
-  grid-template-columns: ${props => (props.$stacked ? '1fr' : '1fr 420px')};
+  grid-template-columns: ${(props) => (props.$stacked ? "1fr" : "1fr 420px")};
   gap: 24px;
   align-items: stretch;
 `;
@@ -234,7 +234,6 @@ const EqualHeightCard = styled(Card)`
   min-height: 0;
   height: 640px;
 `;
-
 
 const ScrollBody = styled.div`
   flex: 1;
@@ -254,16 +253,30 @@ const TableScrollBody = styled.div`
   border-radius: 0 0 12px 12px;
 
   /* Fade bottom edge to signal more content */
-  mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - 32px),
+    transparent 100%
+  );
 
   /* Ensure scrollbar is visible and not overlapping */
   scrollbar-width: thin;
   scrollbar-color: ${PALETTE.grey[400]} transparent;
 
-  &::-webkit-scrollbar { width: 6px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: ${PALETTE.grey[400]}; border-radius: 3px; }
-  &:focus { outline: 2px solid ${PALETTE.blue[600]}; outline-offset: 2px; }
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: ${PALETTE.grey[400]};
+    border-radius: 3px;
+  }
+  &:focus {
+    outline: 2px solid ${PALETTE.blue[600]};
+    outline-offset: 2px;
+  }
 `;
 
 const FormFieldName = styled(MD)`
@@ -287,132 +300,131 @@ const FormFieldType = styled(MD)`
   white-space: nowrap;
 `;
 
-const ApprovalMessageBox = styled.div`
-  padding-bottom: 16px;
-  margin-bottom: 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-`;
-
-const ApprovalSubject = styled(SM)`
+const ApprovalWell = styled(Well)`
+  padding: 20px;
   color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  margin: 0 0 8px 0;
 `;
 
-const ApprovalDescription = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 20px;
-  letter-spacing: -0.15px;
-  margin: 0;
-  white-space: pre-line;
-`;
-
-const ApprovalStep = styled.div`
-  padding: 16px 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-
-  &[data-last='true'] {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-`;
-
-const StepHeaderRow = styled.div`
+const ApprovalInfoRow = styled.div`
   display: flex;
-  align-items: center;
-  gap: 10px;
+  gap: 16px;
   margin-bottom: 12px;
-`;
-
-
-
-const StepTitleText = styled(SM)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  margin: 0;
-`;
-
-const ApproverTagsRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const WideApproverTag = styled(ApproverTag)`
-  padding: 6px 16px 6px 6px;
-  min-width: 160px;
-  border-radius: 20px;
-`;
-
-/* ── Post-approval actions ─────────────────────────────────── */
-
-/* Spacing uses Garden space tokens: xs=8, sm=12, md=20, lg=32, xl=40 */
-const PostActionsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px; /* space.xl */
-`;
-
-const PostCol = styled.div`
-  min-width: 0;
-`;
-
-const PostColHeader = styled(MD)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 20px;
-  margin: 0 0 20px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  svg {
-    width: 16px;
-    height: 16px;
-    color: ${PALETTE.grey[600]};
-    flex-shrink: 0;
-  }
-`;
-
-const NumberedItem = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 12px; /* space.sm */
-  margin-bottom: 12px; /* space.sm */
 
   &:last-child {
     margin-bottom: 0;
   }
 `;
 
-// Circular number badge matching the policy page's post-implementation list.
-const NumLabel = styled.div`
+const ApprovalInfoLabel = styled.div`
+  width: 92px;
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: ${PALETTE.grey[700]};
+  font-size: 14px;
+  line-height: 20px;
 `;
 
-const ItemText = styled(MD)`
+const ApprovalInfoValue = styled(MD)`
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  line-height: 20px;
+`;
+
+const ApprovalApproverList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+/* ── Planned tasks ─────────────────────────────────────────── */
+
+const PlannedTasksGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+
+  @media (max-width: 992px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const PlannedTaskGroupWell = styled(Well)`
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 16px;
+  color: ${PALETTE.grey[900]};
+`;
+
+const PlannedTaskGroupHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+`;
+
+const PlannedTaskCount = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const PlannedTaskList = styled.div`
+  flex: 1;
+`;
+
+const PlannedTaskRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  & + & {
+    margin-top: 12px;
+  }
+`;
+
+const PlannedTaskMarker = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 20px;
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const PlannedTaskBody = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const PlannedTaskTitle = styled(MD)`
   color: ${PALETTE.grey[900]};
   margin: 0;
   line-height: 20px;
 `;
 
+const PlannedTaskDescription = styled(SM)`
+  margin: 2px 0 0;
+  color: ${PALETTE.grey[700]};
+  line-height: 18px;
+`;
 
+const PlannedTaskPagination = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid ${PALETTE.grey[200]};
+`;
 const templateData = {
   id: "PB-001",
   name: "User Access Provisioning",
@@ -428,14 +440,37 @@ const templateData = {
     { name: "Title", value: "", type: "Textbox" },
     { name: "Description", value: "", type: "Text area" },
     { name: "Requester", value: "Auto from logged-in user", type: "Textbox" },
-    { name: "Request date", value: "Auto (submission timestamp)", type: "Date picker" },
-    { name: "Change ID", value: "Auto-generated (CHG-XXXXXX)", type: "Textbox" },
-    { name: "Affected systems", value: "Production service(s), PagerDuty, Status page, Argo CD / deploy pipeline", type: "Multi-select" },
+    {
+      name: "Request date",
+      value: "Auto (submission timestamp)",
+      type: "Date picker",
+    },
+    {
+      name: "Change ID",
+      value: "Auto-generated (CHG-XXXXXX)",
+      type: "Textbox",
+    },
+    {
+      name: "Affected systems",
+      value:
+        "Production service(s), PagerDuty, Status page, Argo CD / deploy pipeline",
+      type: "Multi-select",
+    },
     { name: "Severity", value: "High", type: "Dropdown" },
     { name: "Hotfix artifact", value: "", type: "URL" },
-    { name: "Blast radius", value: "Affects ~3% of active tenants on the EU-west cluster using the v2 mailer pipeline. Read paths and dashboards remain unaffected. No data loss expected; queued messages will retry automatically. Internal tools (admin console, billing) are not impacted.", type: "Text area" },
+    {
+      name: "Blast radius",
+      value:
+        "Affects ~3% of active tenants on the EU-west cluster using the v2 mailer pipeline. Read paths and dashboards remain unaffected. No data loss expected; queued messages will retry automatically. Internal tools (admin console, billing) are not impacted.",
+      type: "Text area",
+    },
     { name: "Rollback plan", value: "", type: "Text area" },
-    { name: "Customer comms draft", value: "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.", type: "Text area" },
+    {
+      name: "Customer comms draft",
+      value:
+        "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.",
+      type: "Text area",
+    },
     { name: "Test Plan", value: "", type: "Text area" },
     { name: "Lead time", value: "72 hours", type: "Text area" },
     { name: "Planned start date", value: "", type: "Date picker" },
@@ -444,13 +479,11 @@ const templateData = {
   approvals: {
     subject: "Approval requested: User Access Provisioning",
     description:
-      "Description:\nPlease review and approve this access request. Your sign-off is required before provisioning can proceed.",
+      "Please review and approve this access request. Your sign-off is required before provisioning can proceed.",
     steps: [
       {
         title: "Step 1",
-        approvers: [
-          { role: "Line manager 1", hint: "Always required" },
-        ],
+        approvers: [{ role: "Line manager 1", hint: "Always required" }],
       },
       {
         title: "Step 2",
@@ -458,8 +491,14 @@ const templateData = {
           { role: "System owner 1", hint: "Required for privileged roles" },
           { role: "Line manager 2", hint: "Required for cross-team access" },
           { role: "System owner 2", hint: "Required for production systems" },
-          { role: "Security reviewer", hint: "Required for elevated permissions" },
-          { role: "IT operations", hint: "Required for infrastructure changes" },
+          {
+            role: "Security reviewer",
+            hint: "Required for elevated permissions",
+          },
+          {
+            role: "IT operations",
+            hint: "Required for infrastructure changes",
+          },
         ],
       },
     ],
@@ -487,6 +526,88 @@ const templateData = {
   owner: "Vyankatesh P",
 };
 
+const PLANNED_TASK_DESCRIPTIONS: Record<string, string> = {
+  "Create identity record in Okta":
+    "Provision the user's account in Okta as the source of identity.",
+  "Assign requested AD/Okta group membership":
+    "Add the user to the Active Directory and Okta groups approved in the request.",
+  "Trigger downstream sync to Google Workspace and SaaS apps":
+    "Push the new identity and group membership to Google Workspace and connected SaaS apps.",
+  "Notify requester with access summary":
+    "Send the requester a summary of the access that was granted.",
+  "Remove user from assigned groups":
+    "Take the user out of the AD and Okta groups added during provisioning.",
+  "Revoke SaaS entitlements via SCIM":
+    "Use SCIM to withdraw the entitlements synced to downstream SaaS apps.",
+  "Log rollback reason in change record":
+    "Record why the change was rolled back in the change record.",
+  "Mark change as Implemented in ITSM":
+    "Update the change status to Implemented in the ITSM system.",
+  "Send closure notification to requester and manager":
+    "Notify the requester and their manager that the change is complete.",
+  "Attach approval evidence and validation screenshots":
+    "Add the approval evidence and validation screenshots to the change record.",
+};
+
+interface PlannedTaskGroup {
+  label: string;
+  stageKey: string;
+  tasks: string[];
+}
+
+const PLANNED_TASKS_PER_PAGE = 6;
+
+function PlannedTaskGroupCard({ group }: { group: PlannedTaskGroup }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const totalPages = Math.ceil(group.tasks.length / PLANNED_TASKS_PER_PAGE);
+  const visiblePage = Math.min(currentPage, Math.max(totalPages, 1));
+  const visibleTasks = group.tasks.slice(
+    (visiblePage - 1) * PLANNED_TASKS_PER_PAGE,
+    visiblePage * PLANNED_TASKS_PER_PAGE,
+  );
+
+  return (
+    <PlannedTaskGroupWell>
+      <PlannedTaskGroupHeader>
+        <Tag size="medium" style={getStageTagColors(group.stageKey)}>
+          <span>{group.label}</span>
+        </Tag>
+        <PlannedTaskCount>
+          {group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}
+        </PlannedTaskCount>
+      </PlannedTaskGroupHeader>
+      <PlannedTaskList>
+        {visibleTasks.map((task) => (
+          <PlannedTaskRow key={task}>
+            <Tooltip content={PLANNED_TASK_PREVIEW_TOOLTIP} size="medium">
+              <PlannedTaskMarker>
+                <CircleStrokeIcon aria-hidden="true" />
+              </PlannedTaskMarker>
+            </Tooltip>
+            <PlannedTaskBody>
+              <PlannedTaskTitle>{task}</PlannedTaskTitle>
+              {PLANNED_TASK_DESCRIPTIONS[task] && (
+                <PlannedTaskDescription>
+                  {PLANNED_TASK_DESCRIPTIONS[task]}
+                </PlannedTaskDescription>
+              )}
+            </PlannedTaskBody>
+          </PlannedTaskRow>
+        ))}
+      </PlannedTaskList>
+      {totalPages > 1 && (
+        <PlannedTaskPagination>
+          <OffsetPagination
+            totalPages={totalPages}
+            currentPage={visiblePage}
+            onChange={setCurrentPage}
+          />
+        </PlannedTaskPagination>
+      )}
+    </PlannedTaskGroupWell>
+  );
+}
+
 interface ChangeManagementTemplateDetailProps {
   copilotMessageHandler?: {
     sendMessage: (message: string) => void;
@@ -494,7 +615,9 @@ interface ChangeManagementTemplateDetailProps {
   } | null;
 }
 
-export default function ChangeManagementTemplateDetail(props: ChangeManagementTemplateDetailProps = {}) {
+export default function ChangeManagementTemplateDetail(
+  props: ChangeManagementTemplateDetailProps = {},
+) {
   return (
     <ThemeProvider>
       <ChangeManagementTemplateDetailContent {...props} />
@@ -502,35 +625,75 @@ export default function ChangeManagementTemplateDetail(props: ChangeManagementTe
   );
 }
 
-function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: ChangeManagementTemplateDetailProps = {}) {
+function ChangeManagementTemplateDetailContent({
+  copilotMessageHandler,
+}: ChangeManagementTemplateDetailProps = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
   // Extract template ID from URL and look up the matching playbook.
-  const urlParts = location.pathname.split('/');
+  const urlParts = location.pathname.split("/");
   const urlTemplateId = urlParts[urlParts.length - 1];
-  const matchedPlaybook = defaultPlaybooks.find(p => p.id === urlTemplateId);
+  const matchedPlaybook = defaultPlaybooks.find((p) => p.id === urlTemplateId);
 
-  const displayName = matchedPlaybook ? matchedPlaybook.name : templateData.name;
+  const displayName = matchedPlaybook
+    ? matchedPlaybook.name
+    : templateData.name;
   // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow,
   // so it should present as a Draft (with the Publish/Cancel footer) on its detail page.
-  const rawStatus = urlTemplateId === 'CHG-DB-001'
-    ? 'draft'
-    : (matchedPlaybook ? matchedPlaybook.status : templateData.status);
-  const displayStatus = rawStatus === 'draft' ? 'Draft' : rawStatus === 'inactive' ? 'Inactive' : 'Active';
-  const statusStyle = (rawStatus === 'draft' || rawStatus === 'inactive')
-    ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
-    : { background: PALETTE.green[100], color: PALETTE.green[700] };
-  const displayChangeType = matchedPlaybook ? matchedPlaybook.changeType : templateData.changeType;
-  const displayCategory = matchedPlaybook ? matchedPlaybook.category : templateData.category;
-  const displayRisk = matchedPlaybook ? matchedPlaybook.riskLevel : templateData.riskLevel;
-  const displayLastUpdated = matchedPlaybook ? matchedPlaybook.lastUpdated : templateData.updatedDate;
-  const noApprovalsRequired = matchedPlaybook ? !matchedPlaybook.approvalsRequired : false;
+  const rawStatus =
+    urlTemplateId === "CHG-DB-001"
+      ? "draft"
+      : matchedPlaybook
+        ? matchedPlaybook.status
+        : templateData.status;
+  const displayStatus =
+    rawStatus === "draft"
+      ? "Draft"
+      : rawStatus === "inactive"
+        ? "Inactive"
+        : "Active";
+  const statusStyle =
+    rawStatus === "draft" || rawStatus === "inactive"
+      ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
+      : { background: PALETTE.green[100], color: PALETTE.green[700] };
+  const displayChangeType = matchedPlaybook
+    ? matchedPlaybook.changeType
+    : templateData.changeType;
+  const displayCategory = matchedPlaybook
+    ? matchedPlaybook.category
+    : templateData.category;
+  const displayRisk = matchedPlaybook
+    ? matchedPlaybook.riskLevel
+    : templateData.riskLevel;
+  const displayLastUpdated = matchedPlaybook
+    ? matchedPlaybook.lastUpdated
+    : templateData.updatedDate;
+  const noApprovalsRequired = matchedPlaybook
+    ? !matchedPlaybook.approvalsRequired
+    : false;
+  const plannedTaskGroups: PlannedTaskGroup[] = [
+    {
+      label: "Implementation",
+      stageKey: "Implementation",
+      tasks: templateData.postActions.implementation,
+    },
+    {
+      label: "Review",
+      stageKey: "Review",
+      tasks: templateData.postActions.postImplementation,
+    },
+    {
+      label: "Rollback",
+      stageKey: "Rolled back",
+      tasks: templateData.postActions.ifFails,
+    },
+  ];
 
   const handleBack = () => {
-    navigate('/admin/change-process/templates');
+    navigate("/admin/change-process/templates");
   };
 
   const handleEdit = () => {
@@ -559,203 +722,209 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
     setIsEditing(true);
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
-      copilotMessageHandler.sendMessage(`Clone the "${templateData.name}" playbook`);
+      copilotMessageHandler.sendMessage(
+        `Clone the "${templateData.name}" playbook`,
+      );
     }
   };
 
   const getRiskColor = (risk: string) => {
     switch (risk.toLowerCase()) {
-      case 'low':
-        return 'green';
-      case 'medium':
-        return 'yellow';
-      case 'high':
-        return 'red';
+      case "low":
+        return "green";
+      case "medium":
+        return "yellow";
+      case "high":
+        return "red";
       default:
-        return 'grey';
+        return "grey";
     }
   };
 
-
   return (
     <ContentWrapper>
-    <ScrollArea>
-    <PageWrapper>
-      {/* Breadcrumbs */}
-      <BreadcrumbSection>
-        <Breadcrumb>
-          <span>IT Service Management</span>
-          <span>Change management</span>
-          <Anchor onClick={handleBack}>Change playbooks</Anchor>
-          <span>{displayName}</span>
-        </Breadcrumb>
-      </BreadcrumbSection>
+      <ScrollArea>
+        <PageWrapper>
+          {/* Breadcrumbs */}
+          <BreadcrumbSection>
+            <Breadcrumb>
+              <span>IT Service Management</span>
+              <span>Change management</span>
+              <Anchor onClick={handleBack}>Change playbooks</Anchor>
+              <span>{displayName}</span>
+            </Breadcrumb>
+          </BreadcrumbSection>
 
-      {/* Title + status */}
-      <PageTitleRow>
-        <PageTitle>{displayName}</PageTitle>
-        <Tag size="medium" hue={rawStatus === 'active' ? 'green' : undefined}>
-          <span>{displayStatus}</span>
-        </Tag>
-        {rawStatus === 'draft' ? (
-          <Button onClick={handleEdit} style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <SparkleIcon style={{ width: 16, height: 16 }} />
-            Edit
-          </Button>
-        ) : (
-          <Button onClick={handleClone} style={{ marginLeft: 'auto' }}>
-            Clone
-          </Button>
-        )}
-      </PageTitleRow>
-      <PageDescription>
-        Select this playbook to request standard user access provisioning. It includes predefined access details, blast radius tracking, and required lead times.
-      </PageDescription>
-      <MetaText>
-        Last updated at {displayLastUpdated} · Modified by {templateData.owner}
-      </MetaText>
+          {/* Title + status */}
+          <PageTitleRow>
+            <PageTitle>{displayName}</PageTitle>
+            <Tag
+              size="medium"
+              hue={rawStatus === "active" ? "green" : undefined}
+            >
+              <span>{displayStatus}</span>
+            </Tag>
+            {rawStatus === "draft" ? (
+              <Button
+                onClick={handleEdit}
+                style={{
+                  marginLeft: "auto",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <SparkleIcon style={{ width: 16, height: 16 }} />
+                Edit
+              </Button>
+            ) : (
+              <Button onClick={handleClone} style={{ marginLeft: "auto" }}>
+                Clone
+              </Button>
+            )}
+          </PageTitleRow>
+          <PageDescription>
+            Select this playbook to request standard user access provisioning.
+            It includes predefined access details, blast radius tracking, and
+            required lead times.
+          </PageDescription>
+          <MetaText>
+            Last updated at {displayLastUpdated} · Modified by{" "}
+            {templateData.owner}
+          </MetaText>
 
-      {/* Info strip */}
-      <InfoStrip>
-        <InfoItem>
-          <InfoLabel>ID</InfoLabel>
-          <InfoValue>{templateData.id}</InfoValue>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Category</InfoLabel>
-          <InfoValue>{displayCategory}</InfoValue>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Change type</InfoLabel>
-          <div>
-            <ChangeTypeLabel type={displayChangeType} />
-          </div>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Risk</InfoLabel>
-          <div>
-            <RiskPill level={displayRisk} />
-          </div>
-        </InfoItem>
-        <InfoItem>
-          <InfoLabel>Linked policy</InfoLabel>
-          <PolicyLink href={templateData.policyUrl} isExternal>
-            {templateData.policyReference}
-          </PolicyLink>
-        </InfoItem>
-      </InfoStrip>
+          {/* Info strip */}
+          <InfoStrip>
+            <InfoItem>
+              <InfoLabel>ID</InfoLabel>
+              <InfoValue>{templateData.id}</InfoValue>
+            </InfoItem>
+            <InfoItem>
+              <InfoLabel>Category</InfoLabel>
+              <InfoValue>{displayCategory}</InfoValue>
+            </InfoItem>
+            <InfoItem>
+              <InfoLabel>Change type</InfoLabel>
+              <div>
+                <ChangeTypeLabel type={displayChangeType} />
+              </div>
+            </InfoItem>
+            <InfoItem>
+              <InfoLabel>Risk</InfoLabel>
+              <div>
+                <RiskPill level={displayRisk} />
+              </div>
+            </InfoItem>
+            <InfoItem>
+              <InfoLabel>Linked policy</InfoLabel>
+              <PolicyLink href={templateData.policyUrl} isExternal>
+                {templateData.policyReference}
+              </PolicyLink>
+            </InfoItem>
+          </InfoStrip>
 
-      {/* Request form */}
-      <SectionHeader>
-        <SectionTitle>Request form</SectionTitle>
-        <SectionDesc>What the requester sees after picking this template.</SectionDesc>
-      </SectionHeader>
-      <Card style={{ padding: '8px 16px', overflow: 'hidden' }}>
-        <Table>
-          <Table.Head>
-            <Table.HeaderRow>
-              <Table.HeaderCell width="25%">Field</Table.HeaderCell>
-              <Table.HeaderCell>Example value</Table.HeaderCell>
-              <Table.HeaderCell width="20%">Type</Table.HeaderCell>
-            </Table.HeaderRow>
-          </Table.Head>
-        </Table>
-        <TableScrollBody tabIndex={0} role="region" aria-label="Request form fields">
-          <Table>
-            <Table.Body>
-              {templateData.requestForm.map((field, index) => (
-                <Table.Row key={index}>
-                  <Table.Cell isTruncated={false} width="25%">
-                    <FormFieldName>{field.name}</FormFieldName>
-                  </Table.Cell>
-                  <Table.Cell isTruncated={false}>
-                    <FormFieldValue>{field.value}</FormFieldValue>
-                  </Table.Cell>
-                  <Table.Cell isTruncated={false} width="20%">
-                    <FormFieldType>{field.type}</FormFieldType>
-                  </Table.Cell>
-                </Table.Row>
+          {/* Request form */}
+          <SectionHeader>
+            <SectionTitle>Request form</SectionTitle>
+            <SectionDesc>
+              What the requester sees after picking this template.
+            </SectionDesc>
+          </SectionHeader>
+          <Card style={{ padding: "8px 16px", overflow: "hidden" }}>
+            <Table>
+              <Table.Head>
+                <Table.HeaderRow>
+                  <Table.HeaderCell width="25%">Field</Table.HeaderCell>
+                  <Table.HeaderCell>Example value</Table.HeaderCell>
+                  <Table.HeaderCell width="20%">Type</Table.HeaderCell>
+                </Table.HeaderRow>
+              </Table.Head>
+            </Table>
+            <TableScrollBody
+              tabIndex={0}
+              role="region"
+              aria-label="Request form fields"
+            >
+              <Table>
+                <Table.Body>
+                  {templateData.requestForm.map((field, index) => (
+                    <Table.Row key={index}>
+                      <Table.Cell isTruncated={false} width="25%">
+                        <FormFieldName>{field.name}</FormFieldName>
+                      </Table.Cell>
+                      <Table.Cell isTruncated={false}>
+                        <FormFieldValue>{field.value}</FormFieldValue>
+                      </Table.Cell>
+                      <Table.Cell isTruncated={false} width="20%">
+                        <FormFieldType>{field.type}</FormFieldType>
+                      </Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table>
+            </TableScrollBody>
+          </Card>
+
+          {/* Approvals */}
+          <SectionHeader>
+            <SectionTitle>Approvals</SectionTitle>
+            <SectionDesc>Who must approve before implementation.</SectionDesc>
+          </SectionHeader>
+          {noApprovalsRequired ? (
+            <Alert type="info">
+              <Alert.Title>No approvals required</Alert.Title>
+              This playbook is pre-approved. Changes submitted using this
+              template do not require sign-off from any approver and will move
+              directly to the implementation stage.
+            </Alert>
+          ) : (
+            <ApprovalWell>
+              {templateData.approvals.steps.map((step) => (
+                <ApprovalInfoRow key={step.title}>
+                  <ApprovalInfoLabel>{step.title}</ApprovalInfoLabel>
+                  <ApprovalInfoValue>
+                    <ApprovalApproverList>
+                      {step.approvers.map((approver) => (
+                        <ApproverTag
+                          key={approver.role}
+                          name={approver.role}
+                        />
+                      ))}
+                    </ApprovalApproverList>
+                  </ApprovalInfoValue>
+                </ApprovalInfoRow>
               ))}
-            </Table.Body>
-          </Table>
-        </TableScrollBody>
-      </Card>
+              <ApprovalInfoRow>
+                <ApprovalInfoLabel>Subject</ApprovalInfoLabel>
+                <ApprovalInfoValue>
+                  {templateData.approvals.subject}
+                </ApprovalInfoValue>
+              </ApprovalInfoRow>
+              <ApprovalInfoRow>
+                <ApprovalInfoLabel>Description</ApprovalInfoLabel>
+                <ApprovalInfoValue>
+                  {templateData.approvals.description}
+                </ApprovalInfoValue>
+              </ApprovalInfoRow>
+            </ApprovalWell>
+          )}
 
-      {/* Approvals */}
-      <SectionHeader>
-        <SectionTitle>Approvals</SectionTitle>
-        <SectionDesc>Who must approve before implementation.</SectionDesc>
-      </SectionHeader>
-      {noApprovalsRequired ? (
-        <Alert type="info">
-          <Alert.Title>No approvals required</Alert.Title>
-          This playbook is pre-approved. Changes submitted using this template do not require sign-off from any approver and will move directly to the implementation stage.
-        </Alert>
-      ) : (
-        <Card>
-          <ApprovalMessageBox style={{ padding: '0 0 16px 0', margin: '0 0 0 0' }}>
-            <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
-            <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
-          </ApprovalMessageBox>
-
-          {templateData.approvals.steps.map((step, index, arr) => (
-            <ApprovalStep key={index} data-last={index === arr.length - 1}>
-              <StepHeaderRow>
-                <StepTitleText>{step.title}</StepTitleText>
-              </StepHeaderRow>
-              <ApproverTagsRow>
-                {step.approvers.map((approver, aIndex) => (
-                  <WideApproverTag key={aIndex} name={approver.role} />
-                ))}
-              </ApproverTagsRow>
-            </ApprovalStep>
-          ))}
-        </Card>
-      )}
-
-      {/* Post-approval actions */}
-      <SectionHeader>
-        <SectionTitle>{noApprovalsRequired ? 'Implementation' : 'Post-approval actions'}</SectionTitle>
-        <SectionDesc>{noApprovalsRequired ? 'Manual tasks for implementation — happy path, rollback, and wrap-up.' : 'Manual tasks that trigger after approval — happy path, rollback, and wrap-up.'}</SectionDesc>
-      </SectionHeader>
-      <Card>
-        <PostActionsGrid>
-          <PostCol>
-            <PostColHeader><LightningBoltIcon /> Implementation steps</PostColHeader>
-            {templateData.postActions.implementation.map((item, index) => (
-              <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
-              </NumberedItem>
+          {/* Planned tasks */}
+          <SectionHeader>
+            <SectionTitle tag="h2">Planned tasks</SectionTitle>
+            <SectionDesc>
+              Tasks planned for each step of the change.
+            </SectionDesc>
+          </SectionHeader>
+          <PlannedTasksGrid>
+            {plannedTaskGroups.map((group) => (
+              <PlannedTaskGroupCard key={group.label} group={group} />
             ))}
-          </PostCol>
+          </PlannedTasksGrid>
+        </PageWrapper>
+      </ScrollArea>
 
-          <PostCol>
-            <PostColHeader><ArrowReverseIcon /> If implementation fails</PostColHeader>
-            {templateData.postActions.ifFails.map((item, index) => (
-              <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
-              </NumberedItem>
-            ))}
-          </PostCol>
-
-          <PostCol>
-            <PostColHeader><ClipboardCheckIcon /> If implementation is successful</PostColHeader>
-            {templateData.postActions.postImplementation.map((item, index) => (
-              <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
-              </NumberedItem>
-            ))}
-          </PostCol>
-        </PostActionsGrid>
-      </Card>
-
-    </PageWrapper>
-    </ScrollArea>
-
-      {rawStatus === 'draft' ? (
+      {rawStatus === "draft" ? (
         <ActionFooter>
           <Button isBasic onClick={handleCancel}>
             Cancel

@@ -30,6 +30,16 @@ import { MOCK_APPROVALS } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
 import type { Task } from "./CustomTasksPanel";
+import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
+import {
+  AI_TASK_COMPLETION_TOOLTIP,
+  getTaskAssignment,
+  hasAssignedTasks,
+  LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
+  type TaskAssignmentCounts,
+  type TaskAssignmentFilter,
+} from "./taskAssignment";
+import TaskAiAgentBadge from "./TaskAiAgentBadge";
 
 const WidgetWell = styled(Well)`
   padding: 20px;
@@ -177,6 +187,10 @@ const TaskDescription = styled(SM)`
   overflow: hidden;
 `;
 
+const TaskPersonBadge = styled(Tag)`
+  margin-top: 8px;
+`;
+
 const TaskProgress = styled.div`
   display: flex;
   align-items: center;
@@ -194,14 +208,16 @@ const WidgetTitleGroup = styled.div`
   flex: 1;
 `;
 
+const TaskAssignmentFilters = styled.div`
+  margin-bottom: 16px;
+`;
+
 const APPROVAL_STEP_TWO = MOCK_APPROVALS.slice(3).map((approval) => ({
   name: approval.title,
   isGroup: approval.isGroup ?? false,
 }));
 
-const renderApprovers = (
-  approvers: { name: string; isGroup: boolean }[],
-) => (
+const renderApprovers = (approvers: { name: string; isGroup: boolean }[]) => (
   <ApproverList>
     {approvers.map((approver) => (
       <ApproverTag
@@ -400,12 +416,7 @@ export function ScheduleWidget({
 export type TasksWidgetState = "todo" | "progress" | "done" | "empty";
 export type TasksWidgetPhase = "Implementation" | "Review" | "Rolled back";
 
-const TASK_STATES: TasksWidgetState[] = [
-  "todo",
-  "progress",
-  "done",
-  "empty",
-];
+const TASK_STATES: TasksWidgetState[] = ["todo", "progress", "done", "empty"];
 
 export function TasksWidget({
   tasks,
@@ -415,6 +426,9 @@ export function TasksWidget({
   onStateChange,
   onViewAll,
   onTaskToggle,
+  assignmentFilter = null,
+  assignmentCounts,
+  onAssignmentFilterChange,
 }: {
   tasks: Task[];
   phase: TasksWidgetPhase;
@@ -423,6 +437,9 @@ export function TasksWidget({
   onStateChange?: (state: TasksWidgetState) => void;
   onViewAll?: (phase: TasksWidgetPhase) => void;
   onTaskToggle?: (taskId: number) => void;
+  assignmentFilter?: TaskAssignmentFilter;
+  assignmentCounts?: TaskAssignmentCounts;
+  onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
 }) {
   const plannedTasks = DRAFT_TASK_PHASES[phase] ?? [];
   const phaseTasks: Task[] = plannedTasks.map(
@@ -447,11 +464,23 @@ export function TasksWidget({
       : phaseTasks;
   const openTasks = effectiveTasks.filter((task) => !task.completed);
   const todoTasks = openTasks.length > 0 ? openTasks : effectiveTasks;
-  const displayTasks = state === "todo" ? todoTasks : openTasks;
+  const stateTasks = state === "todo" ? todoTasks : openTasks;
+  const effectiveAssignmentFilter =
+    assignmentFilter !== null &&
+    assignmentCounts &&
+    assignmentCounts[assignmentFilter] === 0
+      ? null
+      : assignmentFilter;
+  const displayTasks =
+    effectiveAssignmentFilter === null
+      ? stateTasks
+      : stateTasks.filter(
+          (task) => getTaskAssignment(task) === effectiveAssignmentFilter,
+        );
   const totalCount = phaseTasks.length;
   const completedCount = isDonePreview
     ? totalCount
-    : Math.max(totalCount - displayTasks.length, 0);
+    : effectiveTasks.filter((task) => task.completed).length;
   const percentage =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -513,6 +542,18 @@ export function TasksWidget({
             )}
           </WidgetHeader>
 
+          {assignmentCounts &&
+            hasAssignedTasks(assignmentCounts) &&
+            onAssignmentFilterChange && (
+              <TaskAssignmentFilters>
+                <TaskAssignmentToggleGroup
+                  value={effectiveAssignmentFilter}
+                  counts={assignmentCounts}
+                  onChange={onAssignmentFilterChange}
+                />
+              </TaskAssignmentFilters>
+            )}
+
           {isDonePreview || displayTasks.length === 0 ? (
             <Empty>
               <EmptyIcon
@@ -537,12 +578,28 @@ export function TasksWidget({
               {displayTasks.slice(0, maxVisible).map((task) => (
                 <TaskRow key={task.id}>
                   {task.linkedTicket ? (
-                    <Tooltip content="Task completes when the linked ticket is solved">
+                    <Tooltip content={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}>
                       <IconButton
                         isBasic
                         size="small"
                         onClick={(event) => event.stopPropagation()}
-                        aria-label="Task completes when the linked ticket is solved"
+                        aria-label={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
+                        style={{ cursor: "default", opacity: 0.6 }}
+                      >
+                        {task.completed ? (
+                          <CheckCircleFillIcon />
+                        ) : (
+                          <CircleStrokeIcon />
+                        )}
+                      </IconButton>
+                    </Tooltip>
+                  ) : getTaskAssignment(task) === "ai" ? (
+                    <Tooltip content={AI_TASK_COMPLETION_TOOLTIP}>
+                      <IconButton
+                        isBasic
+                        size="small"
+                        onClick={(event) => event.stopPropagation()}
+                        aria-label={AI_TASK_COMPLETION_TOOLTIP}
                         style={{ cursor: "default", opacity: 0.6 }}
                       >
                         {task.completed ? (
@@ -611,13 +668,26 @@ export function TasksWidget({
                           </Tag.Avatar>
                           <span>{task.linkedTicket.assignee.name}</span>
                         </Tag>
-                        <TaskDescription>
-                          {task.description}
-                        </TaskDescription>
+                        <TaskDescription>{task.description}</TaskDescription>
                       </TaskLinkedTicket>
                     ) : (
                       <TaskDescription>{task.description}</TaskDescription>
                     )}
+                    {getTaskAssignment(task) === "ai" && <TaskAiAgentBadge />}
+                    {getTaskAssignment(task) === "people" &&
+                      task.assignedPerson && (
+                        <TaskPersonBadge size="medium" isPill>
+                          <Tag.Avatar>
+                            <Avatar size="extraextrasmall">
+                              <img
+                                alt={task.assignedPerson.name}
+                                src={task.assignedPerson.avatarUrl}
+                              />
+                            </Avatar>
+                          </Tag.Avatar>
+                          <span>{task.assignedPerson.name}</span>
+                        </TaskPersonBadge>
+                      )}
                   </TaskBody>
                 </TaskRow>
               ))}
@@ -628,4 +698,3 @@ export function TasksWidget({
     </ClickableWidget>
   );
 }
-

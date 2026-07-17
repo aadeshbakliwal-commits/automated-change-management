@@ -168,23 +168,29 @@ const TabsRow = styled.div`
   }
 `;
 
-// Count badge next to each tab label. Blue with white text when the tab is
-// active; light grey otherwise — matching the Flora tab-count pattern.
-const TabCount = styled.span<{ $active?: boolean }>`
+const TabLabel = styled.span`
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  margin-left: 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  background: ${p => (p.$active ? PALETTE.blue[600] : PALETTE.grey[200])};
-  color: ${p => (p.$active ? PALETTE.white : PALETTE.grey[700])};
 `;
+
+function PlaybookTabCount({ count, active }: { count: number; active: boolean }) {
+  return (
+    <Tag
+      size="small"
+      hue="grey"
+      isPill
+      style={{
+        marginLeft: '8px',
+        ...(!active && {
+          backgroundColor: PALETTE.grey[200],
+          color: PALETTE.grey[800],
+        }),
+      }}
+    >
+      <span>{count}</span>
+    </Tag>
+  );
+}
 
 
 interface Playbook {
@@ -589,16 +595,34 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
             <Tab item="all">
-              All<TabCount $active={selectedTab === 'all'}>{counts.all}</TabCount>
+              <TabLabel>
+                All
+                <PlaybookTabCount count={counts.all} active={selectedTab === 'all'} />
+              </TabLabel>
             </Tab>
             <Tab item="standard">
-              Standard<TabCount $active={selectedTab === 'standard'}>{counts.standard}</TabCount>
+              <TabLabel>
+                Standard
+                <PlaybookTabCount
+                  count={counts.standard}
+                  active={selectedTab === 'standard'}
+                />
+              </TabLabel>
             </Tab>
             <Tab item="normal">
-              Normal<TabCount $active={selectedTab === 'normal'}>{counts.normal}</TabCount>
+              <TabLabel>
+                Normal
+                <PlaybookTabCount count={counts.normal} active={selectedTab === 'normal'} />
+              </TabLabel>
             </Tab>
             <Tab item="emergency">
-              Emergency<TabCount $active={selectedTab === 'emergency'}>{counts.emergency}</TabCount>
+              <TabLabel>
+                Emergency
+                <PlaybookTabCount
+                  count={counts.emergency}
+                  active={selectedTab === 'emergency'}
+                />
+              </TabLabel>
             </Tab>
           </TabList>
         </Tabs>

@@ -29,6 +29,7 @@ import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
+import CircleStrokeIcon from '@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskPill from '../RiskPill';
@@ -282,20 +283,35 @@ const CheckItem = styled.div`
   }
 `;
 
-// Stepper-style number badge (circular), matching the Flora stepper.
-const StepNum = styled.div`
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
+const PlannedTaskList = styled.div`
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const PlannedTaskItem = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+`;
+
+const PlannedTaskMarker = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  height: 20px;
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const PlannedTaskText = styled(MD)`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  line-height: 20px;
 `;
 
 // Playbook tile, mirroring the create-wizard's playbook selection tiles:
@@ -1068,20 +1084,32 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               Checks to verify, monitor, and review a change once it's live.
             </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
-              <CheckList>
-                <CheckItem>
-                  <StepNum>1</StepNum>
-                  Verify implementation against the planned outcome within 24 hours.
-                </CheckItem>
-                <CheckItem>
-                  <StepNum>2</StepNum>
-                  Confirm monitoring stays healthy for 7 days post-deployment.
-                </CheckItem>
-                <CheckItem>
-                  <StepNum>3</StepNum>
-                  Conduct a post-implementation review for Emergency and failed changes.
-                </CheckItem>
-              </CheckList>
+              <PlannedTaskList>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Verify implementation against the planned outcome within 24 hours.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Confirm monitoring stays healthy for 7 days post-deployment.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Conduct a post-implementation review for Emergency and failed changes.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+              </PlannedTaskList>
             </ContentCard>
           </Column>
 
