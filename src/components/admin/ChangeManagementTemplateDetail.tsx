@@ -912,9 +912,11 @@ function ChangeManagementTemplateDetailContent({
             </ApprovalWell>
           )}
 
-          {/* Planned tasks */}
+          {/* Post-approval actions (Implementation when no approvals are required) */}
           <SectionHeader>
-            <SectionTitle tag="h2">Planned tasks</SectionTitle>
+            <SectionTitle tag="h2">
+              {noApprovalsRequired ? 'Implementation' : 'Post-approval actions'}
+            </SectionTitle>
             <SectionDesc>
               Tasks planned for each step of the change.
             </SectionDesc>
