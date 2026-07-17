@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import {
@@ -24,8 +24,10 @@ import {
 } from '@zendesk-ui/react-components';
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
+import DocumentSearchIcon from '@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import RiskPill from '../RiskPill';
+import { usePlaybookDraft } from './playbookDraftStore';
 
 const { TabList, Tab } = Tabs;
 
@@ -184,6 +186,52 @@ const TabCount = styled.span<{ $active?: boolean }>`
   line-height: 1;
   background: ${p => (p.$active ? PALETTE.blue[600] : PALETTE.grey[200])};
   color: ${p => (p.$active ? PALETTE.white : PALETTE.grey[700])};
+`;
+
+// Centered empty state shown in the table body when no playbooks match the
+// current search/tab. Icon chip + title + description, with an optional
+// "Clear search" affordance when a query is active.
+const EmptyStateWrapper = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 64px 24px;
+`;
+
+const EmptyIconChip = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+`;
+
+const EmptyTitle = styled(MD).attrs({ tag: 'p' })`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin: 0;
+`;
+
+const EmptyDescription = styled(SM).attrs({ tag: 'p' })`
+  color: ${PALETTE.grey[700]};
+  margin: 0;
+  max-width: 360px;
+`;
+
+const EmptyStateCell = styled(Table.Cell)`
+  && {
+    padding: 0;
+  }
 `;
 
 
@@ -427,7 +475,11 @@ export default function ChangeManagementTemplates(props: ChangeManagementTemplat
 
 function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
   const navigate = useNavigate();
-  const [playbooks] = useState<Playbook[]>(defaultPlaybooks);
+  const draft = usePlaybookDraft();
+  // CHG-DB-001 is the copilot-created demo playbook: Draft until published, then Active.
+  const playbooks = defaultPlaybooks.map(p =>
+    p.id === 'CHG-DB-001' ? { ...p, status: draft.status } : p
+  );
   const [selectedTab, setSelectedTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -468,12 +520,18 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     }
   });
 
-  // Count playbooks by type
+  // Count playbooks by type, respecting the current search so the tab badges
+  // reflect how many results each tab would show for this query.
+  const searchMatched = playbooks.filter(
+    (p) =>
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.category.toLowerCase().includes(searchQuery.toLowerCase())
+  );
   const counts = {
-    all: playbooks.length,
-    standard: playbooks.filter(p => p.changeType === 'Standard').length,
-    normal: playbooks.filter(p => p.changeType === 'Normal').length,
-    emergency: playbooks.filter(p => p.changeType === 'Emergency').length,
+    all: searchMatched.length,
+    standard: searchMatched.filter(p => p.changeType === 'Standard').length,
+    normal: searchMatched.filter(p => p.changeType === 'Normal').length,
+    emergency: searchMatched.filter(p => p.changeType === 'Emergency').length,
   };
 
   const handleActivateDeactivate = (playbookId: string, currentStatus: string) => {
@@ -626,14 +684,47 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
               const labels: Record<string, string> = { active: 'Active', draft: 'Draft', inactive: 'Inactive', archived: 'Archived' };
               const groups: Array<{ key: string; label: string; items: typeof filteredPlaybooks }> = [
                 { key: 'draft',    label: 'Draft',    items: filteredPlaybooks.filter(p => p.status === 'draft') },
-                { key: 'active',   label: 'Active',   items: filteredPlaybooks.filter(p => p.status === 'active') },
+                {
+                  key: 'active',
+                  label: 'Active',
+                  // Just-published playbook (CHG-DB-001) floats to the top of Active.
+                  items: filteredPlaybooks
+                    .filter(p => p.status === 'active')
+                    .sort((a, b) => (a.id === 'CHG-DB-001' ? -1 : b.id === 'CHG-DB-001' ? 1 : 0)),
+                },
                 { key: 'inactive', label: 'Inactive', items: filteredPlaybooks.filter(p => p.status === 'inactive') },
                 { key: 'archived', label: 'Archived', items: filteredPlaybooks.filter(p => p.status === 'archived') },
               ].filter(g => g.items.length > 0);
 
+              if (groups.length === 0) {
+                const hasSearch = searchQuery.trim().length > 0;
+                return (
+                  <Table.Row style={{ cursor: 'default' }}>
+                    <EmptyStateCell colSpan={7}>
+                      <EmptyStateWrapper>
+                        <EmptyIconChip>
+                          <DocumentSearchIcon />
+                        </EmptyIconChip>
+                        <EmptyTitle>No playbooks found</EmptyTitle>
+                        <EmptyDescription>
+                          {hasSearch
+                            ? <>No playbooks match “{searchQuery}”. Try a different search{selectedTab !== 'all' ? ' or switch tabs' : ''}.</>
+                            : `There are no ${selectedTab === 'all' ? '' : `${selectedTab} `}playbooks yet. Create a new playbook to get started.`}
+                        </EmptyDescription>
+                        {hasSearch && (
+                          <Button isBasic onClick={() => setSearchQuery('')}>
+                            Clear search
+                          </Button>
+                        )}
+                      </EmptyStateWrapper>
+                    </EmptyStateCell>
+                  </Table.Row>
+                );
+              }
+
               return groups.map(group => (
-                <>
-                  <Table.Row key={`group-${group.key}`} style={{ cursor: 'default' }}>
+                <Fragment key={`group-${group.key}`}>
+                  <Table.Row style={{ cursor: 'default' }}>
                     <GroupHeaderCell colSpan={7}>
                       <GroupHeaderLabel>{group.label}</GroupHeaderLabel>
                     </GroupHeaderCell>
@@ -687,7 +778,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                       </Table.Cell>
                     </Table.Row>
                   ))}
-                </>
+                </Fragment>
               ));
             })()}
           </Table.Body>

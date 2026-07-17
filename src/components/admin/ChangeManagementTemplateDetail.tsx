@@ -14,6 +14,7 @@ import {
   Tag,
   Table,
   Alert,
+  Modal,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
@@ -21,6 +22,8 @@ import ChangeTypeLabel from '../ChangeTypeLabel';
 import ApproverTag from '../ApproverTag';
 import RiskPill from '../RiskPill';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
+import { getStageTagColors } from '../stageColors';
+import { usePlaybookDraft, publishDraft } from './playbookDraftStore';
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
@@ -354,62 +357,80 @@ const WideApproverTag = styled(ApproverTag)`
 const PostActionsGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 40px; /* space.xl */
+  gap: 20px; /* space.md */
+  align-items: stretch;
 `;
 
+// Each phase now sits in its own bordered card (matching the "Planned tasks"
+// workspace design), with a colored phase badge + task count in the header.
 const PostCol = styled.div`
   min-width: 0;
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  padding: 20px; /* space.md */
 `;
 
-const PostColHeader = styled(MD)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 20px;
-  margin: 0 0 20px 0;
+const PostColHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px; /* space.xs */
+  margin: 0 0 16px 0;
+`;
 
-  svg {
-    width: 16px;
-    height: 16px;
-    color: ${PALETTE.grey[600]};
-    flex-shrink: 0;
-  }
+// Colored phase badge (Implementation = yellow, Review = teal, Rollback = orange),
+// tinted from the Flora palette.
+const PhaseBadge = styled.span<{ $bg: string; $fg: string }>`
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  background: ${(p) => p.$bg};
+  color: ${(p) => p.$fg};
+`;
+
+const PhaseCount = styled(SM).attrs({ tag: 'span' })`
+  color: ${PALETTE.grey[700]};
 `;
 
 const NumberedItem = styled.div`
   display: flex;
   align-items: flex-start;
   gap: 12px; /* space.sm */
-  margin-bottom: 12px; /* space.sm */
+  margin-bottom: 16px;
 
   &:last-child {
     margin-bottom: 0;
   }
 `;
 
-// Circular number badge matching the policy page's post-implementation list.
-const NumLabel = styled.div`
+// Dashed circle bullet matching the workspace task list.
+const TaskCircle = styled.span`
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
   border-radius: 50%;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 1.5px dashed ${PALETTE.grey[500]};
 `;
 
-const ItemText = styled(MD)`
+const TaskBody = styled.div`
+  min-width: 0;
+`;
+
+const ItemText = styled(MD).attrs({ tag: 'p' })`
   color: ${PALETTE.grey[900]};
   margin: 0;
   line-height: 20px;
+`;
+
+const ItemDesc = styled(SM).attrs({ tag: 'p' })`
+  color: ${PALETTE.grey[700]};
+  margin: 4px 0 0 0;
+  line-height: 18px;
 `;
 
 
@@ -467,20 +488,20 @@ const templateData = {
   },
   postActions: {
     implementation: [
-      "Create identity record in Okta",
-      "Assign requested AD/Okta group membership",
-      "Trigger downstream sync to Google Workspace and SaaS apps",
-      "Notify requester with access summary",
+      { title: "Create identity record in Okta", description: "Provision the user's account in Okta as the source of identity." },
+      { title: "Assign requested AD/Okta group membership", description: "Add the user to the Active Directory and Okta groups approved in the request." },
+      { title: "Trigger downstream sync to Google Workspace and SaaS apps", description: "Push the new identity and group membership to Google Workspace and connected SaaS apps." },
+      { title: "Notify requester with access summary", description: "Send the requester a summary of the access that was granted." },
     ],
-    ifFails: [
-      "Remove user from assigned groups",
-      "Revoke SaaS entitlements via SCIM",
-      "Log rollback reason in change record",
+    review: [
+      { title: "Mark change as Implemented in ITSM", description: "Update the change status to Implemented in the ITSM system." },
+      { title: "Send closure notification to requester and manager", description: "Notify the requester and their manager that the change is complete." },
+      { title: "Attach approval evidence and validation screenshots", description: "Add the approval evidence and validation screenshots to the change record." },
     ],
-    postImplementation: [
-      "Mark change as Implemented in ITSM",
-      "Send closure notification to requester and manager",
-      "Attach approval evidence and validation screenshots",
+    rollback: [
+      { title: "Remove user from assigned groups", description: "Take the user out of the AD and Okta groups added during provisioning." },
+      { title: "Revoke SaaS entitlements via SCIM", description: "Use SCIM to withdraw the entitlements synced to downstream SaaS apps." },
+      { title: "Log rollback reason in change record", description: "Record why the change was rolled back in the change record." },
     ],
   },
   updatedDate: "Jun 10, 2026",
@@ -507,17 +528,22 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
 
   // Extract template ID from URL and look up the matching playbook.
   const urlParts = location.pathname.split('/');
   const urlTemplateId = urlParts[urlParts.length - 1];
   const matchedPlaybook = defaultPlaybooks.find(p => p.id === urlTemplateId);
 
+  // Shared draft store (copilot edits + publish status) for the CHG-DB-001 demo flow.
+  const draft = usePlaybookDraft();
+  const isDemoPlaybook = urlTemplateId === 'CHG-DB-001';
+
   const displayName = matchedPlaybook ? matchedPlaybook.name : templateData.name;
-  // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow,
-  // so it should present as a Draft (with the Publish/Cancel footer) on its detail page.
-  const rawStatus = urlTemplateId === 'CHG-DB-001'
-    ? 'draft'
+  // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow.
+  // It presents as a Draft (with Publish/Cancel footer) until published via the store.
+  const rawStatus = isDemoPlaybook
+    ? draft.status // 'draft' until Publish, then 'active'
     : (matchedPlaybook ? matchedPlaybook.status : templateData.status);
   const displayStatus = rawStatus === 'draft' ? 'Draft' : rawStatus === 'inactive' ? 'Inactive' : 'Active';
   const statusStyle = (rawStatus === 'draft' || rawStatus === 'inactive')
@@ -528,6 +554,15 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const displayRisk = matchedPlaybook ? matchedPlaybook.riskLevel : templateData.riskLevel;
   const displayLastUpdated = matchedPlaybook ? matchedPlaybook.lastUpdated : templateData.updatedDate;
   const noApprovalsRequired = matchedPlaybook ? !matchedPlaybook.approvalsRequired : false;
+
+  // Merge any copilot-added approvers (from the shared draft store) into the steps.
+  const approvalSteps = templateData.approvals.steps.map((step, i) => {
+    if (!isDemoPlaybook) return step;
+    const added = draft.extraApprovers
+      .filter(a => a.step === i + 1)
+      .map(a => ({ role: a.role, hint: 'Added via copilot' }));
+    return added.length ? { ...step, approvers: [...step.approvers, ...added] } : step;
+  });
 
   const handleBack = () => {
     navigate('/admin/change-process/templates');
@@ -551,8 +586,14 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   };
 
   const handlePublishChanges = () => {
+    setIsPublishModalOpen(false);
     setIsEditing(false);
     setIsSaved(false);
+    if (isDemoPlaybook) {
+      // Move the draft into the Active group in the list and navigate there.
+      publishDraft();
+      navigate(`${location.pathname.split('/change-process')[0]}/change-process/templates`);
+    }
   };
 
   const handleClone = () => {
@@ -698,7 +739,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
           </ApprovalMessageBox>
 
-          {templateData.approvals.steps.map((step, index, arr) => (
+          {approvalSteps.map((step, index, arr) => (
             <ApprovalStep key={index} data-last={index === arr.length - 1}>
               <StepHeaderRow>
                 <StepTitleText>{step.title}</StepTitleText>
@@ -718,39 +759,32 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <SectionTitle>{noApprovalsRequired ? 'Implementation' : 'Post-approval actions'}</SectionTitle>
         <SectionDesc>{noApprovalsRequired ? 'Manual tasks for implementation — happy path, rollback, and wrap-up.' : 'Manual tasks that trigger after approval — happy path, rollback, and wrap-up.'}</SectionDesc>
       </SectionHeader>
-      <Card>
-        <PostActionsGrid>
-          <PostCol>
-            <PostColHeader><LightningBoltIcon /> Implementation steps</PostColHeader>
-            {templateData.postActions.implementation.map((item, index) => (
+      <PostActionsGrid>
+        {[
+          { label: 'Implementation', statusKey: 'Implementation', tasks: templateData.postActions.implementation },
+          { label: 'Review', statusKey: 'Review', tasks: templateData.postActions.review },
+          { label: 'Rollback', statusKey: 'Rolled back', tasks: templateData.postActions.rollback },
+        ].map((phase) => {
+          const colors = getStageTagColors(phase.statusKey);
+          return (
+          <PostCol key={phase.label}>
+            <PostColHeader>
+              <PhaseBadge $bg={colors.background} $fg={colors.color}>{phase.label}</PhaseBadge>
+              <PhaseCount>{phase.tasks.length} {phase.tasks.length === 1 ? 'task' : 'tasks'}</PhaseCount>
+            </PostColHeader>
+            {phase.tasks.map((task, index) => (
               <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
+                <TaskCircle />
+                <TaskBody>
+                  <ItemText>{task.title}</ItemText>
+                  <ItemDesc>{task.description}</ItemDesc>
+                </TaskBody>
               </NumberedItem>
             ))}
           </PostCol>
-
-          <PostCol>
-            <PostColHeader><ArrowReverseIcon /> If implementation fails</PostColHeader>
-            {templateData.postActions.ifFails.map((item, index) => (
-              <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
-              </NumberedItem>
-            ))}
-          </PostCol>
-
-          <PostCol>
-            <PostColHeader><ClipboardCheckIcon /> If implementation is successful</PostColHeader>
-            {templateData.postActions.postImplementation.map((item, index) => (
-              <NumberedItem key={index}>
-                <NumLabel>{index + 1}</NumLabel>
-                <ItemText>{item}</ItemText>
-              </NumberedItem>
-            ))}
-          </PostCol>
-        </PostActionsGrid>
-      </Card>
+          );
+        })}
+      </PostActionsGrid>
 
     </PageWrapper>
     </ScrollArea>
@@ -760,7 +794,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button isPrimary onClick={handlePublishChanges}>
+          <Button isPrimary onClick={() => setIsPublishModalOpen(true)}>
             Publish
           </Button>
         </ActionFooter>
@@ -770,7 +804,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             Cancel
           </Button>
           {isSaved ? (
-            <Button isPrimary onClick={handlePublishChanges}>
+            <Button isPrimary onClick={() => setIsPublishModalOpen(true)}>
               Publish changes
             </Button>
           ) : (
@@ -780,6 +814,28 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           )}
         </ActionFooter>
       ) : null}
+
+      {isPublishModalOpen && (
+        <Modal onClose={() => setIsPublishModalOpen(false)}>
+          <Modal.Header>Publish</Modal.Header>
+          <Modal.Body>
+            Once you submit this change for Publish, you can't edit it.
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.FooterItem>
+              <Button isBasic onClick={() => setIsPublishModalOpen(false)}>
+                Cancel
+              </Button>
+            </Modal.FooterItem>
+            <Modal.FooterItem>
+              <Button isPrimary onClick={handlePublishChanges}>
+                Publish
+              </Button>
+            </Modal.FooterItem>
+          </Modal.Footer>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
     </ContentWrapper>
   );
 }
