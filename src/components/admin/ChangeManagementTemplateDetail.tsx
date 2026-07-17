@@ -17,6 +17,7 @@ import {
   Well,
   OffsetPagination,
   Tooltip,
+  Modal,
 } from "@zendesk-ui/react-components";
 import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react";
@@ -632,6 +633,7 @@ function ChangeManagementTemplateDetailContent({
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
 
   // Extract template ID from URL and look up the matching playbook.
   const urlParts = location.pathname.split("/");
@@ -714,6 +716,7 @@ function ChangeManagementTemplateDetailContent({
   };
 
   const handlePublishChanges = () => {
+    setIsPublishModalOpen(false);
     setIsEditing(false);
     setIsSaved(false);
   };
@@ -929,7 +932,7 @@ function ChangeManagementTemplateDetailContent({
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button isPrimary onClick={handlePublishChanges}>
+          <Button isPrimary onClick={() => setIsPublishModalOpen(true)}>
             Publish
           </Button>
         </ActionFooter>
@@ -939,7 +942,7 @@ function ChangeManagementTemplateDetailContent({
             Cancel
           </Button>
           {isSaved ? (
-            <Button isPrimary onClick={handlePublishChanges}>
+            <Button isPrimary onClick={() => setIsPublishModalOpen(true)}>
               Publish changes
             </Button>
           ) : (
@@ -949,6 +952,28 @@ function ChangeManagementTemplateDetailContent({
           )}
         </ActionFooter>
       ) : null}
+
+      {isPublishModalOpen && (
+        <Modal onClose={() => setIsPublishModalOpen(false)}>
+          <Modal.Header>Publish</Modal.Header>
+          <Modal.Body>
+            Once you submit this change for Publish, you can't edit it.
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.FooterItem>
+              <Button isBasic onClick={() => setIsPublishModalOpen(false)}>
+                Cancel
+              </Button>
+            </Modal.FooterItem>
+            <Modal.FooterItem>
+              <Button isPrimary onClick={handlePublishChanges}>
+                Publish
+              </Button>
+            </Modal.FooterItem>
+          </Modal.Footer>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
     </ContentWrapper>
   );
 }
