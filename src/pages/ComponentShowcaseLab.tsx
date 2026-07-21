@@ -12,6 +12,7 @@ import {
 } from "@zendesk-ui/react-components";
 
 import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
+import { ChangeRequestsListContent } from "../components/ChangeRequestsList";
 import AttachmentTileGrid from "../components/ticket/AttachmentTileGrid";
 import { DEFAULT_ATTACHMENT_TILES } from "../components/ticket/attachmentTileData";
 import {
@@ -123,6 +124,11 @@ const PolicyPreview = styled(Preview)`
   padding: 32px 40px 48px;
 `;
 
+const ScreenPreview = styled(Preview)`
+  height: 720px;
+  padding: 0;
+`;
+
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
   approvers: MOCK_APPROVALS.slice(0, 3).map((approval) => ({
     name: approval.title,
@@ -203,6 +209,28 @@ export default function ComponentShowcaseLab() {
               component updates appear here automatically.
             </PageDescription>
           </PageHeader>
+
+          <Section>
+            <SectionHeader>
+              <SectionCopy>
+                <SectionTitle>Change requests empty state</SectionTitle>
+                <SectionDescription>
+                  Initial state for an account with no change requests.
+                </SectionDescription>
+                <Source>
+                  Source: <Code>ChangeRequestsListContent</Code> and{" "}
+                  <Code>ChangeRequestsEmptyState</Code>
+                </Source>
+              </SectionCopy>
+            </SectionHeader>
+            <ScreenPreview>
+              <ChangeRequestsListContent
+                initialData={[]}
+                onSelectRequest={() => undefined}
+                onCreateRequest={() => undefined}
+              />
+            </ScreenPreview>
+          </Section>
 
           <Section>
             <SectionHeader>
@@ -334,18 +362,18 @@ export default function ComponentShowcaseLab() {
             </Controls>
             <Controls aria-label="Schedule timing variations">
               <ControlLabel>Timing</ControlLabel>
-              {(
-                Object.keys(scheduleTimingLabels) as ScheduleTimingState[]
-              ).map((timing) => (
-                <ToggleButton
-                  key={timing}
-                  size="small"
-                  isPressed={scheduleTiming === timing}
-                  onClick={() => setScheduleTiming(timing)}
-                >
-                  {scheduleTimingLabels[timing]}
-                </ToggleButton>
-              ))}
+              {(Object.keys(scheduleTimingLabels) as ScheduleTimingState[]).map(
+                (timing) => (
+                  <ToggleButton
+                    key={timing}
+                    size="small"
+                    isPressed={scheduleTiming === timing}
+                    onClick={() => setScheduleTiming(timing)}
+                  >
+                    {scheduleTimingLabels[timing]}
+                  </ToggleButton>
+                ),
+              )}
             </Controls>
             <Preview>
               <ScheduleWidget

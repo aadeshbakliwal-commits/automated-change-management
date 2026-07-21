@@ -120,8 +120,8 @@ export default function ChangeMetadata({
     impactedAssets: "API Gateway, Auth Service, Load Balancer",
   });
 
-  // "Impacted systems" multiselect combobox — same catalog + behavior as the
-  // wizard's "Impacted systems" field. Selection is stored back into formData as
+  // "Impacted assets" multiselect combobox — same catalog + behavior as the
+  // wizard's "Impacted assets" field. Selection is stored back into formData as
   // a comma-separated string; selection is uncontrolled (Garden double-fires when
   // controlled), synced one-way via onChange.
   const [assetInput, setAssetInput] = useState("");
@@ -289,7 +289,7 @@ export default function ChangeMetadata({
                 </ComboField>
 
                 <ComboField style={{ marginBottom: "16px" }}>
-                  <ComboField.Label>Impacted systems</ComboField.Label>
+                  <ComboField.Label>Impacted assets</ComboField.Label>
                   <Combobox
                     isCompact
                     isAutocomplete
@@ -450,7 +450,7 @@ export default function ChangeMetadata({
                 </InfoRow>
 
                 <InfoRow>
-                  <InfoLabel>Impacted systems</InfoLabel>
+                  <InfoLabel>Impacted assets</InfoLabel>
                   <InfoValue>
                     <TagList>
                       {["API Gateway", "Auth Service", "Load Balancer"].map(
