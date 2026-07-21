@@ -802,6 +802,7 @@ const getRiskLevel = (risk: number) => {
 interface ChangeRequestsListProps {
   onSelectRequest: (id: string, subject: string, status?: string) => void;
   onCreateRequest?: () => void;
+  forceEmpty?: boolean;
   initialData?: ChangeRequest[];
 }
 
@@ -816,6 +817,7 @@ export default function ChangeRequestsList(props: ChangeRequestsListProps) {
 export function ChangeRequestsListContent({
   onSelectRequest,
   onCreateRequest,
+  forceEmpty,
   initialData,
 }: ChangeRequestsListProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -829,7 +831,9 @@ export function ChangeRequestsListContent({
   const [viewType, setViewType] = useState<"list" | "calendar">(
     openToCalendar ? "calendar" : "list",
   );
-  const [data] = useState<ChangeRequest[]>(initialData ?? MOCK_DATA);
+  const [data] = useState<ChangeRequest[]>(
+    forceEmpty ? [] : (initialData ?? MOCK_DATA),
+  );
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);

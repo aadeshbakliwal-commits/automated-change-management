@@ -23,7 +23,9 @@ import ScheduleSelectLab from './pages/ScheduleSelectLab';
 import AdminIconLab from './pages/AdminIconLab';
 import PolicyUploadErrorLab from './pages/PolicyUploadErrorLab';
 import ChangeIconLab from './pages/ChangeIconLab';
+import ChangeIconLabV2 from './pages/ChangeIconLabV2';
 import ComponentShowcaseLab from './pages/ComponentShowcaseLab';
+import ChangeRequestsEmptyLab from './pages/ChangeRequestsEmptyLab';
 import TaskVisionLab from './pages/TaskVisionLab';
 import { getLatestVersion, getVersion } from './versions';
 import StatusRiskExplore from './pages/StatusRiskExplore';
@@ -122,7 +124,9 @@ function App() {
           <Route path="/lab/admin-icon" element={<AdminIconLab />} />
           <Route path="/lab/policy-upload-error" element={<PolicyUploadErrorLab />} />
           <Route path="/lab/change-icon" element={<ChangeIconLab />} />
+          <Route path="/lab/change-icon-v2" element={<ChangeIconLabV2 />} />
           <Route path="/lab/components" element={<ComponentShowcaseLab />} />
+          <Route path="/lab/change-requests-empty" element={<ChangeRequestsEmptyLab />} />
           <Route path="/lab/task-vision" element={<TaskVisionLab />} />
           {/* Add more version routes as needed */}
         </Routes>

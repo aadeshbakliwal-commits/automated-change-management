@@ -12,6 +12,7 @@ import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
 import CopilotPreviewCard from './CopilotPreviewCard';
 import CopilotActionButtons from './CopilotActionButtons';
+import { addApprover } from './playbookDraftStore';
 
 const PanelContainer = styled.div<{ $hasMessages: boolean }>`
   width: 360px;
@@ -374,8 +375,11 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
       'confirm create playbook', 'edit draft',
       'add fields', 'update matrix', 'add gate', 'add compliance fields',
     ].includes(lowerMessage);
+    // An "add approver to step N" edit should NOT be treated as a new playbook description.
+    const isApproverEdit = lowerMessage.includes('approver') || (lowerMessage.startsWith('add') && lowerMessage.includes('step'));
     const looksLikeDescription =
       !isKnownCommand &&
+      !isApproverEdit &&
       messagesRef.current.some(m => m.type === 'assistant' && m.text.includes("What change is this playbook for?")) &&
       message.trim().length > 12;
 
@@ -411,6 +415,22 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     if (lowerMessage === 'edit draft') {
       return {
         text: "Sure — tell me what you'd like to change and I'll update just that part. What would you like to adjust?"
+      };
+    }
+
+    // Add an approver to a step, e.g. "add Line manager 2 to step 1" or
+    // "add another approver Line manager 2 under step 1".
+    if (lowerMessage.includes('approver') || (lowerMessage.startsWith('add') && lowerMessage.includes('step'))) {
+      const stepMatch = message.match(/step\s*(\d+)/i);
+      const step = stepMatch ? parseInt(stepMatch[1], 10) : 1;
+      // Pull the role name: prefer a quoted value, else "add <role> to/under step".
+      const quoted = message.match(/"([^"]+)"/);
+      const inline = message.match(/add(?:\s+(?:another\s+)?approver)?\s+(.+?)\s+(?:to|under|in|for)\s+step/i);
+      const role = (quoted?.[1] || inline?.[1] || 'Line manager 2').trim();
+      addApprover(step, role);
+      return {
+        text: `Done — I've added "${role}" as an approver on Step ${step} of the Database Schema Update playbook. Open the playbook to review, then Publish when you're ready.`,
+        navigateToPlaybookId: 'CHG-DB-001'
       };
     }
 

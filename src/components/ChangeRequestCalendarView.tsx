@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import styled from 'styled-components';
 import {
   ThemeProvider,
@@ -1127,7 +1127,16 @@ export default function ChangeRequestCalendarView(props: ChangeRequestCalendarVi
   );
 }
 
-function ChangeRequestCalendarViewContent({ data, onSelectRequest }: ChangeRequestCalendarViewProps) {
+function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: ChangeRequestCalendarViewProps) {
+  // The change calendar only surfaces changes once they've moved past the
+  // approval gate — Draft and Pending approval changes aren't shown in any
+  // view (month, week, or schedule). Filter once here so every view stays
+  // consistent.
+  const data = useMemo(
+    () => rawData.filter(c => c.status !== 'Draft' && c.status !== 'Pending approval'),
+    [rawData],
+  );
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'schedule'>('month');
   const [selectedChange, setSelectedChange] = useState<ChangeRequest | null>(null);
