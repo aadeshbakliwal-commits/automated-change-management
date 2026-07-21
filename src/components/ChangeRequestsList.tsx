@@ -837,6 +837,7 @@ interface ChangeRequestsListProps {
   onCreateRequest?: () => void;
   // Renders the list with no data — used to preview the empty state.
   forceEmpty?: boolean;
+  initialData?: ChangeRequest[];
 }
 
 export default function ChangeRequestsList(props: ChangeRequestsListProps) {
@@ -847,7 +848,7 @@ export default function ChangeRequestsList(props: ChangeRequestsListProps) {
   );
 }
 
-function ChangeRequestsListContent({ onSelectRequest, onCreateRequest, forceEmpty }: ChangeRequestsListProps) {
+export function ChangeRequestsListContent({ onSelectRequest, onCreateRequest, forceEmpty, initialData }: ChangeRequestsListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   // A "?view=calendar" query (e.g. the ticket's "Calendar" button opening in a
   // new tab) lands directly on the Change Calendar view.
@@ -859,7 +860,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest, forceEmpt
   const [viewType, setViewType] = useState<'list' | 'calendar'>(
     openToCalendar ? 'calendar' : 'list',
   );
-  const [data] = useState<ChangeRequest[]>(forceEmpty ? [] : MOCK_DATA);
+  const [data] = useState<ChangeRequest[]>(forceEmpty ? [] : initialData ?? MOCK_DATA);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);

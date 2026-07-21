@@ -29,6 +29,7 @@ import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
+import CircleStrokeIcon from '@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskPill from '../RiskPill';
@@ -90,7 +91,7 @@ const ActionFooter = styled.div`
   background-color: ${PALETTE.white};
   border-top: 1px solid ${PALETTE.grey[300]};
   position: absolute;
-  bottom: 48px;
+  bottom: 0;
   left: 0;
   right: 0;
   z-index: 10;
@@ -282,20 +283,35 @@ const CheckItem = styled.div`
   }
 `;
 
-// Stepper-style number badge (circular), matching the Flora stepper.
-const StepNum = styled.div`
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
+const PlannedTaskList = styled.div`
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const PlannedTaskItem = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+`;
+
+const PlannedTaskMarker = styled.span`
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  justify-content: center;
+  height: 20px;
+  color: ${PALETTE.grey[600]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const PlannedTaskText = styled(MD)`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  line-height: 20px;
 `;
 
 // Playbook tile, mirroring the create-wizard's playbook selection tiles:
@@ -501,7 +517,8 @@ const StyledFileComponent = styled(FileComponent)`
 const ContentWrapper = styled.div`
   display: flex;
   gap: 0;
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -554,9 +571,16 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
     return localStorage.getItem(versionKey) || null;
   });
 
-  // Check if there's an active version in localStorage
-  const hasActiveVersion = localStorage.getItem('changeProcessActiveVersion') !== null;
-  const existingActiveVersion = localStorage.getItem('changeProcessActiveVersion') || '1.0';
+  // Navigation state is the source of truth during the upload flow because the
+  // prototype's default active version (1.0) may not be persisted yet.
+  const storedActiveVersion = localStorage.getItem('changeProcessActiveVersion');
+  const hasActiveVersion =
+    location.state?.hasActiveVersion ??
+    Boolean(storedActiveVersion || isActiveVersion || isPreviousVersion || isRestoreMode);
+  const existingActiveVersion =
+    storedActiveVersion ||
+    location.state?.activeVersion ||
+    (hasActiveVersion ? currentVersion : '1.0');
 
   // Calculate next version — every publish/upload/re-upload bumps the MAJOR
   // version by 1 (1.0 → 2.0 → 3.0). There are no minor (1.x) versions.
@@ -619,7 +643,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   };
 
   const handleConfirmSave = () => {
-    // Save policy document for the next version (e.g., 1.0 → 1.1)
+    // Save the policy document for the next major version (e.g., 1.0 → 2.0).
     if (uploadedPolicyName) {
       const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
@@ -669,7 +693,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
     setTimeout(() => {
       setUploadedPolicyName(policyName);
       // Store policy for the NEW version (nextVersion), not current version
-      // This way when we save as version 1.1, only 1.1 has the policy, not 1.0
+      // This way only the new version has the replacement policy document.
       const nextVersionKey = `changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(nextVersionKey, policyName);
       setIsProcessingPolicy(false);
@@ -707,16 +731,29 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 ? 'Change policy'
                 : 'Create change policy'}
             </PageTitle>
-            <Tag size="medium">
-              <span>{isPreviousVersion ? 'Inactive' : 'Draft'}</span>
+            <Tag
+              size="medium"
+              hue={!hasChanges && isActiveVersion ? 'green' : undefined}
+            >
+              <span>
+                {hasChanges
+                  ? 'Draft'
+                  : isPreviousVersion || isRestoreMode
+                    ? 'Inactive'
+                    : isActiveVersion
+                      ? 'Active'
+                      : 'Draft'}
+              </span>
             </Tag>
           </PageTitleRow>
           <PageDescription>
-            {isRestoreMode
+            {isRestoreMode && !hasChanges
               ? `Review version ${currentVersion} before publishing it.`
-              : isPreviousVersion
-              ? `Version ${currentVersion}`
-              : `Version ${nextVersion}`}
+              : hasChanges
+                ? `Version ${nextVersion}`
+                : isActiveVersion || isPreviousVersion
+                  ? `Version ${currentVersion}`
+                  : `Version ${nextVersion}`}
           </PageDescription>
         </PageTitleSection>
       </PageHeaderWithActions>
@@ -1047,20 +1084,32 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               Checks to verify, monitor, and review a change once it's live.
             </SectionSubtitle>
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
-              <CheckList>
-                <CheckItem>
-                  <StepNum>1</StepNum>
-                  Verify implementation against the planned outcome within 24 hours.
-                </CheckItem>
-                <CheckItem>
-                  <StepNum>2</StepNum>
-                  Confirm monitoring stays healthy for 7 days post-deployment.
-                </CheckItem>
-                <CheckItem>
-                  <StepNum>3</StepNum>
-                  Conduct a post-implementation review for Emergency and failed changes.
-                </CheckItem>
-              </CheckList>
+              <PlannedTaskList>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Verify implementation against the planned outcome within 24 hours.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Confirm monitoring stays healthy for 7 days post-deployment.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+                <PlannedTaskItem>
+                  <PlannedTaskMarker>
+                    <CircleStrokeIcon aria-hidden="true" />
+                  </PlannedTaskMarker>
+                  <PlannedTaskText>
+                    Conduct a post-implementation review for Emergency and failed changes.
+                  </PlannedTaskText>
+                </PlannedTaskItem>
+              </PlannedTaskList>
             </ContentCard>
           </Column>
 

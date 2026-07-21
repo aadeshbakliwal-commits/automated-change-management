@@ -9,71 +9,78 @@ export interface DraftPhaseTask {
 export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
   Implementation: [
     {
-      title: "Complete pre-deployment testing",
+      title: "Verify gateway health and backup configuration",
       description:
-        "Verify all test cases pass in staging — unit, integration, and end-to-end flows.",
+        "Confirm the high-availability pair is healthy, the running configuration is backed up, and the rollback image is available.",
     },
     {
-      title: "Deploy API changes to staging",
+      title: "Upgrade the standby VPN gateway",
       description:
-        "Deploy the updated authentication endpoints to staging for final validation.",
+        "Install the approved firmware on the standby gateway and wait for it to rejoin the high-availability pair.",
     },
     {
-      title: "Validate OAuth 2.0 flows in staging",
+      title: "Validate the upgraded standby gateway",
       description:
-        "Confirm login, token refresh, and logout work with the updated authentication flow.",
+        "Check firmware integrity, tunnel status, routing, authentication, CPU, and memory.",
     },
     {
-      title: "Deploy to production",
-      description: "Execute the deployment runbook and monitor for errors.",
+      title: "Fail traffic over to the upgraded gateway",
+      description:
+        "Move production VPN traffic to the upgraded gateway and confirm sessions reconnect.",
     },
     {
-      title: "Enable OAuth 2.0 for pilot traffic",
+      title: "Approve the second gateway upgrade",
       description:
-        "Turn on the OAuth 2.0 feature flag for a small group of production clients.",
+        "Review the failover results and confirm the change can continue.",
     },
     {
-      title: "Monitor authentication health",
+      title: "Upgrade the former active gateway",
       description:
-        "Track authentication errors, latency, and token failures during the pilot.",
+        "Install the firmware, restore the high-availability pair, and confirm configuration synchronization.",
     },
     {
-      title: "Expand rollout to all clients",
+      title: "Monitor VPN service health",
       description:
-        "Increase OAuth 2.0 traffic after the pilot meets the rollout criteria.",
+        "Track active sessions, tunnel failures, authentication errors, latency, and packet loss throughout the change.",
     },
     {
-      title: "Confirm OAuth 1.0 fallback",
+      title: "Update the change record",
       description:
-        "Verify the legacy authentication flow remains available during the transition.",
+        "Record timestamps, test results, incidents, and rollback decisions as the work progresses.",
     },
   ],
   Review: [
     {
-      title: "Update runbook documentation",
+      title: "Review VPN service metrics",
       description:
-        "Document changes to authentication endpoints and token formats for downstream consumers.",
+        "Compare session stability, authentication errors, latency, and tunnel health with the pre-change baseline.",
     },
     {
-      title: "Notify stakeholders",
-      description: "Send a deployment notification to all affected teams.",
+      title: "Update the gateway maintenance runbook",
+      description:
+        "Document firmware behavior, validation results, and follow-up actions for the next gateway update.",
+    },
+    {
+      title: "Close the maintenance communication",
+      description:
+        "Notify stakeholders that the change is complete and describe any remaining impact.",
     },
   ],
   "Rolled back": [
     {
-      title: "Disable OAuth 2.0 feature flag",
+      title: "Fail traffic back to the stable gateway",
       description:
-        "Flip auth.oauth2.enabled to false in LaunchDarkly to revert to OAuth 1.0.",
+        "Move production VPN traffic to the gateway running the previous firmware.",
     },
     {
-      title: "Run database rollback scripts",
+      title: "Restore the saved gateway configuration",
       description:
-        "Execute db/rollback/oauth_v1_revert.sql to restore the previous auth schema.",
+        "Apply the pre-change configuration and confirm high-availability synchronization.",
     },
     {
-      title: "Verify authentication restored",
+      title: "Verify VPN connectivity after rollback",
       description:
-        "Confirm login, token refresh, and logout work on OAuth 1.0 after rollback.",
+        "Confirm remote-access sessions, site-to-site tunnels, routing, and authentication are stable.",
     },
   ],
 };

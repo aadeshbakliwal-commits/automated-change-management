@@ -405,6 +405,8 @@ function ChangeManagementWorkspaceContent() {
         state: {
           isActive: false,
           currentVersion: version,
+          activeVersion,
+          hasActiveVersion: Boolean(activeVersion),
           policyDocument: fileName
         }
       });
@@ -427,6 +429,8 @@ function ChangeManagementWorkspaceContent() {
       state: {
         isActive: true,
         currentVersion: version,
+        activeVersion,
+        hasActiveVersion: Boolean(activeVersion),
         policyDocument: documentName,
       },
     });
@@ -438,6 +442,8 @@ function ChangeManagementWorkspaceContent() {
       state: {
         isPrevious: true,
         currentVersion: version,
+        activeVersion,
+        hasActiveVersion: Boolean(activeVersion),
         policyDocument: documentName,
       },
     });

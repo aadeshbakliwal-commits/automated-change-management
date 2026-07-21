@@ -15,8 +15,11 @@ When you review loading indicators, you should ensure screen reader users unders
 
 **For passive loading states** (initial page load, background data fetching), you should recommend:
 
-- Pair `aria-busy="true"` with `aria-hidden="true"` on the container being loaded. `aria-busy` support is inconsistent across assistive technologies, so `aria-hidden` ensures "busy" content is hidden from screen readers.
-- When loading completes, change both attributes to `"false"` (`aria-busy="false"` and `aria-hidden="false"`) to make loaded content available
+- Set `aria-busy="true"` on the stable content region while it updates.
+- Hide visual Skeleton instances with `aria-hidden="true"`, not the whole
+  content region. Never apply `aria-hidden` to a container with headings,
+  focusable controls, or content that must remain available.
+- When loading completes, set `aria-busy="false"` and render the loaded content.
 - Optionally provide a live region announcement when loading completes
 
 **For Skeleton loaders** (default choice for predictable content with known layout), you should recommend:
@@ -34,6 +37,10 @@ When you review loading indicators, you should ensure screen reader users unders
 
 - Provide context about WHAT is loading
 - Avoid generic "Loading" labels — be specific (e.g., "Loading ticket details")
+
+For visually hidden status text, use `<Span hidden>` with Garden v8.74+.
+With older Garden versions, use the codebase's shared `VisuallyHidden`
+component.
 
 ## Examples
 
@@ -121,7 +128,9 @@ const TicketList = ({ isLoading, tickets }) => {
 1. **Loading state not communicated to screen reader users** (WCAG 2.2 SC 4.1.3 Status Messages)
    - The skeleton loader provides a visual indication that content is loading, but does not explicitly communicate the loading state to screen reader users. Screen reader users may not know that the page is in a loading state, or when content has finished loading.
 
-   **Fix**: Provide a visually-hidden loading message along with the `<Skeleton/>` indicators, apply `aria-busy="true"` and `aria-hidden="true"` to the element containing the content that's loading, and then change `aria-busy` and `aria-hidden` to `"false"` when loading is done:
+   **Fix**: Provide a visually-hidden loading message alongside the Skeleton
+   indicators, hide each Skeleton from assistive technology, and expose
+   `aria-busy` on the stable list wrapper:
 
    ```tsx
    import React from "react";
@@ -140,7 +149,7 @@ const TicketList = ({ isLoading, tickets }) => {
              <Span hidden>{t("tickets.loading")}</Span>
            </MD>
          )}
-         <div aria-busy={isLoading} aria-hidden={isLoading}>
+         <div aria-busy={isLoading}>
            <ul role="list">
              {!isLoading && (
                <>
@@ -165,7 +174,9 @@ const TicketList = ({ isLoading, tickets }) => {
        value: "Loading tickets"
    ```
 
-   **Note**: This example uses `aria-hidden` on the wrapper containing the list because lists are not structural landmarks for navigation. If your loading container includes a heading (H1-H6), you must keep the heading outside the `aria-hidden` wrapper to preserve page structure during loading. See Example 4 for handling sections with headings.
+   **Note**: Keep stable headings, labels, and controls outside hidden Skeleton
+   markup. `aria-busy` tells assistive technology that the region is updating
+   without removing its structure from the accessibility tree.
 
    **Reference**:
 
@@ -298,31 +309,37 @@ const Form = () => {
    ```yml
    - translation:
        key: "actions.submit"
-       title: "Submit button label"
-       value: "Clear selection"
+       title: "Create ticket button label"
+       value: "Create ticket"
    - translation:
        key: "actions.processing"
-       title: "[A11y] Visually-hidden processing state announcement for screen reader users"
+       title: "[A11Y] Visually-hidden processing state announcement for screen reader users"
        value: "Processing"
    - translation:
        key: "actions.success"
-       title: "[A11y] Visually-hidden success state announement for screen reader users"
-       value: "Selection cleared"
+       title: "[A11Y] Visually-hidden success state announcement for screen reader users"
+       value: "Ticket created"
    ```
 
    **Key accessibility requirements:**
    - **Live region placed outside the button**: The `<Span role="status" hidden>` is a sibling to the button, not a child. Live regions inside buttons may not be announced reliably by all screen readers.
    - **Icon component labeled with role="img" and aria-label**: When the button shows only `<Dots>`, provide `role="img"` and `aria-label` on the icon component so the button has an accessible name derived from its content.
-   - **Announcements match state transitions**: The live region announces "Processing" when loading starts and "Success" when the button returns to its original label. The announcement is empty initially to avoid announcing on page load.
+   - **Announcements match state transitions**: The live region announces
+     "Processing" when loading starts and "Ticket created" when the button
+     returns to its original label. It is empty initially to avoid an
+     announcement on page load.
 
    **You must test this with a real screen reader yourself:**
-   I cannot test screen reader announcements for you. After implementing this fix, you need to test it yourself with actual screen readers (NVDA, JAWS, or VoiceOver). Verify that the "Processing" and "Success" announcements are made at the correct times. Live region behavior varies across screen readers and browsers, so manual testing is the only way to confirm this works.
+   I cannot test screen reader announcements for you. After implementing this
+   fix, test it with supported screen-reader/browser combinations. Verify that
+   the localized processing and completion messages are announced at the right
+   times.
 
    **Note**: This pattern is for buttons where the content is fully replaced during loading. If your button shows a loader alongside visible text (e.g., `<Dots size="small" /> Saving changes`), the text keeps the button labeled and you only need to announce the state change via the live region — the loader icon itself doesn't need `role="img"` or `aria-label` because the button already has an accessible name from the visible text.
 
 "
 
-#### Example 4: Button disabled during loading state
+#### Example 4: Loading button removed from the tab order
 
 **User**: "Can you review this submit button that disables during loading?"
 
@@ -374,15 +391,15 @@ const Form = () => {
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
-1. **Button disabled during loading prevents interaction** (WCAG 2.2 SC 4.1.2 Name, Role, Value)
-   - The button uses `disabled={isLoading}` to prevent duplicate submissions. While this prevents multiple clicks, it creates accessibility problems:
-     - **Keyboard navigation broken**: Disabled buttons are removed from the tab order. Screen reader users navigating by tab will skip past the button entirely during loading, making it impossible to discover what's happening or verify the button's current state.
-     - **Button name changes not discoverable**: When the button content changes to `<Dots aria-label="Processing">`, users navigating by keyboard won't encounter the button to hear "Processing" because it's been removed from the tab order.
-     - **Unclear button state**: The disabled attribute doesn't inherently communicate "loading" — users may think the button is permanently unavailable rather than temporarily processing.
+1. **Loading state is difficult to revisit** (WCAG 2.2 SC 4.1.3 Status Messages)
+   - A native disabled button is removed from the tab order. Disabling a submit
+     button is not automatically a WCAG failure, but in this pattern it makes
+     the changing "Processing" state harder to inspect after focus moves.
 
-   **Fix**: Keep the button enabled and use a conditional event handler to prevent duplicate submissions:
+   **Fix**: Keep the button focusable with `aria-disabled`, guard the submit
+   handler against duplicate requests, and retain the live-region announcement:
 
    ```tsx
    import React, { useState } from "react";
@@ -420,7 +437,7 @@ const Form = () => {
 
      return (
        <form onSubmit={handleSubmit} noValidate>
-         <Button type="submit" isPrimary>
+         <Button type="submit" isPrimary aria-disabled={isLoading}>
            {isLoading ? (
              <Dots
                aria-label={Labels.PROCESSING}
@@ -444,20 +461,23 @@ const Form = () => {
    ```yml
    - translation:
        key: "actions.submit"
-       title: "Submit button label"
-       value: "Submit ticket"
+       title: "Create ticket button label"
+       value: "Create ticket"
    - translation:
        key: "actions.processing"
-       title: "[A11y] Visually-hidden processing state announcement for screen reader users"
+       title: "[A11Y] Visually-hidden processing state announcement for screen reader users"
        value: "Processing"
    - translation:
        key: "actions.success"
-       title: "[A11y] Visually-hidden success state announcement for screen reader users"
-       value: "Ticket submitted successfully"
+       title: "[A11Y] Visually-hidden success state announcement for screen reader users"
+       value: "Ticket created"
    ```
 
    **You must test this with a real screen reader yourself:**
-   I cannot test screen reader announcements for you. After implementing this fix, you need to test it yourself with actual screen readers (NVDA, JAWS, or VoiceOver). Verify that the "Processing" and "Success" announcements are made at the correct times. Live region behavior varies across screen readers and browsers, so manual testing is the only way to confirm this works.
+   I cannot test screen reader announcements for you. After implementing this
+   fix, test it with supported screen-reader/browser combinations. Verify that
+   the localized processing and completion messages are announced at the right
+   times.
 
    **References**:
    - **"Hidden vs. Disabled: In UI Design," by Vitaly Friedman (Smashing Magazine)**: <https://www.smashingmagazine.com/2024/05/hidden-vs-disabled-ux/>
@@ -471,7 +491,7 @@ const Form = () => {
 
 ```tsx
 import React from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 
 const DashboardTile = ({ title, children, ...props }) => {
   const headingId = useId();
@@ -539,7 +559,8 @@ const DashboardLayout = () => {
 
 **Critical issue:**
 
-1. **Headings hidden during loading breaks screen reader navigation** (WCAG 2.2 SC 2.4.1 Bypass Blocks)
+1. **Stable headings disappear during loading** (WCAG 2.2 SC 1.3.1 Info
+   and Relationships; SC 2.4.6 Headings and Labels)
    - The `fallback` prop wraps entire sections including headings with `aria-hidden="true"`. This removes headings from the accessibility tree during loading, creating a significant navigation barrier:
      - **Screen reader users navigate by headings**: Headings (H1, H2, H3, etc.) are the primary way screen reader users understand page structure and jump between sections. When a heading is hidden, users can't discover that section exists.
      - **Page structure becomes invisible**: During loading, users navigating by headings won't find "My Tickets" or "Unassigned Tickets." They won't know what content is coming or how the page is organized.
@@ -602,7 +623,9 @@ const DashboardLayout = () => {
    ```
 
    **Key accessibility requirements:**
-   - **Headings must never be hidden**: Never apply `aria-hidden` to a parent element containing a heading. Headings are structural landmarks that must remain discoverable at all times, regardless of loading state.
+   - **Keep stable section headings exposed**: Do not apply `aria-hidden` to a
+     parent that contains headings for sections that still exist while their
+     content loads.
    - **Place Suspense boundary below headings**: When headings are stable across loading and loaded states, move the `<Suspense>` boundary to wrap only the dynamic content, keeping headings outside the boundary.
    - **Keep headings outside aria-hidden wrappers**: If you must include layout structure in the fallback, ensure headings are siblings to the `aria-hidden` wrapper, not children.
    - **Optionally add completion announcements**: Consider a live region at the layout level to announce when all sections have loaded (e.g., "Dashboard loaded"). This provides proactive feedback to screen reader users.

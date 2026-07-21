@@ -390,8 +390,8 @@ export default function ScheduleWindowTimeline({
         <Alert type="warning" style={{ marginTop: 20 }}>
           <Alert.Title>Scheduling conflict</Alert.Title>
           <Alert.Paragraph>
-            This change overlaps a change-freeze window. Select a different time
-            or adjust the planned start and end.
+            The selected time conflicts with another scheduled change or window.
+            Select a different time or adjust the planned start and end.
           </Alert.Paragraph>
         </Alert>
       )}

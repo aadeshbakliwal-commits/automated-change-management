@@ -97,7 +97,7 @@ const SCENARIOS: ScenarioConfig[] = [
     stateLabel: "Overrunning",
     nowMin: 320, // 16:20
     nowClock: "16:20",
-    headline: "Overran by",
+    headline: "Overdue by",
     headlineValue: "20m",
     sub: "Planned end 16:00 · still in progress",
     elapsed: 140 / WIN_DURATION, // 116.6%
@@ -1097,7 +1097,7 @@ const V6_STATES: Record<
     overrunFill: 0,
   },
   overtime: {
-    label: "Overran by 3 hours",
+    label: "Overdue by 3 hours",
     date: "Due Thu, Jul 9 · 16:00 UTC",
     windowFill: 100,
     overrunFill: 100,
@@ -1748,8 +1748,8 @@ function VariationScheduleOverview({ scenario }: { scenario: ScenarioConfig }) {
         <Alert type="warning" style={{ marginTop: DEFAULT_THEME.space.md }}>
           <Alert.Title>Scheduling conflict</Alert.Title>
           <Alert.Paragraph>
-            This change overlaps a change-freeze window. Select a different time
-            or adjust the planned start and end.
+            The selected time conflicts with another scheduled change or window.
+            Select a different time or adjust the planned start and end.
           </Alert.Paragraph>
         </Alert>
       )}

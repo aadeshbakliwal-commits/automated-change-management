@@ -371,6 +371,7 @@
   }
 
   function expectedPage(a) {
+    a = a || {};
     return {
       // v2 anchors retain the exact click point for duplicate disambiguation.
       // Legacy anchors fall back to their normalized document coordinates.
@@ -378,6 +379,32 @@
         (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
       y: a.pageY != null ? a.pageY :
         (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
+    };
+  }
+  function fallbackPosition(a) {
+    if (!a) return { x: 0, y: 0, found: false, fallback: true, visible: false, node: null };
+    var clientX, clientY;
+    var hasViewportPoint = !!(a.fixed &&
+      Number.isFinite(a.viewportRelX) && Number.isFinite(a.viewportRelY));
+    var hasPagePoint = (Number.isFinite(a.pageX) && Number.isFinite(a.pageY)) ||
+      (Number.isFinite(a.pageRelX) && Number.isFinite(a.pageRelY));
+    if (hasViewportPoint) {
+      clientX = a.viewportRelX * window.innerWidth;
+      clientY = a.viewportRelY * window.innerHeight;
+    } else {
+      var exp = expectedPage(a);
+      clientX = exp.x - window.scrollX;
+      clientY = exp.y - window.scrollY;
+    }
+    return {
+      x: clientX + window.scrollX,
+      y: clientY + window.scrollY,
+      found: false,
+      fallback: true,
+      visible: !!((hasViewportPoint || hasPagePoint) &&
+        clientX >= 0 && clientY >= 0 &&
+        clientX <= window.innerWidth && clientY <= window.innerHeight),
+      node: null
     };
   }
   function expectedPoint(a) {
@@ -563,12 +590,14 @@
   // point is currently visible, and the live node. Existing v1 anchors continue
   // to resolve through selector/attributes/text; v2 adds context and Shadow DOM.
   function resolveAnchor(a, allowText) {
-    if (!a) return { x: 0, y: 0, found: false, visible: false, node: null };
+    if (!a) return fallbackPosition(a);
     if (allowText === undefined) allowText = true;
-    var exp = expectedPage(a);
     var node = findBestNode(a, allowText);
     if (node) return posFromNode(node, a);
-    return { x: exp.x, y: exp.y, found: false, visible: false, node: null };
+    // Figma-style durability: target recovery is an enhancement, not a
+    // prerequisite. Keep the exact saved drop point available if the DOM was
+    // refactored or the target is temporarily absent.
+    return fallbackPosition(a);
   }
 
   // --------------------------------------------------------------------------
@@ -937,12 +966,12 @@
     });
     applyStatus();
 
-    // Start collapsed for first-time visitors. Once they explicitly show/hide
+    // Pins are visible for first-time visitors. Once they explicitly show/hide
     // the widget, preserve that choice across reloads.
-    S.hidden = true;
+    S.hidden = false;
     try {
       var savedHidden = localStorage.getItem('dc:hidden');
-      S.hidden = savedHidden == null ? true : savedHidden === '1';
+      S.hidden = savedHidden === '1';
     } catch (e) {}
     applyHidden();
   }
@@ -1209,6 +1238,22 @@
     if (v.sig && cv.sig && sigMainTitle(v.sig) !== sigMainTitle(cv.sig)) return false;
     return true;
   }
+  // Coordinate fallback is intentionally stricter than live-element matching.
+  // A resolvable element is strong evidence that a state-only SPA view is the
+  // right one. Without that evidence, require the captured DOM signature (or
+  // exact heading set) so the saved point does not leak onto another /v6 view.
+  function onThisFallbackView(t, cv) {
+    if (!onThisAddress(t, cv)) return false;
+    var v = threadView(t);
+    if (!v) return true; // legacy comments have route-only context
+    cv = cv || currentView();
+    if (v.sig && cv.sig) return v.sig === cv.sig;
+    if (v.heads && cv.heads && v.heads.length && cv.heads.length) {
+      if (v.heads.length !== cv.heads.length) return false;
+      for (var i = 0; i < v.heads.length; i++) if (v.heads[i] !== cv.heads[i]) return false;
+    }
+    return true;
+  }
 
   // Re-filter pins when the SPA view changes (no full reload happens, so pins
   // would otherwise linger / follow the user to another view — even when the
@@ -1233,6 +1278,15 @@
     if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
   }
 
+  function placePin(pin, pos, allowFallback) {
+    var show = !!(pos && pos.visible && (pos.found || allowFallback));
+    pin.style.display = show ? '' : 'none';
+    pin.dataset.positionSource = pos && pos.found ? 'element' : 'saved';
+    if (!pos) return;
+    pin.style.left = (pos.x - window.scrollX) + 'px';
+    pin.style.top = (pos.y - window.scrollY) + 'px';
+  }
+
   function renderPins() {
     if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
@@ -1255,14 +1309,10 @@
       pin.dataset.id = t.id;
       pin._node = pos.node;
       pin._lastText = Date.now();
-      // Only show a pin when its anchored element is actually present on the
-      // current screen. Otherwise hide it (the reposition loop re-shows it if the
-      // element appears). This stops comments made on one view — e.g. the create
-      // wizard — from floating onto another view like the requests list, where
-      // their element doesn't exist.
-      if (!pos.found || !pos.visible) pin.style.display = 'none';
-      pin.style.left = (pos.x - window.scrollX) + 'px';
-      pin.style.top = (pos.y - window.scrollY) + 'px';
+      pin._allowFallback = onThisFallbackView(t, cv);
+      // Prefer the recovered element. If it no longer exists, retain the exact
+      // saved drop point on the captured view instead of losing the pin.
+      placePin(pin, pos, pin._allowFallback);
       pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
       pin.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -1295,9 +1345,7 @@
         }
         if (pin._node) {
           var p = posFromNode(pin._node, a);
-          pin.style.display = p.visible ? '' : 'none';
-          pin.style.left = (p.x - window.scrollX) + 'px';
-          pin.style.top = (p.y - window.scrollY) + 'px';
+          placePin(pin, p, pin._allowFallback);
           return;
         }
       }
@@ -1308,13 +1356,9 @@
       if (allowText) pin._lastText = now;
       var pos = resolveAnchor(a, allowText);
       pin._node = pos.node;
-      // Hide the pin whenever its anchored element isn't on the current screen
-      // (and re-show it the moment it is) — keeps pins glued to real elements and
-      // off views where their target doesn't exist.
-      if (!pos.found || !pos.visible) { pin.style.display = 'none'; return; }
-      pin.style.display = '';
-      pin.style.left = (pos.x - window.scrollX) + 'px';
-      pin.style.top = (pos.y - window.scrollY) + 'px';
+      // A clipped live target stays hidden until it returns. A missing target
+      // uses its durable saved coordinate when this is still the captured view.
+      placePin(pin, pos, pin._allowFallback);
     });
   }
 
@@ -1927,7 +1971,7 @@
   }
 
   window.CommentApp = Object.assign(window.CommentApp || {}, {
-    version: '0.2.0',
+    version: '0.3.0',
     init: init,
     refresh: refresh,
     toggle: function () { setCommentMode(!S.commentMode); },

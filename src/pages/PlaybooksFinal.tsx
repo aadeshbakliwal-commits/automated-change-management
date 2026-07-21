@@ -110,6 +110,11 @@ const TabsRow = styled.div`
   margin-bottom: 24px;
 `;
 
+const TabLabel = styled.span`
+  display: inline-flex;
+  align-items: center;
+`;
+
 const TabBadge = styled.span<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
@@ -249,10 +254,10 @@ export default function PlaybooksFinal() {
       <TabsRow>
         <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
           <TabList>
-            <Tab item="all">All<TabBadge $active={selectedTab === 'all'}>{counts.all}</TabBadge></Tab>
-            <Tab item="standard">Standard<TabBadge $active={selectedTab === 'standard'}>{counts.standard}</TabBadge></Tab>
-            <Tab item="normal">Normal<TabBadge $active={selectedTab === 'normal'}>{counts.normal}</TabBadge></Tab>
-            <Tab item="emergency">Emergency<TabBadge $active={selectedTab === 'emergency'}>{counts.emergency}</TabBadge></Tab>
+            <Tab item="all"><TabLabel>All<TabBadge $active={selectedTab === 'all'}>{counts.all}</TabBadge></TabLabel></Tab>
+            <Tab item="standard"><TabLabel>Standard<TabBadge $active={selectedTab === 'standard'}>{counts.standard}</TabBadge></TabLabel></Tab>
+            <Tab item="normal"><TabLabel>Normal<TabBadge $active={selectedTab === 'normal'}>{counts.normal}</TabBadge></TabLabel></Tab>
+            <Tab item="emergency"><TabLabel>Emergency<TabBadge $active={selectedTab === 'emergency'}>{counts.emergency}</TabBadge></TabLabel></Tab>
           </TabList>
         </Tabs>
       </TabsRow>

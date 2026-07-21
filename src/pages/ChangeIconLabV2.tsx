@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import styled from "styled-components";
 import { PALETTE, ThemeProvider } from "@zendesk-ui/react-components";
 

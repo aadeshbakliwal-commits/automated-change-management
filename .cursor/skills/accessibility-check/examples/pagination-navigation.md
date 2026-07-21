@@ -142,7 +142,7 @@ Translation keys:
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
 1. **Navigation landmark missing accessible name** (WCAG 2.2 SC 2.4.6 Headings and Labels; WCAG 2.2 SC 4.1.2 Name, Role, Value)
    - The `<CursorPagination>` component does NOT provide a default label for the navigation landmark. Without an `aria-label`, screen readers will announce an unlabeled navigation region, providing no context about what the pagination controls are for. This is more severe than having an English-only label—there is no label at all.
@@ -348,16 +348,20 @@ export default TicketTable;
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
 1. **Focus not moved after pagination** (WCAG 2.2 SC 2.4.3 Focus Order)
    - When the user clicks a pagination button and new table rows load, keyboard focus remains on the pagination button they just activated. Keyboard and screen reader users must navigate backwards through all pagination controls to reach the newly loaded table content.
    - This creates a disorienting experience: users don't have immediate confirmation of where they are in the new content, and must spend extra effort navigating back to the table to continue reading or interacting with the data.
+   - Keeping focus on pagination is not automatically a Focus Order failure.
+     It can be valid when a concise live status announces the new page and
+     testing confirms users can reach the updated content predictably. This
+     example uses a focus move as its orientation strategy.
 
    **Fix**: Wrap the table in a focusable container with `role="region"` and an accessible name, and move focus to that container after new data loads:
 
    ```tsx
-   import React, { useState, useRef } from "react";
+   import React, { useEffect, useRef, useState } from "react";
    import styled from "styled-components";
    import { focusStyles } from "@zendeskgarden/react-theming";
    import { Table } from "@zendeskgarden/react-tables";
@@ -369,17 +373,31 @@ export default TicketTable;
      ${({ theme }) => focusStyles({ theme })};
    `;
 
+   interface Ticket {
+     id: string;
+     subject: string;
+     status: string;
+   }
+
    const TicketTable = () => {
      const [currentPage, setCurrentPage] = useState(1);
-     const [tableData, setTableData] = useState([]);
+     const [tableData, setTableData] = useState<Ticket[]>([]);
      const tableWrapperRef = useRef<HTMLDivElement>(null);
+     const shouldFocusTableRef = useRef(false);
      const totalPages = 10;
 
-     const handlePageChange = (page) => {
+     useEffect(() => {
+       if (shouldFocusTableRef.current) {
+         tableWrapperRef.current?.focus();
+         shouldFocusTableRef.current = false;
+       }
+     }, [tableData]);
+
+     const handlePageChange = (page: number) => {
        setCurrentPage(page);
        fetchTickets(page).then((data) => {
+         shouldFocusTableRef.current = true;
          setTableData(data);
-         tableWrapperRef.current?.focus();
        });
      };
 
@@ -448,7 +466,10 @@ export default TicketTable;
    - **Visible focus indicator required**: The wrapper element must have a visible focus indicator so keyboard users can see where focus moved. Use Garden's `focusStyles` utility to apply the theme's default focus ring. Without a visible focus indicator, keyboard users won't know that focus moved to the table region, violating WCAG 2.2 SC 2.4.7 Focus Visible.
    - **Use role="region" with aria-label**: The wrapper needs `role="region"` to be recognized as a landmark, and `aria-label` to provide context about what content the region contains and what page is currently displayed.
    - **Pagination label should include table label**: The pagination `aria-label` should include the table label to clarify the connection between the two elements. For example, if your table is labeled "Tickets," the pagination should be labeled "Tickets, page X of Y" rather than just "Page X of Y." This helps screen reader users understand which content the pagination controls are for, especially when multiple tables exist on the same page.
-   - **Focus after data loads**: Call `.focus()` in the promise resolution after data updates, not before. If you focus before data loads, the old content may still be visible.
+   - **Focus after React commits the new rows**: Set a pending-focus ref when
+     the request resolves, then move focus from an effect that runs after the
+     updated data renders. Calling `.focus()` immediately after `setState` can
+     target the old DOM.
 
    **You must test this with a keyboard yourself:**
    After implementing this fix, test it by navigating with keyboard only (no mouse). Click a pagination button with Enter or Space, and verify that focus automatically moves to the table wrapper. The default Garden focus ring should be visible on the container.
@@ -520,20 +541,24 @@ Translation key:
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
 1. **Focus not moved after loading more content** (WCAG 2.2 SC 2.4.3 Focus Order)
    - When the user presses the "Load more tickets" button and new list items are added, keyboard focus remains on the button. Keyboard and screen reader users must navigate backwards through all existing list items to reach the newly loaded content at the end of the list.
    - This creates a disorienting experience: users don't have immediate confirmation of where they are in the new content, and must spend extra effort navigating back to the list to continue reading.
+   - Moving focus is one valid strategy, not an automatic requirement in every
+     load-more design. If focus remains on the button, announce how many items
+     loaded and verify that the reading and keyboard order remains predictable.
 
    **Fix**: Move focus to the first newly loaded list item after new content loads:
 
    ```tsx
-   import React, { useState, useRef } from "react";
+   import React, { useEffect, useRef, useState } from "react";
    import styled from "styled-components";
    import { useId } from "@zendeskgarden/container-utilities";
    import { focusStyles } from "@zendeskgarden/react-theming";
    import { Anchor, Button } from "@zendeskgarden/react-buttons";
+   import { Span } from "@zendeskgarden/react-typography";
    import { translate as t } from "utils/i18n";
 
    const StyledListItem = styled.li.attrs({ tabIndex: -1 })`
@@ -541,8 +566,17 @@ Translation key:
      ${({ theme }) => focusStyles({ theme })};
    `;
 
-   const TicketList = () => {
-     const [tickets, setTickets] = useState([]);
+   interface Ticket {
+     id: string;
+     subject: string;
+   }
+
+   interface TicketListProps {
+     totalTicketCount: number;
+   }
+
+   const TicketList = ({ totalTicketCount }: TicketListProps) => {
+     const [tickets, setTickets] = useState<Ticket[]>([]);
      const [hasMore, setHasMore] = useState(true);
      const [firstNewItemIndex, setFirstNewItemIndex] = useState<number | null>(
        null,
@@ -550,13 +584,24 @@ Translation key:
      const listId = useId();
      const firstNewItemRef = useRef<HTMLLIElement>(null);
 
+     useEffect(() => {
+       if (firstNewItemIndex !== null) {
+         firstNewItemRef.current?.focus();
+         setFirstNewItemIndex(null);
+       }
+     }, [firstNewItemIndex, tickets]);
+
      const loadMore = () => {
        const currentLength = tickets.length;
        fetchMoreTickets().then((newTickets) => {
-         setTickets([...tickets, ...newTickets]);
+         setTickets((currentTickets) => [
+           ...currentTickets,
+           ...newTickets,
+         ]);
          setHasMore(newTickets.length > 0);
-         setFirstNewItemIndex(currentLength);
-         firstNewItemRef.current?.focus();
+         setFirstNewItemIndex(
+           newTickets.length > 0 ? currentLength : null,
+         );
        });
      };
 
@@ -579,8 +624,8 @@ Translation key:
                {t(
                  "txt.tickets_list.load_more_button.screen_reader_only_label",
                  {
-                   currentItemsCount: ,
-                   totalItemsCount: ,
+                   currentItemsCount: tickets.length,
+                   totalItemsCount: totalTicketCount,
                  },
                )}
              </Span>
@@ -611,7 +656,8 @@ Translation key:
    - **tabIndex={-1} on list items**: List items need `tabIndex={-1}` to be programmatically focusable without adding them to the natural tab order.
    - **Visible focus indicator required**: The list item must have a visible focus indicator so keyboard users can see where focus moved. Use Garden's `focusStyles` utility to apply the theme's default focus ring. Without a visible focus indicator, keyboard users won't know that focus moved to the newly loaded content, violating WCAG 2.2 SC 2.4.7 Focus Visible.
    - **Use role="list" explicitly**: Even though `<ul>` is semantically a list, Safari and VoiceOver have a known bug where CSS list-style properties can break list semantics. Always add `role="list"` explicitly on `<ul>` elements to ensure list semantics are preserved.
-   - **Focus after data loads**: Call `.focus()` in the promise resolution after data updates, not before. If you focus before data loads, the old content may still be visible.
+   - **Focus after React commits the new items**: Update the list and focus
+     index when the request resolves, then focus from an effect after render.
 
    **You must test this with a keyboard yourself:**
    After implementing this fix, test it by navigating with keyboard only (no mouse). Click "Load more" with Enter or Space, and verify that focus automatically moves to the first newly loaded item. The default Garden focus ring should be visible on the list item.

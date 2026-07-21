@@ -92,10 +92,13 @@ import ProductVoiceIcon from '@zendesk-ui/assets/icons/20px/product-voice.svg?re
 import ProductAnalyticsIcon from '@zendesk-ui/assets/icons/20px/product-analytics.svg?react';
 import ProductAdminCenterIcon from '@zendesk-ui/assets/icons/20px/product-admin-center.svg?react';
 
+const IS_CUSTOMER_BUILD = import.meta.env.MODE === 'customer';
+
 interface AdminNavProps {
   children: ReactNode;
   onProductSwitch?: (product: string) => void;
   versionButton?: ReactNode;
+  isCustomerDemo?: boolean;
 }
 
 interface CopilotMessageHandler {
@@ -103,11 +106,17 @@ interface CopilotMessageHandler {
   openCopilot: () => void;
 }
 
-export default function AdminNav({ children, onProductSwitch, versionButton }: AdminNavProps) {
+export default function AdminNav({
+  children,
+  onProductSwitch,
+  versionButton,
+  isCustomerDemo = false,
+}: AdminNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const customerMode = IS_CUSTOMER_BUILD || isCustomerDemo;
   const [selectedNavItem, setSelectedNavItem] = useState(() =>
-    location.pathname.includes('/people/roles') ? 'team' : 'itsm'
+    customerMode ? 'itsm' : location.pathname.includes('/people/roles') ? 'team' : 'itsm'
   );
   const [selectedSubnavItem, setSelectedSubnavItem] = useState(() => {
     if (location.pathname.includes('/people/roles')) return 'people-roles';
@@ -161,15 +170,30 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
     }
   };
 
-  const products = [
-    { value: 'support', label: 'Support', icon: <ProductSupportIcon />, onClick: () => handleProductChange('support') },
-    { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
-    { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
-    { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
-    { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
-    { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
-    { value: 'admin-center', label: 'Admin center', href: '/admin', icon: <ProductAdminCenterIcon />, isSelected: true },
-  ];
+  const supportProduct = {
+    value: 'support',
+    label: 'Support',
+    icon: <ProductSupportIcon />,
+    onClick: () => handleProductChange('support'),
+  };
+  const adminProduct = {
+    value: 'admin-center',
+    label: 'Admin center',
+    href: '/admin',
+    icon: <ProductAdminCenterIcon />,
+    isSelected: true,
+  };
+  const products = customerMode
+    ? [supportProduct, adminProduct]
+    : [
+        supportProduct,
+        { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
+        { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
+        { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
+        { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
+        { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
+        adminProduct,
+      ];
 
   return (
     <Product locale="en-US" products={products}>
@@ -179,15 +203,17 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
         <Header.IconButton tooltip="Search">
           <SearchIcon />
         </Header.IconButton>
-        <CopilotButtonWrapper $isOpen={isCopilotOpen}>
-          <Header.IconButton tooltip="Admin copilot" onClick={() => setIsCopilotOpen(!isCopilotOpen)}>
-            <CopilotIcon />
-          </Header.IconButton>
-        </CopilotButtonWrapper>
+        {!customerMode && (
+          <CopilotButtonWrapper $isOpen={isCopilotOpen}>
+            <Header.IconButton tooltip="Admin copilot" onClick={() => setIsCopilotOpen(!isCopilotOpen)}>
+              <CopilotIcon />
+            </Header.IconButton>
+          </CopilotButtonWrapper>
+        )}
         <Header.IconButton tooltip="Help">
           <HelpIcon />
         </Header.IconButton>
-        <ProfileMenu name="User Name">
+        <ProfileMenu name={customerMode ? "Demo user" : "User Name"}>
           <ProfileMenu.Item value="profile">Profile</ProfileMenu.Item>
           <ProfileMenu.Item value="settings">Settings</ProfileMenu.Item>
           <ProfileMenu.Item value="signout">Sign out</ProfileMenu.Item>
@@ -196,77 +222,81 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
 
       {/* Main Navigation */}
       <Nav>
-        <Nav.Item
-          icon={<HomeIcon />}
-          isCurrent={selectedNavItem === 'home'}
-          onAction={() => setSelectedNavItem('home')}
-        >
-          Home
-        </Nav.Item>
+        {!customerMode && (
+          <>
+            <Nav.Item
+              icon={<HomeIcon />}
+              isCurrent={selectedNavItem === 'home'}
+              onAction={() => setSelectedNavItem('home')}
+            >
+              Home
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<BuildingIcon />}
-          isCurrent={selectedNavItem === 'it-assets'}
-          onAction={() => setSelectedNavItem('it-assets')}
-        >
-          IT assets
-        </Nav.Item>
+            <Nav.Item
+              icon={<BuildingIcon />}
+              isCurrent={selectedNavItem === 'it-assets'}
+              onAction={() => setSelectedNavItem('it-assets')}
+            >
+              IT assets
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<PeopleIcon />}
-          isCurrent={selectedNavItem === 'team'}
-          onAction={() => setSelectedNavItem('team')}
-        >
-          People
-        </Nav.Item>
+            <Nav.Item
+              icon={<PeopleIcon />}
+              isCurrent={selectedNavItem === 'team'}
+              onAction={() => setSelectedNavItem('team')}
+            >
+              People
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<PaperPlaneIcon />}
-          isCurrent={selectedNavItem === 'channels'}
-          onAction={() => setSelectedNavItem('channels')}
-        >
-          Channels
-        </Nav.Item>
+            <Nav.Item
+              icon={<PaperPlaneIcon />}
+              isCurrent={selectedNavItem === 'channels'}
+              onAction={() => setSelectedNavItem('channels')}
+            >
+              Channels
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<SparkleIcon />}
-          isCurrent={selectedNavItem === 'ai-agents'}
-          onAction={() => setSelectedNavItem('ai-agents')}
-        >
-          AI agents
-        </Nav.Item>
+            <Nav.Item
+              icon={<SparkleIcon />}
+              isCurrent={selectedNavItem === 'ai-agents'}
+              onAction={() => setSelectedNavItem('ai-agents')}
+            >
+              AI agents
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<MonitorIcon />}
-          isCurrent={selectedNavItem === 'workspaces'}
-          onAction={() => setSelectedNavItem('workspaces')}
-        >
-          Workspaces
-        </Nav.Item>
+            <Nav.Item
+              icon={<MonitorIcon />}
+              isCurrent={selectedNavItem === 'workspaces'}
+              onAction={() => setSelectedNavItem('workspaces')}
+            >
+              Workspaces
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<FlowIcon />}
-          isCurrent={selectedNavItem === 'custom-objects'}
-          onAction={() => setSelectedNavItem('custom-objects')}
-        >
-          Objects and rules
-        </Nav.Item>
+            <Nav.Item
+              icon={<FlowIcon />}
+              isCurrent={selectedNavItem === 'custom-objects'}
+              onAction={() => setSelectedNavItem('custom-objects')}
+            >
+              Objects and rules
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<SquareGridIcon />}
-          isCurrent={selectedNavItem === 'apps'}
-          onAction={() => setSelectedNavItem('apps')}
-        >
-          Apps
-        </Nav.Item>
+            <Nav.Item
+              icon={<SquareGridIcon />}
+              isCurrent={selectedNavItem === 'apps'}
+              onAction={() => setSelectedNavItem('apps')}
+            >
+              Apps
+            </Nav.Item>
 
-        <Nav.Item
-          icon={<LaptopPhoneIcon />}
-          isCurrent={selectedNavItem === 'itam'}
-          onAction={() => setSelectedNavItem('itam')}
-        >
-          IT asset management
-        </Nav.Item>
+            <Nav.Item
+              icon={<LaptopPhoneIcon />}
+              isCurrent={selectedNavItem === 'itam'}
+              onAction={() => setSelectedNavItem('itam')}
+            >
+              IT asset management
+            </Nav.Item>
+          </>
+        )}
 
         <Nav.Item
           icon={<ChangeManagementIcon />}
@@ -276,19 +306,22 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
           IT service management
         </Nav.Item>
 
-        <Nav.Separator />
-
-        <Nav.Item
-          icon={<RocketIcon />}
-          isCurrent={selectedNavItem === 'apis'}
-          onAction={() => setSelectedNavItem('apis')}
-        >
-          APIs
-        </Nav.Item>
+        {!customerMode && (
+          <>
+            <Nav.Separator />
+            <Nav.Item
+              icon={<RocketIcon />}
+              isCurrent={selectedNavItem === 'apis'}
+              onAction={() => setSelectedNavItem('apis')}
+            >
+              APIs
+            </Nav.Item>
+          </>
+        )}
       </Nav>
 
       {/* Subnavigation for IT Assets */}
-      {selectedNavItem === 'it-assets' && (
+      {!customerMode && selectedNavItem === 'it-assets' && (
         <Subnav header="IT assets">
           <Subnav.ItemGroup legend="Assets">
             <Subnav.Item
@@ -326,7 +359,7 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
       )}
 
       {/* Subnavigation for People */}
-      {selectedNavItem === 'team' && (
+      {!customerMode && selectedNavItem === 'team' && (
         <Subnav header="People">
           <Subnav.ItemGroup legend="Team">
             <Subnav.Item
@@ -454,12 +487,12 @@ export default function AdminNav({ children, onProductSwitch, versionButton }: A
           <StyledMain $copilotOpen={isCopilotOpen}>
             {React.cloneElement(children as React.ReactElement, {
               selectedSubnavItem,
-              copilotMessageHandler: messageHandlerWithOpen
+              copilotMessageHandler: customerMode ? null : messageHandlerWithOpen
             })}
           </StyledMain>
 
           {/* Admin Copilot Panel */}
-          {isCopilotOpen && (
+          {!customerMode && isCopilotOpen && (
             <AdminCopilotPanel
               onClose={() => {
                 setIsCopilotOpen(false);

@@ -11,10 +11,13 @@ For visible live regions, you should use a regular `<Span>` with a role attribut
 - `<Span role="status">` for polite, non-interrupting announcements
 - `<Span role="alert">` for assertive, interrupting announcements (use sparingly)
 
-For visually-hidden live regions, you should choose based on Garden version:
+For visually-hidden live regions, choose based on Garden version:
 
-- If Garden ^8.74.0 is available: use `<Span hidden role="status">` or `<Span hidden role="alert">`
-- If Garden ^8.74.0 is not available: use custom `<VisuallyHidden role="status">` or `<VisuallyHidden role="alert">` component
+- With Garden v8.74+: use `<Span hidden role="status">` or
+  `<Span hidden role="alert">`.
+- With Garden older than v8.74: use the codebase's shared
+  `<VisuallyHidden role="status">` or `<VisuallyHidden role="alert">`
+  component.
 
 ## Examples
 
@@ -26,7 +29,7 @@ For visually-hidden live regions, you should choose based on Garden version:
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
 import { Span } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
@@ -78,7 +81,7 @@ const Page = () => {
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
    import { Span } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
@@ -125,7 +128,7 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
 import { Span } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
@@ -177,7 +180,7 @@ const Page = () => {
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
    import { Span } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
@@ -228,9 +231,9 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
-import { Span } from "@zendeskgarden/react-typography";
+import { Span, XXL } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
 import { Drawer } from "@zendeskgarden/react-modals";
 
@@ -281,9 +284,9 @@ const Page = () => {
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
-   import { Span } from "@zendeskgarden/react-typography";
+   import { Span, XXL } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
    import { Drawer } from "@zendeskgarden/react-modals";
 
@@ -333,15 +336,15 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
-import { Span } from "@zendeskgarden/react-typography";
+import { Span, XXL } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
 import { Drawer } from "@zendeskgarden/react-modals";
 
 const Page = () => {
   const drawerId = useId();
-  const [statusElement, setStatusElement] = useState<React.Element | null>(
+  const [statusElement, setStatusElement] = useState<React.ReactElement | null>(
     null,
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -389,9 +392,9 @@ const Page = () => {
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
-   import { Span } from "@zendeskgarden/react-typography";
+   import { Span, XXL } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
    import { Drawer } from "@zendeskgarden/react-modals";
 
@@ -441,9 +444,9 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
-import { Span } from "@zendeskgarden/react-typography";
+import { Span, XXL } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
 import { Drawer } from "@zendeskgarden/react-modals";
 
@@ -488,15 +491,15 @@ const Page = () => {
 **Medium issue:**
 
 1. **Live region scope includes unintended content** (WCAG 2.2 SC 4.1.3 Status Messages)
-   - The `role="status"` is applied to the parent container that includes the heading, button, result count, and drawer. Both `role="alert"` and `role="status"` come with implicit `aria-atomic="true"`, which means screen readers announce the entire region content when it updates. This causes the screen reader to announce "Tickets Filter 12 results found" plus the drawer content, instead of just the result count.
+   - The `role="status"` is applied to the parent container that includes the heading, button, result count, and drawer. Both `role="alert"` and `role="status"` have implicit `aria-atomic="true"`, so updates can cause the whole region to be announced instead of just the result count.
 
    **Fix**: Scope the live region to only the result count:
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
-   import { Span } from "@zendeskgarden/react-typography";
+   import { Span, XXL } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
    import { Drawer } from "@zendeskgarden/react-modals";
 
@@ -546,12 +549,7 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import {
-  Field,
-  InputGroup,
-  Label,
-  MediaInput,
-} from "@zendeskgarden/react-forms";
+import { Field, MediaInput } from "@zendeskgarden/react-forms";
 import { Button } from "@zendeskgarden/react-buttons";
 import { Span } from "@zendeskgarden/react-typography";
 import { ReactComponent as SearchIcon } from "@zendeskgarden/svg-icons/src/16/search-stroke.svg";
@@ -570,19 +568,17 @@ const TicketSearch = () => {
   return (
     <form role="search" onSubmit={handleSearch} noValidate>
       <Field>
-        <Label hidden>Search tickets</Label>
-        <InputGroup>
-          <MediaInput
-            start={<SearchIcon />}
-            placeholder="Search tickets"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Button type="submit" focusInset isNeutral>
-            Search
-          </Button>
-        </InputGroup>
+        <Field.Label hidden>Search tickets</Field.Label>
+        <MediaInput
+          start={<SearchIcon aria-hidden="true" />}
+          placeholder="Search tickets"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </Field>
+      <Button type="submit" isPrimary>
+        Search
+      </Button>
       <Span role="status">{status}</Span>
       <div>{/* Results display */}</div>
     </form>
@@ -603,12 +599,7 @@ const TicketSearch = () => {
 
    ```tsx
    import React, { useState } from "react";
-   import {
-     Field,
-     InputGroup,
-     Label,
-     MediaInput,
-   } from "@zendeskgarden/react-forms";
+   import { Field, MediaInput } from "@zendeskgarden/react-forms";
    import { Button } from "@zendeskgarden/react-buttons";
    import { Span } from "@zendeskgarden/react-typography";
    import { ReactComponent as SearchIcon } from "@zendeskgarden/svg-icons/src/16/search-stroke.svg";
@@ -636,19 +627,17 @@ const TicketSearch = () => {
      return (
        <form role="search" onSubmit={handleSearch} noValidate>
          <Field>
-           <Label hidden>Search tickets</Label>
-           <InputGroup>
-             <MediaInput
-               start={<SearchIcon />}
-               placeholder="Search tickets"
-               value={query}
-               onChange={(e) => setQuery(e.target.value)}
-             />
-             <Button type="submit" focusInset isNeutral>
-               Search
-             </Button>
-           </InputGroup>
+           <Field.Label hidden>Search tickets</Field.Label>
+           <MediaInput
+             start={<SearchIcon aria-hidden="true" />}
+             placeholder="Search tickets"
+             value={query}
+             onChange={(e) => setQuery(e.target.value)}
+           />
          </Field>
+         <Button type="submit" isPrimary>
+           Search
+         </Button>
          <Span role="status">{status}</Span>
          <div>{/* Results display */}</div>
        </form>
@@ -668,7 +657,7 @@ const TicketSearch = () => {
 
 ```tsx
 import React, { useCallback, useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
 import { Span, XXL } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
@@ -693,8 +682,8 @@ const sortData = (tableData: IRowData[], prioritySort: Direction) => {
     return tableData;
   }
 
-  let field = "priority";
-  let sortValue = prioritySort;
+  const field: keyof IRowData = "priority";
+  const sortValue = prioritySort;
 
   return tableData.sort((a, b) => {
     const aValue = a[field];
@@ -789,13 +778,17 @@ const Page = () => {
 **Medium issue:**
 
 1. **Multiple unlabeled live regions** (WCAG 2.2 SC 2.4.6 Headings and Labels; WCAG 2.2 SC 4.1.2 Name, Role, Value)
-   - When multiple notification regions exist on the same page, screen reader users can't distinguish which region updated. Screen readers will announce "12 tickets", "3 filters applied", "Sorted by priority, ascending" in sequence, but without context about which aspect of the UI each announcement refers to. Since these regions are visually hidden, include a descriptive prefix directly in the announcement text to provide context. Avoid using `aria-labelledby` on static text elements as this is an anti-pattern that can cause accessibility issues.
+   - When multiple notification regions exist on the same page, users may hear
+     updates without enough context about which part of the UI changed. Include
+     that context in each announcement. An accessible name via
+     `aria-labelledby` can be valid, but it is not consistently announced as a
+     prefix for every live-region update.
 
    **Fix**: Add descriptive prefixes to each announcement:
 
    ```tsx
    import React, { useCallback, useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
    import { Span, XXL } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";
@@ -820,8 +813,8 @@ const Page = () => {
        return tableData;
      }
 
-     let field = "priority";
-     let sortValue = prioritySort;
+     const field: keyof IRowData = "priority";
+     const sortValue = prioritySort;
 
      return tableData.sort((a, b) => {
        const aValue = a[field];
@@ -923,7 +916,7 @@ const Page = () => {
 
 ```tsx
 import React, { useState } from "react";
-import { useId } from "@zendeskgarden/react-containers";
+import { useId } from "@zendeskgarden/container-utilities";
 import { Button } from "@zendeskgarden/react-buttons";
 import { Span } from "@zendeskgarden/react-typography";
 import { Table } from "@zendeskgarden/react-tables";
@@ -973,18 +966,25 @@ const Page = () => {
 
 **Your Response**:
 
-"I've identified an accessibility issue with this code:
+"I've identified a live-region scoping improvement:
 
-**Critical issue:**
+**Contextual best-practice recommendation (not automatically a WCAG failure):**
 
-1. **Interactive elements in live region** (WCAG 2.2 SC 2.1.1 Keyboard; 4.1.3 Status Messages)
-   - The "Clear filters" button is nested within the live region. Live regions are designed for background announcements, not interactive content. Screen reader users hear the announcement but won't know the button exists or how to reach it without manually exploring. If users need to interact with content, move interactive elements outside the live region.
+1. **Interactive control is included in the status announcement scope**
+   - ARIA does not prohibit interactive descendants of `role="status"`, and
+     nesting the button does not by itself fail SC 2.1.1 or SC 4.1.3. The button
+     remains separately focusable when implemented correctly. However, status
+     has implicit `aria-atomic="true"`, so result updates may announce the
+     button's text as part of the status message. Keeping the control outside
+     the live region usually produces a shorter, more predictable announcement.
+     Treat this as a WCAG failure only if testing shows a specific keyboard,
+     naming, or status-message requirement is not met.
 
    **Fix**: Move the button outside the live region scope:
 
    ```tsx
    import React, { useState } from "react";
-   import { useId } from "@zendeskgarden/react-containers";
+   import { useId } from "@zendeskgarden/container-utilities";
    import { Button } from "@zendeskgarden/react-buttons";
    import { Span } from "@zendeskgarden/react-typography";
    import { Table } from "@zendeskgarden/react-tables";

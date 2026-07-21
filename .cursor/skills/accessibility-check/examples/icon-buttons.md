@@ -12,8 +12,8 @@ When you encounter icon buttons in code, you should check that they have an acce
 
 When implementing icon buttons, you should guide developers to:
 
-- If Garden ^9.13.0 is available: wrap the `<IconButton>` in a `<Tooltip>` and add the `isLabel` prop
-- If Garden ^9.13.0 is not available: pass the same value to `<Tooltip>` content and `<IconButton>` aria-label, and set aria-describedby to undefined
+- With Garden v9.13+: wrap the `<IconButton>` in a `<Tooltip>` and add the `isLabel` prop
+- With Garden older than v9.13: pass the same value to `<Tooltip>` content and `<IconButton>` aria-label, and set `aria-describedby` to `undefined`
 
 ## Examples
 
@@ -48,7 +48,7 @@ export default SearchButton;
 1. **Missing accessible name** (WCAG 2.2 SC 2.4.6 Headings and Labels; WCAG 2.2 SC 4.1.2 Name, Role, Value)
    - Using an `<IconButton>` without a label means it isn't accessible to screen reader users
 
-   **Fix if Garden package is ^9.13.0 (preferred)**: Wrap in a Tooltip with the `isLabel` prop:
+   **Fix with Garden v9.13+ (preferred)**: Wrap in a Tooltip with the `isLabel` prop:
 
    ```tsx
    import React from "react";
@@ -69,7 +69,7 @@ export default SearchButton;
    export default SearchButton;
    ```
 
-   **Fix if Garden package is not ^9.13.0**: Pass the same value to `<Tooltip>` content and `<IconButton>` aria-label, and set aria-describedby to undefined:
+   **Fix with Garden older than v9.13**: Pass the same value to `<Tooltip>` content and `<IconButton>` aria-label, and set `aria-describedby` to `undefined`:
 
    ```tsx
    import React from "react";
@@ -149,7 +149,7 @@ export default SearchButton;
    - `aria-describedby` is intended for complementary information, not primary information, like a label (hence `aria-labelledby`)
    - Using an `<IconButton>` without a label means it isn't accessible to screen reader users
 
-   **Fix if Garden package is ^9.13.0 (preferred)**: Add the `isLabel` prop to the `<Tooltip>`:
+   **Fix with Garden v9.13+ (preferred)**: Add the `isLabel` prop to the `<Tooltip>`:
 
    ```tsx
    import React from "react";
@@ -170,7 +170,7 @@ export default SearchButton;
    export default SearchButton;
    ```
 
-   **Fix if Garden package is not ^9.13.0**: See Example 1 for the fallback approach.
+   **Fix with Garden older than v9.13**: See Example 1 for the fallback approach.
 
 "
 
@@ -206,7 +206,7 @@ export default SearchButton;
 1. **Name and label conflict** (WCAG 2.2 SC 2.5.3 Label in Name)
    - The `<IconButton>`'s ARIA label doesn't match the `<Tooltip>` content, which serves as the visible label. This mismatch makes the button inaccessible to screen reader users and speech recognition software users.
 
-   **Fix if Garden package is ^9.13.0 (preferred)**: Remove the `<IconButton>`'s ARIA label and add the `isLabel` prop to the `<Tooltip>`:
+   **Fix with Garden v9.13+ (preferred)**: Remove the `<IconButton>`'s ARIA label and add the `isLabel` prop to the `<Tooltip>`:
 
    ```tsx
    import React from "react";
@@ -227,7 +227,7 @@ export default SearchButton;
    export default SearchButton;
    ```
 
-   **Fix if Garden package is not ^9.13.0**: See Example 1 for the fallback approach.
+   **Fix with Garden older than v9.13**: See Example 1 for the fallback approach.
 
 "
 
@@ -319,7 +319,7 @@ export default SearchButton;
 
 1. **Button label is not localized** (WCAG 2.2 SC 3.1.2 Language of Parts)
 
-   **Fix if translation service is available (preferred)**: Create a translation key and then pass it to the `<Tooltip>`'s content prop:
+   **Fix when the application is localized**: Create a translation key and pass it to the `<Tooltip>`'s content prop:
 
    ```tsx
    import React from "react";
@@ -339,24 +339,10 @@ export default SearchButton;
    export default SearchButton;
    ```
 
-   **Fix if translation service is not available**: Add the HTML lang attribute to the `<Tooltip>` component (assuming English):
-
-   ```tsx
-   import React from "react";
-   import { IconButton } from "@zendeskgarden/react-buttons";
-   import { Tooltip } from "@zendeskgarden/react-tooltips";
-   import { ReactComponent as SearchIcon } from "@zendeskgarden/svg-icons/src/16/search-stroke.svg";
-
-   const SearchButton = () => (
-     <Tooltip content="Search" lang="en" isLabel>
-       <IconButton>
-         <SearchIcon aria-hidden="true" />
-       </IconButton>
-     </Tooltip>
-   );
-
-   export default SearchButton;
-   ```
+   If the application has no localization system, use a label in the document's
+   language and record localization as unavailable. A `lang` attribute marks an
+   actual language change; it does not translate content and is not a substitute
+   for a localization system.
 
 "
 
@@ -395,7 +381,7 @@ export default FavoriteButton;
 1. **Missing accessible name** (WCAG 2.2 SC 2.4.6 Headings and Labels; WCAG 2.2 SC 4.1.2 Name, Role, Value)
    - Using a `<ToggleIconButton>` without a label means it isn't accessible to screen reader users
 
-   **Fix if Garden package is ^9.13.0 (preferred)**: Wrap in a Tooltip with the `isLabel` prop:
+   **Fix with Garden v9.13+ (preferred)**: Wrap in a Tooltip with the `isLabel` prop:
 
    ```tsx
    import React, { useState } from "react";
@@ -426,7 +412,7 @@ export default FavoriteButton;
    export default FavoriteButton;
    ```
 
-   **Fix if Garden package is not ^9.13.0**: Pass the same value to `<Tooltip>` content and `<ToggleIconButton>` aria-label, and set aria-describedby to undefined:
+   **Fix with Garden older than v9.13**: Pass the same value to `<Tooltip>` content and `<ToggleIconButton>` aria-label, and set `aria-describedby` to `undefined`:
 
    ```tsx
    import React, { useState } from "react";
@@ -516,7 +502,7 @@ export default SearchButton;
 1. **Not using Garden components**
    - The accessibility implementation is correct with proper aria-label and aria-hidden on the icon, but the code uses a custom styled button instead of Garden's IconButton component. Using Garden components ensures consistency with the design system and reduces maintenance burden.
 
-   **Fix if Garden package is ^9.13.0 (preferred)**: Replace the custom button with Garden's `<IconButton>` wrapped in a `<Tooltip>` with the `isLabel` prop:
+   **Fix with Garden v9.13+ (preferred)**: Replace the custom button with Garden's `<IconButton>` wrapped in a `<Tooltip>` with the `isLabel` prop:
 
    ```tsx
    import React from "react";
@@ -535,7 +521,7 @@ export default SearchButton;
    export default SearchButton;
    ```
 
-   **Fix if Garden package is not ^9.13.0**: Replace the custom button with Garden's `<IconButton>` and pass the same value to `<Tooltip>` content and `<IconButton>` aria-label:
+   **Fix with Garden older than v9.13**: Replace the custom button with Garden's `<IconButton>` and pass the same value to `<Tooltip>` content and `<IconButton>` aria-label:
 
    ```tsx
    import React from "react";

@@ -11,8 +11,9 @@ When you encounter masked data, you should ensure screen reader users understand
 
 When implementing this pattern, you should choose the appropriate component for visually-hidden text based on Garden version:
 
-- If Garden ^8.74.0 is available: use the `<Span hidden>` component
-- If Garden ^8.74.0 is not available: use or create a shared `<VisuallyHidden>` component in the codebase
+- With Garden v8.74+: use the `<Span hidden>` component.
+- With Garden older than v8.74: use or create a shared
+  `<VisuallyHidden>` component in the codebase.
 
 ## Examples
 
@@ -47,7 +48,7 @@ export default Component;
 1. **Missing programmatic context** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - "Partially hidden" state is conveyed only through visual styling. Screen reader users will hear the asterisks read aloud ("asterisk asterisk asterisk...") instead of understanding that sensitive information has been intentionally hidden.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
+   **Fix with Garden v8.74+ (preferred)**: Add visually-hidden context with the Garden `<Span hidden>` component:
 
    ```tsx
    import React from "react";
@@ -69,7 +70,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use or create a shared visually-hidden component to add extra context:
+   **Fix with Garden older than v8.74**: Use or create a shared visually-hidden component to add extra context:
 
    ```tsx
    import React from "react";
@@ -130,7 +131,7 @@ export default Component;
    - The actual account number "5678-9012-3456" is present in the DOM and will be announced by screen readers, completely defeating the purpose of visual redaction. This exposes sensitive user data to anyone using assistive technology.
    - Additionally, screen reader users won't understand that this information has been intentionally redacted for privacy/security reasons.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Replace the actual sensitive data with placeholder text (block characters) and add visually-hidden context:
+   **Fix with Garden v8.74+ (preferred)**: Replace the actual sensitive data with placeholder text (block characters) and add visually-hidden context:
 
    ```tsx
    import React from "react";
@@ -159,7 +160,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Replace the actual sensitive data with placeholder text and use a shared visually-hidden component:
+   **Fix with Garden older than v8.74**: Replace the actual sensitive data with placeholder text and use a shared visually-hidden component:
 
    ```tsx
    import React from "react";
@@ -257,7 +258,7 @@ export default Component;
 2. **Incorrect semantic element for redaction** (WCAG 2.2 SC 1.3.1 Info and Relationships)
    - The `<mark>` element is semantically intended for highlighting or marking text for reference purposes (like search results or quoted text), not for redacting sensitive information. Using it for redacted content creates a semantic mismatch between the element's meaning and its visual presentation.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Replace the actual sensitive data with placeholder text (block characters), use a plain `<Span>` component, and add visually-hidden context:
+   **Fix with Garden v8.74+ (preferred)**: Replace the actual sensitive data with placeholder text (block characters), use a plain `<Span>` component, and add visually-hidden context:
 
    ```tsx
    import React from "react";
@@ -286,7 +287,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Replace the actual sensitive data with placeholder text, use a plain `<Span>` component, and use a shared visually-hidden component:
+   **Fix with Garden older than v8.74**: Replace the actual sensitive data with placeholder text, use a plain `<Span>` component, and use a shared visually-hidden component:
 
    ```tsx
    import React from "react";
@@ -372,7 +373,7 @@ export default Component;
    - Any element made keyboard-focusable must have a visible focus indicator so keyboard users can see which element currently has focus.
    - Use Garden's `focusStyles` utility from `@zendeskgarden/react-theming` to apply consistent, accessible focus indicators that match the Garden design system. This ensures keyboard users can see which element currently has focus when they tab through the page.
 
-   **Fix if Garden package is ^8.74.0 (preferred)**: Add `tabindex={0}` to make the span keyboard-focusable while keeping the visually-hidden text for the accessible name:
+   **Fix with Garden v8.74+ (preferred)**: Add `tabIndex={0}` to make the span keyboard-focusable while keeping the visually-hidden text for the accessible name:
 
    ```tsx
    import React from "react";
@@ -407,7 +408,7 @@ export default Component;
    export default Component;
    ```
 
-   **Fix if Garden package is not ^8.74.0**: Use a shared visually-hidden component with `tabindex={0}`:
+   **Fix with Garden older than v8.74**: Use a shared visually-hidden component with `tabIndex={0}`:
 
    ```tsx
    import React from "react";
@@ -417,7 +418,7 @@ export default Component;
    import { Tooltip } from "@zendeskgarden/react-tooltips";
    import VisuallyHidden from "../components/VisuallyHidden";
 
-   const StyledRedactedText = styled.span`
+   const FocusableRedactedText = styled.span`
      background-color: black;
      color: transparent;
      cursor: help;
@@ -447,7 +448,7 @@ export default Component;
    1. **Provides accessible name through visually-hidden text**: The `<Span hidden>Account number masked</Span>` (or `<VisuallyHidden>`) naturally provides the accessible name without using ARIA to override the text content. Screen readers will announce "Account number masked" when the element receives focus.
    2. **Tooltip provides supplementary information**: The tooltip content ("You don't have permission...") is associated via `aria-describedby` (automatically handled by Garden's `<Tooltip>` component), which screen readers announce after the accessible name. This creates a clear hierarchy: primary information ("Account number masked") comes first, explanation (why) comes second.
    3. **No ARIA override on static text**: Unlike using `aria-label` on a span (which is an anti-pattern because it prevents screen readers from accessing the actual text content and translation), this pattern uses the natural text content flow with visually-hidden text for context.
-   4. **Why not wrap in a `<button>` to make it focusable?**: While wrapping the redacted text in a `<button>` might seem like a natural way to make it keyboard-accessible, it's semantically incorrect. Buttons communicate that an action will occur when activated (submit a form, open a dialog, toggle a state). The redacted text is informational content, not an actionable control. Using `tabindex={0}` on a `<span>` correctly signals that this is focusable informational content, not an interactive control. Creating a button purely to trigger a tooltip is an anti-pattern that misrepresents the element's purpose to assistive technology users.
+   4. **Why not wrap in a `<button>` to make it focusable?**: While wrapping the redacted text in a `<button>` might seem like a natural way to make it keyboard-accessible, it's semantically incorrect. Buttons communicate that an action will occur when activated (submit a form, open a dialog, toggle a state). The redacted text is informational content, not an actionable control. Using `tabIndex={0}` on a `<span>` makes this supplementary tooltip available from the keyboard without claiming that the text performs an action.
 
    **References**:
    - **Tooltips in WCAG 2.1, by Sarah Higley**: <https://sarahmhigley.com/writing/tooltips-in-wcag-21/>

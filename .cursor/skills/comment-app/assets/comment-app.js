@@ -3,7 +3,8 @@
  *
  * - Drop a pin anywhere on the screen, start a thread, reply, resolve.
  * - Every thread captures route + git version context automatically.
- * - Works with zero setup via localStorage; set Supabase creds to go shared/online.
+ * - Works with zero setup via localStorage; configured Supabase values enable
+ *   shared mode only after a successful connectivity check.
  *
  * Usage (script tag):
  *   <script src="comment-app.js"
@@ -24,6 +25,16 @@
 
   var CURRENT_SCRIPT = document.currentScript;
   var Z = 2147483600;
+  var LIMITS = {
+    projectKey: 120,
+    name: 80,
+    comment: 5000,
+    route: 2048,
+    viewPart: 4096,
+    importBytes: 2 * 1024 * 1024,
+    importThreads: 2000,
+    importComments: 10000
+  };
 
   // --------------------------------------------------------------------------
   // Small utilities
@@ -67,6 +78,302 @@
     return new Date(iso).toLocaleDateString();
   }
   function shortSha(s) { return s ? String(s).slice(0, 7) : ''; }
+  function boundedText(value, max) {
+    return String(value == null ? '' : value).trim().slice(0, max);
+  }
+  function normalizedName(value) { return boundedText(value, LIMITS.name); }
+  function normalizedComment(value) { return boundedText(value, LIMITS.comment); }
+  function isPlainObject(value) {
+    if (!value || Object.prototype.toString.call(value) !== '[object Object]') return false;
+    var prototype = Object.getPrototypeOf(value);
+    return prototype === null || Object.getPrototypeOf(prototype) === null;
+  }
+  function strictText(value, max, allowEmpty) {
+    if (typeof value !== 'string' || value.length > max) return null;
+    var text = value.trim();
+    if (text || allowEmpty) return text;
+    return null;
+  }
+  function optionalText(value, max) {
+    if (value == null || value === '') return '';
+    return strictText(value, max, true);
+  }
+  function validUuid(value) {
+    return typeof value === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  }
+  function normalizedTimestamp(value) {
+    if (typeof value !== 'string' || value.length > 64) return null;
+    var timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null;
+  }
+  function navigationOrigin() {
+    return location.origin && location.origin !== 'null'
+      ? location.origin
+      : 'https://comment-app.invalid';
+  }
+  function normalizedPath(value) {
+    if (typeof value !== 'string') return null;
+    var raw = value.trim();
+    if (!raw || raw.length > LIMITS.route || raw.charAt(0) !== '/' ||
+        raw.slice(0, 2) === '//' ||
+        raw.indexOf('\\') !== -1 || /[\u0000-\u001f\u007f]/.test(raw)) return null;
+    try {
+      var origin = navigationOrigin();
+      var parsed = new URL(raw, origin);
+      if (parsed.origin !== origin || parsed.search || parsed.hash) return null;
+      return parsed.pathname || '/';
+    } catch (e) { return null; }
+  }
+  function normalizedSearch(value) {
+    if (value == null || value === '') return '';
+    if (typeof value !== 'string' || value.length > LIMITS.viewPart ||
+        value.charAt(0) !== '?' ||
+        value.indexOf('#') !== -1 || /[\u0000-\u001f\u007f]/.test(value)) return null;
+    try {
+      return new URL('/' + value, navigationOrigin()).search;
+    } catch (e) { return null; }
+  }
+  function normalizedRouteHash(value) {
+    if (value == null || value === '') return '';
+    if (typeof value !== 'string' || value.length > LIMITS.viewPart ||
+        !/^#!?\//.test(value) ||
+        value.indexOf('#', 1) !== -1 || /[\u0000-\u001f\u007f]/.test(value) ||
+        /(?:^|&)dc-thread=/.test(value.replace(/^#/, ''))) return null;
+    try {
+      return new URL('/' + value, navigationOrigin()).hash;
+    } catch (e) { return null; }
+  }
+  function normalizedAnchorAttrs(value) {
+    if (value == null) return {};
+    if (!isPlainObject(value)) return null;
+    var attrs = {};
+    var allowed = ['id'].concat(STABLE_ATTRS || []);
+    for (var i = 0; i < allowed.length; i++) {
+      var attr = allowed[i];
+      if (value[attr] == null) continue;
+      var attrValue = optionalText(value[attr], 500);
+      if (attrValue === null) return null;
+      if (attrValue) attrs[attr] = attrValue;
+    }
+    return attrs;
+  }
+  function normalizedAnchorDescriptor(value) {
+    if (value == null) return null;
+    if (!isPlainObject(value)) return null;
+    var tag = optionalText(value.tag, 80);
+    var text = typeof value.text === 'string' ? value.text.trim().slice(0, 240) : '';
+    var attrs = normalizedAnchorAttrs(value.attrs);
+    if (tag === null || attrs === null || (tag && !/^[a-z][a-z0-9-]*$/i.test(tag))) return null;
+    return { tag: tag ? tag.toLowerCase() : '', attrs: attrs, text: text };
+  }
+  function normalizedAnchor(value) {
+    if (!isPlainObject(value)) return null;
+    var anchor = {};
+    var selector = optionalText(value.selector, 1000);
+    var stableSelector = optionalText(value.stableSelector, 1000);
+    var tag = optionalText(value.tag, 80);
+    var elementText = typeof value.elementText === 'string'
+      ? value.elementText.trim().slice(0, 180)
+      : '';
+    if (selector === null || stableSelector === null || tag === null) return null;
+    if (tag && !/^[a-z][a-z0-9-]*$/i.test(tag)) return null;
+    if (Number.isFinite(value.version)) anchor.version = Math.max(1, Math.floor(value.version));
+    if (selector) anchor.selector = selector;
+    if (stableSelector) anchor.stableSelector = stableSelector;
+    if (tag) anchor.tag = tag.toLowerCase();
+    if (elementText) anchor.elementText = elementText;
+
+    if (value.attrs != null) {
+      anchor.attrs = normalizedAnchorAttrs(value.attrs);
+      if (anchor.attrs === null) return null;
+    }
+
+    ['relX', 'relY', 'pageRelX', 'pageRelY', 'viewportRelX', 'viewportRelY'].forEach(function (key) {
+      if (typeof value[key] === 'number' && Number.isFinite(value[key])) {
+        anchor[key] = clamp(value[key], 0, 1);
+      }
+    });
+    ['pageX', 'pageY'].forEach(function (key) {
+      if (typeof value[key] === 'number' && Number.isFinite(value[key])) {
+        anchor[key] = Math.max(0, value[key]);
+      }
+    });
+    ['repeatedText', 'needsContext', 'inShadow', 'fixed', 'surface'].forEach(function (key) {
+      if (typeof value[key] === 'boolean') anchor[key] = value[key];
+    });
+    if (value.context != null) {
+      anchor.context = normalizedAnchorDescriptor(value.context);
+      if (anchor.context === null) return null;
+    }
+
+    if (value.view != null) {
+      if (!isPlainObject(value.view)) return null;
+      var search = normalizedSearch(value.view.s);
+      var hash = normalizedRouteHash(value.view.h);
+      var sig = optionalText(value.view.sig, 240);
+      if (search === null || hash === null || sig === null) return null;
+      var view = { s: search, h: hash, sig: sig };
+      if (value.view.heads != null) {
+        if (!Array.isArray(value.view.heads) || value.view.heads.length > 20) return null;
+        view.heads = [];
+        for (var j = 0; j < value.view.heads.length; j++) {
+          var heading = strictText(value.view.heads[j], 120, false);
+          if (heading === null) return null;
+          view.heads.push(heading.toLowerCase());
+        }
+      }
+      anchor.view = view;
+    }
+    return anchor;
+  }
+  function normalizedViewport(value) {
+    if (value == null) return null;
+    if (!isPlainObject(value) || !Number.isFinite(value.w) || !Number.isFinite(value.h)) {
+      return null;
+    }
+    return { w: Math.max(0, value.w), h: Math.max(0, value.h) };
+  }
+  function normalizeThreadRecord(row, projectKey) {
+    if (!isPlainObject(row) || !validUuid(row.id) || row.project_key !== projectKey) return null;
+    var route = normalizedPath(row.route);
+    var createdBy = strictText(row.created_by, LIMITS.name, false);
+    var createdAt = normalizedTimestamp(row.created_at);
+    var gitSha = optionalText(row.git_sha, 200);
+    var branch = optionalText(row.branch, 500);
+    var deployUrl = optionalText(row.deploy_url, 2048);
+    var anchor = row.anchor == null ? null : normalizedAnchor(row.anchor);
+    var viewport = normalizedViewport(row.viewport);
+    if (route === null || createdBy === null || createdAt === null ||
+        gitSha === null || branch === null || deployUrl === null ||
+        (row.anchor != null && anchor === null) ||
+        (row.viewport != null && viewport === null) ||
+        typeof row.resolved !== 'boolean') return null;
+    return {
+      id: row.id,
+      project_key: projectKey,
+      route: route,
+      anchor: anchor,
+      resolved: row.resolved,
+      git_sha: gitSha || null,
+      branch: branch || null,
+      deploy_url: deployUrl || null,
+      viewport: viewport,
+      created_by: createdBy,
+      created_at: createdAt
+    };
+  }
+  function normalizeCommentRecord(row, projectKey) {
+    if (!isPlainObject(row) || !validUuid(row.id) || !validUuid(row.thread_id) ||
+        row.project_key !== projectKey) return null;
+    var body = strictText(row.body, LIMITS.comment, false);
+    var createdBy = strictText(row.created_by, LIMITS.name, false);
+    var createdAt = normalizedTimestamp(row.created_at);
+    if (body === null || createdBy === null || createdAt === null) return null;
+    return {
+      id: row.id,
+      thread_id: row.thread_id,
+      project_key: projectKey,
+      body: body,
+      created_by: createdBy,
+      created_at: createdAt
+    };
+  }
+  function normalizeStoredData(data, projectKey) {
+    var sourceThreads = data && Array.isArray(data.threads) ? data.threads : [];
+    var sourceComments = data && Array.isArray(data.comments) ? data.comments : [];
+    var threads = [], comments = [], threadIds = Object.create(null);
+    var rejectedThreads = 0, rejectedComments = 0;
+    sourceThreads.forEach(function (row) {
+      var thread = normalizeThreadRecord(row, projectKey);
+      if (!thread || threadIds[thread.id]) { rejectedThreads++; return; }
+      threadIds[thread.id] = true;
+      threads.push(thread);
+    });
+    var commentIds = Object.create(null);
+    sourceComments.forEach(function (row) {
+      var comment = normalizeCommentRecord(row, projectKey);
+      if (!comment || !threadIds[comment.thread_id] || commentIds[comment.id]) {
+        rejectedComments++;
+        return;
+      }
+      commentIds[comment.id] = true;
+      comments.push(comment);
+    });
+    return {
+      threads: threads,
+      comments: comments,
+      rejectedThreads: rejectedThreads,
+      rejectedComments: rejectedComments
+    };
+  }
+  function prepareImport(data, projectKey) {
+    if (!isPlainObject(data) || !Array.isArray(data.threads) || !Array.isArray(data.comments)) {
+      return { error: 'Import JSON must contain threads and comments arrays.' };
+    }
+    if (data.threads.length > LIMITS.importThreads || data.comments.length > LIMITS.importComments) {
+      return { error: 'Import has too many threads or comments.' };
+    }
+    if (data.project_key != null &&
+        strictText(data.project_key, LIMITS.projectKey, false) === null) {
+      return { error: 'Import contains an invalid project key.' };
+    }
+
+    var sourceThreadIds = Object.create(null);
+    var sourceCommentIds = Object.create(null);
+    var idMap = Object.create(null);
+    var usedIds = Object.create(null);
+    var threads = [], comments = [];
+    function freshId() {
+      var id;
+      do { id = uuid(); } while (usedIds[id]);
+      usedIds[id] = true;
+      return id;
+    }
+    function validSourceProject(row) {
+      if (row.project_key == null) return true;
+      return strictText(row.project_key, LIMITS.projectKey, false) !== null;
+    }
+
+    for (var i = 0; i < data.threads.length; i++) {
+      var sourceThread = data.threads[i];
+      if (!isPlainObject(sourceThread) || !validUuid(sourceThread.id) ||
+          sourceThreadIds[sourceThread.id] || !validSourceProject(sourceThread)) {
+        return { error: 'Import contains an invalid or duplicate thread ID.' };
+      }
+      sourceThreadIds[sourceThread.id] = true;
+      var importedThread = normalizeThreadRecord(
+        Object.assign({}, sourceThread, { project_key: projectKey }),
+        projectKey
+      );
+      if (!importedThread) return { error: 'Import contains an invalid thread record.' };
+      var newThreadId = freshId();
+      idMap[sourceThread.id] = newThreadId;
+      importedThread.id = newThreadId;
+      threads.push(importedThread);
+    }
+
+    for (var j = 0; j < data.comments.length; j++) {
+      var sourceComment = data.comments[j];
+      if (!isPlainObject(sourceComment) || !validUuid(sourceComment.id) ||
+          sourceCommentIds[sourceComment.id] || !validSourceProject(sourceComment) ||
+          !validUuid(sourceComment.thread_id) || !idMap[sourceComment.thread_id]) {
+        return { error: 'Import contains an invalid, duplicate, or orphaned comment.' };
+      }
+      sourceCommentIds[sourceComment.id] = true;
+      var importedComment = normalizeCommentRecord(
+        Object.assign({}, sourceComment, {
+          project_key: projectKey,
+          thread_id: idMap[sourceComment.thread_id]
+        }),
+        projectKey
+      );
+      if (!importedComment) return { error: 'Import contains an invalid comment record.' };
+      importedComment.id = freshId();
+      comments.push(importedComment);
+    }
+    return { data: { threads: threads, comments: comments }, error: '' };
+  }
   function el(html) {
     var t = document.createElement('template');
     t.innerHTML = html.trim();
@@ -124,31 +431,104 @@
   // --------------------------------------------------------------------------
   function cssEscape(s) { return (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, '\\$&'); }
   function cssAttr(v) { return String(v).replace(/(["\\])/g, '\\$1'); }
-  function safeCount(sel) { try { return document.querySelectorAll(sel).length; } catch (e) { return 0; } }
-  function safeQueryAll(sel) { try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; } }
-  function isVisible(node) {
-    if (!node || !node.getBoundingClientRect) return false;
-    var r = node.getBoundingClientRect();
-    return r.width > 0 || r.height > 0;
+  function safeQueryAll(sel, root) {
+    try { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+    catch (e) { return []; }
   }
-  function normText(s) { return (s || '').replace(/\s+/g, ' ').trim().slice(0, 120); }
+  function safeCount(sel, root) { return safeQueryAll(sel, root).length; }
+  function safeMatches(node, sel) {
+    try { return !!(node && node.matches && node.matches(sel)); }
+    catch (e) { return false; }
+  }
+  function composedParent(node) {
+    if (!node) return null;
+    if (node.parentElement) return node.parentElement;
+    var root = node.getRootNode && node.getRootNode();
+    return root && root.host ? root.host : null;
+  }
+  function isCommentNode(node) {
+    return !!(typeof S !== 'undefined' && S && S.host && node &&
+      (node === S.host || (node.getRootNode && node.getRootNode() === S.shadow)));
+  }
+  function isRendered(node) {
+    if (!node || !node.getBoundingClientRect || node.isConnected === false || isCommentNode(node)) return false;
+    if (!node.getClientRects || !node.getClientRects().length) return false;
+    var r = node.getBoundingClientRect();
+    if (!(r.width > 0 || r.height > 0)) return false;
+    try {
+      var cs = getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+    } catch (e) {}
+    return true;
+  }
+  function fullText(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function normText(s) { return fullText(s).slice(0, 180); }
+  function canonicalText(s) {
+    return fullText(s).toLowerCase().replace(/\d+(?:[.,]\d+)*/g, '#').replace(/[^\p{L}\p{N}#]+/gu, ' ').trim();
+  }
+  function textSimilarity(a, b) {
+    a = canonicalText(a); b = canonicalText(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length > 7 && b.length > 7 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1)) return 0.86;
+    var aa = a.split(' '), bb = b.split(' '), set = {}, common = 0;
+    aa.forEach(function (x) { if (x) set[x] = 1; });
+    bb.forEach(function (x) { if (x && set[x]) common++; });
+    return common / Math.max(aa.length, bb.length, 1);
+  }
 
-  // Stable attributes survive re-renders far better than styled-components' hashed
-  // class names, so we prefer them both when building and when resolving anchors.
-  var STABLE_ATTRS = ['data-testid', 'data-test-id', 'data-cy', 'name', 'aria-label', 'href', 'placeholder', 'alt', 'title', 'type', 'role'];
+  // Stable attributes survive React re-renders far better than classes. Ignore
+  // transient inspector attributes such as data-cursor-element-id.
+  var STABLE_ATTRS = [
+    'data-dc-id', 'data-testid', 'data-test-id', 'data-cy', 'data-id',
+    'data-key', 'data-row-key', 'data-item-id', 'data-entity-id',
+    'data-garden-id', 'name', 'aria-label', 'aria-labelledby', 'href',
+    'placeholder', 'alt', 'title', 'for', 'value', 'type', 'role'
+  ];
+  var STRONG_ATTRS = {
+    id: 1, 'data-dc-id': 1, 'data-testid': 1, 'data-test-id': 1,
+    'data-cy': 1, 'data-id': 1, 'data-key': 1, 'data-row-key': 1,
+    'data-item-id': 1, 'data-entity-id': 1, name: 1, 'aria-label': 1,
+    href: 1, placeholder: 1, alt: 1, 'for': 1
+  };
+  function queryRoot(node) {
+    var root = node && node.getRootNode && node.getRootNode();
+    return root && root.querySelectorAll ? root : document;
+  }
+  function captureAttrs(node) {
+    var attrs = {};
+    if (node && node.id) attrs.id = node.id;
+    for (var i = 0; node && i < STABLE_ATTRS.length; i++) {
+      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
+      if (v) attrs[STABLE_ATTRS[i]] = v;
+    }
+    return attrs;
+  }
+  function hasStrongAttrs(attrs) {
+    for (var k in (attrs || {})) if (attrs.hasOwnProperty(k) && STRONG_ATTRS[k]) return true;
+    return false;
+  }
 
-  // A unique, stable selector for one element (its id or a stable attribute), or null.
+  // A unique, root-local selector for one element (id or stable attribute).
   function stableToken(node) {
-    if (node.id && safeCount('#' + cssEscape(node.id)) === 1) return '#' + cssEscape(node.id);
+    if (!node || !node.tagName) return null;
+    var root = queryRoot(node);
     var tag = node.tagName.toLowerCase();
+    if (root === document && (node === document.body || node === document.documentElement)) return tag;
+    if (node.id && safeCount('#' + cssEscape(node.id), root) === 1) return '#' + cssEscape(node.id);
     for (var i = 0; i < STABLE_ATTRS.length; i++) {
       var val = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
       if (val) {
         var sel = tag + '[' + STABLE_ATTRS[i] + '="' + cssAttr(val) + '"]';
-        if (safeCount(sel) === 1) return sel;
+        if (safeCount(sel, root) === 1) return sel;
       }
     }
     return null;
+  }
+  function looksStableSelector(sel) {
+    return !!(sel && sel.indexOf('>') === -1 &&
+      (/^#/.test(sel) || /^(?:html|body)$/.test(sel) ||
+       /\[(?:data-dc-id|data-testid|data-test-id|data-cy|data-id|data-key|data-row-key|data-item-id|data-entity-id|data-garden-id|name|aria-label|href|placeholder|alt|for)=/.test(sel)));
   }
 
   function cssPath(node) {
@@ -156,9 +536,9 @@
     var direct = stableToken(node);
     if (direct) return direct;
     var parts = [], n = node, depth = 0;
-    while (n && n.nodeType === 1 && n !== document.body && depth < 8) {
+    while (n && n.nodeType === 1 && depth < 10) {
       var token = stableToken(n);
-      if (token) { parts.unshift(token); break; } // anchor the path to a stable ancestor
+      if (token) { parts.unshift(token); break; }
       var seg = n.tagName.toLowerCase();
       var parent = n.parentElement;
       if (parent) {
@@ -166,107 +546,335 @@
         if (same.length > 1) seg += ':nth-of-type(' + (same.indexOf(n) + 1) + ')';
       }
       parts.unshift(seg);
-      n = n.parentElement; depth++;
+      n = parent;
+      depth++;
     }
     return parts.join(' > ');
   }
 
-  function computeAnchor(node, clientX, clientY) {
-    var r = node.getBoundingClientRect();
-    var attrs = {};
-    for (var i = 0; i < STABLE_ATTRS.length; i++) {
-      var v = node.getAttribute && node.getAttribute(STABLE_ATTRS[i]);
-      if (v) attrs[STABLE_ATTRS[i]] = v;
-    }
+  function descriptor(node) {
+    if (!node || !node.tagName) return null;
+    var raw = fullText(node.textContent);
     return {
+      tag: node.tagName.toLowerCase(),
+      attrs: captureAttrs(node),
+      text: raw && raw.length <= 240 ? raw : ''
+    };
+  }
+  function usefulContext(d, targetText) {
+    return !!(d && (hasStrongAttrs(d.attrs) ||
+      (d.text && canonicalText(d.text) !== canonicalText(targetText))));
+  }
+  function findContext(node, targetText) {
+    var n = composedParent(node), fallback = null, depth = 0;
+    while (n && depth++ < 7 && n !== document.body && n !== document.documentElement && !isCommentNode(n)) {
+      var d = descriptor(n);
+      if (!fallback && d) fallback = d;
+      if (usefulContext(d, targetText)) return d;
+      n = composedParent(n);
+    }
+    return fallback;
+  }
+  function descriptorMatches(node, d) {
+    if (!node || !d || !node.tagName) return false;
+    var strongSeen = false;
+    for (var k in (d.attrs || {})) {
+      if (!d.attrs.hasOwnProperty(k) || !STRONG_ATTRS[k]) continue;
+      strongSeen = true;
+      if (String(node.getAttribute(k) || '') === String(d.attrs[k])) return true;
+    }
+    if (strongSeen && !d.text) return false;
+    if (d.text) {
+      var candidateText = fullText(node.textContent);
+      if (candidateText.length > Math.min(d.text.length * 1.8, d.text.length + 24)) return false;
+      if (textSimilarity(candidateText, d.text) >= 0.72) return true;
+    }
+    return false;
+  }
+  function contextMatches(node, a) {
+    if (!a || !a.context) return false;
+    var n = composedParent(node), depth = 0;
+    while (n && depth++ < 8 && n !== document.body && n !== document.documentElement && !isCommentNode(n)) {
+      if (descriptorMatches(n, a.context)) return true;
+      n = composedParent(n);
+    }
+    return false;
+  }
+  function countSameText(node, text) {
+    if (!node || !node.tagName || !text) return 0;
+    var nodes = safeQueryAll(node.tagName.toLowerCase(), queryRoot(node)), needle = canonicalText(text), count = 0;
+    for (var i = 0; i < nodes.length; i++) if (canonicalText(nodes[i].textContent) === needle) count++;
+    return count;
+  }
+  function isViewportAnchored(node) {
+    var n = node, depth = 0;
+    while (n && depth++ < 20 && n !== document.documentElement) {
+      try { if (getComputedStyle(n).position === 'fixed') return true; } catch (e) {}
+      n = composedParent(n);
+    }
+    return false;
+  }
+  function chooseAnchorNode(node) {
+    if (node && node.nodeType === 3) node = node.parentElement;
+    if (!(node instanceof Element) || isCommentNode(node)) return document.body || document.documentElement;
+    var interactive = node.closest && node.closest(
+      'button,a[href],input,textarea,select,summary,label,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="option"]'
+    );
+    if (interactive && !isCommentNode(interactive)) node = interactive;
+    else {
+      var tag = node.tagName.toLowerCase();
+      if (/^(?:path|use|g|rect|circle|line|polyline|polygon|ellipse)$/.test(tag)) {
+        var svg = node.closest && node.closest('svg');
+        if (svg) node = svg;
+      }
+    }
+    var depth = 0;
+    while (node && depth++ < 6 && !isRendered(node)) node = composedParent(node);
+    return node instanceof Element && !isCommentNode(node) ? node : (document.body || document.documentElement);
+  }
+  function computeAnchor(node, clientX, clientY) {
+    node = chooseAnchorNode(node);
+    var r = node.getBoundingClientRect();
+    var root = queryRoot(node);
+    var text = normText(node.textContent);
+    var pageX = clientX + window.scrollX, pageY = clientY + window.scrollY;
+    var stable = stableToken(node);
+    var surface = node === document.body || node === document.documentElement;
+    var repeated = !!(text && countSameText(node, text) > 1);
+    var context = findContext(node, text);
+    return {
+      version: 2,
       selector: cssPath(node),
+      stableSelector: stable,
       tag: node.tagName ? node.tagName.toLowerCase() : null,
-      attrs: attrs,
-      elementText: normText(node.textContent),
+      attrs: captureAttrs(node),
+      elementText: text,
+      context: context,
+      repeatedText: repeated,
+      needsContext: !!(!stable && (repeated || !text) && usefulContext(context, text)),
+      inShadow: root !== document,
+      fixed: isViewportAnchored(node),
+      surface: surface,
       relX: r.width ? clamp((clientX - r.left) / r.width, 0, 1) : 0.5,
       relY: r.height ? clamp((clientY - r.top) / r.height, 0, 1) : 0.5,
-      pageRelX: (clientX + window.scrollX) / (document.documentElement.scrollWidth || 1),
-      pageRelY: (clientY + window.scrollY) / (document.documentElement.scrollHeight || 1)
+      pageX: pageX,
+      pageY: pageY,
+      pageRelX: pageX / (document.documentElement.scrollWidth || 1),
+      pageRelY: pageY / (document.documentElement.scrollHeight || 1),
+      viewportRelX: clientX / (window.innerWidth || 1),
+      viewportRelY: clientY / (window.innerHeight || 1)
     };
   }
-
   function expectedPage(a) {
+    a = a || {};
     return {
-      x: (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
-      y: (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
+      x: a.pageX != null ? a.pageX :
+        (a.pageRelX != null ? a.pageRelX : 0.5) * (document.documentElement.scrollWidth || 1),
+      y: a.pageY != null ? a.pageY :
+        (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
     };
   }
-  function nodeCenter(node) {
-    var r = node.getBoundingClientRect();
-    return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
+  function fallbackPosition(a) {
+    if (!a) return { x: 0, y: 0, found: false, fallback: true, visible: false, node: null };
+    var clientX, clientY;
+    var hasViewportPoint = !!(a.fixed &&
+      Number.isFinite(a.viewportRelX) && Number.isFinite(a.viewportRelY));
+    var hasPagePoint = (Number.isFinite(a.pageX) && Number.isFinite(a.pageY)) ||
+      (Number.isFinite(a.pageRelX) && Number.isFinite(a.pageRelY));
+    if (hasViewportPoint) {
+      clientX = a.viewportRelX * window.innerWidth;
+      clientY = a.viewportRelY * window.innerHeight;
+    } else {
+      var exp = expectedPage(a);
+      clientX = exp.x - window.scrollX;
+      clientY = exp.y - window.scrollY;
+    }
+    return {
+      x: clientX + window.scrollX,
+      y: clientY + window.scrollY,
+      found: false,
+      fallback: true,
+      visible: !!((hasViewportPoint || hasPagePoint) &&
+        clientX >= 0 && clientY >= 0 &&
+        clientX <= window.innerWidth && clientY <= window.innerHeight),
+      node: null
+    };
   }
-  // From candidates, the visible one nearest the original drop point.
-  function nearestNode(nodes, exp) {
-    var best = null, bestD = Infinity;
+  function expectedPoint(a) {
+    if (a && a.fixed && a.viewportRelX != null && a.viewportRelY != null) {
+      return { x: a.viewportRelX * window.innerWidth, y: a.viewportRelY * window.innerHeight, client: true };
+    }
+    var p = expectedPage(a || {});
+    return { x: p.x, y: p.y, client: false };
+  }
+  function nodeCenter(node, clientSpace) {
+    var r = node.getBoundingClientRect();
+    return {
+      x: r.left + r.width / 2 + (clientSpace ? 0 : window.scrollX),
+      y: r.top + r.height / 2 + (clientSpace ? 0 : window.scrollY)
+    };
+  }
+  function collectOpenRoots(root, out) {
+    if (!root || out.indexOf(root) !== -1) return;
+    out.push(root);
+    var nodes = safeQueryAll('*', root);
     for (var i = 0; i < nodes.length; i++) {
-      if (!isVisible(nodes[i])) continue;
-      var c = nodeCenter(nodes[i]);
-      var dx = c.x - exp.x, dy = c.y - exp.y, d = dx * dx + dy * dy;
-      if (d < bestD) { bestD = d; best = nodes[i]; }
+      if (nodes[i].shadowRoot && !(typeof S !== 'undefined' && S && nodes[i].shadowRoot === S.shadow)) {
+        collectOpenRoots(nodes[i].shadowRoot, out);
+      }
+    }
+  }
+  function searchRoots(a) {
+    if (!a || !a.inShadow) return [document];
+    var roots = [];
+    collectOpenRoots(document, roots);
+    return roots;
+  }
+  function queryAcross(sel, roots) {
+    var out = [];
+    for (var i = 0; i < roots.length; i++) out = out.concat(safeQueryAll(sel, roots[i]));
+    return out;
+  }
+  function addCandidates(entries, nodes, source) {
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i], existing = null;
+      for (var j = 0; j < entries.length; j++) if (entries[j].node === node) { existing = entries[j]; break; }
+      if (existing) existing.source = Math.max(existing.source, source);
+      else entries.push({ node: node, source: source });
+    }
+  }
+  function directStableSelector(a) {
+    if (!a) return '';
+    return a.stableSelector || (looksStableSelector(a.selector) ? a.selector : '');
+  }
+  function hasStrongAttrMatch(node, a) {
+    for (var k in ((a && a.attrs) || {})) {
+      if (!a.attrs.hasOwnProperty(k) || !STRONG_ATTRS[k]) continue;
+      if (String(node.getAttribute(k) || '') === String(a.attrs[k])) return true;
+    }
+    return false;
+  }
+  function collectCandidates(a, allowText) {
+    var entries = [], roots = searchRoots(a), stable = directStableSelector(a);
+    if (stable) addCandidates(entries, queryAcross(stable, roots), 100);
+    if (a.selector && a.selector !== stable) addCandidates(entries, queryAcross(a.selector, roots), 55);
+    if (a.attrs) {
+      for (var k in a.attrs) {
+        if (!a.attrs.hasOwnProperty(k) || !a.attrs[k]) continue;
+        var sel = (a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]';
+        addCandidates(entries, queryAcross(sel, roots), STRONG_ATTRS[k] ? 72 : 38);
+      }
+    }
+    if (allowText && a.elementText) {
+      var nodes = queryAcross(a.tag || '*', roots);
+      for (var i = 0; i < nodes.length; i++) {
+        if (textSimilarity(nodes[i].textContent, a.elementText) >= 0.72) addCandidates(entries, [nodes[i]], 50);
+      }
+      if (!entries.length) {
+        nodes = queryAcross('*', roots);
+        for (i = 0; i < nodes.length; i++) {
+          if (textSimilarity(nodes[i].textContent, a.elementText) >= 0.86) addCandidates(entries, [nodes[i]], 44);
+        }
+      }
+    }
+    return entries;
+  }
+  function candidateAcceptable(node, a, source) {
+    if (!isRendered(node)) return false;
+    if (a.tag && node.tagName && node.tagName.toLowerCase() !== a.tag && source < 90) return false;
+    if (!a.version && a.selector && safeMatches(node, a.selector)) return true;
+    var stable = directStableSelector(a);
+    var stableMatch = !!(stable && safeMatches(node, stable));
+    var strongMatch = hasStrongAttrMatch(node, a);
+    var contextMatch = contextMatches(node, a);
+    var similarity = a.elementText ? textSimilarity(node.textContent, a.elementText) : 0;
+    if ((a.repeatedText || a.needsContext) && a.context && !contextMatch && !stableMatch) return false;
+    if (stableMatch || strongMatch) return true;
+    if (a.elementText) {
+      if (similarity >= 0.55) return true;
+      return !!(contextMatch && source >= 55);
+    }
+    return source >= 55 || contextMatch;
+  }
+  function candidateScore(node, a, source, exp) {
+    var score = source;
+    if (a.elementText) score += textSimilarity(node.textContent, a.elementText) * 35;
+    if (contextMatches(node, a)) score += 28;
+    if (hasStrongAttrMatch(node, a)) score += 22;
+    var c = nodeCenter(node, exp.client);
+    var dx = c.x - exp.x, dy = c.y - exp.y;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    score -= Math.min(18, distance / Math.max(window.innerWidth, window.innerHeight, 1) * 18);
+    return score;
+  }
+  function findBestNode(a, allowText) {
+    var entries = collectCandidates(a, allowText), exp = expectedPoint(a);
+    var best = null, bestScore = -Infinity;
+    for (var i = 0; i < entries.length; i++) {
+      if (!candidateAcceptable(entries[i].node, a, entries[i].source)) continue;
+      var score = candidateScore(entries[i].node, a, entries[i].source, exp);
+      if (score > bestScore) { bestScore = score; best = entries[i].node; }
     }
     return best;
   }
-
-  // Cheap lookups (cost ~one querySelectorAll): exact selector, then stable attrs.
-  function findNodeCheap(a, exp) {
-    if (a.selector) {
-      var hits = safeQueryAll(a.selector);
-      if (hits.length === 1) { if (isVisible(hits[0])) return hits[0]; }
-      else if (hits.length > 1) { var n = nearestNode(hits, exp); if (n) return n; }
-    }
-    if (a.attrs) {
-      for (var k in a.attrs) {
-        if (!a.attrs.hasOwnProperty(k)) continue;
-        var cands = safeQueryAll((a.tag || '*') + '[' + k + '="' + cssAttr(a.attrs[k]) + '"]');
-        if (cands.length === 1) { if (isVisible(cands[0])) return cands[0]; }
-        else if (cands.length > 1) { var nn = nearestNode(cands, exp); if (nn) return nn; }
-      }
-    }
-    return null;
+  function cachedNodeMatches(node, a) {
+    if (!isRendered(node)) return false;
+    if (a.tag && node.tagName && node.tagName.toLowerCase() !== a.tag) return false;
+    if (!a.version && a.selector && safeMatches(node, a.selector)) return true;
+    var stable = directStableSelector(a);
+    if (stable && safeMatches(node, stable)) return true;
+    var strongMatch = hasStrongAttrMatch(node, a);
+    if ((a.repeatedText || a.needsContext) && a.context && !contextMatches(node, a)) return false;
+    if (a.elementText && textSimilarity(node.textContent, a.elementText) < 0.4 &&
+        !strongMatch && !(a.context && contextMatches(node, a))) return false;
+    return true;
   }
-  // Expensive lookup: match by visible text, preferring the tightest element
-  // (smallest subtree) and, among ties, the one nearest the original drop point.
-  function findByText(tag, text, exp) {
-    var needle = normText(text);
-    if (!needle) return null;
-    var nodes = safeQueryAll(tag || '*'), matches = [];
-    for (var i = 0; i < nodes.length; i++) {
-      if (!isVisible(nodes[i])) continue;
-      if (normText(nodes[i].textContent) === needle) matches.push(nodes[i]);
+  function pointIsVisible(node, clientX, clientY) {
+    if (!isRendered(node)) return false;
+    if (clientX < 0 || clientY < 0 || clientX > window.innerWidth || clientY > window.innerHeight) return false;
+    var n = composedParent(node), depth = 0;
+    while (n && depth++ < 30) {
+      if (n === document.body || n === document.documentElement) { n = composedParent(n); continue; }
+      try {
+        var cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+        var clipsX = /^(?:auto|scroll|hidden|clip)$/.test(cs.overflowX);
+        var clipsY = /^(?:auto|scroll|hidden|clip)$/.test(cs.overflowY);
+        if (clipsX || clipsY) {
+          var r = n.getBoundingClientRect();
+          if ((clipsX && (clientX < r.left || clientX > r.right)) ||
+              (clipsY && (clientY < r.top || clientY > r.bottom))) return false;
+        }
+      } catch (e) {}
+      n = composedParent(n);
     }
-    if (!matches.length) return null;
-    matches.sort(function (a, b) { return a.getElementsByTagName('*').length - b.getElementsByTagName('*').length; });
-    var tightest = matches[0].getElementsByTagName('*').length;
-    var tight = matches.filter(function (n) { return n.getElementsByTagName('*').length === tightest; });
-    return (exp && nearestNode(tight, exp)) || tight[0];
+    return true;
   }
-  function findNodeByText(a, exp) {
-    return findByText(a.tag, a.elementText, exp) || findByText('*', a.elementText, exp);
-  }
-
   function posFromNode(node, a) {
-    var r = node.getBoundingClientRect();
+    var clientX, clientY;
+    if (a.surface) {
+      var exp = expectedPage(a);
+      clientX = exp.x - window.scrollX;
+      clientY = exp.y - window.scrollY;
+    } else {
+      var r = node.getBoundingClientRect();
+      clientX = r.left + (a.relX != null ? a.relX : 0.5) * r.width;
+      clientY = r.top + (a.relY != null ? a.relY : 0.5) * r.height;
+    }
     return {
-      x: r.left + window.scrollX + (a.relX != null ? a.relX : 0.5) * r.width,
-      y: r.top + window.scrollY + (a.relY != null ? a.relY : 0.5) * r.height,
-      found: true, node: node
+      x: clientX + window.scrollX,
+      y: clientY + window.scrollY,
+      found: true,
+      visible: pointIsVisible(node, clientX, clientY),
+      node: node
     };
   }
-  // Returns page coords (x,y), whether the element was found, and the node itself.
-  // `allowText` gates the expensive text scan, which the per-frame loop skips.
   function resolveAnchor(a, allowText) {
-    if (!a) return { x: 0, y: 0, found: false, node: null };
+    if (!a) return fallbackPosition(a);
     if (allowText === undefined) allowText = true;
-    var exp = expectedPage(a);
-    var node = findNodeCheap(a, exp);
-    if (!node && allowText) node = findNodeByText(a, exp);
+    var node = findBestNode(a, allowText);
     if (node) return posFromNode(node, a);
-    return { x: exp.x, y: exp.y, found: false, node: null };
+    return fallbackPosition(a);
   }
 
   // --------------------------------------------------------------------------
@@ -277,7 +885,18 @@
     this.projectKey = projectKey;
   }
   LocalStore.prototype._read = function () {
-    try { return JSON.parse(localStorage.getItem(this.key)) || { threads: [], comments: [] }; }
+    try {
+      var normalized = normalizeStoredData(
+        JSON.parse(localStorage.getItem(this.key)) || { threads: [], comments: [] },
+        this.projectKey
+      );
+      if (normalized.rejectedThreads || normalized.rejectedComments) {
+        console.warn('[design-comments] ignored invalid local records:',
+          normalized.rejectedThreads + ' thread(s), ' +
+          normalized.rejectedComments + ' comment(s)');
+      }
+      return { threads: normalized.threads, comments: normalized.comments };
+    }
     catch (e) { return { threads: [], comments: [] }; }
   };
   LocalStore.prototype._write = function (d) {
@@ -330,10 +949,28 @@
   LocalStore.prototype.dump = function () { return Promise.resolve(this._read()); };
   LocalStore.prototype.load = function (data) {
     var d = this._read();
+    var normalized = normalizeStoredData(data, this.projectKey);
+    if (normalized.rejectedThreads || normalized.rejectedComments ||
+        normalized.threads.length !== data.threads.length ||
+        normalized.comments.length !== data.comments.length) {
+      return Promise.reject(new Error('Import contains invalid records.'));
+    }
     var tIds = {}; d.threads.forEach(function (t) { tIds[t.id] = 1; });
-    (data.threads || []).forEach(function (t) { if (t && t.id && !tIds[t.id]) { d.threads.push(t); tIds[t.id] = 1; } });
+    for (var i = 0; i < normalized.threads.length; i++) {
+      if (tIds[normalized.threads[i].id]) {
+        return Promise.reject(new Error('Import thread ID conflicts with existing data.'));
+      }
+      d.threads.push(normalized.threads[i]);
+      tIds[normalized.threads[i].id] = 1;
+    }
     var cIds = {}; d.comments.forEach(function (c) { cIds[c.id] = 1; });
-    (data.comments || []).forEach(function (c) { if (c && c.id && !cIds[c.id]) { d.comments.push(c); cIds[c.id] = 1; } });
+    for (var j = 0; j < normalized.comments.length; j++) {
+      if (cIds[normalized.comments[j].id]) {
+        return Promise.reject(new Error('Import comment ID conflicts with existing data.'));
+      }
+      d.comments.push(normalized.comments[j]);
+      cIds[normalized.comments[j].id] = 1;
+    }
     this._write(d);
     return Promise.resolve();
   };
@@ -364,32 +1001,59 @@
       self._req('/dc_threads?project_key=' + pk + '&order=created_at.asc'),
       self._req('/dc_comments?project_key=' + pk + '&order=created_at.asc')
     ]).then(function (res) {
-      var threads = res[0] || [], comments = res[1] || [];
-      return threads.map(function (t) {
+      var normalized = normalizeStoredData(
+        { threads: res[0] || [], comments: res[1] || [] },
+        self.projectKey
+      );
+      if (normalized.rejectedThreads || normalized.rejectedComments) {
+        console.warn('[design-comments] ignored invalid shared records:',
+          normalized.rejectedThreads + ' thread(s), ' +
+          normalized.rejectedComments + ' comment(s)');
+      }
+      return normalized.threads.map(function (t) {
         return Object.assign({}, t, {
-          comments: comments.filter(function (c) { return c.thread_id === t.id; })
+          comments: normalized.comments.filter(function (c) { return c.thread_id === t.id; })
         });
       });
     });
   };
   SupabaseStore.prototype.createThread = function (t) {
+    var self = this;
+    var body = Object.assign({}, t, { project_key: this.projectKey });
     return this._req('/dc_threads', {
-      method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(t)
-    }).then(function (rows) { return rows[0]; });
+      method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body)
+    }).then(function (rows) {
+      var thread = rows && normalizeThreadRecord(rows[0], self.projectKey);
+      if (!thread) throw new Error('Supabase returned an invalid thread record.');
+      return thread;
+    });
   };
   SupabaseStore.prototype.addComment = function (threadId, c) {
+    var self = this;
+    if (!validUuid(threadId)) return Promise.reject(new Error('Invalid thread ID.'));
     var body = Object.assign({}, c, { thread_id: threadId, project_key: this.projectKey });
     return this._req('/dc_comments', {
       method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body)
-    }).then(function (rows) { return rows[0]; });
+    }).then(function (rows) {
+      var comment = rows && normalizeCommentRecord(rows[0], self.projectKey);
+      if (!comment) throw new Error('Supabase returned an invalid comment record.');
+      return comment;
+    });
   };
   SupabaseStore.prototype.setResolved = function (threadId, resolved) {
-    return this._req('/dc_threads?id=eq.' + threadId, {
+    if (!validUuid(threadId)) return Promise.reject(new Error('Invalid thread ID.'));
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    return this._req('/dc_threads?id=eq.' + encodeURIComponent(threadId) + '&project_key=' + pk, {
       method: 'PATCH', body: JSON.stringify({ resolved: resolved })
     });
   };
   SupabaseStore.prototype.remove = function (threadId) {
-    return this._req('/dc_threads?id=eq.' + threadId, { method: 'DELETE' });
+    if (!validUuid(threadId)) return Promise.reject(new Error('Invalid thread ID.'));
+    var pk = 'eq.' + encodeURIComponent(this.projectKey);
+    return this._req(
+      '/dc_threads?id=eq.' + encodeURIComponent(threadId) + '&project_key=' + pk,
+      { method: 'DELETE' }
+    );
   };
   SupabaseStore.prototype.renameAuthor = function (oldName, newName) {
     var pk = 'eq.' + encodeURIComponent(this.projectKey);
@@ -401,21 +1065,37 @@
     ]);
   };
   SupabaseStore.prototype.dump = function () {
+    var self = this;
     var pk = 'eq.' + encodeURIComponent(this.projectKey);
     return Promise.all([
       this._req('/dc_threads?project_key=' + pk + '&order=created_at.asc'),
       this._req('/dc_comments?project_key=' + pk + '&order=created_at.asc')
-    ]).then(function (r) { return { threads: r[0] || [], comments: r[1] || [] }; });
+    ]).then(function (r) {
+      var normalized = normalizeStoredData(
+        { threads: r[0] || [], comments: r[1] || [] },
+        self.projectKey
+      );
+      return { threads: normalized.threads, comments: normalized.comments };
+    });
   };
   SupabaseStore.prototype.load = function (data) {
     var self = this, pk = this.projectKey;
+    var normalized = normalizeStoredData(data, pk);
+    if (normalized.rejectedThreads || normalized.rejectedComments ||
+        normalized.threads.length !== data.threads.length ||
+        normalized.comments.length !== data.comments.length) {
+      return Promise.reject(new Error('Import contains invalid records.'));
+    }
     function up(path, rows) {
       if (!rows || !rows.length) return Promise.resolve();
-      return self._req(path, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(rows) });
+      return self._req(path, {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(rows)
+      });
     }
-    var threads = (data.threads || []).map(function (t) { return Object.assign({}, t, { project_key: pk }); });
-    var comments = (data.comments || []).map(function (c) { return Object.assign({}, c, { project_key: pk }); });
-    return up('/dc_threads', threads).then(function () { return up('/dc_comments', comments); });
+    return up('/dc_threads', normalized.threads)
+      .then(function () { return up('/dc_comments', normalized.comments); });
   };
 
   // --------------------------------------------------------------------------
@@ -424,14 +1104,21 @@
   var S = {
     cfg: null, store: null, online: false, isLocal: false, name: '',
     threads: [], commentMode: false, filter: 'open',
-    host: null, shadow: null, ui: {}, activeThreadId: null
+    host: null, shadow: null, ui: {}, activeThreadId: null,
+    composerAddress: null, localStore: null, sharedStore: null, pollTimer: null
   };
 
-  function getName() { try { return localStorage.getItem('dc:name') || ''; } catch (e) { return ''; } }
-  function setName(n) { S.name = n; try { localStorage.setItem('dc:name', n); } catch (e) {} }
+  function getName() {
+    try { return normalizedName(localStorage.getItem('dc:name') || ''); }
+    catch (e) { return ''; }
+  }
+  function setName(n) {
+    S.name = normalizedName(n);
+    try { localStorage.setItem('dc:name', S.name); } catch (e) {}
+  }
 
   // Local dev always runs OFFLINE (comments stay in this browser). A deployed
-  // demo with Supabase creds runs SHARED. These are the hosts we treat as local.
+  // demo can enter SHARED mode after a successful Supabase connectivity read.
   function isLocalEnv() {
     if (location.protocol === 'file:') return true;
     var h = location.hostname || '';
@@ -440,8 +1127,8 @@
   }
 
   // Ignore empty values, unreplaced build placeholders (%VITE_X%), and template
-  // dummies (YOUR-...), so leftover config never flips the widget into a broken
-  // "online" state pointed at invalid Supabase creds.
+  // dummies (YOUR-...), so leftover config does not trigger a pointless
+  // connectivity probe against invalid Supabase values.
   function cleanCred(v) {
     if (v == null) return undefined;
     v = String(v).trim();
@@ -455,7 +1142,7 @@
     var w = (window.CommentApp && window.CommentApp.config) || {};
     var enabled = pick(user.enabled, w.enabled, d.enabled);
     return {
-      projectKey: pick(user.projectKey, w.projectKey, d.projectKey, 'default'),
+      projectKey: String(pick(user.projectKey, w.projectKey, d.projectKey, 'default')).trim(),
       supabaseUrl: cleanCred(pick(user.supabaseUrl, w.supabaseUrl, d.supabaseUrl)),
       supabaseAnonKey: cleanCred(pick(user.supabaseAnonKey, w.supabaseAnonKey, d.supabaseAnonKey)),
       gitSha: pick(user.gitSha, w.gitSha, d.gitSha),
@@ -589,7 +1276,9 @@
   function buildUI() {
     S.host = document.createElement('div');
     S.host.id = 'design-comments-root';
-    S.host.style.cssText = 'all:initial';
+    // The zero-size host stays at the viewport origin; fixed Shadow DOM
+    // descendants can cover the viewport without affecting application layout.
+    S.host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:' + Z;
     S.shadow = S.host.attachShadow({ mode: 'open' });
     document.documentElement.appendChild(S.host);
 
@@ -663,8 +1352,8 @@
   }
   function hideTip() { if (S.ui.tip) S.ui.tip.hidden = true; }
 
-  // Shows whether threads are Shared (deployed + Supabase) or Offline (local
-  // dev / no backend) in the toolbar.
+  // Shows whether a Supabase read has established Shared mode or the widget is
+  // currently using its local Offline store.
   function applyStatus() {
     if (!S.ui.status) return;
     var online = S.online;
@@ -707,7 +1396,7 @@
   }
   function setHidden(on) {
     S.hidden = on;
-    try { localStorage.setItem('dc:hidden', on ? '1' : ''); } catch (e) {}
+    try { localStorage.setItem('dc:hidden', on ? '1' : '0'); } catch (e) {}
     if (on) {
       closePanel();
       closePopover();
@@ -772,13 +1461,8 @@
     var ch = cleanHash(h);
     return /^#!?\//.test(ch) ? ch : '';
   }
-  function isVisible(node) {
-    if (!node) return false;
-    if (S.host && (node === S.host || S.host.contains(node))) return false; // our own UI
-    return !!(node.getClientRects && node.getClientRects().length);
-  }
   function headingText(node) {
-    return isVisible(node) ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    return isRendered(node) ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
   }
   // A stable-but-distinguishing fingerprint of the current view's main content.
   // <h1>s are collected (they don't change as side panels/tabs toggle) plus the
@@ -839,16 +1523,44 @@
     var v = currentView();
     return normRoute(v.pathname) + '\u0001' + v.search + '\u0001' + v.hash + '\u0001' + v.sig;
   }
+  function currentAddressKey() {
+    return normRoute(location.pathname) + '\u0001' + (location.search || '') + '\u0001' + routeHash(location.hash);
+  }
   // The richer view key persisted on a thread (new threads only). It lives
   // inside the existing `anchor` JSON, so neither LocalStore nor SupabaseStore
   // needs a new field/column.
   function threadView(t) { return (t && t.anchor && t.anchor.view) || null; }
+  function safeThreadNavigationPath(t) {
+    if (!t || !validUuid(t.id)) return null;
+    var route = normalizedPath(t.route);
+    var view = threadView(t) || {};
+    var search = normalizedSearch(view.s);
+    var appHash = normalizedRouteHash(view.h);
+    if (route === null || search === null || appHash === null) return null;
+    var separator = appHash ? appHash + '&' : '#';
+    var candidate = route + search + separator + 'dc-thread=' + encodeURIComponent(t.id);
+    try {
+      var origin = navigationOrigin();
+      var parsed = new URL(candidate, origin);
+      if (parsed.origin !== origin || parsed.pathname.charAt(0) !== '/') return null;
+      return parsed.pathname + parsed.search + parsed.hash;
+    } catch (e) { return null; }
+  }
   function captureView() {
     return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig(), heads: viewHeads() };
   }
+  function onThisAddress(t, cv) {
+    if (!onThisRoute(t)) return false;
+    var v = threadView(t);
+    if (!v) return true;
+    cv = cv || currentView();
+    if (v.s != null && v.s !== cv.search) return false;
+    if (v.h != null && v.h !== cv.hash) return false;
+    return true;
+  }
   // Does thread `t` belong to the view currently on screen?
   function onThisView(t, cv) {
-    if (!onThisRoute(t)) return false;            // pathname must always match
+    if (!onThisAddress(t, cv)) return false;
     var v = threadView(t);
     if (!v) return true;                          // legacy thread → route-only match
     cv = cv || currentView();
@@ -867,6 +1579,18 @@
     if (v.sig && cv.sig && sigMainTitle(v.sig) !== sigMainTitle(cv.sig)) return false;
     return true;
   }
+  function onThisFallbackView(t, cv) {
+    if (!onThisAddress(t, cv)) return false;
+    var v = threadView(t);
+    if (!v) return true;
+    cv = cv || currentView();
+    if (v.sig && cv.sig) return v.sig === cv.sig;
+    if (v.heads && cv.heads && v.heads.length && cv.heads.length) {
+      if (v.heads.length !== cv.heads.length) return false;
+      for (var i = 0; i < v.heads.length; i++) if (v.heads[i] !== cv.heads[i]) return false;
+    }
+    return true;
+  }
 
   // Re-filter pins when the SPA view changes (no full reload happens, so pins
   // would otherwise linger / follow the user to another view — even when the
@@ -876,7 +1600,7 @@
     var k = currentViewKey();
     if (k === lastViewKey) return;
     lastViewKey = k;
-    closeComposer();
+    if (S.ui.composer && S.composerAddress !== currentAddressKey()) closeComposer();
     // Keep an open comment popover if it still belongs to the current view, so a
     // deep-linked/just-opened comment doesn't close itself when the SPA finishes
     // rendering and the view signature shifts. Only close once we've actually
@@ -889,14 +1613,20 @@
     if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
   }
 
+  function placePin(pin, pos, allowFallback) {
+    var show = !!(pos && pos.visible && (pos.found || allowFallback));
+    pin.style.display = show ? '' : 'none';
+    pin.dataset.positionSource = pos && pos.found ? 'element' : 'saved';
+    if (!pos) return;
+    pin.style.left = (pos.x - window.scrollX) + 'px';
+    pin.style.top = (pos.y - window.scrollY) + 'px';
+  }
+
   function renderPins() {
     if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
-    // Pins only render on the exact view where they were created (avoids
-    // cross-page AND cross-view ghosts — e.g. a list pin leaking onto a detail
-    // tab that shares the same URL path).
     var cv = currentView();
-    var list = visibleThreads().filter(function (t) { return onThisView(t, cv); });
+    var list = visibleThreads().filter(function (t) { return onThisAddress(t, cv); });
     list.forEach(function (t, i) {
       var pos = resolveAnchor(t.anchor);
       var pin = el('<button class="dc-pin"></button>');
@@ -911,14 +1641,8 @@
       pin.dataset.id = t.id;
       pin._node = pos.node;
       pin._lastText = Date.now();
-      // Only show a pin when its anchored element is actually present on the
-      // current screen. Otherwise hide it (the reposition loop re-shows it if the
-      // element appears). This stops comments made on one view — e.g. the create
-      // wizard — from floating onto another view like the requests list, where
-      // their element doesn't exist.
-      if (!pos.found) pin.style.display = 'none';
-      pin.style.left = (pos.x - window.scrollX) + 'px';
-      pin.style.top = (pos.y - window.scrollY) + 'px';
+      pin._allowFallback = onThisFallbackView(t, cv);
+      placePin(pin, pos, pin._allowFallback);
       pin.title = (t.created_by || '') + ' — ' + ((t.comments[0] && t.comments[0].body) || '');
       pin.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -941,28 +1665,26 @@
       // Fast path: the cached element is still live on screen — just re-read its
       // box. This runs every frame so the pin tracks scrolling and layout shifts
       // without an expensive DOM lookup.
-      if (pin._node && document.contains(pin._node) && isVisible(pin._node)) {
-        var p = posFromNode(pin._node, a);
-        pin.style.display = '';
-        pin.style.left = (p.x - window.scrollX) + 'px';
-        pin.style.top = (p.y - window.scrollY) + 'px';
-        return;
+      var now = Date.now();
+      if (pin._node && pin._node.isConnected && isRendered(pin._node)) {
+        if ((now - (pin._lastIdentity || 0)) > 400) {
+          pin._lastIdentity = now;
+          if (!cachedNodeMatches(pin._node, a)) pin._node = null;
+        }
+        if (pin._node) {
+          var p = posFromNode(pin._node, a);
+          placePin(pin, p, pin._allowFallback);
+          return;
+        }
       }
       // Cache miss (element re-rendered or removed). Retry with the cheap
       // strategies every frame; gate the expensive text scan to a few times a
       // second so a moved element can still be recovered without hurting perf.
-      var now = Date.now();
-      var allowText = (now - (pin._lastText || 0)) > 300;
+      var allowText = (now - (pin._lastText || 0)) > 500;
       if (allowText) pin._lastText = now;
       var pos = resolveAnchor(a, allowText);
       pin._node = pos.node;
-      // Hide the pin whenever its anchored element isn't on the current screen
-      // (and re-show it the moment it is) — keeps pins glued to real elements and
-      // off views where their target doesn't exist.
-      if (!pos.found) { pin.style.display = 'none'; return; }
-      pin.style.display = '';
-      pin.style.left = (pos.x - window.scrollX) + 'px';
-      pin.style.top = (pos.y - window.scrollY) + 'px';
+      placePin(pin, pos, pin._allowFallback);
     });
   }
 
@@ -971,6 +1693,7 @@
   // --------------------------------------------------------------------------
   function closeComposer() {
     if (S.ui.composer) { S.ui.composer.remove(); S.ui.composer = null; }
+    S.composerAddress = null;
   }
   // Reusable name field: editable input the first time, then a read-only field
   // with an Edit button. Editing + changing the name propagates to past comments.
@@ -980,7 +1703,7 @@
     var input = null;
     function paint() {
       if (editing) {
-        container.innerHTML = '<input class="dc-input dc-name" placeholder="Your name" />';
+        container.innerHTML = '<input class="dc-input dc-name" maxlength="' + LIMITS.name + '" placeholder="Your name" />';
         input = container.querySelector('.dc-name');
         input.value = S.name || '';
         input.addEventListener('input', function () { if (changeCb) changeCb(); });
@@ -1001,10 +1724,10 @@
     }
     paint();
     return {
-      isValid: function () { return !!(editing ? (input && input.value.trim()) : S.name); },
+      isValid: function () { return !!(editing ? (input && normalizedName(input.value)) : S.name); },
       onChange: function (cb) { changeCb = cb; },
       commit: function () {
-        var name = editing && input ? input.value.trim() : (S.name || '');
+        var name = editing && input ? normalizedName(input.value) : (S.name || '');
         if (!name || name === S.name) return Promise.resolve(S.name);
         var old = S.name;
         setName(name);
@@ -1022,7 +1745,7 @@
           '<button class="dc-x" data-close>&times;</button></div>' +
         '<div class="dc-foot">' +
           '<div class="dc-namewrap"></div>' +
-          '<textarea class="dc-textarea dc-body" placeholder="Leave feedback\u2026"></textarea>' +
+          '<textarea class="dc-textarea dc-body" maxlength="' + LIMITS.comment + '" placeholder="Leave feedback\u2026"></textarea>' +
           '<div class="dc-row"><span class="dc-hint">' + esc(location.pathname) +
             (S.cfg.gitSha ? ' \u00b7 ' + esc(shortSha(S.cfg.gitSha)) : '') + '</span>' +
             '<div class="dc-actions">' +
@@ -1034,13 +1757,14 @@
     );
     S.shadow.appendChild(pop);
     S.ui.composer = pop;
+    S.composerAddress = currentAddressKey();
     placeFixed(pop, clientX, clientY);
 
     var body = pop.querySelector('.dc-body');
     var nameField = createNameField(pop.querySelector('.dc-namewrap'));
     var send = pop.querySelector('[data-send]');
     function validate() {
-      send.disabled = !body.value.trim() || !nameField.isValid();
+      send.disabled = !normalizedComment(body.value) || !nameField.isValid();
     }
     nameField.onChange(validate);
     body.addEventListener('input', validate);
@@ -1055,6 +1779,8 @@
     validate();
 
     function submit() {
+      var commentBody = normalizedComment(body.value);
+      if (!commentBody || !nameField.isValid()) return;
       send.disabled = true;
       nameField.commit().then(function () {
         return S.store.createThread({
@@ -1071,7 +1797,7 @@
           created_by: S.name
         });
       }).then(function (created) {
-        return S.store.addComment(created.id, { body: body.value.trim(), created_by: S.name });
+        return S.store.addComment(created.id, { body: commentBody, created_by: S.name });
       }).then(function () {
         closeComposer(); setCommentMode(false);
         return refresh();
@@ -1119,7 +1845,7 @@
         '<div class="dc-comments">' + comments + '</div>' +
         '<div class="dc-foot">' +
           '<div class="dc-namewrap"></div>' +
-          '<textarea class="dc-textarea dc-reply" placeholder="Reply\u2026"></textarea>' +
+          '<textarea class="dc-textarea dc-reply" maxlength="' + LIMITS.comment + '" placeholder="Reply\u2026"></textarea>' +
           '<div class="dc-row">' +
             '<button class="dc-b dc-b--ghost" data-resolve>' + (t.resolved ? 'Reopen' : 'Resolve') + '</button>' +
             '<div class="dc-actions">' +
@@ -1139,7 +1865,7 @@
     var cm = pop.querySelector('.dc-comments');
     cm.scrollTop = cm.scrollHeight;
     function validate() {
-      replyBtn.disabled = !reply.value.trim() || !nameField.isValid();
+      replyBtn.disabled = !normalizedComment(reply.value) || !nameField.isValid();
     }
     nameField.onChange(validate);
     reply.addEventListener('input', validate);
@@ -1161,9 +1887,11 @@
     });
 
     function doReply() {
+      var replyBody = normalizedComment(reply.value);
+      if (!replyBody || !nameField.isValid()) return;
       replyBtn.disabled = true;
       nameField.commit().then(function () {
-        return S.store.addComment(t.id, { body: reply.value.trim(), created_by: S.name });
+        return S.store.addComment(t.id, { body: replyBody, created_by: S.name });
       }).then(function () {
         return refresh();
       }).then(function () {
@@ -1214,12 +1942,18 @@
     }).catch(function (e) { alert('Could not export comments: ' + e.message); });
   }
   function importComments(file) {
+    if (!file || file.size > LIMITS.importBytes) {
+      alert('Import files must be 2 MB or smaller.');
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function () {
       var data;
       try { data = JSON.parse(reader.result); }
       catch (e) { alert('That file is not valid JSON.'); return; }
-      Promise.resolve(S.store.load(data)).then(refresh).then(function () {
+      var prepared = prepareImport(data, S.cfg.projectKey);
+      if (prepared.error) { alert(prepared.error); return; }
+      Promise.resolve(S.store.load(prepared.data)).then(refresh).then(function () {
         if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
       }).catch(function (e) { alert('Could not import comments: ' + e.message); });
     };
@@ -1328,7 +2062,7 @@
     var box = S.ui.panel && S.ui.panel.querySelector('.dc-me');
     if (!box) return;
     box.innerHTML =
-      '<input class="dc-input dc-me__input" placeholder="Your name" />' +
+      '<input class="dc-input dc-me__input" maxlength="' + LIMITS.name + '" placeholder="Your name" />' +
       '<div class="dc-actions"><button class="dc-b dc-b--ghost" data-cancel>Cancel</button>' +
       '<button class="dc-b dc-b--primary" data-save>Save</button></div>';
     var inp = box.querySelector('.dc-me__input');
@@ -1342,7 +2076,7 @@
     });
   }
   function commitRename(val) {
-    var newName = (val || '').trim();
+    var newName = normalizedName(val);
     if (!newName || newName === S.name) { renderMe(); return; }
     var old = S.name;
     setName(newName);
@@ -1368,10 +2102,14 @@
       var urlDiffers = normRoute(route) !== normRoute(cv.pathname) ||
         search !== cv.search || appHash !== cv.hash;
       if (urlDiffers) {
-        // URL-addressable view (path/query/hash-route): navigate + deep-link.
-        var sep = appHash ? appHash + '&' : '#';
-        location.href = route + search + sep + 'dc-thread=' + t.id;
-        return;
+        // Records can come from imports or a remote store. Navigate only to a
+        // normalized same-origin path; otherwise keep the thread readable here.
+        var target = safeThreadNavigationPath(t);
+        if (target) {
+          location.href = target;
+          return;
+        }
+        console.warn('[design-comments] ignored unsafe thread navigation target.');
       }
       // Same URL but a different in-app (state-based) view we can't reach via
       // the address bar. Best effort: open it inline so it stays readable.
@@ -1410,14 +2148,35 @@
     S.ui.badge.textContent = open;
     S.ui.badge.hidden = open === 0;
   }
+  function applyThreads(threads) {
+    S.threads = threads;
+    updateBadge();
+    renderPins();
+    if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+  }
+  function probeSharedStore(sharedStore, fallbackStore) {
+    return sharedStore.getThreads().then(function (threads) {
+      return { store: sharedStore, online: true, threads: threads, error: null };
+    }).catch(function (error) {
+      return { store: fallbackStore, online: false, threads: null, error: error };
+    });
+  }
   function refresh() {
     return S.store.getThreads().then(function (threads) {
-      S.threads = threads;
-      updateBadge();
-      renderPins();
-      if (S.ui.panel && S.ui.panel.classList.contains('open')) renderPanel();
+      applyThreads(threads);
     }).catch(function (err) {
       console.warn('[design-comments] load failed:', err.message);
+      if (S.store === S.sharedStore && S.localStore) {
+        S.store = S.localStore;
+        S.online = false;
+        applyStatus();
+        if (S.pollTimer) {
+          clearInterval(S.pollTimer);
+          S.pollTimer = null;
+        }
+        console.warn('[design-comments] shared store unavailable; continuing offline.');
+        return S.store.getThreads().then(applyThreads);
+      }
     });
   }
 
@@ -1427,7 +2186,11 @@
     if (path.indexOf(S.host) !== -1) return; // our own UI
     e.preventDefault();
     e.stopPropagation();
-    var target = document.elementFromPoint(e.clientX, e.clientY) || document.body;
+    var target = null;
+    for (var i = 0; i < path.length; i++) {
+      if (path[i] instanceof Element && !isCommentNode(path[i])) { target = path[i]; break; }
+    }
+    target = target || document.elementFromPoint(e.clientX, e.clientY) || document.body;
     var anchor = computeAnchor(target, e.clientX, e.clientY);
     openComposer(e.clientX, e.clientY, anchor);
   }
@@ -1508,30 +2271,65 @@
   // --------------------------------------------------------------------------
   function init(userConfig) {
     if (S.cfg) return; // already initialised
-    S.cfg = resolveConfig(userConfig);
-    if (!S.cfg.enabled) return;
+    var cfg = resolveConfig(userConfig);
+    if (!cfg.enabled) { S.cfg = cfg; return; }
+    if (!cfg.projectKey || cfg.projectKey.length > LIMITS.projectKey) {
+      console.error('[design-comments] projectKey must contain 1\u2013' + LIMITS.projectKey + ' characters.');
+      return;
+    }
+    S.cfg = cfg;
     S.name = getName();
-    // Local dev is always offline; a deployed demo with Supabase creds is shared.
+    // Local dev is always offline. A deployed demo is marked online only after
+    // an authenticated Supabase read succeeds; a failed probe keeps local mode.
     S.isLocal = isLocalEnv();
-    S.online = !S.isLocal && !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
-    S.store = S.online ? new SupabaseStore(S.cfg) : new LocalStore(S.cfg.projectKey);
+    S.online = false;
+    S.localStore = new LocalStore(S.cfg.projectKey);
+    S.store = S.localStore;
     buildUI();
-    refresh().then(openFromHash);
     attachGlobalListeners();
     lastViewKey = currentViewKey();
-    if (S.online) setInterval(refresh, 15000); // light polling stands in for realtime in MVP
+    var wantsShared = !S.isLocal && !!(S.cfg.supabaseUrl && S.cfg.supabaseAnonKey);
+    if (wantsShared) {
+      S.sharedStore = new SupabaseStore(S.cfg);
+      probeSharedStore(S.sharedStore, S.localStore).then(function (result) {
+        S.store = result.store;
+        S.online = result.online;
+        applyStatus();
+        if (result.online) {
+          applyThreads(result.threads);
+          S.pollTimer = setInterval(refresh, 15000);
+        } else {
+          console.warn('[design-comments] Supabase connectivity check failed; continuing offline:',
+            result.error && result.error.message);
+          return refresh();
+        }
+      }).then(openFromHash);
+    } else {
+      refresh().then(openFromHash);
+    }
     console.info('[design-comments] ready (' +
-      (S.online ? 'shared via Supabase' : (S.isLocal ? 'offline \u2014 local dev' : 'offline \u2014 no backend')) +
+      (wantsShared ? 'checking Supabase connectivity' :
+        (S.isLocal ? 'offline \u2014 local dev' : 'offline \u2014 no backend')) +
       ', project "' + S.cfg.projectKey + '")');
   }
 
   window.CommentApp = Object.assign(window.CommentApp || {}, {
-    version: '0.1.0',
+    version: '0.3.0',
     init: init,
     refresh: refresh,
     toggle: function () { setCommentMode(!S.commentMode); },
     openPanel: openPanel
   });
+  if (window.__COMMENT_APP_TEST__ === true) {
+    window.CommentApp.__test = {
+      LocalStore: LocalStore,
+      SupabaseStore: SupabaseStore,
+      normalizeStoredData: normalizeStoredData,
+      prepareImport: prepareImport,
+      probeSharedStore: probeSharedStore,
+      safeThreadNavigationPath: safeThreadNavigationPath
+    };
+  }
 
   // Auto-init unless explicitly disabled (data-auto="false").
   var auto = !(CURRENT_SCRIPT && CURRENT_SCRIPT.dataset && CURRENT_SCRIPT.dataset.auto === 'false');

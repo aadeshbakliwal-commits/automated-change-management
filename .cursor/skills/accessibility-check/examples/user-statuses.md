@@ -8,8 +8,14 @@ When you review user status indicators, you should ensure screen reader users un
 
 **For Avatar component with status**, you should recommend:
 
-- Use the `statusLabel` prop to provide a translated status label (e.g., `statusLabel={t("txt.status.online")}`)
-- Always translate the `statusLabel` prop —Garden provides English defaults (e.g., "status: online") but these are NOT translated and will be announced in English regardless of user locale
+- With Garden v8.55+, use the `statusLabel` prop to provide a translated
+  status label (for example, `statusLabel={t("txt.status.available")}`).
+- With Garden older than v8.55, add translated visually hidden status text
+  next to the Avatar, or upgrade before using `statusLabel`.
+- Garden status values are `available`, `away`, `transfers`, and `offline`.
+  Map product-domain values such as `online` before passing them to Garden.
+- Always translate the `statusLabel` prop—Garden's English default is not
+  localized for the application.
 - The Avatar component automatically combines the image alt text (user's name) with the status label for screen readers
 - Garden's Avatar has built-in `aria-live="polite"` support, so status changes are announced automatically when `statusLabel` updates
 - Do not use `aria-label` on the `<Avatar>` itself — use `statusLabel` instead to work with Garden's built-in accessibility mechanism
@@ -19,7 +25,8 @@ When you review user status indicators, you should ensure screen reader users un
 
 - Provide an accessible label via `aria-label` if the status indicator stands alone without adjacent text
 - If the status indicator is adjacent to descriptive text, the text should include the status type
-- Use `role="img"` when the status indicator functions as a meaningful image
+- Do not override the component's built-in roles. Label it with `aria-label`;
+  Garden supplies the live-region and image semantics.
 
 **For dynamic status changes,** you should recommend:
 
@@ -59,7 +66,7 @@ export default UserAvatar;
 1. **Status label not translated** (WCAG 2.2 SC 3.1.2 Language of Parts)
    - The `<Avatar>` component uses Garden's `useText` utility to provide a default English label for the status indicator (e.g., "status: online"). This default is NOT translated — screen readers will announce "status: online" in English even when the application is in a different locale.
 
-   **Fix if Garden ^8.55.0 is available (preferred)**: Add the `statusLabel` prop with a translated string:
+   **Fix with Garden v8.55+ (preferred)**: Add the `statusLabel` prop with a translated string:
 
    ```tsx
    import React from "react";
@@ -84,9 +91,9 @@ export default UserAvatar;
 
    ```yml
    - translation:
-       key: "txt.status.online"
-       title: "[A11Y] Visually-hidden label to communicate that the user is online"
-       value: "Status: Online"
+       key: "txt.status.available"
+       title: "[A11Y] Visually-hidden label to communicate that the user is available"
+       value: "Status: Available"
    - translation:
        key: "txt.status.offline"
        title: "[A11Y] Visually-hidden label to communicate that the user is offline"
@@ -101,7 +108,9 @@ export default UserAvatar;
 
    **Important**: The Avatar component announces both the image alt text and the status label separately to screen readers. The user hears "John Smith" followed by the status label. Garden's built-in accessibility mechanism uses a hidden `<span>` with `aria-live="polite"` and `aria-atomic="true"` to ensure status updates are announced dynamically. The same pattern applies whether the status is "online", "offline", "away", or any other availability state. Always provide a translated `statusLabel` prop.
 
-   **Fix if Garden ^8.55.0 is not available**: Upgrade to at least Garden v8.68.0, which includes the `statusLabel` prop plus critical focus indicator improvements for WCAG 2.4.7 Focus Visible compliance. If upgrading is not immediately possible, add a visually-hidden `<span>` with `aria-live="polite"` inside the Avatar:
+   **Fix with Garden older than v8.55**: Upgrade before using
+   `statusLabel`. If upgrading is not immediately possible, place translated
+   visually hidden status text next to the Avatar:
 
    ```tsx
    import React from "react";
@@ -111,12 +120,14 @@ export default UserAvatar;
 
    const UserAvatar = ({ user }) => {
      return (
-       <Avatar status={user.status}>
-         <>
+       <>
+         <Avatar status={user.status}>
            <img src={user.avatarUrl} alt={user.name} />
-           <VisuallyHidden>{t(`txt.status.${user.status}`)}</VisuallyHidden>
-         </>
-       </Avatar>
+         </Avatar>
+         <VisuallyHidden aria-live="polite">
+           {t(`txt.status.${user.status}`)}
+         </VisuallyHidden>
+       </>
      );
    };
 
@@ -132,7 +143,6 @@ export default UserAvatar;
 ```tsx
 import React from "react";
 import { StatusIndicator } from "@zendeskgarden/react-avatars";
-import { MD } from "@zendeskgarden/react-typography";
 
 const TeamMemberStatus = ({ user }) => {
   return <StatusIndicator type={user.status}>{user.name}</StatusIndicator>;
@@ -155,7 +165,6 @@ export default TeamMemberStatus;
    ```tsx
    import React from "react";
    import { StatusIndicator } from "@zendeskgarden/react-avatars";
-   import { MD } from "@zendeskgarden/react-typography";
    import { translate as t } from "utils/i18n";
 
    const TeamMemberStatus = ({ user }) => {
@@ -184,18 +193,23 @@ export default TeamMemberStatus;
        title: "[A11Y] Visually-hidden label for away status indicator"
        value: "Status: Away"
    - translation:
-       key: "txt.status.transferred"
-       title: "[A11Y] Visually-hidden label for transferred status indicator"
-       value: "Status: Transferred"
+       key: "txt.status.transfers"
+       title: "[A11Y] Visually-hidden label for transfers-only status indicator"
+       value: "Status: Transfers only"
    - translation:
        key: "txt.status.offline"
        title: "[A11Y] Visually-hidden label for offline status indicator"
        value: "Status: Offline"
    ```
 
-   **How it works**: The StatusIndicator component has a default `role="img"` and uses Garden's `useText` utility to provide a default English `aria-label`. By providing an explicit `aria-label` prop with a translated string, you override the default and ensure the status is announced in the user's locale. Because the adjacent text says "Support team" (not "Available"), the icon label should include both "Status" and the status type to provide full context.
+   **How it works**: `StatusIndicator` renders a status live region whose icon
+   has an accessible label. Providing a translated `aria-label` overrides the
+   English default. Because the adjacent text is a person's or team's name
+   rather than the status value, include both "Status" and the status type.
 
-   **Note**: The same pattern applies whether the status type is "available", "away", "transferred", or "offline": always provide a translated `aria-label` prop with the full label "Status: [type]" when the adjacent text doesn't already say the status type.
+   **Note**: The same pattern applies to Garden's `available`, `away`,
+   `transfers`, and `offline` values: provide a translated full label when
+   adjacent text does not already identify the status.
 
    **Important**: The translation key title must begin with "[A11Y]" to communicate that the string is not visible in the UI.
 
@@ -225,9 +239,9 @@ Translation key:
 
 ```yml
 - translation:
-    key: "txt.status.online"
-    title: "[A11Y] Online status message"
-    value: "Online"
+    key: "txt.status.available"
+    title: "[A11Y] Available status message"
+    value: "Available"
 ```
 
 **Your Response**:
@@ -243,9 +257,9 @@ Translation key:
 
    ```yml
    - translation:
-       key: "status.online"
-       title: "[A11Y] Visually-hidden label to communicate that the user is online"
-       value: "Status: Online"
+       key: "txt.status.available"
+       title: "[A11Y] Visually-hidden label to communicate that the user is available"
+       value: "Status: Available"
    ```
 
    **Note for StatusIndicator aria-label**: The same pattern applies to the StatusIndicator component's `aria-label` prop when adjacent text doesn't include the status type (e.g., when the text says "Support team" or a person's name). Always include "Status:" in the label translation to provide context.
@@ -261,7 +275,6 @@ Translation key:
 ```tsx
 import React from "react";
 import { StatusIndicator } from "@zendeskgarden/react-avatars";
-import { MD } from "@zendeskgarden/react-typography";
 import { translate as t } from "utils/i18n";
 
 const TeamMemberStatus = ({ user }) => {
@@ -283,9 +296,9 @@ Translation keys:
     title: "Offline status message"
     value: "Offline"
 - translation:
-    key: "txt.status.online"
-    title: "Online status message"
-    value: "Online"
+    key: "txt.status.available"
+    title: "Available status message"
+    value: "Available"
 - translation:
     key: "txt.status.away"
     title: "Away status message"
@@ -307,7 +320,6 @@ Translation keys:
    ```tsx
    import React from "react";
    import { StatusIndicator } from "@zendeskgarden/react-avatars";
-   import { MD } from "@zendeskgarden/react-typography";
    import { translate as t } from "utils/i18n";
 
    const TeamMemberStatus = ({ user }) => {
@@ -333,9 +345,9 @@ Translation keys:
        title: "Offline status message"
        value: "Offline"
    - translation:
-       key: "txt.status.online"
-       title: "Online status message"
-       value: "Online"
+       key: "txt.status.available"
+       title: "Available status message"
+       value: "Available"
    - translation:
        key: "txt.status.away"
        title: "Away status message"
@@ -395,21 +407,19 @@ export default TeamMemberStatus;
 **Minor issue:**
 
 1. **Not using Garden components**
-   - The accessibility implementation is correct (status icon properly labeled with `role="img"` and `aria-label`), but this code uses a custom styled component instead of Garden's `<StatusIndicator>` or `<Avatar>` with status. Using Garden components ensures consistency with the design system, reduces maintenance burden, and provides built-in support for multiple status types (available, away, transferred, offline) with proper theming.
+   - The accessibility implementation is correct (status icon properly labeled with `role="img"` and `aria-label`), but this code uses a custom styled component instead of Garden's `<StatusIndicator>` or `<Avatar>` with status. Using Garden components ensures consistency with the design system, reduces maintenance burden, and provides built-in support for `available`, `away`, `transfers`, and `offline` status types with proper theming.
 
    **Fix**: Replace the custom component with Garden's `<StatusIndicator>` component:
 
    ```tsx
    import React from "react";
    import { StatusIndicator } from "@zendeskgarden/react-avatars";
-   import { MD } from "@zendeskgarden/react-typography";
    import { translate as t } from "utils/i18n";
 
    const TeamMemberStatus = ({ user }) => {
      return (
        <StatusIndicator
          type={user.status}
-         role="img"
          aria-label={t(`txt.status.${user.status}`)}
        >
          {user.name}
@@ -518,9 +528,12 @@ Translation keys:
    import { translate as t } from "utils/i18n";
 
    const UserAvatar = ({ user }) => {
+     const gardenStatus =
+       user.status === "online" ? "available" : user.status;
+
      return (
        <Avatar
-         status={user.status}
+         status={gardenStatus}
          statusLabel={t(`txt.status.${user.status}`)}
        >
          <img src={user.avatarUrl} alt={user.name} />

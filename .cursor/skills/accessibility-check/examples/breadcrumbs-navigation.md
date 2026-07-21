@@ -9,13 +9,17 @@ When you encounter breadcrumbs for hierarchical navigation, you should recommend
 - Use `<Breadcrumb>` to show where the user is in nested navigation and provide quick navigation to ancestor pages
 - `<Breadcrumb>` includes a `<nav>` element
 - Always override the default English label (`aria-label="Breadcrumbs"`) with the `aria-label` prop and a translated string
-- Use `<Anchor>` for links; the last item (current page) must also be a link with `aria-current="page"`
+- Use `<Anchor>` for navigable ancestors
+- Mark the current item with `aria-current="page"`. It may be plain text or a
+  functional link; do not create a link that suppresses navigation.
+- Breadcrumbs support SC 2.4.8 Location, which is a WCAG 2.2 **AAA** criterion,
+  not part of the AA audit baseline.
 
 ## Examples
 
 ### Accessibility issues
 
-#### Example 1: Breadcrumb component with current page as non-interactive span
+#### Example 1: Breadcrumb current page missing aria-current
 
 **User**: "Can you review this breadcrumbs implementation?"
 
@@ -46,12 +50,13 @@ export default CreateIntentPage;
 
 "I've identified an accessibility issue with this code:
 
-**Critical issue:**
+**Medium issue:**
 
-1. **Current page not discoverable by screen reader users navigating by links** (WCAG 2.2 SC 4.1.1 Name, Role, Value; WCAG 2.2 SC 2.4.8 Location)
-   - The current page "Create custom intent" is implemented as a Garden `<Span>` instead of a link. Screen reader users often navigate breadcrumbs by pressing the Tab key or using link navigation shortcuts to jump between links. When the current page is not a link, screen reader users cannot discover it through link navigation and may not realize they're on the "Create custom intent" page.
+1. **Current page is not programmatically identified** (WCAG 2.2 SC 1.3.1 Info and Relationships)
+   - A non-interactive current item is valid, but the visual current-page state
+     must also be available to assistive technology.
 
-   **Fix**: Make the current page a link, using the Garden `<Anchor>` component, and add `aria-current="page"`:
+   **Fix**: Keep the current item as text and add `aria-current="page"`:
 
    ```tsx
    import React from "react";
@@ -68,12 +73,9 @@ export default CreateIntentPage;
          <Anchor href="/ai/intelligent-triage/intent/">
            {t("txt.page.intent.title")}
          </Anchor>
-         <Anchor
-           href="/ai/intelligent-triage/intent/add_custom_intent"
-           aria-current="page"
-         >
+         <Span aria-current="page">
            {t("txt.page.create_intent.title")}
-         </Anchor>
+         </Span>
        </Breadcrumb>
      );
    };
@@ -122,7 +124,7 @@ export default CreateIntentPage;
 
 **Medium issue:**
 
-1. **Non-functional link violates user expectations** (WCAG 2.2 SC 4.1.1 Name, Role, Value)
+1. **Non-functional link violates user expectations** (WCAG 2.2 SC 4.1.2 Name, Role, Value)
    - The current page "Create custom intent" uses `href` with `onClick={e => e.preventDefault()}` to prevent navigation. While this technically creates a focusable link element with `aria-current="page"`, it violates the fundamental contract of what a link is: a navigation element that goes somewhere. When a screen reader announces "Create custom intent, current page, link," users expect that activating it will do something meaningful. A link that does nothing when clicked is confusing and violates semantic correctness.
 
    **Fix**: Allow the link to respond like usual to user interaction:
@@ -325,7 +327,7 @@ Translation key (incorrect):
 
 **Critical issue:**
 
-1. **Redundant "navigation" in navigation landmark label** (WCAG 2.2 SC SC 2.4.6 Headings and Labels)
+1. **Redundant "navigation" in navigation landmark label** (WCAG 2.2 SC 2.4.6 Headings and Labels)
    - The breadcrumb navigation landmark has a label that includes the word "navigation" ("Breadcrumbs navigation"). This causes screen readers to announce "Breadcrumbs navigation, navigation" —the word "navigation" is said twice. Screen readers automatically announce the role of elements, so including "navigation" in the label creates unnecessary verbosity and confusion for screen reader users.
 
    **Fix**: Remove "navigation" from the label:
@@ -446,7 +448,11 @@ Translation keys:
    export default CreateIntegrationPage;
    ```
 
-**Important**: The fix uses `overflow-x: auto` to enable horizontal scrolling, which is accessible to all users (keyboard, touch, zoom, screen reader). If breadcrumb text is consistently too long, keep labels concise at the content level—use naturally shorter full words (e.g., "Integrations" instead of "Conversations integrations"), not abbreviations like "Conv." which create barriers for users with cognitive disabilities and violate WCAG 3.2.4 Consistent Identification.
+**Important**: The fix uses `overflow-x: auto` so the complete labels remain
+available at zoom and on narrow screens. If breadcrumb text is consistently too
+long, keep labels concise at the content level—use naturally shorter full words
+(for example, "Integrations" instead of "Conversations integrations"), not
+unclear abbreviations such as "Conv."
 
 **Reference**: [The Ballad of Text Overflow](https://vispero.com/resources/the-ballad-of-text-overflow/) by James Edwards
 

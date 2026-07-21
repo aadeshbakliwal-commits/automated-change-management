@@ -8,7 +8,12 @@ When you review validation and status icons, you should ensure screen reader use
 
 **For Field.Message component** (preferred for form validation), you should recommend:
 
-- Use the `validationLabel` prop to provide a translated label for the validation icon (if Garden ^8.76.0 is available)
+- With Garden v9+, use `Field.Message` and provide a translated
+  `validationLabel` for the validation icon.
+- With Garden v8.54+, use the standalone `Message` component and its
+  `validationLabel` prop.
+- With Garden older than v8.54, include the translated status type in the
+  message text because `validationLabel` is unavailable.
 - Always translate the `validationLabel` prop: Garden provides English defaults ("Error", "Warning", "Success") but these are NOT translated and will be announced in English regardless of user locale
 - Verify that the validation icon is automatically provided by Garden based on the `validation` prop value
 
@@ -39,14 +44,14 @@ When you review validation and status icons, you should ensure screen reader use
 
 ```tsx
 import React from "react";
-import { Field } from "@zendeskgarden/react-forms";
+import { Field, Input } from "@zendeskgarden/react-forms";
 import { translate as t } from "utils/i18n";
 
 const UsernameField = () => {
   return (
     <Field>
       <Field.Label>{t("txt.field.username")}</Field.Label>
-      <Field.Input />
+      <Input />
       <Field.Message validation="error">
         {t("txt.field.username.validation.error.taken")}
       </Field.Message>
@@ -79,18 +84,18 @@ Translation keys:
 1. **Validation icon label not translated** (WCAG 2.2 SC 3.1.2 Language of Parts)
    - The `<Field.Message>` component uses Garden's `useText` utility to provide a default English label ("Error") for the validation icon. This default is NOT translated: screen readers will announce "Error" in English even when the application is in a different locale.
 
-   **Fix if Garden ^9.0.0 is available (preferred)**: Add the `validationLabel` prop with a translated string:
+   **Fix with Garden v9+ (preferred)**: Add the `validationLabel` prop with a translated string:
 
    ```tsx
    import React from "react";
-   import { Field } from "@zendeskgarden/react-forms";
+   import { Field, Input } from "@zendeskgarden/react-forms";
    import { translate as t } from "utils/i18n";
 
    const UsernameField = () => {
      return (
        <Field>
          <Field.Label>{t("txt.field.username")}</Field.Label>
-         <Field.Input />
+         <Input />
          <Field.Message
            validation="error"
            validationLabel={t("txt.field.username.validation.error")}
@@ -123,7 +128,7 @@ Translation keys:
 
    **Important**: The translation key title must begin with "[A11Y]" to communicate that the string is not visible in the UI.
 
-   **Fix if Garden ^8.54.0 is available**: Use the standalone `<Message>` component with `validationLabel`:
+   **Fix with Garden v8.54+**: Use the standalone `<Message>` component with `validationLabel`:
 
    ```tsx
    import React from "react";
@@ -167,7 +172,7 @@ Translation keys:
 
    **Important**: The translation key title must begin with "[A11Y]" to communicate that the string is not visible in the UI.
 
-   **Fix if Garden version is earlier than 8.54.0**: The `validationLabel` prop does not exist. Include the validation type in the message text itself:
+   **Fix with Garden older than v8.54**: The `validationLabel` prop does not exist. Include the validation type in the message text itself:
 
    ```tsx
    import React from "react";
@@ -202,7 +207,9 @@ Translation keys:
        value: "Error: Username is already taken"
    ```
 
-   **Note**: The same pattern applies whether `validation="success"`, `validation="warning"`, or `validation="error"` —always provide a translated `validationLabel` prop.
+   **Note**: The same pattern applies whether `validation="success"`,
+   `validation="warning"`, or `validation="error"`—provide a translated
+   `validationLabel` whenever the installed Garden version supports it.
 
 "
 
@@ -212,13 +219,15 @@ Translation keys:
 
 ```tsx
 import React from "react";
-import { Notification, Title } from "@zendeskgarden/react-notifications";
+import { Notification } from "@zendeskgarden/react-notifications";
 import { translate as t } from "utils/i18n";
 
 const SaveErrorNotification = () => {
   return (
     <Notification type="error">
-      <Title>{t("txt.notification.error.changes_not_saved")}</Title>
+      <Notification.Title>
+        {t("txt.notification.error.changes_not_saved")}
+      </Notification.Title>
     </Notification>
   );
 };
@@ -248,13 +257,15 @@ Translation keys:
 
    ```tsx
    import React from "react";
-   import { Notification, Title } from "@zendeskgarden/react-notifications";
+   import { Notification } from "@zendeskgarden/react-notifications";
    import { translate as t } from "utils/i18n";
 
    const SaveErrorNotification = () => {
      return (
        <Notification type="error">
-         <Title>{t("txt.notification.error.changes_not_saved")}</Title>
+         <Notification.Title>
+           {t("txt.notification.error.changes_not_saved")}
+         </Notification.Title>
        </Notification>
      );
    };
@@ -427,8 +438,8 @@ Translation keys:
 ```tsx
 import React from "react";
 import styled from "styled-components";
-import { Field } from "@zendeskgarden/react-forms";
-import { useId } from "@zendeskgarden/react-containers";
+import { Field, Input } from "@zendeskgarden/react-forms";
+import { useId } from "@zendeskgarden/container-utilities";
 import { getColor } from "@zendeskgarden/react-theming";
 import { ReactComponent as ErrorIcon } from "@zendeskgarden/svg-icons/src/16/alert-error-stroke.svg";
 import { translate as t } from "utils/i18n";
@@ -463,7 +474,7 @@ const SignupForm = () => {
   return (
     <Field>
       <Field.Label>{t("txt.field.username")}</Field.Label>
-      <Field.Input aria-describedby={messageId} />
+      <Input aria-describedby={messageId} />
       <ValidationMessage id={messageId}>
         {t("txt.field.username.validation.error.taken")}
       </ValidationMessage>
@@ -500,18 +511,18 @@ Translation keys:
 1. **Not using Garden components**
    - The accessibility implementation is correct (icon is properly labeled with `role="img"` and translated `aria-label`), but this code uses a custom styled component instead of Garden's `<Field.Message>`. Using Garden components ensures consistency with the design system, reduces maintenance burden, and provides built-in support for multiple validation states (success, warning, error) with proper icons and styling.
 
-   **Fix if Garden package is available (preferred)**: Replace the custom component with Garden's `<Field.Message>`:
+   **Fix with Garden v9+ (preferred)**: Replace the custom component with Garden's `<Field.Message>`:
 
    ```tsx
    import React from "react";
-   import { Field } from "@zendeskgarden/react-forms";
+   import { Field, Input } from "@zendeskgarden/react-forms";
    import { translate as t } from "utils/i18n";
 
    const SignupForm = () => {
      return (
        <Field>
          <Field.Label>{t("txt.field.username")}</Field.Label>
-         <Field.Input />
+         <Input />
          <Field.Message
            validation="error"
            validationLabel={t("txt.validation.error")}
@@ -531,7 +542,9 @@ Translation keys:
    - `validationLabel` prop for accessibility with translation support
    - Consistent with Zendesk design system
 
-   **Note**: The same pattern applies whether the validation state is error, success, warning, or info —always label the icon with `role="img"` and translated `aria-label`.
+   **Note**: With Garden v9+, pass a translated `validationLabel` to
+   `Field.Message`. With Garden v8.54+, use the standalone `Message`; with
+   older versions, include the status type in the message text.
 
 "
 
@@ -594,13 +607,13 @@ Translation keys:
 
    ```tsx
    import React from "react";
-   import { Alert, Title } from "@zendeskgarden/react-notifications";
+   import { Alert } from "@zendeskgarden/react-notifications";
    import { translate as t } from "utils/i18n";
 
    const CustomObjectWarningMessage = () => {
      return (
        <Alert type="warning">
-         <Title>{t("txt.warning.limit_reached.title")}</Title>
+         <Alert.Title>{t("txt.warning.limit_reached.title")}</Alert.Title>
          {t("txt.warning.limit_reached.description")}
        </Alert>
      );
@@ -609,13 +622,26 @@ Translation keys:
    export default CustomObjectWarningMessage;
    ```
 
+   Updated translation key:
+
+   ```yml
+   - translation:
+       key: "txt.warning.limit_reached.title"
+       title: "Title of message to show when custom object limit has been reached"
+       value: "Warning: Plan allows for 2 more objects"
+   ```
+
    **Benefits of using Alert**:
    - Built-in icons for all alert types (success, warning, error, info)
-   - Icons are automatically labeled for accessibility
+   - Decorative status icons are hidden from assistive technology
    - Consistent with Zendesk design system validation patterns
    - Less code to maintain
 
-   **Note**: Garden's `<Alert>` component does not have a `validationLabel` prop. Garden's built-in icons are automatically labeled for accessibility, and you must include the status type in the message text (e.g., "Error: Unable to load"). This applies to all alert types: whether `type="info"`, `type="error"`, `type="warning"`, or `type="success"`.
+   **Note**: Garden's `<Alert>` component does not have a
+   `validationLabel` prop. Its built-in icon is hidden from assistive
+   technology, so include the status type in visible message text when color
+   and icon shape would otherwise be the only way to identify it. This applies
+   to `info`, `error`, `warning`, and `success` alerts.
 
 "
 

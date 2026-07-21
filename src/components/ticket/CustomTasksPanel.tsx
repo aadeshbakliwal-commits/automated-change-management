@@ -32,6 +32,19 @@ import {
   DRAFT_TASK_PHASES,
   TASK_PHASE_ORDER,
 } from "./draftTaskPhases";
+import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
+import {
+  AI_TASK_COMPLETION_TOOLTIP,
+  getTaskAssignment,
+  getTaskLinkSummary,
+  hasAssignedTasks,
+  LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
+  PLANNED_TASK_PREVIEW_TOOLTIP,
+  type TaskAssignment,
+  type TaskAssignmentCounts,
+  type TaskAssignmentFilter,
+} from "./taskAssignment";
+import TaskAiAgentBadge from "./TaskAiAgentBadge";
 
 const TicketLinkIcon = () => (
   <svg
@@ -64,7 +77,7 @@ const Container = styled.div`
   position: relative;
 `;
 
-const StickyHeader = styled.div<{ showDivider: boolean }>`
+const StickyHeader = styled.div<{ $showDivider: boolean }>`
   position: sticky;
   top: -20px;
   background-color: #fff;
@@ -76,7 +89,7 @@ const StickyHeader = styled.div<{ showDivider: boolean }>`
   padding-left: 20px;
   padding-right: 20px;
   border-bottom: ${(props) =>
-    props.showDivider ? "1px solid #d8dcde" : "none"};
+    props.$showDivider ? "1px solid #d8dcde" : "none"};
 `;
 
 const HeaderContent = styled.div`
@@ -96,6 +109,76 @@ const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
 const HeaderActions = styled.div`
   display: flex;
   gap: 8px;
+`;
+
+const AssignmentFilters = styled.div`
+  margin-bottom: 16px;
+`;
+
+const TaskGroups = styled.div``;
+
+const TaskGroup = styled.section<{ $contained: boolean }>`
+  ${(props) =>
+    props.$contained &&
+    `
+    padding: 12px 0 4px;
+    border: 1px solid ${PALETTE.grey[300]};
+    border-radius: 4px;
+  `}
+
+  & + & {
+    margin-top: 16px;
+  }
+`;
+
+const TaskGroupHeader = styled.div<{ $contained: boolean }>`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: ${(props) => (props.$contained ? "0 12px" : "0")};
+`;
+
+const TaskGroupHeaderText = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const TaskGroupHeading = styled(MD).attrs({ tag: "h2" })`
+  margin: 0 0 2px;
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+`;
+
+const TaskGroupHint = styled(SM)`
+  margin: 0 0 8px;
+  color: ${PALETTE.grey[600]};
+`;
+
+const TaskList = styled.ul<{ $contained?: boolean }>`
+  margin: ${(props) => (props.$contained ? "0" : "0 -20px")};
+  padding: 0;
+  list-style: none;
+`;
+
+const TaskListItem = styled.li<{ $showConnector?: boolean }>`
+  position: relative;
+  margin: 0;
+  padding: 0;
+
+  ${(props) =>
+    props.$showConnector &&
+    `
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      top: 40px;
+      bottom: -24px;
+      left: 28px;
+      width: 1px;
+      background: ${PALETTE.grey[300]};
+    }
+  `}
 `;
 
 const TasksEmpty = styled.div`
@@ -137,19 +220,23 @@ const TasksEmptyText = styled.div`
   max-width: 320px;
 `;
 
-const TaskItem = styled.div<{ isHovered: boolean; isDragging: boolean }>`
+const TasksEmptyAction = styled.div`
+  margin-top: 20px;
+`;
+
+const TaskItem = styled.div<{ $isHovered: boolean; $isDragging: boolean }>`
   position: relative;
   background-color: ${(props) =>
-    props.isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
-  opacity: ${(props) => (props.isDragging ? 0.4 : 1)};
+    props.$isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
+  opacity: ${(props) => (props.$isDragging ? 0.4 : 1)};
   cursor: default;
   transition: background-color 0.15s ease;
   padding-bottom: 8px;
 `;
 
-const TaskContent = styled.div<{ hasDescription: boolean }>`
+const TaskContent = styled.div<{ $hasDescription: boolean }>`
   display: flex;
-  align-items: ${(props) => (props.hasDescription ? "flex-start" : "center")};
+  align-items: ${(props) => (props.$hasDescription ? "flex-start" : "center")};
   gap: 4px;
   padding: 8px 20px;
 `;
@@ -162,42 +249,42 @@ const TaskCheckbox = styled.div`
   height: 20px;
 `;
 
-const TaskTextContainer = styled.div<{ lockedHeight?: number }>`
+const TaskTextContainer = styled.div<{ $lockedHeight?: number }>`
   flex: 1;
   min-width: 0;
   ${(props) =>
-    props.lockedHeight &&
+    props.$lockedHeight &&
     `
-    max-height: ${props.lockedHeight}px;
+    max-height: ${props.$lockedHeight}px;
     overflow: hidden;
   `}
 `;
 
 const TaskTitle = styled(MD)<{
-  completed: boolean;
-  isHovered: boolean;
-  hasDescription: boolean;
-  lockedLines?: number;
+  $completed: boolean;
+  $isHovered: boolean;
+  $hasDescription: boolean;
+  $lockedLines?: number;
 }>`
   margin: 0;
-  margin-bottom: ${(props) => (props.hasDescription ? "2px" : "0")};
+  margin-bottom: ${(props) => (props.$hasDescription ? "2px" : "0")};
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   line-height: 20px;
-  text-decoration: ${(props) => (props.completed ? "line-through" : "none")};
+  text-decoration: ${(props) => (props.$completed ? "line-through" : "none")};
 
   ${(props) =>
-    props.lockedLines &&
+    props.$lockedLines &&
     `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: ${props.lockedLines};
+    -webkit-line-clamp: ${props.$lockedLines};
   `}
 
   ${(props) =>
-    props.isHovered &&
-    !props.hasDescription &&
+    props.$isHovered &&
+    !props.$hasDescription &&
     `
     overflow: hidden;
     text-overflow: ellipsis;
@@ -206,27 +293,27 @@ const TaskTitle = styled(MD)<{
   `}
 `;
 
-const TaskDescription = styled(SM)<{ lockedLines?: number }>`
+const TaskDescription = styled(SM)<{ $lockedLines?: number }>`
   color: ${PALETTE.grey[700]};
   margin: 0;
 
   ${(props) =>
-    props.lockedLines &&
+    props.$lockedLines &&
     `
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: ${props.lockedLines};
+    -webkit-line-clamp: ${props.$lockedLines};
   `}
 `;
 
-const TaskActions = styled.div<{ isAbsolute: boolean }>`
+const TaskActions = styled.div<{ $isAbsolute: boolean }>`
   flex-shrink: 0;
   margin-left: 8px;
   margin-right: -8px;
 
   ${(props) =>
-    props.isAbsolute &&
+    props.$isAbsolute &&
     `
     position: absolute;
     right: 12px;
@@ -235,7 +322,11 @@ const TaskActions = styled.div<{ isAbsolute: boolean }>`
   `}
 `;
 
-const GripHandle = styled.div<{ isDragging: boolean }>`
+const TaskOptionsMenu = styled(Menu)`
+  min-width: 200px !important;
+`;
+
+const GripHandle = styled.div<{ $isDragging: boolean }>`
   position: absolute;
   left: 0px;
   top: 0;
@@ -245,7 +336,7 @@ const GripHandle = styled.div<{ isDragging: boolean }>`
   align-items: center;
   justify-content: center;
   color: ${PALETTE.grey[700]};
-  cursor: ${(props) => (props.isDragging ? "grabbing" : "grab")};
+  cursor: ${(props) => (props.$isDragging ? "grabbing" : "grab")};
   z-index: 1;
 `;
 
@@ -301,11 +392,24 @@ const LinkedTicketBadge = styled.div`
   margin: 0 12px 0 48px;
 `;
 
+const PanelAiAgentBadge = styled(TaskAiAgentBadge)`
+  margin: 0 12px 0 48px;
+`;
+
+const PanelPersonBadge = styled(Tag)`
+  width: fit-content;
+  margin: 0 12px 0 48px;
+`;
+
 export type Stage =
-  | "Review"
+  | "Draft"
+  | "Approvals"
   | "Scheduled"
   | "Implementation"
-  | "Post-Implementation";
+  | "Review"
+  | "Post-Implementation"
+  | "Rolled back"
+  | "Closed";
 
 export interface LinkedTicket {
   ticketNumber: string;
@@ -316,6 +420,8 @@ export interface LinkedTicket {
   };
 }
 
+export type TaskExecutionMode = "sequential" | "parallel";
+
 export interface Task {
   id: number;
   title: string;
@@ -323,8 +429,18 @@ export interface Task {
   completed: boolean;
   isAdHoc: boolean;
   stage?: Stage | null;
+  assignment?: TaskAssignment;
+  assignedPerson?: {
+    name: string;
+    avatarUrl: string;
+  };
+  executionMode?: TaskExecutionMode;
+  sequenceOrder?: number;
   linkedTicket?: LinkedTicket;
 }
+
+const getTaskExecutionMode = (task: Task): TaskExecutionMode =>
+  task.executionMode ?? "parallel";
 
 interface LockedHeight {
   containerHeight: number;
@@ -353,6 +469,11 @@ interface CustomTasksPanelProps {
   // Preselects the "View tasks for" dropdown (synced from the in-workspace card).
   initialPreviewPhase?: string;
   readOnly?: boolean;
+  assignmentFilter?: TaskAssignmentFilter;
+  assignmentCounts?: TaskAssignmentCounts;
+  onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
+  onEditLink?: (taskId: number) => void;
+  groupByExecutionMode?: boolean;
 }
 
 export default function CustomTasksPanel({
@@ -363,11 +484,17 @@ export default function CustomTasksPanel({
   currentStage,
   initialPreviewPhase,
   readOnly = false,
+  assignmentFilter = null,
+  assignmentCounts,
+  onAssignmentFilterChange,
+  onEditLink,
+  groupByExecutionMode = false,
 }: CustomTasksPanelProps) {
   const currentPhaseLabel =
     currentStage === "Approvals"
       ? "Pending approval"
-      : currentStage ?? "Draft";
+      : (currentStage ?? "Draft");
+  const activeStageKey = currentStage ?? "Draft";
 
   const [previewPhase, setPreviewPhase] = useState(
     initialPreviewPhase ?? currentPhaseLabel,
@@ -569,6 +696,9 @@ export default function CustomTasksPanel({
         description: taskDescription,
         completed: false,
         isAdHoc: true,
+        stage: activeStageKey as Stage,
+        assignment: "single",
+        executionMode: groupByExecutionMode ? "parallel" : undefined,
       };
       setTasks([...tasks, newTask]);
       setLastCreatedTaskId(newTask.id);
@@ -647,11 +777,23 @@ export default function CustomTasksPanel({
 
   const handleMoveUp = (taskId: number) => {
     const index = tasks.findIndex((t) => t.id === taskId);
-    if (index > 0) {
+    const task = tasks[index];
+    const previousIndex = groupByExecutionMode
+      ? tasks
+          .map((candidate, candidateIndex) => ({ candidate, candidateIndex }))
+          .filter(
+            ({ candidate, candidateIndex }) =>
+              candidateIndex < index &&
+              getTaskExecutionMode(candidate) === getTaskExecutionMode(task),
+          )
+          .at(-1)?.candidateIndex
+      : index - 1;
+
+    if (index > 0 && previousIndex !== undefined && previousIndex >= 0) {
       const newTasks = [...tasks];
       const temp = newTasks[index];
-      newTasks[index] = newTasks[index - 1];
-      newTasks[index - 1] = temp;
+      newTasks[index] = newTasks[previousIndex];
+      newTasks[previousIndex] = temp;
       setTasks(newTasks);
       setHoveredTask(null);
       setTimeout(() => setHoveredTask(taskId), TIMING.HOVER_RESTORE_DELAY);
@@ -660,11 +802,20 @@ export default function CustomTasksPanel({
 
   const handleMoveDown = (taskId: number) => {
     const index = tasks.findIndex((t) => t.id === taskId);
-    if (index < tasks.length - 1) {
+    const task = tasks[index];
+    const nextIndex = groupByExecutionMode
+      ? tasks.findIndex(
+          (candidate, candidateIndex) =>
+            candidateIndex > index &&
+            getTaskExecutionMode(candidate) === getTaskExecutionMode(task),
+        )
+      : index + 1;
+
+    if (index >= 0 && nextIndex > index) {
       const newTasks = [...tasks];
       const temp = newTasks[index];
-      newTasks[index] = newTasks[index + 1];
-      newTasks[index + 1] = temp;
+      newTasks[index] = newTasks[nextIndex];
+      newTasks[nextIndex] = temp;
       setTasks(newTasks);
       setHoveredTask(null);
       setTimeout(() => setHoveredTask(taskId), TIMING.HOVER_RESTORE_DELAY);
@@ -795,10 +946,20 @@ export default function CustomTasksPanel({
 
   const handleDragOver = (e: React.DragEvent, taskId: number) => {
     e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
+    const dragged = tasks.find((task) => task.id === draggedTask);
+    const target = tasks.find((task) => task.id === taskId);
+    const isSameExecutionGroup =
+      !groupByExecutionMode ||
+      !dragged ||
+      !target ||
+      getTaskExecutionMode(dragged) === getTaskExecutionMode(target);
 
-    if (draggedTask && draggedTask !== taskId) {
+    e.dataTransfer.dropEffect = isSameExecutionGroup ? "move" : "none";
+
+    if (isSameExecutionGroup && draggedTask && draggedTask !== taskId) {
       setDragOverTask(taskId);
+    } else {
+      setDragOverTask(null);
     }
   };
 
@@ -814,8 +975,15 @@ export default function CustomTasksPanel({
 
     const draggedIndex = tasks.findIndex((t) => t.id === draggedTask);
     const dropIndex = tasks.findIndex((t) => t.id === dropTaskId);
+    const dragged = tasks[draggedIndex];
+    const target = tasks[dropIndex];
 
-    if (draggedIndex === -1 || dropIndex === -1) {
+    if (
+      draggedIndex === -1 ||
+      dropIndex === -1 ||
+      (groupByExecutionMode &&
+        getTaskExecutionMode(dragged) !== getTaskExecutionMode(target))
+    ) {
       setDraggedTask(null);
       setDragOverTask(null);
       return;
@@ -862,19 +1030,77 @@ export default function CustomTasksPanel({
       : [];
   const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
   const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
-  const visibleTasks: Task[] = hasCurrentPlannedTasks
-    ? currentPlannedTasks.map(
-        (plannedTask, index) =>
-          tasks.find((task) => task.title === plannedTask.title) ?? {
-            id: 10000 + index,
-            title: plannedTask.title,
-            description: plannedTask.description,
-            completed: false,
-            isAdHoc: false,
-          },
-      )
-    : [];
-  const currentTaskCount = visibleTasks.length;
+  const plannedTaskTitles = new Set(
+    currentPlannedTasks.map((plannedTask) => plannedTask.title),
+  );
+  const plannedTasks: Task[] = currentPlannedTasks.map(
+    (plannedTask, index) =>
+      tasks.find((task) => task.title === plannedTask.title) ?? {
+        id: 10000 + index,
+        title: plannedTask.title,
+        description: plannedTask.description,
+        completed: false,
+        isAdHoc: false,
+      },
+  );
+  const activeCustomTasks = tasks.filter(
+    (task) =>
+      task.isAdHoc &&
+      !plannedTaskTitles.has(task.title) &&
+      (task.stage === activeStageKey ||
+        task.stage === null ||
+        task.stage === undefined),
+  );
+  const allVisibleTasks: Task[] = [...plannedTasks, ...activeCustomTasks];
+  const effectiveAssignmentFilter =
+    assignmentFilter !== null &&
+    assignmentCounts &&
+    assignmentCounts[assignmentFilter] === 0
+      ? null
+      : assignmentFilter;
+  const visibleTasks =
+    effectiveAssignmentFilter === null
+      ? allVisibleTasks
+      : allVisibleTasks.filter(
+          (task) => getTaskAssignment(task) === effectiveAssignmentFilter,
+        );
+  const taskGroups: {
+    key: string;
+    label: string | null;
+    hint: string | null;
+    ordered: boolean;
+    tasks: Task[];
+  }[] = groupByExecutionMode
+    ? [
+        {
+          key: "sequential",
+          label: "Sequential",
+          hint: "Finish each task before starting the next.",
+          ordered: true,
+          tasks: visibleTasks.filter(
+            (task) => getTaskExecutionMode(task) === "sequential",
+          ),
+        },
+        {
+          key: "parallel",
+          label: "Anytime",
+          hint: "No dependencies, so these can run in parallel.",
+          ordered: false,
+          tasks: visibleTasks.filter(
+            (task) => getTaskExecutionMode(task) === "parallel",
+          ),
+        },
+      ].filter((group) => group.tasks.length > 0)
+    : [
+        {
+          key: "all",
+          label: null,
+          hint: null,
+          ordered: false,
+          tasks: visibleTasks,
+        },
+      ];
+  const currentTaskCount = allVisibleTasks.length;
   const isPreviewing = previewPhase !== currentPhaseLabel;
   const previewTasks = DRAFT_TASK_PHASES[previewPhase] ?? [];
 
@@ -921,24 +1147,26 @@ export default function CustomTasksPanel({
         </NotificationContainer>
       )}
       {/* Sticky Header */}
-      <StickyHeader showDivider={showHeaderDivider}>
+      <StickyHeader $showDivider={showHeaderDivider}>
         <HeaderContent>
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
-            {!readOnly && !isPreviewing && hasCurrentPlannedTasks && (
-              <IconButton
-                isPill={false}
-                isBasic
-                size="small"
-                aria-label="Add task"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openAddTaskForm();
-                }}
-              >
-                <PlusIcon />
-              </IconButton>
-            )}
+            {!readOnly &&
+              !isPreviewing &&
+              (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
+                <IconButton
+                  isPill={false}
+                  isBasic
+                  size="small"
+                  aria-label="Add task"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openAddTaskForm();
+                  }}
+                >
+                  <PlusIcon />
+                </IconButton>
+              )}
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>
@@ -965,9 +1193,7 @@ export default function CustomTasksPanel({
               <OptGroup legend="Current status">
                 <Option value={currentPhaseLabel} label={currentPhaseLabel}>
                   {currentPhaseLabel}
-                  <Option.Meta>
-                    {currentTaskCount} tasks
-                  </Option.Meta>
+                  <Option.Meta>{currentTaskCount} tasks</Option.Meta>
                 </Option>
               </OptGroup>
               {futurePreviewPhases.length > 0 && (
@@ -986,6 +1212,21 @@ export default function CustomTasksPanel({
           </ComboboxField>
         </div>
       )}
+
+      {!readOnly &&
+        !isPreviewing &&
+        assignmentCounts &&
+        hasAssignedTasks(assignmentCounts) &&
+        onAssignmentFilterChange && (
+          <AssignmentFilters>
+            <TaskAssignmentToggleGroup
+              value={effectiveAssignmentFilter}
+              counts={assignmentCounts}
+              onChange={onAssignmentFilterChange}
+              isCompact
+            />
+          </AssignmentFilters>
+        )}
 
       {readOnly ? (
         <TasksEmpty>
@@ -1014,12 +1255,11 @@ export default function CustomTasksPanel({
                   display: "flex",
                   alignItems: "flex-start",
                   gap: "8px",
-                  marginBottom:
-                    index < previewTasks.length - 1 ? "12px" : "0",
+                  marginBottom: index < previewTasks.length - 1 ? "12px" : "0",
                 }}
               >
                 <Tooltip
-                  content="You can complete this task when the change reaches its planned status."
+                  content={PLANNED_TASK_PREVIEW_TOOLTIP}
                   size="medium"
                 >
                   <div
@@ -1067,361 +1307,491 @@ export default function CustomTasksPanel({
               ? "You can’t add or manage tasks after a change is closed."
               : "There are no planned tasks for this status."}
           </TasksEmptyText>
+          {currentStage !== "Closed" && (
+            <TasksEmptyAction>
+              <Button onClick={openAddTaskForm}>Add task</Button>
+            </TasksEmptyAction>
+          )}
         </TasksEmpty>
       ) : (
         <>
-      {/* Tasks List */}
-      <div>
-        <div style={{ margin: "0 -20px" }}>
-          {visibleTasks.map((task, index) => {
-            const isHovered = hoveredTask === task.id;
-            const lockedData = lockedHeights[task.id];
-            const isDragging = draggedTask === task.id;
-            const isDragOver = dragOverTask === task.id;
-            const isEditing = editingTaskId === task.id;
+          {/* Tasks List */}
+          <div>
+            <TaskGroups>
+              {taskGroups.map((group) => (
+                <TaskGroup key={group.key} $contained={group.ordered}>
+                  {group.label && (
+                    <TaskGroupHeader $contained={group.ordered}>
+                      <TaskGroupHeaderText>
+                        <TaskGroupHeading>{group.label}</TaskGroupHeading>
+                        {group.hint && (
+                          <TaskGroupHint>{group.hint}</TaskGroupHint>
+                        )}
+                      </TaskGroupHeaderText>
+                    </TaskGroupHeader>
+                  )}
+                  <TaskList role="list" $contained={group.ordered}>
+                    {group.tasks.map((task, index) => {
+                      const isHovered = hoveredTask === task.id;
+                      const lockedData = lockedHeights[task.id];
+                      const isDragging = draggedTask === task.id;
+                      const isDragOver = dragOverTask === task.id;
+                      const isEditing = editingTaskId === task.id;
+                      const taskLinkSummary = getTaskLinkSummary(task);
 
-            // If editing this task inline, show the edit form
-            if (isEditing) {
-              return (
-                <TaskForm
-                  key={task.id}
-                  taskName={taskName}
-                  taskDescription={taskDescription}
-                  taskNameError={taskNameError}
-                  taskNameFocused={taskNameFocused}
-                  taskDescriptionFocused={taskDescriptionFocused}
-                  nameInputRef={nameInputRef}
-                  formRef={formRef}
-                  onTaskNameChange={(e) => {
-                    setTaskName(e.target.value);
-                    if (taskNameError) setTaskNameError(false);
-                  }}
-                  onTaskDescriptionChange={(e) =>
-                    setTaskDescription(e.target.value)
-                  }
-                  onTaskNameFocus={() => setTaskNameFocused(true)}
-                  onTaskNameBlur={() => setTaskNameFocused(false)}
-                  onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
-                  onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
-                  onCancel={handleCancelAddTask}
-                  onSave={handleCreateTask}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      handleCancelAddTask();
-                    }
-                  }}
-                />
-              );
-            }
-
-            return (
-              <div
-                key={task.id}
-                onDragOver={(e) => handleDragOver(e, task.id)}
-                onDrop={(e) => handleDrop(e, task.id)}
-              >
-                {isDragOver && draggedTask && draggedTask !== task.id && (
-                  <div style={{ height: "60px", margin: "0" }} />
-                )}
-                {!isDragging && (
-                  <TaskItem
-                    ref={setTaskRef(task.id)}
-                    isHovered={isHovered}
-                    isDragging={isDragging}
-                    onMouseEnter={() => handleMouseEnter(task.id)}
-                    onMouseLeave={() => handleMouseLeave(task.id)}
-                    onFocusCapture={() => handleMouseEnter(task.id)}
-                    onBlurCapture={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget)) {
-                        handleMouseLeave(task.id);
-                      }
-                    }}
-                  >
-                    {isHovered && !readOnly && (
-                      <GripHandle
-                        draggable
-                        onDragStart={(e) => {
-                          setIsDraggingActive(true);
-                          handleDragStart(e, task.id);
-                        }}
-                        onDragEnd={() => {
-                          setIsDraggingActive(false);
-                          handleDragEnd();
-                        }}
-                        isDragging={isDraggingActive && draggedTask === task.id}
-                      >
-                        <GripIcon />
-                      </GripHandle>
-                    )}
-                    <TaskContent
-                      hasDescription={!!task.description || task.isAdHoc}
-                    >
-                      <TaskCheckbox>
-                        {task.linkedTicket ? (
-                          <Tooltip content="Task completes when the linked ticket is solved">
-                            <IconButton
-                              isBasic
-                              size="small"
-                              onClick={(e) => e.preventDefault()}
-                              aria-label="Task completes when the linked ticket is solved"
-                              style={{ cursor: "default", opacity: 0.6 }}
-                            >
-                              {task.completed ? (
-                                <CheckCircleFillIcon />
-                              ) : (
-                                <CircleStrokeIcon />
-                              )}
-                            </IconButton>
-                          </Tooltip>
-                        ) : (
-                          <IconButton
-                            isBasic
-                            size="small"
-                            disabled={readOnly}
-                            onClick={() => {
-                              if (!readOnly) toggleTask(task.id);
+                      // If editing this task inline, show the edit form
+                      if (isEditing) {
+                        const taskForm = (
+                          <TaskForm
+                            taskName={taskName}
+                            taskDescription={taskDescription}
+                            taskNameError={taskNameError}
+                            taskNameFocused={taskNameFocused}
+                            taskDescriptionFocused={taskDescriptionFocused}
+                            nameInputRef={nameInputRef}
+                            formRef={formRef}
+                            onTaskNameChange={(e) => {
+                              setTaskName(e.target.value);
+                              if (taskNameError) setTaskNameError(false);
                             }}
-                            aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
-                          >
-                            {task.completed ? (
-                              <CheckCircleFillIcon />
-                            ) : (
-                              <CircleIcon />
-                            )}
-                          </IconButton>
-                        )}
-                      </TaskCheckbox>
-                      <TaskTextContainer
-                        ref={setTextContainerRef(task.id)}
-                        lockedHeight={lockedData?.containerHeight}
-                      >
-                        <TaskTitle
-                          ref={setTitleRef(task.id)}
-                          completed={task.completed}
-                          isHovered={isHovered}
-                          hasDescription={!!task.description}
-                          lockedLines={lockedData?.titleLines}
-                        >
-                          {task.title}
-                        </TaskTitle>
-                        {task.description && (
-                          <TaskDescription
-                            ref={setDescriptionRef(task.id)}
-                            lockedLines={lockedData?.descLines}
-                          >
-                            {renderDescription(task.description)}
-                          </TaskDescription>
-                        )}
-                        {task.isAdHoc && (
-                          <div style={{ marginTop: "4px" }}>
-                            <Tag size="small">
-                              <span>Custom</span>
-                            </Tag>
-                          </div>
-                        )}
-                      </TaskTextContainer>
-                      {isHovered && !readOnly && (
-                        <TaskActions
-                          isAbsolute={
-                            !task.description &&
-                            !task.isAdHoc &&
-                            !task.linkedTicket
-                          }
-                        >
-                          <Menu
-                            button={(props) => (
-                              <IconButton
-                                {...props}
-                                isPill
-                                isBasic
-                                size="small"
-                                aria-label="Task options"
-                              >
-                                <OverflowVerticalIcon />
-                              </IconButton>
-                            )}
-                            placement="bottom-end"
-                          >
-                            {task.isAdHoc && (
-                              <Item
-                                value="edit"
-                                onClick={() => handleEditTask(task)}
-                              >
-                                Edit
-                              </Item>
-                            )}
-                            <Item
-                              value="link-ticket"
-                              onClick={() => console.log("Link ticket")}
-                            >
-                              Link ticket
-                            </Item>
-                            <Separator />
-                            {index > 0 && (
-                              <Item
-                                value="move-up"
-                                onClick={() => handleMoveUp(task.id)}
-                              >
-                                Move up
-                              </Item>
-                            )}
-                            {index < visibleTasks.length - 1 && (
-                              <Item
-                                value="move-down"
-                                onClick={() => handleMoveDown(task.id)}
-                              >
-                                Move down
-                              </Item>
-                            )}
-                            {task.isAdHoc && <Separator />}
-                            {task.isAdHoc && (
-                              <Item
-                                value="delete"
-                                type="danger"
-                                onClick={() => handleDeleteTask(task.id)}
-                              >
-                                Delete
-                              </Item>
-                            )}
-                          </Menu>
-                        </TaskActions>
-                      )}
-                    </TaskContent>
-                    {task.linkedTicket && (
-                      <LinkedTicketBadge>
-                        <div
-                          style={{
-                            width: "16px",
-                            height: "16px",
-                            color: PALETTE.grey[700],
-                            flexShrink: 0,
-                            display: "flex",
-                            alignItems: "center",
-                          }}
-                        >
-                          <TicketLinkIcon />
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                          }}
-                        >
-                          <Tag
-                            size="small"
-                            hue={
-                              task.linkedTicket.status === "Open"
-                                ? "red"
-                                : task.linkedTicket.status === "Pending"
-                                  ? "blue"
-                                  : "green"
+                            onTaskDescriptionChange={(e) =>
+                              setTaskDescription(e.target.value)
+                            }
+                            onTaskNameFocus={() => setTaskNameFocused(true)}
+                            onTaskNameBlur={() => setTaskNameFocused(false)}
+                            onTaskDescriptionFocus={() =>
+                              setTaskDescriptionFocused(true)
+                            }
+                            onTaskDescriptionBlur={() =>
+                              setTaskDescriptionFocused(false)
+                            }
+                            onCancel={handleCancelAddTask}
+                            onSave={handleCreateTask}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                handleCancelAddTask();
+                              }
+                            }}
+                          />
+                        );
+
+                        return (
+                          <TaskListItem
+                            key={task.id}
+                            $showConnector={
+                              group.ordered && index < group.tasks.length - 1
                             }
                           >
-                            <span>{task.linkedTicket.status}</span>
-                          </Tag>
-                          <Anchor
-                            href="#"
-                            style={{
-                              fontSize: "12px",
-                              fontWeight: 400,
-                              textDecoration: "underline",
-                            }}
-                          >
-                            {task.linkedTicket.ticketNumber}
-                          </Anchor>
-                        </div>
-                        <Tag size="medium" isPill>
-                          <Tag.Avatar>
-                            <Avatar size="extraextrasmall">
-                              <img
-                                alt={task.linkedTicket.assignee.name}
-                                src={task.linkedTicket.assignee.avatarUrl}
-                              />
-                            </Avatar>
-                          </Tag.Avatar>
-                          <span>{task.linkedTicket.assignee.name}</span>
-                        </Tag>
-                      </LinkedTicketBadge>
-                    )}
-                  </TaskItem>
-                )}
-              </div>
-            );
-          })}
+                            {taskForm}
+                          </TaskListItem>
+                        );
+                      }
 
-          {/* Drop zone at the end of the list */}
-          {draggedTask && (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                setDragOverTask("end");
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (draggedTask) {
-                  const draggedIndex = tasks.findIndex(
-                    (t) => t.id === draggedTask,
-                  );
-                  const newTasks = [...tasks];
-                  const [removed] = newTasks.splice(draggedIndex, 1);
-                  newTasks.push(removed);
-                  setTasks(newTasks);
-                  setDraggedTask(null);
-                  setDragOverTask(null);
+                      const taskRow = (
+                        <>
+                          {isDragOver &&
+                            draggedTask &&
+                            draggedTask !== task.id && (
+                              <div style={{ height: "60px", margin: "0" }} />
+                            )}
+                          {!isDragging && (
+                            <TaskItem
+                              ref={setTaskRef(task.id)}
+                              $isHovered={isHovered}
+                              $isDragging={isDragging}
+                              onMouseEnter={() => handleMouseEnter(task.id)}
+                              onMouseLeave={() => handleMouseLeave(task.id)}
+                              onFocusCapture={() => handleMouseEnter(task.id)}
+                              onBlurCapture={(e) => {
+                                if (
+                                  !e.currentTarget.contains(e.relatedTarget)
+                                ) {
+                                  handleMouseLeave(task.id);
+                                }
+                              }}
+                            >
+                              {isHovered && !readOnly && (
+                                <GripHandle
+                                  draggable
+                                  onDragStart={(e) => {
+                                    setIsDraggingActive(true);
+                                    handleDragStart(e, task.id);
+                                  }}
+                                  onDragEnd={() => {
+                                    setIsDraggingActive(false);
+                                    handleDragEnd();
+                                  }}
+                                  $isDragging={
+                                    isDraggingActive && draggedTask === task.id
+                                  }
+                                >
+                                  <GripIcon />
+                                </GripHandle>
+                              )}
+                              <TaskContent
+                                $hasDescription={
+                                  !!task.description || task.isAdHoc
+                                }
+                              >
+                                <TaskCheckbox>
+                                  {task.linkedTicket ? (
+                                    <Tooltip
+                                      content={
+                                        LINKED_TICKET_TASK_COMPLETION_TOOLTIP
+                                      }
+                                    >
+                                      <IconButton
+                                        isBasic
+                                        size="small"
+                                        onClick={(e) => e.preventDefault()}
+                                        aria-label={
+                                          LINKED_TICKET_TASK_COMPLETION_TOOLTIP
+                                        }
+                                        style={{
+                                          cursor: "default",
+                                          opacity: 0.6,
+                                        }}
+                                      >
+                                        {task.completed ? (
+                                          <CheckCircleFillIcon />
+                                        ) : (
+                                          <CircleStrokeIcon />
+                                        )}
+                                      </IconButton>
+                                    </Tooltip>
+                                  ) : getTaskAssignment(task) === "ai" ? (
+                                    <Tooltip
+                                      content={AI_TASK_COMPLETION_TOOLTIP}
+                                    >
+                                      <IconButton
+                                        isBasic
+                                        size="small"
+                                        onClick={(e) => e.preventDefault()}
+                                        aria-label={AI_TASK_COMPLETION_TOOLTIP}
+                                        style={{
+                                          cursor: "default",
+                                          opacity: 0.6,
+                                        }}
+                                      >
+                                        {task.completed ? (
+                                          <CheckCircleFillIcon />
+                                        ) : (
+                                          <CircleStrokeIcon />
+                                        )}
+                                      </IconButton>
+                                    </Tooltip>
+                                  ) : (
+                                    <IconButton
+                                      isBasic
+                                      size="small"
+                                      disabled={readOnly}
+                                      onClick={() => {
+                                        if (!readOnly) toggleTask(task.id);
+                                      }}
+                                      aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
+                                    >
+                                      {task.completed ? (
+                                        <CheckCircleFillIcon />
+                                      ) : (
+                                        <CircleIcon />
+                                      )}
+                                    </IconButton>
+                                  )}
+                                </TaskCheckbox>
+                                <TaskTextContainer
+                                  ref={setTextContainerRef(task.id)}
+                                  $lockedHeight={lockedData?.containerHeight}
+                                >
+                                  <TaskTitle
+                                    ref={setTitleRef(task.id)}
+                                    $completed={task.completed}
+                                    $isHovered={isHovered}
+                                    $hasDescription={!!task.description}
+                                    $lockedLines={lockedData?.titleLines}
+                                  >
+                                    {task.title}
+                                  </TaskTitle>
+                                  {task.description && (
+                                    <TaskDescription
+                                      ref={setDescriptionRef(task.id)}
+                                      $lockedLines={lockedData?.descLines}
+                                    >
+                                      {renderDescription(task.description)}
+                                    </TaskDescription>
+                                  )}
+                                  {task.isAdHoc && (
+                                    <div style={{ marginTop: "4px" }}>
+                                      <Tag size="small">
+                                        <span>Custom</span>
+                                      </Tag>
+                                    </div>
+                                  )}
+                                </TaskTextContainer>
+                                {isHovered && !readOnly && (
+                                  <TaskActions
+                                    $isAbsolute={
+                                      !task.description &&
+                                      !task.isAdHoc &&
+                                      !task.linkedTicket
+                                    }
+                                  >
+                                    <TaskOptionsMenu
+                                      button={(props) => (
+                                        <IconButton
+                                          {...props}
+                                          isPill
+                                          isBasic
+                                          size="small"
+                                          aria-label="Task options"
+                                        >
+                                          <OverflowVerticalIcon />
+                                        </IconButton>
+                                      )}
+                                      placement="bottom-end"
+                                    >
+                                      {task.isAdHoc && (
+                                        <Item
+                                          value="edit"
+                                          onClick={() => handleEditTask(task)}
+                                        >
+                                          Edit
+                                        </Item>
+                                      )}
+                                      {onEditLink ? (
+                                        <Item
+                                          value="edit-link"
+                                          onClick={() => onEditLink(task.id)}
+                                        >
+                                          {taskLinkSummary
+                                            ? "Edit link"
+                                            : "Link task"}
+                                          {taskLinkSummary && (
+                                            <Item.Meta>
+                                              {taskLinkSummary}
+                                            </Item.Meta>
+                                          )}
+                                        </Item>
+                                      ) : (
+                                        <Item
+                                          value="link-ticket"
+                                          onClick={() =>
+                                            console.log("Link ticket")
+                                          }
+                                        >
+                                          Link ticket
+                                        </Item>
+                                      )}
+                                      <Separator />
+                                      {index > 0 && (
+                                        <Item
+                                          value="move-up"
+                                          onClick={() => handleMoveUp(task.id)}
+                                        >
+                                          Move up
+                                        </Item>
+                                      )}
+                                      {index < group.tasks.length - 1 && (
+                                        <Item
+                                          value="move-down"
+                                          onClick={() =>
+                                            handleMoveDown(task.id)
+                                          }
+                                        >
+                                          Move down
+                                        </Item>
+                                      )}
+                                      {task.isAdHoc && <Separator />}
+                                      {task.isAdHoc && (
+                                        <Item
+                                          value="delete"
+                                          type="danger"
+                                          onClick={() =>
+                                            handleDeleteTask(task.id)
+                                          }
+                                        >
+                                          Delete
+                                        </Item>
+                                      )}
+                                    </TaskOptionsMenu>
+                                  </TaskActions>
+                                )}
+                              </TaskContent>
+                              {task.linkedTicket && (
+                                <LinkedTicketBadge>
+                                  <div
+                                    style={{
+                                      width: "16px",
+                                      height: "16px",
+                                      color: PALETTE.grey[700],
+                                      flexShrink: 0,
+                                      display: "flex",
+                                      alignItems: "center",
+                                    }}
+                                  >
+                                    <TicketLinkIcon />
+                                  </div>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "8px",
+                                    }}
+                                  >
+                                    <Tag
+                                      size="small"
+                                      hue={
+                                        task.linkedTicket.status === "Open"
+                                          ? "red"
+                                          : task.linkedTicket.status ===
+                                              "Pending"
+                                            ? "blue"
+                                            : "green"
+                                      }
+                                    >
+                                      <span>{task.linkedTicket.status}</span>
+                                    </Tag>
+                                    <Anchor
+                                      href="#"
+                                      style={{
+                                        fontSize: "12px",
+                                        fontWeight: 400,
+                                        textDecoration: "underline",
+                                      }}
+                                    >
+                                      {task.linkedTicket.ticketNumber}
+                                    </Anchor>
+                                  </div>
+                                  <Tag size="medium" isPill>
+                                    <Tag.Avatar>
+                                      <Avatar size="extraextrasmall">
+                                        <img
+                                          alt={task.linkedTicket.assignee.name}
+                                          src={
+                                            task.linkedTicket.assignee.avatarUrl
+                                          }
+                                        />
+                                      </Avatar>
+                                    </Tag.Avatar>
+                                    <span>
+                                      {task.linkedTicket.assignee.name}
+                                    </span>
+                                  </Tag>
+                                </LinkedTicketBadge>
+                              )}
+                              {getTaskAssignment(task) === "ai" && (
+                                <PanelAiAgentBadge />
+                              )}
+                              {getTaskAssignment(task) === "people" &&
+                                task.assignedPerson && (
+                                  <PanelPersonBadge size="medium" isPill>
+                                    <Tag.Avatar>
+                                      <Avatar size="extraextrasmall">
+                                        <img
+                                          alt={task.assignedPerson.name}
+                                          src={task.assignedPerson.avatarUrl}
+                                        />
+                                      </Avatar>
+                                    </Tag.Avatar>
+                                    <span>{task.assignedPerson.name}</span>
+                                  </PanelPersonBadge>
+                                )}
+                            </TaskItem>
+                          )}
+                        </>
+                      );
+
+                      return (
+                        <TaskListItem
+                          key={task.id}
+                          $showConnector={
+                            group.ordered && index < group.tasks.length - 1
+                          }
+                          onDragOver={(e) => handleDragOver(e, task.id)}
+                          onDrop={(e) => handleDrop(e, task.id)}
+                        >
+                          {taskRow}
+                        </TaskListItem>
+                      );
+                    })}
+                  </TaskList>
+                </TaskGroup>
+              ))}
+
+              {/* Drop zone at the end of the list */}
+              {draggedTask && (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setDragOverTask("end");
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggedTask) {
+                      const draggedIndex = tasks.findIndex(
+                        (t) => t.id === draggedTask,
+                      );
+                      const newTasks = [...tasks];
+                      const [removed] = newTasks.splice(draggedIndex, 1);
+                      newTasks.push(removed);
+                      setTasks(newTasks);
+                      setDraggedTask(null);
+                      setDragOverTask(null);
+                    }
+                  }}
+                  style={{
+                    minHeight: dragOverTask === "end" ? "60px" : "20px",
+                    margin: "0 -20px",
+                  }}
+                />
+              )}
+            </TaskGroups>
+
+            {/* Add Task Button or Inline Form */}
+            {isAddingTask && !editingTaskId ? (
+              <TaskForm
+                taskName={taskName}
+                taskDescription={taskDescription}
+                taskNameError={taskNameError}
+                taskNameFocused={taskNameFocused}
+                taskDescriptionFocused={taskDescriptionFocused}
+                nameInputRef={nameInputRef}
+                formRef={formRef}
+                onTaskNameChange={(e) => {
+                  setTaskName(e.target.value);
+                  if (taskNameError) setTaskNameError(false);
+                }}
+                onTaskDescriptionChange={(e) =>
+                  setTaskDescription(e.target.value)
                 }
-              }}
-              style={{
-                minHeight: dragOverTask === "end" ? "60px" : "20px",
-                margin: "0",
-              }}
-            />
-          )}
-        </div>
-
-        {/* Add Task Button or Inline Form */}
-        {isAddingTask && !editingTaskId ? (
-          <TaskForm
-            taskName={taskName}
-            taskDescription={taskDescription}
-            taskNameError={taskNameError}
-            taskNameFocused={taskNameFocused}
-            taskDescriptionFocused={taskDescriptionFocused}
-            nameInputRef={nameInputRef}
-            formRef={formRef}
-            onTaskNameChange={(e) => {
-              setTaskName(e.target.value);
-              if (taskNameError) setTaskNameError(false);
-            }}
-            onTaskDescriptionChange={(e) => setTaskDescription(e.target.value)}
-            onTaskNameFocus={() => setTaskNameFocused(true)}
-            onTaskNameBlur={() => setTaskNameFocused(false)}
-            onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
-            onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
-            onCancel={handleCancelAddTask}
-            onSave={handleCreateTask}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                handleCancelAddTask();
-              }
-            }}
-            containerStyle={{ margin: "12px 0 8px 0" }}
-          />
-        ) : (
-          !readOnly && !editingTaskId && (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                marginTop: "12px",
-              }}
-            >
-              <Button onClick={openAddTaskForm}>Add task</Button>
-            </div>
-          )
-        )}
-      </div>
+                onTaskNameFocus={() => setTaskNameFocused(true)}
+                onTaskNameBlur={() => setTaskNameFocused(false)}
+                onTaskDescriptionFocus={() => setTaskDescriptionFocused(true)}
+                onTaskDescriptionBlur={() => setTaskDescriptionFocused(false)}
+                onCancel={handleCancelAddTask}
+                onSave={handleCreateTask}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    handleCancelAddTask();
+                  }
+                }}
+                containerStyle={{ margin: "12px 0 8px 0" }}
+              />
+            ) : (
+              !readOnly &&
+              !editingTaskId && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    marginTop: "12px",
+                  }}
+                >
+                  <Button onClick={openAddTaskForm}>Add task</Button>
+                </div>
+              )
+            )}
+          </div>
         </>
       )}
     </Container>

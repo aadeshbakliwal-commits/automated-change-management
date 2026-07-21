@@ -1,15 +1,27 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const PROJECT_KEY = 'change-management-prototype';
 const STORE_KEY = `dc:data:${PROJECT_KEY}`;
 
 type StoredAnchor = {
+  context?: unknown;
+  fixed?: boolean;
   inShadow?: boolean;
+  pageRelX: number;
+  pageRelY: number;
+  pageX?: number;
+  pageY?: number;
   relX: number;
   relY: number;
   repeatedText?: boolean;
   selector?: string;
+  stableSelector?: string;
+  surface?: boolean;
   tag?: string;
+  version?: number;
+  viewportRelX?: number;
+  viewportRelY?: number;
 };
 
 type StoredThread = {
@@ -19,7 +31,10 @@ type StoredThread = {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(({ storeKey }) => {
-    window.localStorage.removeItem(storeKey);
+    if (!window.sessionStorage.getItem('dc:test-initialized')) {
+      window.localStorage.removeItem(storeKey);
+      window.sessionStorage.setItem('dc:test-initialized', '1');
+    }
     window.localStorage.setItem('dc:name', 'Pin Tester');
     window.localStorage.setItem('dc:hidden', '0');
   }, { storeKey: STORE_KEY });
@@ -27,7 +42,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/v6');
   await page.waitForFunction(() => {
     const app = (window as typeof window & { CommentApp?: { version?: string } }).CommentApp;
-    return app?.version === '0.2.0';
+    return app?.version === '0.3.0';
   });
 });
 
@@ -88,17 +103,45 @@ async function expectAttached(pin: Locator, target: Locator, anchor: StoredAncho
   await expect.poll(() => anchorDistance(pin, target, anchor)).toBeLessThan(3);
 }
 
-test('starts collapsed when no visibility preference has been saved', async ({ browser }) => {
+async function savedPointDistance(page: Page, pin: Locator, anchor: StoredAnchor) {
+  const pinBox = await pin.boundingBox();
+  if (!pinBox) return Number.POSITIVE_INFINITY;
+  const pageMetrics = await page.evaluate(() => ({
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    scrollWidth: document.documentElement.scrollWidth,
+    scrollHeight: document.documentElement.scrollHeight,
+    scrollX: window.scrollX,
+    scrollY: window.scrollY,
+  }));
+  const expectedX = anchor.fixed && anchor.viewportRelX != null
+    ? pageMetrics.scrollX + anchor.viewportRelX * pageMetrics.innerWidth
+    : (anchor.pageX ?? anchor.pageRelX * pageMetrics.scrollWidth);
+  const expectedY = anchor.fixed && anchor.viewportRelY != null
+    ? pageMetrics.scrollY + anchor.viewportRelY * pageMetrics.innerHeight
+    : (anchor.pageY ?? anchor.pageRelY * pageMetrics.scrollHeight);
+  const pinX = pinBox.x + pinBox.width / 2 + pageMetrics.scrollX;
+  const pinY = pinBox.y + pinBox.height / 2 + pageMetrics.scrollY;
+  return Math.hypot(pinX - expectedX, pinY - expectedY);
+}
+
+async function expectAtSavedPoint(page: Page, pin: Locator, anchor: StoredAnchor) {
+  await expect(pin).toBeVisible();
+  await expect(pin).toHaveAttribute('data-position-source', 'saved');
+  await expect.poll(() => savedPointDistance(page, pin, anchor)).toBeLessThan(3);
+}
+
+test('starts expanded when no visibility preference has been saved', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: 'http://localhost:5173' });
   const freshPage = await context.newPage();
   await freshPage.goto('/v6');
   await freshPage.waitForFunction(() => {
     const app = (window as typeof window & { CommentApp?: { version?: string } }).CommentApp;
-    return app?.version === '0.2.0';
+    return app?.version === '0.3.0';
   });
 
-  await expect(freshPage.locator('.dc-toolbar')).toHaveClass(/dc-collapsed/);
-  await expect(freshPage.locator('.dc-overlay')).toBeHidden();
+  await expect(freshPage.locator('.dc-toolbar')).not.toHaveClass(/dc-collapsed/);
+  await expect(freshPage.locator('.dc-overlay')).toBeVisible();
   await context.close();
 });
 
@@ -153,7 +196,7 @@ test('keeps a draft open while the current view finishes rendering', async ({ pa
   await expect(page.locator('.dc-body')).toHaveValue('Do not discard this draft');
 });
 
-test('reattaches after a target re-render and hides only while the target is absent', async ({ page }) => {
+test('uses the saved point while a target is absent and reattaches after it returns', async ({ page }) => {
   await setFixture(
     page,
     '<button id="dc-stable-target">Items 1</button>',
@@ -185,13 +228,73 @@ test('reattaches after a target re-render and hides only while the target is abs
   await expectAttached(pin, replacement, thread.anchor);
 
   await page.evaluate(() => document.querySelector('#dc-stable-target')?.remove());
-  await expect(pin).toBeHidden();
+  await expectAtSavedPoint(page, pin, thread.anchor);
 
   await page.evaluate(() => {
     document.querySelector('#dc-test-fixture')!
       .insertAdjacentHTML('beforeend', '<button id="dc-stable-target">Items 3</button>');
   });
   await expectAttached(pin, page.locator('#dc-stable-target'), thread.anchor);
+  await expect(pin).toHaveAttribute('data-position-source', 'element');
+});
+
+test('restores a pin at the same anchored place after reload', async ({ page }) => {
+  const heading = page.getByRole('heading', { level: 1, name: 'Change requests' });
+  const thread = await dropPin(page, heading, 'reload placement');
+  await expectAttached(page.locator(`.dc-pin[data-id="${thread.id}"]`), heading, thread.anchor);
+
+  await page.reload();
+  await page.waitForFunction(() => {
+    const app = (window as typeof window & { CommentApp?: { version?: string } }).CommentApp;
+    return app?.version === '0.3.0';
+  });
+
+  const restoredHeading = page.getByRole('heading', { level: 1, name: 'Change requests' });
+  const restoredPin = page.locator(`.dc-pin[data-id="${thread.id}"]`);
+  await expectAttached(restoredPin, restoredHeading, thread.anchor);
+  await expect(restoredPin).toHaveAttribute('data-position-source', 'element');
+});
+
+test('keeps a legacy unresolved anchor at its saved coordinates', async ({ page }) => {
+  const threadId = '11111111-1111-4111-8111-111111111111';
+  await page.evaluate(({ storeKey, id }) => {
+    const data = JSON.parse(window.localStorage.getItem(storeKey) || '{"threads":[],"comments":[]}');
+    data.threads.push({
+      id,
+      project_key: 'change-management-prototype',
+      route: '/v6',
+      anchor: {
+        selector: '#legacy-target-that-no-longer-exists',
+        tag: 'button',
+        elementText: 'Old action',
+        relX: 0.5,
+        relY: 0.5,
+        pageRelX: 0.25,
+        pageRelY: 0.2,
+      },
+      resolved: false,
+      created_by: 'Legacy Reviewer',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    data.comments.push({
+      id: '22222222-2222-4222-8222-222222222222',
+      thread_id: id,
+      project_key: 'change-management-prototype',
+      body: 'Legacy placement',
+      created_by: 'Legacy Reviewer',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+    window.localStorage.setItem(storeKey, JSON.stringify(data));
+    return (window as typeof window & { CommentApp: { refresh: () => Promise<void> } }).CommentApp.refresh();
+  }, { storeKey: STORE_KEY, id: threadId });
+
+  const pin = page.locator(`.dc-pin[data-id="${threadId}"]`);
+  await expectAtSavedPoint(page, pin, {
+    relX: 0.5,
+    relY: 0.5,
+    pageRelX: 0.25,
+    pageRelY: 0.2,
+  });
 });
 
 test('uses row context when repeated controls reorder', async ({ page }) => {
@@ -361,4 +464,102 @@ test('anchors clicks on replaceable SVG internals to their semantic control', as
     page.locator('#dc-icon-control'),
     thread.anchor,
   );
+});
+
+test('skill storage normalization preserves complete v2 anchor metadata', async ({ browser }) => {
+  const source = await readFile(
+    new URL('../.cursor/skills/comment-app/assets/comment-app.js', import.meta.url),
+    'utf8',
+  );
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('about:blank');
+  await page.evaluate(() => {
+    (window as typeof window & { __COMMENT_APP_TEST__?: boolean }).__COMMENT_APP_TEST__ = true;
+    (window as typeof window & {
+      CommentApp?: { config?: { enabled: boolean } };
+    }).CommentApp = { config: { enabled: false } };
+  });
+  await page.addScriptTag({ content: source });
+
+  const anchor = await page.evaluate(() => {
+    const app = (window as typeof window & {
+      CommentApp: {
+        __test: {
+          normalizeStoredData: (
+            data: unknown,
+            projectKey: string,
+          ) => { threads: Array<{ anchor: StoredAnchor }> };
+        };
+      };
+    }).CommentApp;
+    const projectKey = 'normalization-test';
+    const normalized = app.__test.normalizeStoredData({
+      threads: [{
+        id: '33333333-3333-4333-8333-333333333333',
+        project_key: projectKey,
+        route: '/review',
+        anchor: {
+          version: 2,
+          selector: '#target',
+          stableSelector: '#target',
+          tag: 'button',
+          attrs: { id: 'target', 'data-dc-id': 'primary-action' },
+          elementText: 'Primary action',
+          context: {
+            tag: 'section',
+            attrs: { 'data-entity-id': 'change-42' },
+            text: 'Change 42',
+          },
+          repeatedText: true,
+          needsContext: true,
+          inShadow: true,
+          fixed: true,
+          surface: false,
+          relX: 0.2,
+          relY: 0.7,
+          pageX: 340,
+          pageY: 220,
+          pageRelX: 0.3,
+          pageRelY: 0.4,
+          viewportRelX: 0.25,
+          viewportRelY: 0.5,
+          view: {
+            s: '?tab=details',
+            h: '',
+            sig: 'change request ‖ details',
+            heads: ['change request', 'details'],
+          },
+        },
+        viewport: { w: 1280, h: 720 },
+        resolved: false,
+        git_sha: null,
+        branch: null,
+        deploy_url: null,
+        created_by: 'Reviewer',
+        created_at: '2026-01-01T00:00:00.000Z',
+      }],
+      comments: [],
+    }, projectKey);
+    return normalized.threads[0].anchor;
+  });
+
+  expect(anchor).toMatchObject({
+    version: 2,
+    stableSelector: '#target',
+    context: {
+      tag: 'section',
+      attrs: { 'data-entity-id': 'change-42' },
+      text: 'Change 42',
+    },
+    repeatedText: true,
+    needsContext: true,
+    inShadow: true,
+    fixed: true,
+    pageX: 340,
+    pageY: 220,
+    viewportRelX: 0.25,
+    viewportRelY: 0.5,
+  });
+  await context.close();
 });

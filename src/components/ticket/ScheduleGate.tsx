@@ -4,10 +4,12 @@ import {
   Accordion,
   Alert,
   Button,
+  DEFAULT_THEME,
   Field,
   IconButton,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
 import DateTimeField, {
   formatDuration,
   getDurationMinutes,
@@ -61,7 +63,6 @@ export default function ScheduleGate({
   plannedStart,
   plannedEnd,
   hasConflict = false,
-  conflictName,
   onSave,
   startEditing,
   onEditStarted,
@@ -179,9 +180,33 @@ export default function ScheduleGate({
                   <ConflictAlert type="warning">
                     <Alert.Title>Scheduling conflict</Alert.Title>
                     <Alert.Paragraph>
-                      This window overlaps with {conflictName || "another scheduled window"}.
-                      Pick a different slot before scheduling.
+                      The selected time conflicts with another scheduled change
+                      or window. Select a different time or adjust the planned
+                      start and end.
                     </Alert.Paragraph>
+                    <div style={{ marginTop: DEFAULT_THEME.space.base * 3 }}>
+                      <Button
+                        isLink
+                        aria-label="Calendar (opens in a new tab)"
+                        onClick={() =>
+                          window.open(
+                            `${window.location.pathname}?view=calendar`,
+                            "_blank",
+                            "noopener,noreferrer",
+                          )
+                        }
+                      >
+                        Calendar
+                        <Button.EndIcon
+                          style={{
+                            width: DEFAULT_THEME.iconSizes.md,
+                            height: DEFAULT_THEME.iconSizes.md,
+                          }}
+                        >
+                          <NewWindowIcon />
+                        </Button.EndIcon>
+                      </Button>
+                    </div>
                   </ConflictAlert>
                 )}
               </>
