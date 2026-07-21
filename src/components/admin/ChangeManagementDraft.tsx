@@ -31,6 +31,7 @@ import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 import CircleStrokeIcon from '@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
+import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskPill from '../RiskPill';
 
@@ -224,29 +225,6 @@ const InfoValue = styled(MD)`
   flex: 1;
 `;
 
-const ScopeLabel = styled(MD)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
-  margin: 0 0 12px 0;
-`;
-
-const TagColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-`;
-
-const TagRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const ScopeText = styled(MD)`
-  color: ${PALETTE.grey[700]};
-`;
-
 const TwoColumnRow = styled.div`
   display: flex;
   gap: 16px;
@@ -370,21 +348,18 @@ const PlaybookTileTags = styled.div`
   margin-top: auto;
 `;
 
-// Playbook status tag — matches the playbooks table (Active is green, the rest
-// use the neutral default).
-const PLAYBOOK_STATUS_HUE: Record<string, string | undefined> = {
-  active: 'green',
-  draft: undefined,
-  inactive: undefined,
-  archived: undefined,
-};
+const PlaybookChangeTypeBadge = styled(Tag)`
+  flex-shrink: 0;
+  gap: ${props => props.theme.space.xxs};
+`;
 
-const PLAYBOOK_STATUS_LABELS: Record<string, string> = {
-  active: 'Active',
-  draft: 'Draft',
-  inactive: 'Inactive',
-  archived: 'Archived',
-};
+const PlaybookChangeTypeDot = styled.span<{ $color: string }>`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: ${props => props.$color};
+  flex-shrink: 0;
+`;
 
 const WorkflowsCard = styled.div`
   background: ${PALETTE.white};
@@ -415,20 +390,30 @@ const WORKFLOWS = [
   {
     type: 'Standard',
     color: PALETTE.green[600],
-    description: 'Pre-approved, low-risk changes that follow a documented, repeatable procedure. No CAB review is needed, so they take the fast path and can be implemented on demand.',
+    description: 'Pre-approved, low-risk changes that follow a documented, repeatable procedure.',
     steps: ['Draft', 'Auto-approved', 'Scheduled', 'In progress', 'Completed'],
   },
   {
     type: 'Normal',
     color: PALETTE.blue[600],
-    description: 'Production-impacting changes that need formal assessment before they go ahead. The Change Advisory Board (CAB) reviews each one for risk, impact, and timing, then schedules it for release.',
+    description: 'Production-impacting changes that require formal risk, impact, and timing review.',
     steps: ['Draft', 'Peer review', 'CAB review', 'Scheduled', 'In progress', 'Validation', 'Completed'],
   },
   {
     type: 'Emergency',
     color: PALETTE.red[600],
-    description: 'Urgent changes that respond to a live incident or critical vulnerability. They follow an expedited path with executive sign-off, then a post-implementation review once service is restored.',
+    description: 'Urgent changes that address a live incident or critical vulnerability.',
     steps: ['Draft', 'Emergency approval', 'In progress', 'Post-implementation review', 'Completed'],
+  },
+  {
+    type: 'Minor',
+    color: PALETTE.yellow[600],
+    description: 'Low-impact changes that need lightweight review.',
+  },
+  {
+    type: 'Operational',
+    color: PALETTE.purple[600],
+    description: 'Routine operational changes that follow established procedures.',
   },
 ];
 
@@ -445,9 +430,17 @@ const REQUIRED_FIELDS = [
 
 const CardGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   min-width: 0;
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `;
 
 const TemplateCard = styled.div`
@@ -1159,50 +1152,6 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       </PageContentSection>
 
       <PageContentSection>
-        <SectionTitle>Policy scope</SectionTitle>
-        <SectionSubtitle>
-          The systems and environments this change policy applies to.
-        </SectionSubtitle>
-        {isProcessingPolicy ? (
-          <CardGrid>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-            <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
-              <Skeleton height="120px" />
-            </div>
-          </CardGrid>
-        ) : (
-          <CardGrid>
-            <TemplateCard>
-              <ScopeLabel>Systems</ScopeLabel>
-              <TagColumn>
-                <Tag size="medium"><span>Production infrastructure</span></Tag>
-                <Tag size="medium"><span>Customer-facing applications</span></Tag>
-                <Tag size="medium"><span>Internal APIs and databases</span></Tag>
-              </TagColumn>
-            </TemplateCard>
-
-            <TemplateCard>
-              <ScopeLabel>Environments</ScopeLabel>
-              <TagRow>
-                <Tag size="medium"><span>Production</span></Tag>
-                <Tag size="medium"><span>Pre-production / staging</span></Tag>
-              </TagRow>
-            </TemplateCard>
-
-            <TemplateCard>
-              <ScopeLabel>Out of scope</ScopeLabel>
-              <ScopeText>Developer sandboxes · Local environments</ScopeText>
-            </TemplateCard>
-          </CardGrid>
-        )}
-      </PageContentSection>
-
-      <PageContentSection>
         <SectionTitle>Related playbooks</SectionTitle>
         <SectionSubtitle>
           Reusable templates for recurring types of change. Each playbook lays out the required details, recommended actions, and step-by-step approvals to follow, so every request is consistent and nothing gets missed.
@@ -1224,11 +1173,12 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 </PlaybookTileHead>
                 <PlaybookTileDesc>{playbook.shortDescription}</PlaybookTileDesc>
                 <PlaybookTileTags>
-                  <Tag size="small" hue={PLAYBOOK_STATUS_HUE[playbook.status]}>
-                    <span>
-                      {PLAYBOOK_STATUS_LABELS[playbook.status] ?? 'Inactive'}
-                    </span>
-                  </Tag>
+                  <PlaybookChangeTypeBadge size="small">
+                    <PlaybookChangeTypeDot
+                      $color={getChangeTypeDotColor(playbook.changeType)}
+                    />
+                    <span>{playbook.changeType}</span>
+                  </PlaybookChangeTypeBadge>
                 </PlaybookTileTags>
               </PlaybookTile>
             ))}

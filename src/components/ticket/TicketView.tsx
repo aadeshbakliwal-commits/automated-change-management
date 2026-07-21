@@ -1156,6 +1156,9 @@ function TicketViewBody({
                   }}
                   approvalId={selectedApprovalId}
                   backLabel={approvalFromComments ? "Comments" : undefined}
+                  forceApproved={
+                    currentStatus !== "Draft" && currentStatus !== "Approvals"
+                  }
                 />
               ) : (
                 <ApprovalRequestsList

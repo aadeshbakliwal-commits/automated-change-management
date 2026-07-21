@@ -162,6 +162,7 @@ interface ApprovalRequestPanelProps {
   // Label shown next to the back button (e.g. "Comments" when drilled in from a
   // comment). Defaults to "Approval request".
   backLabel?: string;
+  forceApproved?: boolean;
 }
 
 const APPROVAL_DATA: Record<
@@ -221,6 +222,7 @@ export default function ApprovalRequestPanel({
   onClose,
   approvalId,
   backLabel,
+  forceApproved = false,
 }: ApprovalRequestPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [comment, setComment] = useState("");
@@ -230,6 +232,7 @@ export default function ApprovalRequestPanel({
   const inComments = backLabel === "Comments";
 
   const approval = approvalId ? APPROVAL_DATA[approvalId] : APPROVAL_DATA["1"];
+  const effectiveStatus = forceApproved ? "approved" : approval.status;
 
   const comments = [
     {
@@ -281,7 +284,7 @@ export default function ApprovalRequestPanel({
 
           <MetadataRow>
             <MetadataLabel>
-              {approval.status === "approved" ? "Approved on" : "Sent on"}
+              {effectiveStatus === "approved" ? "Approved on" : "Sent on"}
             </MetadataLabel>
             <MetadataValue>{approval.date}</MetadataValue>
           </MetadataRow>
@@ -299,8 +302,8 @@ export default function ApprovalRequestPanel({
           <MetadataRow>
             <MetadataLabel>Status</MetadataLabel>
             <MetadataValue>
-              <StatusPill $approved={approval.status === "approved"}>
-                {approval.status === "approved" ? "Approved" : "Pending"}
+              <StatusPill $approved={effectiveStatus === "approved"}>
+                {effectiveStatus === "approved" ? "Approved" : "Pending"}
               </StatusPill>
             </MetadataValue>
           </MetadataRow>

@@ -416,8 +416,7 @@ export default function ApprovalSummary({
                   {approval.comments ? (
                     <RowComments>
                       <CommentIcon />
-                      {approval.comments}{" "}
-                      {approval.comments === 1 ? "comment" : "comments"}
+                      {approval.comments}
                     </RowComments>
                   ) : null}
                   <RowChevron>
@@ -452,8 +451,7 @@ export default function ApprovalSummary({
                 {approval.comments ? (
                   <RowComments>
                     <CommentIcon />
-                    {approval.comments}{" "}
-                    {approval.comments === 1 ? "comment" : "comments"}
+                    {approval.comments}
                   </RowComments>
                 ) : null}
               </TileFooter>

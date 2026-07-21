@@ -15,6 +15,7 @@ import {
   Tag,
 } from "@zendesk-ui/react-components";
 import { AFFECTED_SYSTEMS } from "../affectedSystems";
+import { FitTagContainer } from "../FitTagContainer";
 import RiskPill from "../RiskPill";
 
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
@@ -290,36 +291,40 @@ export default function ChangeMetadata({
 
                 <ComboField style={{ marginBottom: "16px" }}>
                   <ComboField.Label>Impacted assets</ComboField.Label>
-                  <Combobox
-                    isCompact
-                    isAutocomplete
-                    isEditable
-                    isMultiselectable
-                    maxTags={3}
-                    inputValue={assetInput}
-                    onChange={handleAssetsChange}
-                  >
-                    {showAddAsset && (
-                      <Option
-                        type="add"
-                        value={trimmedAssetInput}
-                        label={`Add "${trimmedAssetInput}"`}
-                      />
+                  <FitTagContainer labels={selectedAssets}>
+                    {(maxTags) => (
+                      <Combobox
+                        isCompact
+                        isAutocomplete
+                        isEditable
+                        isMultiselectable
+                        maxTags={maxTags}
+                        inputValue={assetInput}
+                        onChange={handleAssetsChange}
+                      >
+                        {showAddAsset && (
+                          <Option
+                            type="add"
+                            value={trimmedAssetInput}
+                            label={`Add "${trimmedAssetInput}"`}
+                          />
+                        )}
+                        {assetOptions.map((asset) => (
+                          <Option
+                            key={asset}
+                            value={asset}
+                            isSelected={selectedAssets.includes(asset)}
+                            isHidden={
+                              trimmedAssetInput.length > 0 &&
+                              !asset
+                                .toLowerCase()
+                                .includes(trimmedAssetInput.toLowerCase())
+                            }
+                          />
+                        ))}
+                      </Combobox>
                     )}
-                    {assetOptions.map((asset) => (
-                      <Option
-                        key={asset}
-                        value={asset}
-                        isSelected={selectedAssets.includes(asset)}
-                        isHidden={
-                          trimmedAssetInput.length > 0 &&
-                          !asset
-                            .toLowerCase()
-                            .includes(trimmedAssetInput.toLowerCase())
-                        }
-                      />
-                    ))}
-                  </Combobox>
+                  </FitTagContainer>
                 </ComboField>
 
                 <ComboField style={{ marginBottom: "16px" }}>

@@ -108,6 +108,12 @@ type AttachmentType =
   | "presentation"
   | "generic";
 
+interface ManagedAttachment {
+  name: string;
+  type: AttachmentType;
+  addedAtStage?: Stage;
+}
+
 // Map a filename extension to a Flora file icon type.
 const fileTypeFromName = (name: string): AttachmentType => {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -127,8 +133,23 @@ const fileTypeFromName = (name: string): AttachmentType => {
 type PreviewKind = "text" | "image" | "none";
 
 const CODE_TEXT_EXTS = [
-  "js", "ts", "tsx", "jsx", "json", "css", "scss", "html", "xml", "yml",
-  "yaml", "md", "txt", "log", "sh", "sql", "csv",
+  "js",
+  "ts",
+  "tsx",
+  "jsx",
+  "json",
+  "css",
+  "scss",
+  "html",
+  "xml",
+  "yml",
+  "yaml",
+  "md",
+  "txt",
+  "log",
+  "sh",
+  "sql",
+  "csv",
 ];
 
 const attachmentPreviewKind = (name: string): PreviewKind => {
@@ -188,8 +209,17 @@ const PreviewEmpty = styled.div`
 `;
 
 const PREVIEW_LINE_WIDTHS = [
-  "60%", "92%", "84%", "96%", "72%", "88%", "40%",
-  "90%", "80%", "94%", "66%",
+  "60%",
+  "92%",
+  "84%",
+  "96%",
+  "72%",
+  "88%",
+  "40%",
+  "90%",
+  "80%",
+  "94%",
+  "66%",
 ];
 
 // Full-screen attachment preview — mirrors the policy document viewer
@@ -482,10 +512,10 @@ function AiSummary() {
         <SummaryParagraph>
           This change upgrades the authentication system from OAuth 1.0 to OAuth
           2.0, affecting the API Gateway, Auth Service, and Load Balancer. The
-          deployment is scheduled during an off-peak maintenance window with zero
-          downtime using dual-mode operation. Security team approval is pending,
-          and all pre-deployment testing has been completed successfully in
-          staging.
+          deployment is scheduled during an off-peak maintenance window with
+          zero downtime using dual-mode operation. Security team approval is
+          pending, and all pre-deployment testing has been completed
+          successfully in staging.
         </SummaryParagraph>
       )}
     </SummaryCallout>
@@ -617,7 +647,6 @@ const StyledWell = styled(Well)`
   color: ${PALETTE.grey[900]};
 `;
 
-
 // Clickable well used for the prototype full/empty preview toggle on the
 // Tasks and Linked resources cards.
 const ToggleableWell = styled(StyledWell)`
@@ -725,7 +754,7 @@ const StyledAttachmentUpload = styled(FileUpload)`
   cursor: pointer;
   margin-top: 8px;
 
-  input[type='file'] {
+  input[type="file"] {
     width: 0.1px;
     height: 0.1px;
     opacity: 0;
@@ -733,6 +762,10 @@ const StyledAttachmentUpload = styled(FileUpload)`
     position: absolute;
     z-index: -1;
   }
+`;
+
+const AttachmentUploadControls = styled.div<{ $afterTiles?: boolean }>`
+  margin-top: ${(p) => (p.$afterTiles ? p.theme.space.md : 0)};
 `;
 
 const PlanField = styled.div`
@@ -881,8 +914,7 @@ const ApproverRoleTag = styled(Tag)`
 
 const ViewApprovalLink = styled(SM)`
   margin: 0;
-  color: ${(p) =>
-    getColor({ theme: p.theme, variable: "foreground.primary" })};
+  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.primary" })};
   white-space: nowrap;
 `;
 
@@ -1077,6 +1109,8 @@ export default function OrchestratedWorkspace({
   const isEditableDraft = currentStage === "Draft" && !isCanceled;
   const isRolledBack = rollbackReason != null && !isCanceled;
   const isClosedAfterRollback = closedAfterRollback && isRolledBack;
+  const canEditAttachments =
+    currentStage !== "Closed" && !isCanceled && !isClosedAfterRollback;
   const stepperTruncated = isCanceled || isRolledBack;
   const stepperStages = stepperTruncated
     ? stages.slice(0, currentStageIndex + 1)
@@ -1094,7 +1128,9 @@ export default function OrchestratedWorkspace({
   // resources keeps its simple full/empty toggle.
   const [tasksPreview, setTasksPreview] = useState<
     "todo" | "progress" | "done" | "empty"
-  >(() => (tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo"));
+  >(() =>
+    tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo",
+  );
   // Approval card layout preview — click the card to switch between the
   // sequential stepper and the original flat "single" grid.
   const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
@@ -1134,14 +1170,13 @@ export default function OrchestratedWorkspace({
   }, [currentStage, isRolledBack]);
   const schedulePreview = scheduleOverride ?? scheduleStageDefault;
 
-  // Attachments live with the change details. Editable in Draft, read-only after.
+  // Attachments remain editable until the change reaches a terminal state.
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingAttachment, setIsDraggingAttachment] = useState(false);
-  const [attachments, setAttachments] = useState<
-    { name: string; type: AttachmentType }[]
-  >(() =>
+  const [attachments, setAttachments] = useState<ManagedAttachment[]>(() =>
     (initialAttachments ?? DEFAULT_ATTACHMENT_TILES).map((file) => ({
       ...file,
+      addedAtStage: currentStage === "Draft" ? "Draft" : undefined,
     })),
   );
   // The attachment currently open in the preview viewer, or null when closed.
@@ -1154,13 +1189,24 @@ export default function OrchestratedWorkspace({
     if (files.length === 0) return;
     setAttachments((prev) => [
       ...prev,
-      ...files.map((f) => ({ name: f.name, type: fileTypeFromName(f.name) })),
+      ...files.map((f) => ({
+        name: f.name,
+        type: fileTypeFromName(f.name),
+        addedAtStage: currentStage,
+      })),
     ]);
   };
 
-  const handleRemoveAttachment = (index: number) => {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  const handleRemoveAttachment = (attachment: ManagedAttachment) => {
+    setAttachments((prev) => prev.filter((file) => file !== attachment));
   };
+
+  const currentStepAttachments = canEditAttachments
+    ? attachments.filter((file) => file.addedAtStage === currentStage)
+    : [];
+  const previousStepAttachments = canEditAttachments
+    ? attachments.filter((file) => file.addedAtStage !== currentStage)
+    : attachments;
 
   // Prototype download — hand the reviewer a real file with the right name so
   // the action feels live without a backend.
@@ -1200,123 +1246,125 @@ export default function OrchestratedWorkspace({
   const renderLinkedResourcesSection = () => {
     const topLinkedItems = LINKED_ITEMS.slice(0, 3);
     return (
-    <CardSection>
-      <ToggleableWell
-        role="button"
-        tabIndex={0}
-        aria-label={
-          resourcesPreviewEmpty
-            ? "Show linked resources"
-            : "Show empty linked resources state"
-        }
-        onClick={() => setResourcesPreviewEmpty((v) => !v)}
-      >
-        {resourcesPreviewEmpty ? (
-          <>
-            <WellHeader>
-              <LG style={{ margin: 0 }}>Linked resources</LG>
-              <Button
-                isBasic
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenLinkedResources();
-                }}
-              >
-                View all
-              </Button>
-            </WellHeader>
-            <WellEmpty>
-              <WellEmptyIcon>
-                <LinkIcon />
-              </WellEmptyIcon>
-              <WellEmptyTitle>No linked resources yet</WellEmptyTitle>
-              <WellEmptyText>
-                Jira issues, pull requests, incidents, and problems linked to
-                this change will show up here.
-              </WellEmptyText>
-            </WellEmpty>
-          </>
-        ) : (
-          <>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "16px",
-          }}
+      <CardSection>
+        <ToggleableWell
+          role="button"
+          tabIndex={0}
+          aria-label={
+            resourcesPreviewEmpty
+              ? "Show linked resources"
+              : "Show empty linked resources state"
+          }
+          onClick={() => setResourcesPreviewEmpty((v) => !v)}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <LG style={{ margin: 0 }}>Linked resources</LG>
-            <Tag size="small" hue="grey" isPill>
-              <span>{LINKED_ITEMS.length}</span>
-            </Tag>
-          </div>
-          <Button
-            isBasic
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenLinkedResources();
-            }}
-          >
-            View all
-          </Button>
-        </div>
-        <div>
-          {topLinkedItems.map((item, index) => (
-            <div
-              key={index}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "4px",
-                padding: "12px 0",
-                borderBottom:
-                  index < topLinkedItems.length - 1
-                    ? `1px solid ${PALETTE.grey[200]}`
-                    : "none",
-              }}
-            >
+          {resourcesPreviewEmpty ? (
+            <>
+              <WellHeader>
+                <LG style={{ margin: 0 }}>Linked resources</LG>
+                <Button
+                  isBasic
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenLinkedResources();
+                  }}
+                >
+                  View all
+                </Button>
+              </WellHeader>
+              <WellEmpty>
+                <WellEmptyIcon>
+                  <LinkIcon />
+                </WellEmptyIcon>
+                <WellEmptyTitle>No linked resources yet</WellEmptyTitle>
+                <WellEmptyText>
+                  Jira issues, pull requests, incidents, and problems linked to
+                  this change will show up here.
+                </WellEmptyText>
+              </WellEmpty>
+            </>
+          ) : (
+            <>
               <div
                 style={{
                   display: "flex",
+                  justifyContent: "space-between",
                   alignItems: "center",
-                  gap: "6px",
-                  fontSize: "14px",
-                  color: PALETTE.grey[900],
+                  marginBottom: "16px",
                 }}
               >
-                {item.type}
-                <Tag size="small" hue="grey">
-                  <span>{item.status}</span>
-                </Tag>
-              </div>
-              <div>
-                <Anchor
-                  href={item.url}
-                  target="_blank"
-                  isExternal
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {item.label}
-                </Anchor>
                 <div
-                  style={{
-                    fontSize: "12px",
-                    color: PALETTE.grey[700],
-                    marginTop: "2px",
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <LG style={{ margin: 0 }}>Linked resources</LG>
+                  <Tag size="small" hue="grey" isPill>
+                    <span>{LINKED_ITEMS.length}</span>
+                  </Tag>
+                </div>
+                <Button
+                  isBasic
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenLinkedResources();
                   }}
                 >
-                  {item.description}
-                </div>
+                  View all
+                </Button>
               </div>
-            </div>
-          ))}
-        </div>
-          </>
-        )}
-      </ToggleableWell>
-    </CardSection>
+              <div>
+                {topLinkedItems.map((item, index) => (
+                  <div
+                    key={index}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "4px",
+                      padding: "12px 0",
+                      borderBottom:
+                        index < topLinkedItems.length - 1
+                          ? `1px solid ${PALETTE.grey[200]}`
+                          : "none",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontSize: "14px",
+                        color: PALETTE.grey[900],
+                      }}
+                    >
+                      {item.type}
+                      <Tag size="small" hue="grey">
+                        <span>{item.status}</span>
+                      </Tag>
+                    </div>
+                    <div>
+                      <Anchor
+                        href={item.url}
+                        target="_blank"
+                        isExternal
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {item.label}
+                      </Anchor>
+                      <div
+                        style={{
+                          fontSize: "12px",
+                          color: PALETTE.grey[700],
+                          marginTop: "2px",
+                        }}
+                      >
+                        {item.description}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </ToggleableWell>
+      </CardSection>
     );
   };
 
@@ -1332,7 +1380,9 @@ export default function OrchestratedWorkspace({
           <Field>
             <Field.Label>
               Description
-              <RequiredIndicator aria-hidden="true">* (required)</RequiredIndicator>
+              <RequiredIndicator aria-hidden="true">
+                * (required)
+              </RequiredIndicator>
             </Field.Label>
             <Textarea
               value={description}
@@ -1359,46 +1409,64 @@ export default function OrchestratedWorkspace({
           maxWidth: 600,
         }}
       >
-        {isEditableDraft ? (
-          <Field>
+        {(canEditAttachments || attachments.length > 0) && (
+          <Field style={isEditableDraft ? undefined : { marginTop: "24px" }}>
             <Field.Label>Attachments</Field.Label>
-            <Field.Hint>
-              Add runbooks, diagrams, or supporting files for this change.
-            </Field.Hint>
-            <StyledAttachmentUpload
-              isDragging={isDraggingAttachment}
-              onClick={() => attachmentInputRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDraggingAttachment(true);
-              }}
-              onDragLeave={() => setIsDraggingAttachment(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDraggingAttachment(false);
-                handleAddAttachments(Array.from(e.dataTransfer.files));
-              }}
-            >
-              Choose files or drag and drop
-              <input
-                ref={attachmentInputRef}
-                type="file"
-                multiple
-                onChange={(e) => {
-                  handleAddAttachments(Array.from(e.target.files || []));
-                  e.target.value = "";
-                }}
-              />
-            </StyledAttachmentUpload>
-            {attachments.length > 0 && (
+
+            {previousStepAttachments.length > 0 && (
+              <div style={{ marginTop: "8px" }}>
+                <AttachmentTileGrid
+                  files={previousStepAttachments}
+                  onPreview={(file) => setPreviewAttachment(file)}
+                  onDownload={handleDownloadAttachment}
+                />
+              </div>
+            )}
+
+            {canEditAttachments && (
+              <AttachmentUploadControls
+                $afterTiles={previousStepAttachments.length > 0}
+              >
+                <Field.Hint>
+                  Add runbooks, diagrams, or supporting files for this change.
+                </Field.Hint>
+                <StyledAttachmentUpload
+                  isDragging={isDraggingAttachment}
+                  onClick={() => attachmentInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingAttachment(true);
+                  }}
+                  onDragLeave={() => setIsDraggingAttachment(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingAttachment(false);
+                    handleAddAttachments(Array.from(e.dataTransfer.files));
+                  }}
+                >
+                  Choose files or drag and drop
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    multiple
+                    onChange={(e) => {
+                      handleAddAttachments(Array.from(e.target.files || []));
+                      e.target.value = "";
+                    }}
+                  />
+                </StyledAttachmentUpload>
+              </AttachmentUploadControls>
+            )}
+
+            {currentStepAttachments.length > 0 && (
               <FileList style={{ marginTop: "12px" }}>
-                {attachments.map((file, index) => (
+                {currentStepAttachments.map((file, index) => (
                   <FileList.Item key={`${file.name}-${index}`}>
                     <File type={file.type}>
                       {file.name}
                       <File.Close
                         aria-label={`Remove ${file.name}`}
-                        onClick={() => handleRemoveAttachment(index)}
+                        onClick={() => handleRemoveAttachment(file)}
                       />
                     </File>
                   </FileList.Item>
@@ -1406,19 +1474,6 @@ export default function OrchestratedWorkspace({
               </FileList>
             )}
           </Field>
-        ) : (
-          attachments.length > 0 && (
-            <Field style={{ marginTop: "24px" }}>
-              <Field.Label>Attachments</Field.Label>
-              <div style={{ marginTop: "8px" }}>
-                <AttachmentTileGrid
-                  files={attachments}
-                  onPreview={(file) => setPreviewAttachment(file)}
-                  onDownload={handleDownloadAttachment}
-                />
-              </div>
-            </Field>
-          )
         )}
 
         {previewAttachment && (
@@ -1448,7 +1503,11 @@ export default function OrchestratedWorkspace({
                   </IconButton>
                   <PreviewTitleIconWrap>
                     <FileDocumentIcon
-                      style={{ width: 20, height: 20, color: PALETTE.blue[600] }}
+                      style={{
+                        width: 20,
+                        height: 20,
+                        color: PALETTE.blue[600],
+                      }}
                     />
                   </PreviewTitleIconWrap>
                   <PreviewPageTitle>{previewAttachment.name}</PreviewPageTitle>
@@ -1474,7 +1533,8 @@ export default function OrchestratedWorkspace({
                         Image preview
                       </SM>
                     </PreviewImageFrame>
-                  ) : attachmentPreviewKind(previewAttachment.name) === "text" ? (
+                  ) : attachmentPreviewKind(previewAttachment.name) ===
+                    "text" ? (
                     PREVIEW_LINE_WIDTHS.map((w, i) => (
                       <PreviewLine key={i} $w={w} />
                     ))
@@ -1542,12 +1602,11 @@ export default function OrchestratedWorkspace({
   };
 
   const renderTasksSection = () => {
-    const phase =
-      isRolledBack
-        ? "Rolled back"
-        : currentStage === "Review"
-          ? "Review"
-          : "Implementation";
+    const phase = isRolledBack
+      ? "Rolled back"
+      : currentStage === "Review"
+        ? "Review"
+        : "Implementation";
     return (
       <CardSection>
         <TasksWidget
@@ -1577,107 +1636,27 @@ export default function OrchestratedWorkspace({
     );
 
     return (
-    <CardSection>
-      <ToggleableWell
-        role="button"
-        tabIndex={0}
-        aria-label={
-          tasksPreview === "todo"
-            ? "Show all tasks done state"
-            : tasksPreview === "done"
-              ? "Show empty tasks state"
-              : "Show tasks to do state"
-        }
-        onClick={() =>
-          setTasksPreview((v) =>
-            v === "todo" ? "done" : v === "done" ? "empty" : "todo",
-          )
-        }
-      >
-        {tasksPreview === "empty" ? (
-          <>
-            <WellHeader>
-              <LG style={{ margin: 0 }}>Tasks</LG>
-              <Button
-                isBasic
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenTasksPanel();
-                }}
-              >
-                View all
-              </Button>
-            </WellHeader>
-            <WellEmpty>
-              <WellEmptyIcon>
-                <ClipboardListIcon />
-              </WellEmptyIcon>
-              <WellEmptyTitle>No tasks yet</WellEmptyTitle>
-              <WellEmptyText>
-                Add tasks to prepare and carry out this change. All tasks must
-                be done before submitting to the next step.
-              </WellEmptyText>
-            </WellEmpty>
-          </>
-        ) : (
-        (() => {
-          // Preview override: "done" forces the all-complete state regardless of
-          // the underlying task data, so the empty/done/to-do cases can all be
-          // demoed from the same card.
-          const showDone = tasksPreview === "done";
-          const showTodo = tasksPreview === "todo";
-          const openTasks = stageDisplayTasks.filter((t) => !t.completed);
-          // For the "to do" preview, if the current stage has marked every task
-          // complete, still surface them as to-do items so the state is
-          // always demoable.
-          const todoTasks =
-            openTasks.length > 0 ? openTasks : stageDisplayTasks;
-          const displayTasks = showTodo ? todoTasks : openTasks;
-          const openCount = showDone ? 0 : displayTasks.length;
-          const inProgressTasks = displayTasks.slice(0, 3);
-          const totalCount = stageDisplayTasks.length;
-          const completedCount = showDone
-            ? totalCount
-            : Math.max(totalCount - displayTasks.length, 0);
-          const percentage =
-            totalCount > 0
-              ? Math.round((completedCount / totalCount) * 100)
-              : 0;
-
-          return (
+      <CardSection>
+        <ToggleableWell
+          role="button"
+          tabIndex={0}
+          aria-label={
+            tasksPreview === "todo"
+              ? "Show all tasks done state"
+              : tasksPreview === "done"
+                ? "Show empty tasks state"
+                : "Show tasks to do state"
+          }
+          onClick={() =>
+            setTasksPreview((v) =>
+              v === "todo" ? "done" : v === "done" ? "empty" : "todo",
+            )
+          }
+        >
+          {tasksPreview === "empty" ? (
             <>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "16px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "16px",
-                    flex: 1,
-                  }}
-                >
-                  <LG style={{ margin: 0 }}>Tasks</LG>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <div style={{ width: "40px" }}>
-                      <Progress value={percentage} size="medium" />
-                    </div>
-                    <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
-                      {completedCount} of {totalCount} done
-                    </SM>
-                  </div>
-                </div>
+              <WellHeader>
+                <LG style={{ margin: 0 }}>Tasks</LG>
                 <Button
                   isBasic
                   onClick={(e) => {
@@ -1687,168 +1666,253 @@ export default function OrchestratedWorkspace({
                 >
                   View all
                 </Button>
-              </div>
+              </WellHeader>
+              <WellEmpty>
+                <WellEmptyIcon>
+                  <ClipboardListIcon />
+                </WellEmptyIcon>
+                <WellEmptyTitle>No tasks yet</WellEmptyTitle>
+                <WellEmptyText>
+                  Add tasks to prepare and carry out this change. All tasks must
+                  be done before submitting to the next step.
+                </WellEmptyText>
+              </WellEmpty>
+            </>
+          ) : (
+            (() => {
+              // Preview override: "done" forces the all-complete state regardless of
+              // the underlying task data, so the empty/done/to-do cases can all be
+              // demoed from the same card.
+              const showDone = tasksPreview === "done";
+              const showTodo = tasksPreview === "todo";
+              const openTasks = stageDisplayTasks.filter((t) => !t.completed);
+              // For the "to do" preview, if the current stage has marked every task
+              // complete, still surface them as to-do items so the state is
+              // always demoable.
+              const todoTasks =
+                openTasks.length > 0 ? openTasks : stageDisplayTasks;
+              const displayTasks = showTodo ? todoTasks : openTasks;
+              const openCount = showDone ? 0 : displayTasks.length;
+              const inProgressTasks = displayTasks.slice(0, 3);
+              const totalCount = stageDisplayTasks.length;
+              const completedCount = showDone
+                ? totalCount
+                : Math.max(totalCount - displayTasks.length, 0);
+              const percentage =
+                totalCount > 0
+                  ? Math.round((completedCount / totalCount) * 100)
+                  : 0;
 
-              {openCount === 0 ? (
-                <WellEmpty>
-                  <WellEmptyIcon
+              return (
+                <>
+                  <div
                     style={{
-                      background: PALETTE.green[100],
-                      color: PALETTE.green[700],
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "16px",
                     }}
                   >
-                    <CheckCircleIcon />
-                  </WellEmptyIcon>
-                  <WellEmptyTitle>All tasks done</WellEmptyTitle>
-                  <WellEmptyText>
-                    Every task for this status is complete.
-                  </WellEmptyText>
-                </WellEmpty>
-              ) : (
-                <>
-                  <MD
-                    isBold
-                    style={{ marginBottom: "8px", color: PALETTE.grey[900] }}
-                  >
-                    Up next
-                  </MD>
-
-                  {inProgressTasks.map((task, index) => (
                     <div
-                      key={task.id}
                       style={{
                         display: "flex",
-                        alignItems: "flex-start",
-                        gap: "8px",
-                        marginBottom:
-                          index < inProgressTasks.length - 1 ? "12px" : "0",
+                        alignItems: "center",
+                        gap: "16px",
+                        flex: 1,
                       }}
                     >
+                      <LG style={{ margin: 0 }}>Tasks</LG>
                       <div
                         style={{
-                          height: "20px",
                           display: "flex",
                           alignItems: "center",
-                          flexShrink: 0,
+                          gap: "8px",
                         }}
                       >
-                        <IconButton
-                          isBasic
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onTaskToggle(task.id);
-                          }}
-                          aria-label={`Mark ${task.title} as complete`}
-                        >
-                          <CircleIcon />
-                        </IconButton>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                      <MD
-                        style={{
-                          color: PALETTE.grey[900],
-                          margin: 0,
-                          marginBottom: "2px",
-                        }}
-                      >
-                        {task.title}
-                      </MD>
-                      {task.linkedTicket ? (
-                        <LinkedTicketBadge style={{ marginLeft: 0 }}>
-                          <div
-                            style={{
-                              width: "16px",
-                              height: "16px",
-                              color: PALETTE.grey[700],
-                              flexShrink: 0,
-                              display: "flex",
-                              alignItems: "center",
-                            }}
-                          >
-                            <TicketLinkIcon />
-                          </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "8px",
-                            }}
-                          >
-                            <Tag
-                              size="small"
-                              hue={
-                                task.linkedTicket.status === "Open"
-                                  ? "red"
-                                  : task.linkedTicket.status === "Pending"
-                                    ? "blue"
-                                    : "green"
-                              }
-                            >
-                              {task.linkedTicket.status}
-                            </Tag>
-                            <Anchor
-                              href="#"
-                              onClick={(e) => e.stopPropagation()}
-                              style={{
-                                fontSize: "12px",
-                                fontWeight: 400,
-                                textDecoration: "underline",
-                              }}
-                            >
-                              {task.linkedTicket.ticketNumber}
-                            </Anchor>
-                          </div>
-                          <Tag size="medium" isPill>
-                            <Tag.Avatar>
-                              <Avatar size="extraextrasmall">
-                                <img
-                                  alt={task.linkedTicket.assignee.name}
-                                  src={task.linkedTicket.assignee.avatarUrl}
-                                />
-                              </Avatar>
-                            </Tag.Avatar>
-                            <span>{task.linkedTicket.assignee.name}</span>
-                          </Tag>
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              color: PALETTE.grey[700],
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              flex: 1,
-                              minWidth: 0,
-                            }}
-                          >
-                            {task.description}
-                          </span>
-                        </LinkedTicketBadge>
-                      ) : (
-                        <SM
-                          style={{
-                            color: PALETTE.grey[700],
-                            margin: 0,
-                            display: "-webkit-box",
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: "vertical",
-                            overflow: "hidden",
-                          }}
-                        >
-                          {task.description}
+                        <div style={{ width: "40px" }}>
+                          <Progress value={percentage} size="medium" />
+                        </div>
+                        <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
+                          {completedCount} of {totalCount} done
                         </SM>
-                      )}
                       </div>
                     </div>
-                  ))}
+                    <Button
+                      isBasic
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenTasksPanel();
+                      }}
+                    >
+                      View all
+                    </Button>
+                  </div>
+
+                  {openCount === 0 ? (
+                    <WellEmpty>
+                      <WellEmptyIcon
+                        style={{
+                          background: PALETTE.green[100],
+                          color: PALETTE.green[700],
+                        }}
+                      >
+                        <CheckCircleIcon />
+                      </WellEmptyIcon>
+                      <WellEmptyTitle>All tasks done</WellEmptyTitle>
+                      <WellEmptyText>
+                        Every task for this status is complete.
+                      </WellEmptyText>
+                    </WellEmpty>
+                  ) : (
+                    <>
+                      <MD
+                        isBold
+                        style={{
+                          marginBottom: "8px",
+                          color: PALETTE.grey[900],
+                        }}
+                      >
+                        Up next
+                      </MD>
+
+                      {inProgressTasks.map((task, index) => (
+                        <div
+                          key={task.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "8px",
+                            marginBottom:
+                              index < inProgressTasks.length - 1 ? "12px" : "0",
+                          }}
+                        >
+                          <div
+                            style={{
+                              height: "20px",
+                              display: "flex",
+                              alignItems: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <IconButton
+                              isBasic
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onTaskToggle(task.id);
+                              }}
+                              aria-label={`Mark ${task.title} as complete`}
+                            >
+                              <CircleIcon />
+                            </IconButton>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <MD
+                              style={{
+                                color: PALETTE.grey[900],
+                                margin: 0,
+                                marginBottom: "2px",
+                              }}
+                            >
+                              {task.title}
+                            </MD>
+                            {task.linkedTicket ? (
+                              <LinkedTicketBadge style={{ marginLeft: 0 }}>
+                                <div
+                                  style={{
+                                    width: "16px",
+                                    height: "16px",
+                                    color: PALETTE.grey[700],
+                                    flexShrink: 0,
+                                    display: "flex",
+                                    alignItems: "center",
+                                  }}
+                                >
+                                  <TicketLinkIcon />
+                                </div>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                  }}
+                                >
+                                  <Tag
+                                    size="small"
+                                    hue={
+                                      task.linkedTicket.status === "Open"
+                                        ? "red"
+                                        : task.linkedTicket.status === "Pending"
+                                          ? "blue"
+                                          : "green"
+                                    }
+                                  >
+                                    {task.linkedTicket.status}
+                                  </Tag>
+                                  <Anchor
+                                    href="#"
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                      fontSize: "12px",
+                                      fontWeight: 400,
+                                      textDecoration: "underline",
+                                    }}
+                                  >
+                                    {task.linkedTicket.ticketNumber}
+                                  </Anchor>
+                                </div>
+                                <Tag size="medium" isPill>
+                                  <Tag.Avatar>
+                                    <Avatar size="extraextrasmall">
+                                      <img
+                                        alt={task.linkedTicket.assignee.name}
+                                        src={
+                                          task.linkedTicket.assignee.avatarUrl
+                                        }
+                                      />
+                                    </Avatar>
+                                  </Tag.Avatar>
+                                  <span>{task.linkedTicket.assignee.name}</span>
+                                </Tag>
+                                <span
+                                  style={{
+                                    fontSize: "12px",
+                                    color: PALETTE.grey[700],
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                    flex: 1,
+                                    minWidth: 0,
+                                  }}
+                                >
+                                  {task.description}
+                                </span>
+                              </LinkedTicketBadge>
+                            ) : (
+                              <SM
+                                style={{
+                                  color: PALETTE.grey[700],
+                                  margin: 0,
+                                  display: "-webkit-box",
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: "vertical",
+                                  overflow: "hidden",
+                                }}
+                              >
+                                {task.description}
+                              </SM>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  )}
                 </>
-              )}
-            </>
-          );
-        })()
-        )}
-      </ToggleableWell>
-    </CardSection>
+              );
+            })()
+          )}
+        </ToggleableWell>
+      </CardSection>
     );
   };
 
@@ -1856,313 +1920,326 @@ export default function OrchestratedWorkspace({
     <FullHeightTabs>
       <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
         <WorkspaceBody>
-        <MainStack>
-        {headerContent}
+          <MainStack>
+            {headerContent}
 
-        {/* AI summary (shown on demand) — sits between the header and tabs */}
-        {showSummary && (
-          <SummarySection>
-            <AiSummary />
-          </SummarySection>
-        )}
+            {/* AI summary (shown on demand) — sits between the header and tabs */}
+            {showSummary && (
+              <SummarySection>
+                <AiSummary />
+              </SummarySection>
+            )}
 
-        <TabListContainer>
-          <Tabs.TabList>
-            <Tabs.Tab item="details">Details</Tabs.Tab>
-            <Tabs.Tab item="linked">
-              <TabLabel>
-                Linked resources
-                {linkedResourceCount > 0 && (
-                  <Tag
-                    size="small"
-                    hue="grey"
-                    isPill
-                    style={{
-                      marginLeft: "8px",
-                      ...(selectedTab !== "linked" && {
-                        backgroundColor: PALETTE.grey[200],
-                        color: PALETTE.grey[800],
-                      }),
-                    }}
-                  >
-                    <span>{linkedResourceCount}</span>
-                  </Tag>
-                )}
-              </TabLabel>
-            </Tabs.Tab>
-            <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
-          </Tabs.TabList>
-        </TabListContainer>
+            <TabListContainer>
+              <Tabs.TabList>
+                <Tabs.Tab item="details">Details</Tabs.Tab>
+                <Tabs.Tab item="linked">
+                  <TabLabel>
+                    Linked resources
+                    {linkedResourceCount > 0 && (
+                      <Tag
+                        size="small"
+                        hue="grey"
+                        isPill
+                        style={{
+                          marginLeft: "8px",
+                          ...(selectedTab !== "linked" && {
+                            backgroundColor: PALETTE.grey[200],
+                            color: PALETTE.grey[800],
+                          }),
+                        }}
+                      >
+                        <span>{linkedResourceCount}</span>
+                      </Tag>
+                    )}
+                  </TabLabel>
+                </Tabs.Tab>
+                <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
+              </Tabs.TabList>
+            </TabListContainer>
 
-        <WorkspaceContainer>
-          <Tabs.TabPanel item="details">
-            <TabContent>
-                {/* STATUS HEADER — full-width status gradient + divider; the
+            <WorkspaceContainer>
+              <Tabs.TabPanel item="details">
+                <TabContent>
+                  {/* STATUS HEADER — full-width status gradient + divider; the
                     banner and stepper stay aligned to the column below. */}
-                <StageHeader>
-                  <StageHeaderInner>
-                  {isCanceled && (
-                    <Alert type="error">
-                      <Alert.Title>Change request canceled</Alert.Title>
-                      <Alert.Paragraph>{cancelReason}</Alert.Paragraph>
-                    </Alert>
-                  )}
-
-                  {currentStage === "Closed" && !isCanceled && !isRolledBack && (
-                    <Alert type="success">
-                      <Alert.Title>Change closed</Alert.Title>
-                      <Alert.Paragraph>
-                        This change is implemented and closed. View the audit log
-                        for the full history.
-                      </Alert.Paragraph>
-                    </Alert>
-                  )}
-
-                  {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
-                  {isClosedAfterRollback && (
-                    <Alert type="info">
-                      <Alert.Title>Change canceled after rollback</Alert.Title>
-                      <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
-                    </Alert>
-                  )}
-
-                  {isRolledBack && !isClosedAfterRollback && (
-                    <Alert type="warning">
-                      <Alert.Title>Rollback in progress</Alert.Title>
-                      <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
-                    </Alert>
-                  )}
-
-                    <Stepper isHorizontal activeIndex={stepperActiveIndex}>
-                      {stepperStages.map((stage) => (
-                        <Stepper.Step key={stage}>
-                          <Stepper.Label
-                            onClick={() => onStageSelect?.(stage)}
-                            style={{ cursor: "pointer" }}
-                          >
-                            {STAGE_LABELS[stage]}
-                          </Stepper.Label>
-                        </Stepper.Step>
-                      ))}
+                  <StageHeader>
+                    <StageHeaderInner>
                       {isCanceled && (
-                        <Stepper.Step key="canceled">
-                          <Stepper.Label>Canceled</Stepper.Label>
-                        </Stepper.Step>
+                        <Alert type="error">
+                          <Alert.Title>Change request canceled</Alert.Title>
+                          <Alert.Paragraph>{cancelReason}</Alert.Paragraph>
+                        </Alert>
                       )}
-                      {isRolledBack && (
-                        <Stepper.Step key="rolled-back">
-                          <Stepper.Label>Rolled back</Stepper.Label>
-                        </Stepper.Step>
-                      )}
-                      {isRolledBack && (
-                        <Stepper.Step key="closed-after-rollback">
-                          <Stepper.Label>Canceled</Stepper.Label>
-                        </Stepper.Step>
-                      )}
-                    </Stepper>
-                  </StageHeaderInner>
-                </StageHeader>
 
-                <TabsContainer>
-                {/* No "review before moving" prompt once the change is
+                      {currentStage === "Closed" &&
+                        !isCanceled &&
+                        !isRolledBack && (
+                          <Alert type="success">
+                            <Alert.Title>Change closed</Alert.Title>
+                            <Alert.Paragraph>
+                              This change is implemented and closed. View the
+                              audit log for the full history.
+                            </Alert.Paragraph>
+                          </Alert>
+                        )}
+
+                      {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
+                      {isClosedAfterRollback && (
+                        <Alert type="info">
+                          <Alert.Title>
+                            Change canceled after rollback
+                          </Alert.Title>
+                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
+                        </Alert>
+                      )}
+
+                      {isRolledBack && !isClosedAfterRollback && (
+                        <Alert type="warning">
+                          <Alert.Title>Rollback in progress</Alert.Title>
+                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
+                        </Alert>
+                      )}
+
+                      <Stepper isHorizontal activeIndex={stepperActiveIndex}>
+                        {stepperStages.map((stage) => (
+                          <Stepper.Step key={stage}>
+                            <Stepper.Label
+                              onClick={() => onStageSelect?.(stage)}
+                              style={{ cursor: "pointer" }}
+                            >
+                              {STAGE_LABELS[stage]}
+                            </Stepper.Label>
+                          </Stepper.Step>
+                        ))}
+                        {isCanceled && (
+                          <Stepper.Step key="canceled">
+                            <Stepper.Label>Canceled</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                        {isRolledBack && (
+                          <Stepper.Step key="rolled-back">
+                            <Stepper.Label>Rolled back</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                        {isRolledBack && (
+                          <Stepper.Step key="closed-after-rollback">
+                            <Stepper.Label>Canceled</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                      </Stepper>
+                    </StageHeaderInner>
+                  </StageHeader>
+
+                  <TabsContainer>
+                    {/* No "review before moving" prompt once the change is
                     closed or canceled — there's no next stage to prep for. */}
-                {currentStage !== "Closed" &&
-                  !isCanceled &&
-                  !isClosedAfterRollback && (
-                    <SectionHeader>
-                      <ReviewSectionTitle>
-                        Review before submitting to the next status
-                      </ReviewSectionTitle>
-                      <ReviewSectionSubtitle>
-                        Fill in any missing details, if needed.
-                      </ReviewSectionSubtitle>
-                    </SectionHeader>
-                  )}
+                    {currentStage !== "Closed" &&
+                      !isCanceled &&
+                      !isClosedAfterRollback && (
+                        <SectionHeader>
+                          <ReviewSectionTitle>
+                            Review before submitting to the next status
+                          </ReviewSectionTitle>
+                          <ReviewSectionSubtitle>
+                            Fill in any missing details, if needed.
+                          </ReviewSectionSubtitle>
+                        </SectionHeader>
+                      )}
 
-                {/* APPROVAL REQUEST (Draft only, once the playbook preselected
+                    {/* APPROVAL REQUEST (Draft only, once the playbook preselected
                     approvals) — sits above the description. Clickable to toggle
                     the approvers between sequential steps and a single list. */}
-                {isEditableDraft && approvalDraft && (
-                  <CardSection>
-                    <DraftOverviewStack>
-                      <ApprovalRequestWidget
-                        approvalDraft={approvalDraft}
-                        layout={draftApprovalStepped ? "stepped" : "single"}
-                        onLayoutChange={(layout) =>
-                          setDraftApprovalStepped(layout === "stepped")
-                        }
-                        onEdit={onOpenApprovals}
-                      />
-                      <DraftTaskPlanWidget
-                        onOpenTasks={onOpenTasksPanel}
-                        onViewAll={() => onOpenTasksPanel()}
-                      />
-                    </DraftOverviewStack>
-                  </CardSection>
-                )}
+                    {isEditableDraft && approvalDraft && (
+                      <CardSection>
+                        <DraftOverviewStack>
+                          <ApprovalRequestWidget
+                            approvalDraft={approvalDraft}
+                            layout={draftApprovalStepped ? "stepped" : "single"}
+                            onLayoutChange={(layout) =>
+                              setDraftApprovalStepped(layout === "stepped")
+                            }
+                            onEdit={onOpenApprovals}
+                          />
+                          <DraftTaskPlanWidget
+                            onOpenTasks={onOpenTasksPanel}
+                            onViewAll={() => onOpenTasksPanel()}
+                          />
+                        </DraftOverviewStack>
+                      </CardSection>
+                    )}
 
-                {/* In Draft the description sits under the approval request. */}
-                {currentStage === "Draft" && renderDescriptionSection()}
+                    {/* In Draft the description sits under the approval request. */}
+                    {currentStage === "Draft" && renderDescriptionSection()}
 
-                {/* Once scheduled (and through implementation): tasks section.
+                    {/* Once scheduled (and through implementation): tasks section.
                     Also shown during a rollback so the team can work the
                     rollback tasks. Hidden once canceled. */}
-                {(currentStage === "Scheduled" ||
-                  currentStage === "Implementation" ||
-                  currentStage === "Review" ||
-                  isRolledBack) &&
-                  !isCanceled &&
-                  !isClosedAfterRollback &&
-                  (currentStage === "Scheduled" ? (
-                    // Scheduled: only the schedule timeline, full width — tasks
-                    // and linked resources come into play once implementing.
-                    renderScheduleSection()
-                  ) : (
-                    <>
-                      {renderTasksSection()}
+                    {(currentStage === "Scheduled" ||
+                      currentStage === "Implementation" ||
+                      currentStage === "Review" ||
+                      isRolledBack) &&
+                      !isCanceled &&
+                      !isClosedAfterRollback &&
+                      (currentStage === "Scheduled" ? (
+                        // Scheduled: only the schedule timeline, full width — tasks
+                        // and linked resources come into play once implementing.
+                        renderScheduleSection()
+                      ) : (
+                        <>
+                          {renderTasksSection()}
 
-                      {currentStage !== "Implementation" &&
-                        currentStage !== "Review" && (
-                        <TaskScheduleRow>
-                          <TasksCol style={{ flex: "1 1 320px" }}>
-                            {renderLinkedResourcesSection()}
-                          </TasksCol>
-                          <TasksCol style={{ flex: "1 1 320px" }}>
-                            {renderScheduleSection()}
-                          </TasksCol>
-                        </TaskScheduleRow>
-                      )}
-                    </>
-                  ))}
+                          {currentStage !== "Implementation" &&
+                            currentStage !== "Review" && (
+                              <TaskScheduleRow>
+                                <TasksCol style={{ flex: "1 1 320px" }}>
+                                  {renderLinkedResourcesSection()}
+                                </TasksCol>
+                                <TasksCol style={{ flex: "1 1 320px" }}>
+                                  {renderScheduleSection()}
+                                </TasksCol>
+                              </TaskScheduleRow>
+                            )}
+                        </>
+                      ))}
 
-                {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
+                    {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
                     shown while the change is in approvals (not once canceled). */}
-                {currentStage === "Approvals" && !isCanceled && (
-                  <CardSection>
-                    <ApprovalRequestsWidget
-                      subject={
-                        approvalDraft?.subject ??
-                        "Approval to proceed with this change"
-                      }
-                      description={
-                        approvalDraft?.description ??
-                        "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
-                      }
-                      layout={approvalLayout}
-                      onLayoutChange={setApprovalLayout}
-                      onViewAll={onOpenApprovals}
-                      onSelectApproval={onSelectApproval}
-                    />
-                  </CardSection>
-                )}
+                    {currentStage === "Approvals" && !isCanceled && (
+                      <CardSection>
+                        <ApprovalRequestsWidget
+                          subject={
+                            approvalDraft?.subject ??
+                            "Approval to proceed with this change"
+                          }
+                          description={
+                            approvalDraft?.description ??
+                            "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
+                          }
+                          stepApproverNames={approvalDraft?.steps?.map((step) =>
+                            step.approvers.map((approver) => approver.name),
+                          )}
+                          layout={approvalLayout}
+                          onLayoutChange={setApprovalLayout}
+                          onViewAll={onOpenApprovals}
+                          onSelectApproval={onSelectApproval}
+                        />
+                      </CardSection>
+                    )}
 
-                {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
+                    {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
                     request box. Terminal states don't show a divider. */}
-                {currentStage !== "Draft" && (
-                  <>
-                    {currentStage !== "Closed" && !stepperTruncated && (
-                      <SectionDivider />
-                    )}
-                    {renderDescriptionSection()}
-                  </>
-                )}
-
-                {/* Playbook-defined change fields */}
-                <CardSection
-                  style={{
-                    padding: isEditableDraft ? "0" : "0 20px",
-                    maxWidth: 600,
-                  }}
-                >
-                  {isEditableDraft ? (
+                    {currentStage !== "Draft" && (
                       <>
-                        <PlanField>
-                          <Field>
-                            <Field.Label>
-                              Change reason
-                              <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                            </Field.Label>
-                            <Textarea
-                              value={changeReason}
-                              rows={5}
-                              validation={
-                                changeReasonError ? "error" : undefined
-                              }
-                              onChange={(e) =>
-                                onChangeReasonChange(e.target.value)
-                              }
-                            />
-                            {changeReasonError && (
-                              <Field.Message validation="error">
-                                Enter a change reason
-                              </Field.Message>
-                            )}
-                          </Field>
-                        </PlanField>
-
-                        <PlanField>
-                          <Field>
-                            <Field.Label>
-                              Impact of change
-                              <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
-                            </Field.Label>
-                            <Textarea
-                              value={changeImpact}
-                              rows={5}
-                              validation={changeImpactError ? "error" : undefined}
-                              onChange={(e) =>
-                                onChangeImpactChange(e.target.value)
-                              }
-                            />
-                            {changeImpactError && (
-                              <Field.Message validation="error">
-                                Describe the impact of the change
-                              </Field.Message>
-                            )}
-                          </Field>
-                        </PlanField>
-                      </>
-                    ) : (
-                      <>
-                        <PlanReadItem>
-                          <PlanReadLabel>Change reason</PlanReadLabel>
-                          <PlanReadValue>{changeReason}</PlanReadValue>
-                        </PlanReadItem>
-                        <PlanReadItem>
-                          <PlanReadLabel>Impact of change</PlanReadLabel>
-                          <PlanReadValue>{changeImpact}</PlanReadValue>
-                        </PlanReadItem>
+                        {currentStage !== "Closed" && !stepperTruncated && (
+                          <SectionDivider />
+                        )}
+                        {renderDescriptionSection()}
                       </>
                     )}
-                </CardSection>
 
-                {renderAttachmentsSection()}
-              </TabsContainer>
-            </TabContent>
-          </Tabs.TabPanel>
+                    {/* Playbook-defined change fields */}
+                    <CardSection
+                      style={{
+                        padding: isEditableDraft ? "0" : "0 20px",
+                        maxWidth: 600,
+                      }}
+                    >
+                      {isEditableDraft ? (
+                        <>
+                          <PlanField>
+                            <Field>
+                              <Field.Label>
+                                Change reason
+                                <RequiredIndicator aria-hidden="true">
+                                  *
+                                </RequiredIndicator>
+                              </Field.Label>
+                              <Textarea
+                                value={changeReason}
+                                rows={5}
+                                validation={
+                                  changeReasonError ? "error" : undefined
+                                }
+                                onChange={(e) =>
+                                  onChangeReasonChange(e.target.value)
+                                }
+                              />
+                              {changeReasonError && (
+                                <Field.Message validation="error">
+                                  Enter a change reason
+                                </Field.Message>
+                              )}
+                            </Field>
+                          </PlanField>
 
-          <Tabs.TabPanel item="linked">
-            <TabContent>
-              <TabsContainer>
-                <LinkedResourcesPanel
-                  isPage
-                  isDraft={currentStage === "Draft"}
-                  readOnly={isCanceled}
-                  onCountChange={setLinkedResourceCount}
-                />
-              </TabsContainer>
-            </TabContent>
-          </Tabs.TabPanel>
+                          <PlanField>
+                            <Field>
+                              <Field.Label>
+                                Impact of change
+                                <RequiredIndicator aria-hidden="true">
+                                  *
+                                </RequiredIndicator>
+                              </Field.Label>
+                              <Textarea
+                                value={changeImpact}
+                                rows={5}
+                                validation={
+                                  changeImpactError ? "error" : undefined
+                                }
+                                onChange={(e) =>
+                                  onChangeImpactChange(e.target.value)
+                                }
+                              />
+                              {changeImpactError && (
+                                <Field.Message validation="error">
+                                  Describe the impact of the change
+                                </Field.Message>
+                              )}
+                            </Field>
+                          </PlanField>
+                        </>
+                      ) : (
+                        <>
+                          <PlanReadItem>
+                            <PlanReadLabel>Change reason</PlanReadLabel>
+                            <PlanReadValue>{changeReason}</PlanReadValue>
+                          </PlanReadItem>
+                          <PlanReadItem>
+                            <PlanReadLabel>Impact of change</PlanReadLabel>
+                            <PlanReadValue>{changeImpact}</PlanReadValue>
+                          </PlanReadItem>
+                        </>
+                      )}
+                    </CardSection>
 
-          <Tabs.TabPanel item="timeline">
-            <TabContent>
-              <TabsContainer>
-                <AuditLog showOnlyCreated={currentStage === "Draft"} />
-              </TabsContainer>
-            </TabContent>
-          </Tabs.TabPanel>
-        </WorkspaceContainer>
-        </MainStack>
+                    {renderAttachmentsSection()}
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+
+              <Tabs.TabPanel item="linked">
+                <TabContent>
+                  <TabsContainer>
+                    <LinkedResourcesPanel
+                      isPage
+                      isDraft={currentStage === "Draft"}
+                      readOnly={isCanceled}
+                      onCountChange={setLinkedResourceCount}
+                    />
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+
+              <Tabs.TabPanel item="timeline">
+                <TabContent>
+                  <TabsContainer>
+                    <AuditLog showOnlyCreated={currentStage === "Draft"} />
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+            </WorkspaceContainer>
+          </MainStack>
 
           {isCommentsOpen && (
             <CommentsColumn>
@@ -2171,601 +2248,740 @@ export default function OrchestratedWorkspace({
                   Comments
                 </MD>
               </CommentsDrawerHeader>
-            <TabContent
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                position: "relative",
-                padding: 0,
-                flex: 1,
-                minHeight: 0,
-              }}
-            >
-              <div ref={commentsScrollRef} style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
-                {currentStage === "Draft" ? (
-                  <CommentsEmpty>
-                    <CommentsEmptyIcon>
-                      <CommentBubbleIcon />
-                    </CommentsEmptyIcon>
-                    <CommentsEmptyTitle>No comments yet</CommentsEmptyTitle>
-                    <CommentsEmptyText>
-                      Start the conversation — leave a comment to add context,
-                      ask a question, or @mention a teammate.
-                    </CommentsEmptyText>
-                  </CommentsEmpty>
-                ) : (
-                <TabsContainer style={{ paddingBottom: "24px" }}>
-                  {/* Comments list */}
-                  <CommentsList
-                    $visibleCount={COMMENT_COUNT_BY_STAGE[currentStage]}
-                    $showUnreadMarker={showUnreadCommentMarker}
-                  >
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Riley Green"
-                            src="https://i.pravatar.cc/80?u=riley"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Riley Green
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 15, 2026 10:30 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Initial assessment looks good.{" "}
-                          <Anchor>@Security Team</Anchor> has been notified and
-                          will review the OAuth 2.0 implementation by end of
-                          week. <Anchor>@Alex Smith</Anchor> let's schedule a
-                          sync once they provide feedback.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Carol Davis"
-                            src="https://i.pravatar.cc/80?u=carol"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Carol Davis
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 15, 2026 2:15 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Approved from infrastructure perspective. We have
-                          capacity for this deployment during the proposed
-                          window. I've verified the rollback procedures are
-                          documented and tested.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Alex Smith"
-                            src="https://i.pravatar.cc/80?u=alex"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Alex Smith
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 16, 2026 9:00 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Thanks <Anchor>@Riley Green</Anchor> and{" "}
-                          <Anchor>@Carol Davis</Anchor>. All pre-deployment
-                          tests have passed in staging. I'll monitor the CI/CD
-                          pipeline and keep everyone updated on progress.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Jordan Lee"
-                            src="https://i.pravatar.cc/80?u=jordan"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Jordan Lee
-                          </MD>
-                          <CommentMetaEnd>
-                            <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                              May 16, 2026 11:45 AM
-                            </SM>
-                            {currentStage === "Approvals" &&
-                              showUnreadCommentMarker && (
-                              <ApproverCommentDot
-                                aria-label="New approver comment"
-                              />
-                            )}
-                          </CommentMetaEnd>
-                        </div>
-                        {currentStage === "Approvals" && (() => {
-                          const moreComments =
-                            MOCK_APPROVALS.find((a) => a.id === "3")?.comments ??
-                            0;
-                          return (
-                            <ApproverBadge
-                              type="button"
-                              aria-label={`View ${moreComments} more comments`}
-                              onClick={() => onViewApprovalFromComment?.("3")}
-                            >
-                              <ApproverRoleTag size="small">
-                                <span>Approver</span>
-                              </ApproverRoleTag>
-                              <ViewApprovalLink>
-                                +{moreComments} more comments
-                              </ViewApprovalLink>
-                            </ApproverBadge>
-                          );
-                        })()}
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Database migration scripts have been reviewed and
-                          approved by the DBA team. No issues found during dry
-                          run in staging environment.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Sam Taylor"
-                            src="https://i.pravatar.cc/80?u=sam"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Sam Taylor
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 16, 2026 3:20 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Load testing completed successfully. System handled 2x
-                          expected traffic with no degradation in response
-                          times.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Morgan Chen"
-                            src="https://i.pravatar.cc/80?u=morgan"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Morgan Chen
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 17, 2026 8:15 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Security scan complete. All dependencies updated to
-                          latest stable versions. No critical or high severity
-                          vulnerabilities detected.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Taylor Kim"
-                            src="https://i.pravatar.cc/80?u=taylor"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Taylor Kim
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 17, 2026 1:30 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Documentation has been updated with new API endpoints
-                          and authentication flow. Developer portal changes are
-                          ready for review.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Casey Brown"
-                            src="https://i.pravatar.cc/80?u=casey"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Casey Brown
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 17, 2026 4:45 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Monitoring dashboards configured for the new service.
-                          Alerts set up for response time, error rate, and
-                          resource utilization thresholds.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Riley Green"
-                            src="https://i.pravatar.cc/80?u=riley2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Riley Green
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 18, 2026 9:00 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Final sign-off from security team received. OAuth 2.0
-                          implementation meets all compliance requirements.
-                          Ready to proceed with deployment.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Alex Smith"
-                            src="https://i.pravatar.cc/80?u=alex2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Alex Smith
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 18, 2026 2:15 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Deployment window confirmed for May 20th 2:00 AM UTC.{" "}
-                          <Anchor>@Infrastructure Team</Anchor> and all
-                          stakeholders have been notified via email and Slack.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Jordan Lee"
-                            src="https://i.pravatar.cc/80?u=jordan2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Jordan Lee
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 19, 2026 10:30 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Runbook has been updated with step-by-step deployment
-                          instructions and troubleshooting procedures. Oncall
-                          team has been briefed.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Carol Davis"
-                            src="https://i.pravatar.cc/80?u=carol2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Carol Davis
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 19, 2026 3:00 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Infrastructure team is on standby during deployment
-                          window. Backup systems are ready and tested. Rollback
-                          plan verified and documented.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Sam Taylor"
-                            src="https://i.pravatar.cc/80?u=sam2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Sam Taylor
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 19, 2026 5:45 PM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          All pre-deployment checks completed successfully.
-                          System is in a healthy state and ready for the
-                          upgrade. No outstanding issues or blockers.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-
-                    {/* Comment */}
-                    <CommentContainer>
-                      <div style={{ flexShrink: 0 }}>
-                        <Avatar size="small">
-                          <img
-                            alt="Morgan Chen"
-                            src="https://i.pravatar.cc/80?u=morgan2"
-                          />
-                        </Avatar>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "8px",
-                            marginBottom: "8px",
-                          }}
-                        >
-                          <MD isBold style={{ margin: 0 }}>
-                            Morgan Chen
-                          </MD>
-                          <SM style={{ color: PALETTE.grey[600], margin: 0 }}>
-                            May 20, 2026 12:30 AM
-                          </SM>
-                        </div>
-                        <MD style={{ margin: 0, fontSize: "12px", lineHeight: "16px", color: PALETTE.grey[700] }}>
-                          Deployment team is online and ready to begin. Final
-                          checklist review in progress. Communication channels
-                          established with all stakeholders.
-                        </MD>
-                      </div>
-                    </CommentContainer>
-                  </CommentsList>
-                </TabsContainer>
-                )}
-              </div>
-
-              {/* Add comment section - sticky at bottom */}
-              <div
+              <TabContent
                 style={{
-                  position: "sticky",
-                  bottom: 0,
-                  flexShrink: 0,
-                  background: "#FFFFFF",
-                  borderTop: "1px solid #D8DCDE",
-                  padding: "16px 24px",
-                  zIndex: 10,
+                  display: "flex",
+                  flexDirection: "column",
+                  position: "relative",
+                  padding: 0,
+                  flex: 1,
+                  minHeight: 0,
                 }}
               >
-                <MD isBold style={{ marginBottom: "12px" }}>
-                  Write a comment
-                </MD>
                 <div
-                  style={{ display: "flex", gap: "12px", marginBottom: "12px" }}
+                  ref={commentsScrollRef}
+                  style={{ flex: 1, overflowY: "auto", minHeight: 0 }}
                 >
-                  <div style={{ flexShrink: 0 }}>
-                    <Avatar size="small">
-                      <img
-                        alt="Current User"
-                        src="https://i.pravatar.cc/80?u=current"
-                      />
-                    </Avatar>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <Textarea placeholder="Write a comment" rows={3} />
-                  </div>
+                  {currentStage === "Draft" ? (
+                    <CommentsEmpty>
+                      <CommentsEmptyIcon>
+                        <CommentBubbleIcon />
+                      </CommentsEmptyIcon>
+                      <CommentsEmptyTitle>No comments yet</CommentsEmptyTitle>
+                      <CommentsEmptyText>
+                        Start the conversation — leave a comment to add context,
+                        ask a question, or @mention a teammate.
+                      </CommentsEmptyText>
+                    </CommentsEmpty>
+                  ) : (
+                    <TabsContainer style={{ paddingBottom: "24px" }}>
+                      {/* Comments list */}
+                      <CommentsList
+                        $visibleCount={COMMENT_COUNT_BY_STAGE[currentStage]}
+                        $showUnreadMarker={showUnreadCommentMarker}
+                      >
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Riley Green"
+                                src="https://i.pravatar.cc/80?u=riley"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Riley Green
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 15, 2026 10:30 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Initial assessment looks good.{" "}
+                              <Anchor>@Security Team</Anchor> has been notified
+                              and will review the OAuth 2.0 implementation by
+                              end of week. <Anchor>@Alex Smith</Anchor> let's
+                              schedule a sync once they provide feedback.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Carol Davis"
+                                src="https://i.pravatar.cc/80?u=carol"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Carol Davis
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 15, 2026 2:15 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Approved from infrastructure perspective. We have
+                              capacity for this deployment during the proposed
+                              window. I've verified the rollback procedures are
+                              documented and tested.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Alex Smith"
+                                src="https://i.pravatar.cc/80?u=alex"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Alex Smith
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 16, 2026 9:00 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Thanks <Anchor>@Riley Green</Anchor> and{" "}
+                              <Anchor>@Carol Davis</Anchor>. All pre-deployment
+                              tests have passed in staging. I'll monitor the
+                              CI/CD pipeline and keep everyone updated on
+                              progress.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Jordan Lee"
+                                src="https://i.pravatar.cc/80?u=jordan"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Jordan Lee
+                              </MD>
+                              <CommentMetaEnd>
+                                <SM
+                                  style={{
+                                    color: PALETTE.grey[600],
+                                    margin: 0,
+                                  }}
+                                >
+                                  May 16, 2026 11:45 AM
+                                </SM>
+                                {currentStage === "Approvals" &&
+                                  showUnreadCommentMarker && (
+                                    <ApproverCommentDot aria-label="New approver comment" />
+                                  )}
+                              </CommentMetaEnd>
+                            </div>
+                            {currentStage === "Approvals" &&
+                              (() => {
+                                const moreComments =
+                                  MOCK_APPROVALS.find((a) => a.id === "3")
+                                    ?.comments ?? 0;
+                                return (
+                                  <ApproverBadge
+                                    type="button"
+                                    aria-label={`View ${moreComments} more comments`}
+                                    onClick={() =>
+                                      onViewApprovalFromComment?.("3")
+                                    }
+                                  >
+                                    <ApproverRoleTag size="small">
+                                      <span>Approver</span>
+                                    </ApproverRoleTag>
+                                    <ViewApprovalLink>
+                                      +{moreComments} more comments
+                                    </ViewApprovalLink>
+                                  </ApproverBadge>
+                                );
+                              })()}
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Database migration scripts have been reviewed and
+                              approved by the DBA team. No issues found during
+                              dry run in staging environment.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Sam Taylor"
+                                src="https://i.pravatar.cc/80?u=sam"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Sam Taylor
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 16, 2026 3:20 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Load testing completed successfully. System
+                              handled 2x expected traffic with no degradation in
+                              response times.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Morgan Chen"
+                                src="https://i.pravatar.cc/80?u=morgan"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Morgan Chen
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 17, 2026 8:15 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Security scan complete. All dependencies updated
+                              to latest stable versions. No critical or high
+                              severity vulnerabilities detected.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Taylor Kim"
+                                src="https://i.pravatar.cc/80?u=taylor"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Taylor Kim
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 17, 2026 1:30 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Documentation has been updated with new API
+                              endpoints and authentication flow. Developer
+                              portal changes are ready for review.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Casey Brown"
+                                src="https://i.pravatar.cc/80?u=casey"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Casey Brown
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 17, 2026 4:45 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Monitoring dashboards configured for the new
+                              service. Alerts set up for response time, error
+                              rate, and resource utilization thresholds.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Riley Green"
+                                src="https://i.pravatar.cc/80?u=riley2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Riley Green
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 18, 2026 9:00 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Final sign-off from security team received. OAuth
+                              2.0 implementation meets all compliance
+                              requirements. Ready to proceed with deployment.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Alex Smith"
+                                src="https://i.pravatar.cc/80?u=alex2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Alex Smith
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 18, 2026 2:15 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Deployment window confirmed for May 20th 2:00 AM
+                              UTC. <Anchor>@Infrastructure Team</Anchor> and all
+                              stakeholders have been notified via email and
+                              Slack.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Jordan Lee"
+                                src="https://i.pravatar.cc/80?u=jordan2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Jordan Lee
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 19, 2026 10:30 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Runbook has been updated with step-by-step
+                              deployment instructions and troubleshooting
+                              procedures. Oncall team has been briefed.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Carol Davis"
+                                src="https://i.pravatar.cc/80?u=carol2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Carol Davis
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 19, 2026 3:00 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Infrastructure team is on standby during
+                              deployment window. Backup systems are ready and
+                              tested. Rollback plan verified and documented.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Sam Taylor"
+                                src="https://i.pravatar.cc/80?u=sam2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Sam Taylor
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 19, 2026 5:45 PM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              All pre-deployment checks completed successfully.
+                              System is in a healthy state and ready for the
+                              upgrade. No outstanding issues or blockers.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+
+                        {/* Comment */}
+                        <CommentContainer>
+                          <div style={{ flexShrink: 0 }}>
+                            <Avatar size="small">
+                              <img
+                                alt="Morgan Chen"
+                                src="https://i.pravatar.cc/80?u=morgan2"
+                              />
+                            </Avatar>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "8px",
+                                marginBottom: "8px",
+                              }}
+                            >
+                              <MD isBold style={{ margin: 0 }}>
+                                Morgan Chen
+                              </MD>
+                              <SM
+                                style={{ color: PALETTE.grey[600], margin: 0 }}
+                              >
+                                May 20, 2026 12:30 AM
+                              </SM>
+                            </div>
+                            <MD
+                              style={{
+                                margin: 0,
+                                fontSize: "12px",
+                                lineHeight: "16px",
+                                color: PALETTE.grey[700],
+                              }}
+                            >
+                              Deployment team is online and ready to begin.
+                              Final checklist review in progress. Communication
+                              channels established with all stakeholders.
+                            </MD>
+                          </div>
+                        </CommentContainer>
+                      </CommentsList>
+                    </TabsContainer>
+                  )}
                 </div>
+
+                {/* Add comment section - sticky at bottom */}
                 <div
                   style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: "8px",
+                    position: "sticky",
+                    bottom: 0,
+                    flexShrink: 0,
+                    background: "#FFFFFF",
+                    borderTop: "1px solid #D8DCDE",
+                    padding: "16px 24px",
+                    zIndex: 10,
                   }}
                 >
-                  <Button>Comment</Button>
+                  <MD isBold style={{ marginBottom: "12px" }}>
+                    Write a comment
+                  </MD>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "12px",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <div style={{ flexShrink: 0 }}>
+                      <Avatar size="small">
+                        <img
+                          alt="Current User"
+                          src="https://i.pravatar.cc/80?u=current"
+                        />
+                      </Avatar>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <Textarea placeholder="Write a comment" rows={3} />
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      gap: "8px",
+                    }}
+                  >
+                    <Button>Comment</Button>
+                  </div>
                 </div>
-              </div>
-            </TabContent>
+              </TabContent>
             </CommentsColumn>
           )}
         </WorkspaceBody>

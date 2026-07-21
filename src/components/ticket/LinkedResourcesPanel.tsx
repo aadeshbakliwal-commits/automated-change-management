@@ -262,10 +262,10 @@ const RESOURCE_TYPES: Record<
   },
   zendesk: {
     menuLabel: "Zendesk",
-    menuDescription: "Incident, Problem",
+    menuDescription: "Tickets, incidents, problems",
     kind: "search",
-    title: "Add Zendesk resources",
-    inputLabel: "Search incidents and problems",
+    title: "Add Zendesk tickets",
+    inputLabel: "Search tickets",
     placeholder: "Search by ID or title",
   },
 };
@@ -439,7 +439,7 @@ export default function LinkedResourcesPanel({
     cfg?.kind === "url" ? url.trim().length > 0 : selectedIds.length > 0;
 
   const errorMessage =
-    cfg?.kind === "url" ? "Enter a link" : "Select an incident or problem";
+    cfg?.kind === "url" ? "Enter a link" : "Select a ticket";
 
   const handleAdd = () => {
     if (!cfg || !addType) return;
@@ -654,8 +654,8 @@ export default function LinkedResourcesPanel({
           </EmptyIcon>
           <EmptyTitle>No linked resources yet</EmptyTitle>
           <EmptyText>
-            External links, incidents, and problems linked to this change will
-            show up here.
+            External links and Zendesk tickets linked to this change will appear
+            here.
           </EmptyText>
           {/* Page relies on the header "Add" button; the side panel keeps this. */}
           {!isPage && !readOnly && (

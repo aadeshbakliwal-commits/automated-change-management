@@ -1,10 +1,16 @@
-import React from 'react';
-import { Field as FormField, Label as FormLabel, Input, Hint as FormHint } from '@zendeskgarden/react-forms';
-import { Combobox, Field as ComboField, Label as ComboLabel, Option } from '@zendeskgarden/react-dropdowns';
-import { Tag } from '@zendeskgarden/react-tags';
+import { Label as FormLabel, Hint as FormHint } from '@zendeskgarden/react-forms';
+import {
+  Combobox,
+  ComboboxField as ComboField,
+  Option,
+} from '@zendesk-ui/react-components';
 import { Avatar } from '@zendeskgarden/react-avatars';
 import styled from 'styled-components';
-import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
+import { FitTagContainer } from '../FitTagContainer';
+
+const FOLLOWERS = ['Kim Schmitt', 'Ike Rose'];
+const TICKET_TAGS = ['vip', 'order', 'delivery'];
+const ComboLabel = ComboField.Label;
 
 const Container = styled.div`
   background: white;
@@ -58,8 +64,6 @@ const SideBySideFields = styled.div`
 `;
 
 export default function TicketFields() {
-  const [brandValue, setBrandValue] = React.useState('Brand 1');
-
   return (
     <Container>
       <Section>
@@ -122,13 +126,22 @@ export default function TicketFields() {
             <ComboLabel >Followers</ComboLabel>
             <Link>follow</Link>
           </FieldLabel>
-          <Combobox isMultiselectable selectionValue={["Kim Schmitt", "Ike Rose"]} isCompact>
-            <Option value="Kim Schmitt">Kim Schmitt</Option>
-            <Option value="Ike Rose">Ike Rose</Option>
-            <Option value="Alex Smith">Alex Smith</Option>
-            <Option value="Don Ton">Don Ton</Option>
-            <Option value="Emma Davis">Emma Davis</Option>
-          </Combobox>
+          <FitTagContainer labels={FOLLOWERS}>
+            {(maxTags) => (
+              <Combobox
+                isMultiselectable
+                selectionValue={FOLLOWERS}
+                maxTags={maxTags}
+                isCompact
+              >
+                <Option value="Kim Schmitt">Kim Schmitt</Option>
+                <Option value="Ike Rose">Ike Rose</Option>
+                <Option value="Alex Smith">Alex Smith</Option>
+                <Option value="Don Ton">Don Ton</Option>
+                <Option value="Emma Davis">Emma Davis</Option>
+              </Combobox>
+            )}
+          </FitTagContainer>
         </ComboField>
       </Section>
 
@@ -149,15 +162,24 @@ export default function TicketFields() {
         {/* Tags */}
         <ComboField>
           <ComboLabel >Tags</ComboLabel>
-          <Combobox isMultiselectable selectionValue={["vip", "order", "delivery"]} isCompact>
-            <Option value="vip">vip</Option>
-            <Option value="order">order</Option>
-            <Option value="delivery">delivery</Option>
-            <Option value="urgent">urgent</Option>
-            <Option value="premium">premium</Option>
-            <Option value="bug">bug</Option>
-            <Option value="feature">feature</Option>
-          </Combobox>
+          <FitTagContainer labels={TICKET_TAGS}>
+            {(maxTags) => (
+              <Combobox
+                isMultiselectable
+                selectionValue={TICKET_TAGS}
+                maxTags={maxTags}
+                isCompact
+              >
+                <Option value="vip">vip</Option>
+                <Option value="order">order</Option>
+                <Option value="delivery">delivery</Option>
+                <Option value="urgent">urgent</Option>
+                <Option value="premium">premium</Option>
+                <Option value="bug">bug</Option>
+                <Option value="feature">feature</Option>
+              </Combobox>
+            )}
+          </FitTagContainer>
         </ComboField>
 
         {/* Type and Priority side by side */}

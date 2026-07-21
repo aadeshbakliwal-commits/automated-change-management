@@ -178,8 +178,15 @@ const ApproverTiles = styled.div<{ $stacked?: boolean }>`
     p.$stacked ? "1fr" : "repeat(3, minmax(0, 1fr))"};
 `;
 
-// Step label content: the step name plus an aggregate status pill.
-const StepLabelRow = styled.div`
+// Step label content stays inline in the card and stacks in the side panel.
+const StepLabelRow = styled.div<{ $stacked?: boolean }>`
+  display: flex;
+  flex-direction: ${(p) => (p.$stacked ? "column" : "row")};
+  align-items: ${(p) => (p.$stacked ? "flex-start" : "center")};
+  gap: ${(p) => (p.$stacked ? "0" : "8px")};
+`;
+
+const StepLabelHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
@@ -187,6 +194,11 @@ const StepLabelRow = styled.div`
 
 // Muted "Y of X approved" count shown after the status pill on the current step.
 const StepApprovedCount = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[600]};
+`;
+
+const SidePanelStepApprovedCount = styled(SM)`
   margin: 0;
   color: ${PALETTE.grey[600]};
 `;
@@ -334,6 +346,33 @@ const statusLabel = (status: ApprovalRequest["status"]) =>
         ? "Rejected"
         : "Withdrawn";
 
+const getApprovalSteps = (
+  approvals: ApprovalRequest[],
+  stepApproverNames?: string[][],
+) => {
+  if (!stepApproverNames?.length) {
+    return [approvals.slice(0, 3), approvals.slice(3)].filter(
+      (group) => group.length > 0,
+    );
+  }
+
+  const groups = stepApproverNames
+    .map((names) =>
+      names
+        .map((name) => approvals.find((approval) => approval.title === name))
+        .filter(
+          (approval): approval is ApprovalRequest => approval !== undefined,
+        ),
+    )
+    .filter((group) => group.length > 0);
+
+  if (groups.length === 0) {
+    return [approvals];
+  }
+
+  return groups;
+};
+
 interface ApprovalSummaryProps {
   subject?: string;
   description?: string;
@@ -350,6 +389,8 @@ interface ApprovalSummaryProps {
   // original flat parallel grid of every approver. Controlled by the parent
   // (toggled by clicking the surrounding card).
   layout?: "stepped" | "single";
+  // Names captured by the draft editor, grouped in their sequential steps.
+  stepApproverNames?: string[][];
 }
 
 export default function ApprovalSummary({
@@ -363,31 +404,31 @@ export default function ApprovalSummary({
   stacked = false,
   hideHeader = false,
   layout = "stepped",
+  stepApproverNames,
 }: ApprovalSummaryProps) {
-  const total = approvals.length;
-
-  // Sequential approval steps: the first 3 approvers gate step 1, the rest
-  // gate step 2. Clicking a step label expands its approver tiles.
-  const steps = [approvals.slice(0, 3), approvals.slice(3)].filter(
-    (group) => group.length > 0,
+  const steps = getApprovalSteps(approvals, stepApproverNames);
+  const visibleApprovals = stepApproverNames?.length ? steps.flat() : approvals;
+  const total = visibleApprovals.length;
+  const [activeStep, setActiveStep] = useState(() =>
+    steps.length > 1 ? 1 : 0,
   );
-  const [activeStep, setActiveStep] = useState(0);
+  const currentStep = Math.min(activeStep, Math.max(steps.length - 1, 0));
+  const isStepped = layout === "stepped" && steps.length > 1;
+  const allApprovalsApproved =
+    visibleApprovals.length > 0 &&
+    visibleApprovals.every((approval) => approval.status === "approved");
 
-  const isStepped = !stacked && layout === "stepped";
-
-  // Stepped view reports progress by step — a step counts as approved only once
-  // you move past it, so it tracks the selected step (0 while on step 1, 1 once
-  // you jump into step 2). The single grid and the flat side-panel list report
-  // by approver, using the raw approved count.
+  // Multi-step requests open on the current (second) step, so prior steps count
+  // as approved. Single-step and flat layouts report raw approver progress.
   const progressValue = isStepped
-    ? activeStep
-    : approvals.filter((a) => a.status === "approved").length;
+    ? allApprovalsApproved
+      ? steps.length
+      : currentStep
+    : visibleApprovals.filter((a) => a.status === "approved").length;
   const progressTotal = isStepped ? steps.length : total;
-  const progressUnit = isStepped ? "steps" : "approved";
+  const progressUnit = isStepped ? "steps approved" : "approved";
   const percent =
-    progressTotal === 0
-      ? 0
-      : Math.round((progressValue / progressTotal) * 100);
+    progressTotal === 0 ? 0 : Math.round((progressValue / progressTotal) * 100);
 
   // Upcoming steps haven't been reached yet, so their tiles show no status or
   // comment activity — just who's on the approval.
@@ -417,13 +458,102 @@ export default function ApprovalSummary({
           {approval.comments ? (
             <RowComments>
               <CommentIcon />
-              {approval.comments}{" "}
-              {approval.comments === 1 ? "comment" : "comments"}
+              {approval.comments}
             </RowComments>
           ) : null}
         </TileFooter>
       )}
     </ApproverTile>
+  );
+
+  const renderRow = (approval: ApprovalRequest) => (
+    <ApproverRow
+      key={approval.id}
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelectApproval?.(approval.id);
+      }}
+    >
+      <TileIcon>{approval.isGroup ? <UserGroupIcon /> : <UserIcon />}</TileIcon>
+      <RowContent>
+        <RowRole>{approval.isGroup ? "Group" : "User"}</RowRole>
+        <RowName>{approval.title}</RowName>
+        <StatusPill $status={approval.status}>
+          {statusLabel(approval.status)}
+        </StatusPill>
+      </RowContent>
+      {approval.comments ? (
+        <RowComments>
+          <CommentIcon />
+          {approval.comments}
+        </RowComments>
+      ) : null}
+      <RowChevron>
+        <ChevronRightIcon />
+      </RowChevron>
+    </ApproverRow>
+  );
+
+  const renderSteppedApprovals = (useRows: boolean) => (
+    <SteppedApprovals>
+      <Stepper activeIndex={currentStep}>
+        {steps.map((group, index) => {
+          const isUpcoming = !allApprovalsApproved && index > currentStep;
+          const labelStatus: ApprovalRequest["status"] =
+            allApprovalsApproved || index < currentStep
+              ? "approved"
+              : "pending";
+          const approvedInStep = group.filter(
+            (approval) => approval.status === "approved",
+          ).length;
+
+          return (
+            <Stepper.Step key={index}>
+              <Stepper.Label
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setActiveStep(index);
+                }}
+                style={{ cursor: "pointer" }}
+              >
+                <StepLabelRow $stacked={useRows}>
+                  <StepLabelHeader>
+                    <span>Step {index + 1}</span>
+                    {!isUpcoming && (
+                      <StatusPill $status={labelStatus}>
+                        {labelStatus === "approved"
+                          ? "Approved"
+                          : "Decision pending"}
+                      </StatusPill>
+                    )}
+                  </StepLabelHeader>
+                  {index === currentStep &&
+                    (useRows ? (
+                      <SidePanelStepApprovedCount>
+                        {approvedInStep} of {group.length} approved
+                      </SidePanelStepApprovedCount>
+                    ) : (
+                      <StepApprovedCount>
+                        · {approvedInStep} of {group.length} approved
+                      </StepApprovedCount>
+                    ))}
+                </StepLabelRow>
+              </Stepper.Label>
+              <Stepper.Content>
+                {useRows ? (
+                  <ApproverList>{group.map(renderRow)}</ApproverList>
+                ) : (
+                  <StepTiles>
+                    {group.map((approval) => renderTile(approval, !isUpcoming))}
+                  </StepTiles>
+                )}
+              </Stepper.Content>
+            </Stepper.Step>
+          );
+        })}
+      </Stepper>
+    </SteppedApprovals>
   );
 
   return (
@@ -499,94 +629,19 @@ export default function ApprovalSummary({
           </InfoColumn>
 
           <ApprovalsColumn>
-            <ApproverList>
-              {approvals.map((approval) => (
-                <ApproverRow
-                  key={approval.id}
-                  type="button"
-                  onClick={() => onSelectApproval?.(approval.id)}
-                >
-                  <TileIcon>
-                    {approval.isGroup ? <UserGroupIcon /> : <UserIcon />}
-                  </TileIcon>
-                  <RowContent>
-                    <RowRole>{approval.isGroup ? "Group" : "User"}</RowRole>
-                    <RowName>{approval.title}</RowName>
-                    <StatusPill $status={approval.status}>
-                      {statusLabel(approval.status)}
-                    </StatusPill>
-                  </RowContent>
-                  {approval.comments ? (
-                    <RowComments>
-                      <CommentIcon />
-                      {approval.comments}{" "}
-                      {approval.comments === 1 ? "comment" : "comments"}
-                    </RowComments>
-                  ) : null}
-                  <RowChevron>
-                    <ChevronRightIcon />
-                  </RowChevron>
-                </ApproverRow>
-              ))}
-            </ApproverList>
+            {isStepped ? (
+              renderSteppedApprovals(true)
+            ) : (
+              <ApproverList>{visibleApprovals.map(renderRow)}</ApproverList>
+            )}
           </ApprovalsColumn>
         </Body>
-      ) : layout === "single" ? (
-        <ApproverTiles>
-          {approvals.map((approval) => renderTile(approval, true))}
-        </ApproverTiles>
+      ) : isStepped ? (
+        renderSteppedApprovals(false)
       ) : (
-        <SteppedApprovals>
-        <Stepper activeIndex={activeStep}>
-          {steps.map((group, index) => {
-            // The selected step is the current position in the sequence: prior
-            // steps are done (Approved), the selected one is Pending, and later
-            // steps haven't been reached yet (no status shown).
-            const isUpcoming = index > activeStep;
-            const labelStatus: ApprovalRequest["status"] =
-              index < activeStep ? "approved" : "pending";
-            const approvedInStep = group.filter(
-              (a) => a.status === "approved",
-            ).length;
-            return (
-              <Stepper.Step key={index}>
-                <Stepper.Label
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveStep(index);
-                  }}
-                  style={{ cursor: "pointer" }}
-                >
-                  <StepLabelRow>
-                    <span>Step {index + 1}</span>
-                    {!isUpcoming && (
-                      <Tag hue={labelStatus === "approved" ? "green" : "blue"}>
-                        <span>
-                          {labelStatus === "approved"
-                            ? "Approved"
-                            : "Decision pending"}
-                        </span>
-                      </Tag>
-                    )}
-                    {index === activeStep && (
-                      <StepApprovedCount>
-                        · {approvedInStep} of {group.length} approved
-                      </StepApprovedCount>
-                    )}
-                  </StepLabelRow>
-                </Stepper.Label>
-                <Stepper.Content>
-                  <StepTiles>
-                    {group.map((approval) =>
-                      renderTile(approval, !isUpcoming),
-                    )}
-                  </StepTiles>
-                </Stepper.Content>
-              </Stepper.Step>
-            );
-          })}
-        </Stepper>
-        </SteppedApprovals>
+        <ApproverTiles>
+          {visibleApprovals.map((approval) => renderTile(approval, true))}
+        </ApproverTiles>
       )}
     </>
   );

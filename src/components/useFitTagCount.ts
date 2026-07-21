@@ -43,7 +43,9 @@ export function useFitTagCount(
         fit += 1;
       }
 
-      setCount(Math.max(1, fit));
+      // If even one tag plus the overflow chip cannot fit, allow Garden to
+      // collapse every selected tag into a single "+ N more" chip.
+      setCount(fit);
     };
 
     compute();

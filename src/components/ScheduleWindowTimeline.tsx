@@ -7,6 +7,7 @@ import { getStageTagColors } from "./stageColors";
 // and other co-scheduled changes are sized around it, with a "NOW" marker and a
 // scheduling-conflict alert. Shared by the ticket Schedule well and the lab.
 export type ScheduleTimelineVariant = "clear" | "others" | "conflict";
+export type ScheduleTimelineTick = { at: number; label: string };
 
 // The change always occupies the centre 60% of the width.
 const CHANGE_SPAN = { left: 20, width: 60 };
@@ -315,29 +316,38 @@ export default function ScheduleWindowTimeline({
   headline = "Starts in",
   headlineValue = "2 days",
   now,
+  ticks,
+  showHeadline = true,
+  showConflictAlert = true,
 }: {
   variant: ScheduleTimelineVariant;
   headline?: string;
   headlineValue?: string;
   // 0..1 position of the "now" marker; falls back to the variant default.
   now?: number;
+  ticks?: ScheduleTimelineTick[];
+  showHeadline?: boolean;
+  showConflictAlert?: boolean;
 }) {
   const viz = VIZ[variant];
   const nowAt = now ?? viz.now;
+  const timelineTicks = ticks ?? viz.ticks;
 
   return (
     <>
-      <WeekReadout>
-        <Field.Label>{headline}</Field.Label>
-        <MD as="div" style={{ margin: 0, fontWeight: 600 }}>
-          {headlineValue}
-        </MD>
-      </WeekReadout>
+      {showHeadline && (
+        <WeekReadout>
+          <Field.Label>{headline}</Field.Label>
+          <MD as="div" style={{ margin: 0, fontWeight: 600 }}>
+            {headlineValue}
+          </MD>
+        </WeekReadout>
+      )}
 
       <WeekGrid>
         <WeekHeader>
-          {viz.ticks.map((t) => (
-            <WeekTickLabel key={t.label} $at={t.at}>
+          {timelineTicks.map((t) => (
+            <WeekTickLabel key={`${t.at}-${t.label}`} $at={t.at}>
               {t.label}
             </WeekTickLabel>
           ))}
@@ -370,7 +380,10 @@ export default function ScheduleWindowTimeline({
               </WeekLane>
             )}
             <WeekLane>
-              <WeekChangeBar $left={CHANGE_SPAN.left} $width={CHANGE_SPAN.width}>
+              <WeekChangeBar
+                $left={CHANGE_SPAN.left}
+                $width={CHANGE_SPAN.width}
+              >
                 <WeekChangeLabel>CHG-1050 · This change</WeekChangeLabel>
                 <WeekChangeStatus>Scheduled</WeekChangeStatus>
               </WeekChangeBar>
@@ -378,15 +391,15 @@ export default function ScheduleWindowTimeline({
           </WeekLanes>
         </WeekTrack>
 
-        {viz.ticks.map((t) => (
-          <WeekGridLine key={t.label} $at={t.at} />
+        {timelineTicks.map((t) => (
+          <WeekGridLine key={`${t.at}-${t.label}`} $at={t.at} />
         ))}
 
         <WeekNowLine $at={nowAt} />
         <WeekNowTag $at={nowAt}>NOW</WeekNowTag>
       </WeekGrid>
 
-      {viz.conflict && (
+      {viz.conflict && showConflictAlert && (
         <Alert type="warning" style={{ marginTop: 20 }}>
           <Alert.Title>Scheduling conflict</Alert.Title>
           <Alert.Paragraph>

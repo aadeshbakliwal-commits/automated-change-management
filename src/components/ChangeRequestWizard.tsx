@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import styled from 'styled-components';
+import { useState, useEffect, useMemo } from "react";
+import styled from "styled-components";
 import {
   ThemeProvider,
   Alert,
@@ -21,24 +21,27 @@ import {
   Combobox,
   ComboboxField as ComboField,
   Option,
-  OptGroup,
   OffsetPagination as Pagination,
-} from '@zendesk-ui/react-components';
+} from "@zendesk-ui/react-components";
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
-import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
-import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
-import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react';
-import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react';
-import TriangleExclamationFillIcon from '@zendesk-ui/assets/icons/20px/triangle-exclamation-fill.svg?react';
+import SearchIcon from "@zendeskgarden/svg-icons/src/16/search-stroke.svg?react";
+import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
+import TriangleExclamationFillIcon from "@zendesk-ui/assets/icons/20px/triangle-exclamation-fill.svg?react";
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
-import { defaultPlaybooks as adminPlaybooks } from './admin/ChangeManagementTemplates';
-import { ApproverTagContent } from './ApproverTag';
-import DateTimeField, { toLocalInput } from './DateTimeField';
-import DurationField from './DurationField';
-import { useFitTagCount } from './useFitTagCount';
-import RiskPill from './RiskPill';
-import { AFFECTED_SYSTEMS } from './affectedSystems';
-import { getBlackoutWindows, getScheduleConflict } from './scheduleConflicts';
+import { defaultPlaybooks as adminPlaybooks } from "./admin/ChangeManagementTemplates";
+import DateTimeField, { toLocalInput } from "./DateTimeField";
+import DurationField from "./DurationField";
+import { FitTagContainer } from "./FitTagContainer";
+import RiskPill from "./RiskPill";
+import ScheduleWindowTimeline, {
+  type ScheduleTimelineTick,
+} from "./ScheduleWindowTimeline";
+import { AFFECTED_SYSTEMS } from "./affectedSystems";
+import { getBlackoutWindows, getScheduleConflict } from "./scheduleConflicts";
+import {
+  ParallelApprovalEditor,
+  type ParallelApprovalEditorDraft,
+} from "./ticket/ParallelApprovalEditor";
 // Flora exposes forms Label / Hint / Message as compound subcomponents of Field.
 const Label = Field.Label;
 const Hint = Field.Hint;
@@ -48,7 +51,8 @@ const Container = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: ${(p) => getColor({ theme: p.theme, variable: 'background.subtle' })};
+  background: ${(p) =>
+    getColor({ theme: p.theme, variable: "background.subtle" })};
 `;
 
 const ContentWrapper = styled.div`
@@ -76,19 +80,6 @@ const StepContent = styled.div`
   max-width: 600px;
 `;
 
-// Approver selections render as rounded grey pills with a leading avatar,
-// matching the Figma "Parallel approvals" reference used across the prototype.
-const ApproverCombobox = styled(Combobox)`
-  [data-garden-id='tags.tag_view'] {
-    border-radius: 16px;
-    padding-left: 4px;
-    background: #e9ebed;
-    color: #49545c;
-    font-weight: 600;
-  }
-`;
-
-
 const FooterGroup = styled.div`
   display: flex;
   align-items: center;
@@ -109,7 +100,8 @@ const StickyFooter = styled.div`
   left: 56px;
   right: 0;
   background: ${PALETTE.white};
-  border-top: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
+  border-top: 1px solid
+    ${(p) => getColor({ theme: p.theme, variable: "border.default" })};
   padding: ${(p) => p.theme.space.md} ${(p) => p.theme.space.xl};
   display: flex;
   justify-content: space-between;
@@ -132,12 +124,18 @@ const ScheduleChipRow = styled.div`
   margin-top: ${(p) => p.theme.space.xs};
 `;
 
+const ScheduleTimelinePreview = styled.div`
+  width: 100%;
+  max-width: 600px;
+  margin-bottom: ${(p) => p.theme.space.lg};
+`;
+
 // Filled Flora warning icon at the end of a conflicting chip.
 const ScheduleChipEndIcon = styled.span`
   display: inline-flex;
   margin-left: ${(p) => p.theme.space.xs};
   vertical-align: middle;
-  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.warning' })};
+  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.warning" })};
 
   svg {
     width: 16px;
@@ -160,6 +158,15 @@ const FormRow = styled.div`
   }
 `;
 
+const ReadOnlyFieldValue = styled(MD)`
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: ${(p) => p.theme.space.xs};
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+`;
+
 /* ---- Playbook selection (step 1) ---- */
 
 const SearchField = styled.div`
@@ -180,7 +187,7 @@ const PlaybookTiles = styled(Tiles)`
   text-align: left;
 
   /* No tile icon is used, so remove Garden's icon indent on the description */
-  [data-garden-id='forms.tile_description'] {
+  [data-garden-id="forms.tile_description"] {
     margin-left: 0;
   }
 `;
@@ -227,7 +234,6 @@ const EmptyState = styled.div`
   color: ${PALETTE.grey[600]};
 `;
 
-
 const TwoColRow = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -244,7 +250,7 @@ const DowntimeRow = styled.div`
 type Playbook = {
   id: string;
   name: string;
-  badge: 'Standard' | 'Normal' | 'Emergency';
+  badge: "Standard" | "Normal" | "Emergency";
   description: string;
   risk: string;
   successRate: number | null;
@@ -254,15 +260,16 @@ type Playbook = {
 // Change Playbooks (active ones); "Default" is listed first and pre-selected.
 const PLAYBOOKS: Playbook[] = [
   {
-    id: 'default',
-    name: 'Default',
-    badge: 'Normal',
-    description: 'General-purpose change model for requests without a specific playbook.',
-    risk: 'Medium',
+    id: "default",
+    name: "Default",
+    badge: "Normal",
+    description:
+      "General-purpose change model for requests without a specific playbook.",
+    risk: "Medium",
     successRate: null,
   },
   ...adminPlaybooks
-    .filter((p) => p.status === 'active')
+    .filter((p) => p.status === "active")
     .map((p) => ({
       id: p.id,
       name: p.name,
@@ -273,28 +280,19 @@ const PLAYBOOKS: Playbook[] = [
     })),
 ];
 
-const changeTypeColor = (badge: Playbook['badge']): string => {
-  if (badge === 'Emergency') return PALETTE.red[600];
-  if (badge === 'Normal') return PALETTE.blue[600];
+const changeTypeColor = (badge: Playbook["badge"]): string => {
+  if (badge === "Emergency") return PALETTE.red[600];
+  if (badge === "Normal") return PALETTE.blue[600];
   return PALETTE.green[600];
 };
-
 
 // Number of playbook tiles shown per pagination page.
 const ITEMS_PER_PAGE = 12;
 
 // Approver options for the Approvals step, mirroring the ticket approval panel.
-const APPROVER_GROUPS = [
-  'Security Team Review',
-  'Infrastructure Team',
-];
-const APPROVER_USERS = [
-  'IT Director Approval',
-  'CAB Review',
-  'Line Manager',
-];
+const APPROVER_GROUPS = ["Security Team Review", "Infrastructure Team"];
 
-type ChangeType = 'standard' | 'normal' | 'emergency';
+type ChangeType = "standard" | "normal" | "emergency";
 
 interface ChangeRequestWizardProps {
   onCancel: () => void;
@@ -309,10 +307,12 @@ export default function ChangeRequestWizard(props: ChangeRequestWizardProps) {
   );
 }
 
-function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizardProps) {
-  const [changeType] = useState<ChangeType | ''>('');
+function ChangeRequestWizardContent({
+  onCancel,
+  onComplete,
+}: ChangeRequestWizardProps) {
   const [currentStep, setCurrentStep] = useState(0);
-  const [schedulingWindow, setSchedulingWindow] = useState<string>('off-peak');
+  const [schedulingWindow, setSchedulingWindow] = useState<string>("off-peak");
 
   // Calculate specific scheduling windows
   const getSchedulingWindows = () => {
@@ -364,15 +364,15 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
   const formatWindowChip = (start: Date, end: Date) => {
     const d = (x: Date) =>
-      x.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
+      x.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
       });
     const t = (x: Date) =>
-      x.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
+      x.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
         hour12: true,
       });
     // Same-day windows show the date once; multi-day windows repeat it.
@@ -382,20 +382,20 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   };
 
   const [formData, setFormData] = useState({
-    subject: '',
-    description: '',
-    priority: 'Medium',
-    urgency: '',
-    risk: 'Medium',
-    changeReason: '',
-    changeImpact: '',
-    plannedStart: '',
-    plannedEnd: '',
-    expectedDowntime: '',
-    expectedDowntimeUnit: 'minutes',
-    userImpact: '',
-    affectedSystems: 'API Gateway, Auth Service',
-    emergencyReason: ''
+    subject: "",
+    description: "",
+    priority: "Medium",
+    urgency: "",
+    risk: "Medium",
+    changeReason: "",
+    changeImpact: "",
+    plannedStart: "",
+    plannedEnd: "",
+    expectedDowntime: "",
+    expectedDowntimeUnit: "minutes",
+    userImpact: "",
+    affectedSystems: "API Gateway, Auth Service",
+    emergencyReason: "",
   });
 
   // Pre-fill the default recommended window so the schedule always has concrete
@@ -412,32 +412,27 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   }, []);
 
   // Validation for the required Basics fields, surfaced when Next is clicked empty.
-  const [basicsErrors, setBasicsErrors] = useState<{ subject?: boolean; description?: boolean }>({});
+  const [basicsErrors, setBasicsErrors] = useState<{
+    subject?: boolean;
+    description?: boolean;
+  }>({});
 
-  // Step 4 — Approvals. Mirrors the fields in the ticket approval side panel.
-  // Prepopulated with the required approvers proposed in the next step, so the
-  // combobox is never empty.
-  const [approvalApprovers, setApprovalApprovers] = useState<string[]>([
-    'Security Team Review',
-    'IT Director Approval',
-    'CAB Review',
-  ]);
-  // Fit as many approver tags as the combobox width allows, then "+ N more".
-  const approverWrapRef = useRef<HTMLDivElement>(null);
-  const approverMaxTags = useFitTagCount(approvalApprovers, approverWrapRef);
-  const [approvalSubject, setApprovalSubject] = useState(
-    'Approval to proceed with this change'
-  );
-  const [approvalDescription, setApprovalDescription] = useState(
-    'Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.'
-  );
+  // Step 4 — Approvals. The editor reports its complete sequential-step draft
+  // here so submission preserves both the step grouping and message fields.
+  const [approvalEditorDraft, setApprovalEditorDraft] =
+    useState<ParallelApprovalEditorDraft | null>(null);
 
   // Step 1 — playbook selection. "Default" is pre-selected and can only be
   // switched (radio tiles can't be unselected), so Next is always available.
-  const [selectedPlaybook, setSelectedPlaybook] = useState<string>('default');
+  const [selectedPlaybook, setSelectedPlaybook] = useState<string>("default");
+  const selectedPlaybookData = PLAYBOOKS.find(
+    (playbook) => playbook.id === selectedPlaybook,
+  );
+  const selectedChangeType = selectedPlaybookData?.badge ?? "Normal";
+  const changeType = selectedChangeType.toLowerCase() as ChangeType;
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [playbookSearch, setPlaybookSearch] = useState('');
+  const [playbookSearch, setPlaybookSearch] = useState("");
 
   // Filter playbooks by the search query (name or description).
   const filteredPlaybooks = PLAYBOOKS.filter((p) => {
@@ -450,35 +445,43 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   });
 
   // Paginate the playbooks, up to ITEMS_PER_PAGE per page.
-  const totalPages = Math.max(1, Math.ceil(filteredPlaybooks.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPlaybooks.length / ITEMS_PER_PAGE),
+  );
   const pageItems = filteredPlaybooks.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   // Step 2 — "Affected systems" multiselect combobox. The selection is stored
   // back into formData.affectedSystems as a comma-separated string so the rest
   // of the flow keeps its existing data model. Memoized to keep stable array
   // references for the controlled combobox.
-  const [systemInput, setSystemInput] = useState('');
+  const [systemInput, setSystemInput] = useState("");
   // Selection is uncontrolled (Garden's combobox double-fires `option:click` when
   // `selectionValue` is controlled, which cancels catalog selections). We sync the
   // selection into formData one-way via onChange.
   const selectedSystems = useMemo(
     () =>
       formData.affectedSystems
-        ? formData.affectedSystems.split(',').map((s) => s.trim()).filter(Boolean)
+        ? formData.affectedSystems
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
         : [],
-    [formData.affectedSystems]
+    [formData.affectedSystems],
   );
   const systemOptions = useMemo(
     () => Array.from(new Set([...AFFECTED_SYSTEMS, ...selectedSystems])),
-    [selectedSystems]
+    [selectedSystems],
   );
   const trimmedSystemInput = systemInput.trim();
   const showAddSystem =
     trimmedSystemInput.length > 0 &&
-    !systemOptions.some((o) => o.toLowerCase() === trimmedSystemInput.toLowerCase());
+    !systemOptions.some(
+      (o) => o.toLowerCase() === trimmedSystemInput.toLowerCase(),
+    );
 
   const handleSystemsChange = (changes: {
     type: string;
@@ -491,8 +494,8 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
         : changes.selectionValue
           ? [changes.selectionValue]
           : [];
-      setFormData((prev) => ({ ...prev, affectedSystems: next.join(', ') }));
-      setSystemInput('');
+      setFormData((prev) => ({ ...prev, affectedSystems: next.join(", ") }));
+      setSystemInput("");
     } else if (changes.inputValue !== undefined) {
       setSystemInput(changes.inputValue);
     }
@@ -501,21 +504,31 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
   const handleSubmit = () => {
     // Only carry an approval draft forward if the requester actually added
     // approvers — otherwise the draft view shows approvals as "not added".
+    const approvalSteps = approvalEditorDraft?.steps.map((step) => ({
+      id: step.id,
+      approvers: step.approvers.map((name) => ({
+        name,
+        isGroup: APPROVER_GROUPS.includes(name),
+      })),
+    }));
+    const hasApprovers = approvalSteps?.some(
+      (step) => step.approvers.length > 0,
+    );
     const approvalDraft =
-      approvalApprovers.length > 0
+      approvalEditorDraft && approvalSteps && hasApprovers
         ? {
-            approvers: approvalApprovers.map((name) => ({
-              name,
-              isGroup: APPROVER_GROUPS.includes(name),
-            })),
-            subject: approvalSubject,
-            description: approvalDescription,
+            // Keep the first-step field for compatibility with existing views,
+            // while `steps` preserves the complete sequential configuration.
+            approvers: approvalSteps[0]?.approvers ?? [],
+            steps: approvalSteps,
+            subject: approvalEditorDraft.subject,
+            description: approvalEditorDraft.description,
           }
         : null;
 
     // The playbook always carries a risk level, so pre-select it on the draft.
     const playbookRisk =
-      PLAYBOOKS.find((p) => p.id === selectedPlaybook)?.risk ?? 'Medium';
+      PLAYBOOKS.find((p) => p.id === selectedPlaybook)?.risk ?? "Medium";
 
     onComplete?.({
       playbook: selectedPlaybook,
@@ -528,18 +541,83 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
   // ----- Schedule conflict detection -----
   const blackoutWindows = getBlackoutWindows();
-  const scheduleConflict = getScheduleConflict(formData.plannedStart, formData.plannedEnd, blackoutWindows);
+  const scheduleConflict = getScheduleConflict(
+    formData.plannedStart,
+    formData.plannedEnd,
+    blackoutWindows,
+  );
+  const scheduleTimelineTicks = useMemo<
+    ScheduleTimelineTick[] | undefined
+  >(() => {
+    const start = new Date(formData.plannedStart);
+    const end = new Date(formData.plannedEnd);
+
+    if (
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime()) ||
+      end <= start
+    ) {
+      return undefined;
+    }
+
+    const startDay = new Date(start);
+    startDay.setHours(0, 0, 0, 0);
+
+    const previousDay = new Date(startDay);
+    previousDay.setDate(previousDay.getDate() - 1);
+
+    const endDay = new Date(end);
+    endDay.setHours(0, 0, 0, 0);
+    if (endDay.getTime() === startDay.getTime()) {
+      endDay.setDate(endDay.getDate() + 1);
+    }
+
+    const formatDay = (date: Date) =>
+      date.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      });
+
+    return [
+      { at: 0.2, label: formatDay(previousDay) },
+      { at: 0.5, label: formatDay(startDay) },
+      { at: 0.8, label: formatDay(endDay) },
+    ];
+  }, [formData.plannedEnd, formData.plannedStart]);
 
   // Recommended scheduling windows. This list is data-driven, so any number of
   // slots can be offered; each is checked against blackout windows so conflicts
   // surface directly on the tile.
   const recommendations = [
-    { id: 'off-peak', label: 'Off-peak hours', start: windows.tonight, end: windows.tonightEnd, recommended: true },
-    { id: 'weekend', label: 'Weekend', start: windows.weekend, end: windows.weekendEnd, recommended: false },
-    { id: 'business', label: 'Business hours', start: windows.business, end: windows.businessEnd, recommended: false },
+    {
+      id: "off-peak",
+      label: "Off-peak hours",
+      start: windows.tonight,
+      end: windows.tonightEnd,
+      recommended: true,
+    },
+    {
+      id: "weekend",
+      label: "Weekend",
+      start: windows.weekend,
+      end: windows.weekendEnd,
+      recommended: false,
+    },
+    {
+      id: "business",
+      label: "Business hours",
+      start: windows.business,
+      end: windows.businessEnd,
+      recommended: false,
+    },
   ].map((slot) => ({
     ...slot,
-    conflict: getScheduleConflict(slot.start.toISOString(), slot.end.toISOString(), blackoutWindows),
+    conflict: getScheduleConflict(
+      slot.start.toISOString(),
+      slot.end.toISOString(),
+      blackoutWindows,
+    ),
   }));
 
   const isLastStep = currentStep === 3;
@@ -549,425 +627,456 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
       <ContentWrapper>
         <MainColumn>
           <ContentArea>
-            <XXL style={{ marginBottom: DEFAULT_THEME.space.xs }}>Create change request</XXL>
-            <MD style={{ color: PALETTE.grey[600], marginBottom: DEFAULT_THEME.space.lg }}>
-              Provide details about your change request. Every change is reviewed according to your organization's change management policy.
+            <XXL style={{ marginBottom: DEFAULT_THEME.space.xs }}>
+              Create change request
+            </XXL>
+            <MD
+              style={{
+                color: PALETTE.grey[600],
+                marginBottom: DEFAULT_THEME.space.lg,
+              }}
+            >
+              Provide details about your change request. Every change is
+              reviewed according to your organization's change management
+              policy.
             </MD>
 
             <Stepper activeIndex={currentStep}>
               <Stepper.Step>
                 <Stepper.Label>Select playbook</Stepper.Label>
                 <Stepper.Content>
-            {currentStep === 0 && (
-              <>
-                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
-                    Select a change model to base this request on.
-                  </Hint>
+                  {currentStep === 0 && (
+                    <>
+                      <Hint
+                        style={{
+                          display: "block",
+                          marginBottom: DEFAULT_THEME.space.base * 4,
+                        }}
+                      >
+                        Select a change model to base this request on.
+                      </Hint>
 
-                  <SearchField>
-                    <MediaInput
-                      start={<SearchIcon />}
-                      placeholder="Search playbooks"
-                      aria-label="Search playbooks"
-                      value={playbookSearch}
-                      onChange={(e) => {
-                        setPlaybookSearch(e.target.value);
-                        setCurrentPage(1);
-                      }}
-                    />
-                  </SearchField>
+                      <SearchField>
+                        <MediaInput
+                          start={<SearchIcon />}
+                          placeholder="Search playbooks"
+                          aria-label="Search playbooks"
+                          value={playbookSearch}
+                          onChange={(e) => {
+                            setPlaybookSearch(e.target.value);
+                            setCurrentPage(1);
+                          }}
+                        />
+                      </SearchField>
 
-                  {pageItems.length === 0 ? (
-                    <EmptyState>No playbooks available.</EmptyState>
-                  ) : (
-                    <PlaybookTiles
-                      name="playbook"
-                      isCentered={false}
-                      value={selectedPlaybook}
-                      onChange={(e) => setSelectedPlaybook(e.target.value)}
-                    >
-                      {pageItems.map((playbook) => (
-                        <Tiles.Tile key={playbook.id} value={playbook.id}>
-                          <TileHeader>
-                            <TileTitle>{playbook.name}</TileTitle>
-                          </TileHeader>
-                          <Tiles.Description>{playbook.description}</Tiles.Description>
-                          <TileTags>
-                            <TypeBadge size="small">
-                              <TypeDot $color={changeTypeColor(playbook.badge)} />
-                              <span>{playbook.badge}</span>
-                            </TypeBadge>
-                            <RiskPill level={playbook.risk} size="small">
-                              {playbook.risk} risk
-                            </RiskPill>
-                          </TileTags>
-                        </Tiles.Tile>
-                      ))}
-                    </PlaybookTiles>
+                      {pageItems.length === 0 ? (
+                        <EmptyState>No playbooks available.</EmptyState>
+                      ) : (
+                        <PlaybookTiles
+                          name="playbook"
+                          isCentered={false}
+                          value={selectedPlaybook}
+                          onChange={(e) => setSelectedPlaybook(e.target.value)}
+                        >
+                          {pageItems.map((playbook) => (
+                            <Tiles.Tile key={playbook.id} value={playbook.id}>
+                              <TileHeader>
+                                <TileTitle>{playbook.name}</TileTitle>
+                              </TileHeader>
+                              <Tiles.Description>
+                                {playbook.description}
+                              </Tiles.Description>
+                              <TileTags>
+                                <TypeBadge size="small">
+                                  <TypeDot
+                                    $color={changeTypeColor(playbook.badge)}
+                                  />
+                                  <span>{playbook.badge}</span>
+                                </TypeBadge>
+                                <RiskPill level={playbook.risk} size="small">
+                                  {playbook.risk} risk
+                                </RiskPill>
+                              </TileTags>
+                            </Tiles.Tile>
+                          ))}
+                        </PlaybookTiles>
+                      )}
+
+                      {totalPages > 1 && (
+                        <PaginationWrap>
+                          <Pagination
+                            totalPages={totalPages}
+                            currentPage={currentPage}
+                            onChange={(page) => setCurrentPage(page)}
+                          />
+                        </PaginationWrap>
+                      )}
+                    </>
                   )}
-
-                  {totalPages > 1 && (
-                    <PaginationWrap>
-                      <Pagination
-                        totalPages={totalPages}
-                        currentPage={currentPage}
-                        onChange={(page) => setCurrentPage(page)}
-                      />
-                    </PaginationWrap>
-                  )}
-              </>
-            )}
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
                 <Stepper.Label>The basics</Stepper.Label>
                 <Stepper.Content>
-            {currentStep === 1 && (
-              <StepContent>
-                  <FormSection>
-                    <Field>
-                      <Label>Title</Label>
-                      <Input
-                        required
-                        value={formData.subject}
-                        onChange={(e) => {
-                          setFormData({ ...formData, subject: e.target.value });
-                          if (basicsErrors.subject) setBasicsErrors((p) => ({ ...p, subject: false }));
-                        }}
-                        aria-required="true"
-                        validation={basicsErrors.subject ? 'error' : undefined}
-                      />
-                      {basicsErrors.subject && (
-                        <Message validation="error">Enter a title</Message>
-                      )}
-                    </Field>
-                  </FormSection>
-
-                  <FormSection>
-                    <Field>
-                      <Label>Description</Label>
-                      <Hint>Share what is changing and why.</Hint>
-                      <Textarea
-                        required
-                        value={formData.description}
-                        onChange={(e) => {
-                          setFormData({ ...formData, description: e.target.value });
-                          if (basicsErrors.description) setBasicsErrors((p) => ({ ...p, description: false }));
-                        }}
-                        rows={6}
-                        aria-required="true"
-                        validation={basicsErrors.description ? 'error' : undefined}
-                      />
-                      {basicsErrors.description && (
-                        <Message validation="error">Enter a description</Message>
-                      )}
-                    </Field>
-                  </FormSection>
-
-                  <FormRow>
-                    <ComboField>
-                      <ComboField.Label>Priority</ComboField.Label>
-                      <Combobox
-                        isEditable={false}
-                        selectionValue={formData.priority}
-                        inputValue={formData.priority}
-                        onChange={(changes) => {
-                          if (
-                            changes.selectionValue != null &&
-                            typeof changes.selectionValue === 'string'
-                          ) {
-                            setFormData({
-                              ...formData,
-                              priority: changes.selectionValue,
-                            });
-                          }
-                        }}
-                      >
-                        <Option value="Low" label="Low">
-                          Low
-                        </Option>
-                        <Option value="Medium" label="Medium">
-                          Medium
-                          <Option.Meta>Recommended</Option.Meta>
-                        </Option>
-                        <Option value="High" label="High">
-                          High
-                        </Option>
-                      </Combobox>
-                    </ComboField>
-
-                    <ComboField>
-                      <ComboField.Label>Risk level</ComboField.Label>
-                      <Combobox
-                        isEditable={false}
-                        selectionValue={formData.risk}
-                        inputValue={formData.risk}
-                        aria-required="true"
-                        onChange={(changes) => {
-                          if (
-                            changes.selectionValue != null &&
-                            typeof changes.selectionValue === 'string'
-                          ) {
-                            setFormData({
-                              ...formData,
-                              risk: changes.selectionValue,
-                            });
-                          }
-                        }}
-                      >
-                        <Option value="Low" label="Low">
-                          Low
-                        </Option>
-                        <Option value="Medium" label="Medium">
-                          Medium
-                          <Option.Meta>Recommended</Option.Meta>
-                        </Option>
-                        <Option value="High" label="High">
-                          High
-                        </Option>
-                      </Combobox>
-                    </ComboField>
-                  </FormRow>
-
-                  <FormSection>
-                    <ComboField>
-                      <ComboField.Label>Impacted assets</ComboField.Label>
-                      <ComboField.Hint>
-                        List the assets impacted by the change request.
-                      </ComboField.Hint>
-                      <Combobox
-                        isAutocomplete
-                        isEditable
-                        isMultiselectable
-                        aria-required="true"
-                        maxTags={3}
-                        inputValue={systemInput}
-                        onChange={handleSystemsChange}
-                      >
-                        {showAddSystem && (
-                          <Option
-                            type="add"
-                            value={trimmedSystemInput}
-                            label={`Add "${trimmedSystemInput}"`}
-                          />
-                        )}
-                        {systemOptions.map((system) => (
-                          <Option
-                            key={system}
-                            value={system}
-                            isSelected={selectedSystems.includes(system)}
-                            isHidden={
-                              trimmedSystemInput.length > 0 &&
-                              !system.toLowerCase().includes(trimmedSystemInput.toLowerCase())
+                  {currentStep === 1 && (
+                    <StepContent>
+                      <FormSection>
+                        <Field>
+                          <Label>Title</Label>
+                          <Input
+                            required
+                            value={formData.subject}
+                            onChange={(e) => {
+                              setFormData({
+                                ...formData,
+                                subject: e.target.value,
+                              });
+                              if (basicsErrors.subject)
+                                setBasicsErrors((p) => ({
+                                  ...p,
+                                  subject: false,
+                                }));
+                            }}
+                            aria-required="true"
+                            validation={
+                              basicsErrors.subject ? "error" : undefined
                             }
                           />
-                        ))}
-                      </Combobox>
-                    </ComboField>
-                  </FormSection>
-              </StepContent>
-            )}
+                          {basicsErrors.subject && (
+                            <Message validation="error">Enter a title</Message>
+                          )}
+                        </Field>
+                      </FormSection>
+
+                      <FormSection>
+                        <Field>
+                          <Label>Description</Label>
+                          <Hint>Share what is changing and why.</Hint>
+                          <Textarea
+                            required
+                            value={formData.description}
+                            onChange={(e) => {
+                              setFormData({
+                                ...formData,
+                                description: e.target.value,
+                              });
+                              if (basicsErrors.description)
+                                setBasicsErrors((p) => ({
+                                  ...p,
+                                  description: false,
+                                }));
+                            }}
+                            rows={6}
+                            aria-required="true"
+                            validation={
+                              basicsErrors.description ? "error" : undefined
+                            }
+                          />
+                          {basicsErrors.description && (
+                            <Message validation="error">
+                              Enter a description
+                            </Message>
+                          )}
+                        </Field>
+                      </FormSection>
+
+                      <FormSection
+                        style={{ marginBottom: DEFAULT_THEME.space.xs }}
+                      >
+                        <Field>
+                          <Label>Change type</Label>
+                          <ReadOnlyFieldValue>
+                            <TypeDot
+                              $color={changeTypeColor(selectedChangeType)}
+                            />
+                            {selectedChangeType}
+                          </ReadOnlyFieldValue>
+                        </Field>
+                      </FormSection>
+
+                      <FormRow>
+                        <ComboField>
+                          <ComboField.Label>Priority</ComboField.Label>
+                          <Combobox
+                            isEditable={false}
+                            selectionValue={formData.priority}
+                            inputValue={formData.priority}
+                            onChange={(changes) => {
+                              if (
+                                changes.selectionValue != null &&
+                                typeof changes.selectionValue === "string"
+                              ) {
+                                setFormData({
+                                  ...formData,
+                                  priority: changes.selectionValue,
+                                });
+                              }
+                            }}
+                          >
+                            <Option value="Low" label="Low">
+                              Low
+                            </Option>
+                            <Option value="Medium" label="Medium">
+                              Medium
+                              <Option.Meta>Recommended</Option.Meta>
+                            </Option>
+                            <Option value="High" label="High">
+                              High
+                            </Option>
+                          </Combobox>
+                        </ComboField>
+
+                        <ComboField>
+                          <ComboField.Label>Risk level</ComboField.Label>
+                          <Combobox
+                            isEditable={false}
+                            selectionValue={formData.risk}
+                            inputValue={formData.risk}
+                            aria-required="true"
+                            onChange={(changes) => {
+                              if (
+                                changes.selectionValue != null &&
+                                typeof changes.selectionValue === "string"
+                              ) {
+                                setFormData({
+                                  ...formData,
+                                  risk: changes.selectionValue,
+                                });
+                              }
+                            }}
+                          >
+                            <Option value="Low" label="Low">
+                              Low
+                            </Option>
+                            <Option value="Medium" label="Medium">
+                              Medium
+                              <Option.Meta>Recommended</Option.Meta>
+                            </Option>
+                            <Option value="High" label="High">
+                              High
+                            </Option>
+                          </Combobox>
+                        </ComboField>
+                      </FormRow>
+
+                      <FormSection>
+                        <ComboField>
+                          <ComboField.Label>Impacted assets</ComboField.Label>
+                          <ComboField.Hint>
+                            List the assets impacted by the change request.
+                          </ComboField.Hint>
+                          <FitTagContainer labels={selectedSystems}>
+                            {(maxTags) => (
+                              <Combobox
+                                isAutocomplete
+                                isEditable
+                                isMultiselectable
+                                aria-required="true"
+                                maxTags={maxTags}
+                                inputValue={systemInput}
+                                onChange={handleSystemsChange}
+                              >
+                                {showAddSystem && (
+                                  <Option
+                                    type="add"
+                                    value={trimmedSystemInput}
+                                    label={`Add "${trimmedSystemInput}"`}
+                                  />
+                                )}
+                                {systemOptions.map((system) => (
+                                  <Option
+                                    key={system}
+                                    value={system}
+                                    isSelected={selectedSystems.includes(
+                                      system,
+                                    )}
+                                    isHidden={
+                                      trimmedSystemInput.length > 0 &&
+                                      !system
+                                        .toLowerCase()
+                                        .includes(
+                                          trimmedSystemInput.toLowerCase(),
+                                        )
+                                    }
+                                  />
+                                ))}
+                              </Combobox>
+                            )}
+                          </FitTagContainer>
+                        </ComboField>
+                      </FormSection>
+                    </StepContent>
+                  )}
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
                 <Stepper.Label>Schedule</Stepper.Label>
                 <Stepper.Content>
-            {currentStep === 2 && (
-              <>
-                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
-                    Select a suggested time, or set a custom start and end time
-                  </Hint>
-                  {changeType !== 'emergency' && (
-                    <FormSection style={{ marginBottom: DEFAULT_THEME.space.lg }}>
-                      <Field style={{ marginBottom: DEFAULT_THEME.space.xs }}>
-                        <Label>Recommended</Label>
-                      </Field>
-                      <ScheduleChipRow>
-                        {recommendations.map((rec) => (
-                          <ToggleButton
-                            key={rec.id}
-                            size="medium"
-                            isPressed={schedulingWindow === rec.id}
-                            onClick={() => {
-                              setSchedulingWindow(rec.id);
+                  {currentStep === 2 && (
+                    <>
+                      <Hint
+                        style={{
+                          display: "block",
+                          marginBottom: DEFAULT_THEME.space.base * 4,
+                        }}
+                      >
+                        Select a suggested time, or set a custom start and end
+                        time
+                      </Hint>
+                      {changeType !== "emergency" && (
+                        <FormSection
+                          style={{ marginBottom: DEFAULT_THEME.space.lg }}
+                        >
+                          <Field
+                            style={{ marginBottom: DEFAULT_THEME.space.xs }}
+                          >
+                            <Label>Recommended</Label>
+                          </Field>
+                          <ScheduleChipRow>
+                            {recommendations.map((rec) => (
+                              <ToggleButton
+                                key={rec.id}
+                                size="medium"
+                                isPressed={schedulingWindow === rec.id}
+                                onClick={() => {
+                                  setSchedulingWindow(rec.id);
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    plannedStart: toLocalInput(rec.start),
+                                    plannedEnd: toLocalInput(rec.end),
+                                  }));
+                                }}
+                              >
+                                {formatWindowChip(rec.start, rec.end)}
+                                {rec.conflict && (
+                                  <ScheduleChipEndIcon>
+                                    <TriangleExclamationFillIcon />
+                                  </ScheduleChipEndIcon>
+                                )}
+                              </ToggleButton>
+                            ))}
+                          </ScheduleChipRow>
+                        </FormSection>
+                      )}
+
+                      <ScheduleTimelinePreview>
+                        <ScheduleWindowTimeline
+                          variant={scheduleConflict ? "conflict" : "others"}
+                          ticks={scheduleTimelineTicks}
+                          showHeadline={false}
+                          showConflictAlert={false}
+                        />
+                      </ScheduleTimelinePreview>
+
+                      <FormSection
+                        style={{ marginBottom: DEFAULT_THEME.space.lg }}
+                      >
+                        <TwoColRow>
+                          <DateTimeField
+                            label="Start"
+                            value={formData.plannedStart}
+                            minValue={today}
+                            onChange={(v) => {
+                              // A manual edit means this is no longer a preset window.
+                              setSchedulingWindow("");
                               setFormData((prev) => ({
                                 ...prev,
-                                plannedStart: toLocalInput(rec.start),
-                                plannedEnd: toLocalInput(rec.end),
+                                plannedStart: v,
                               }));
                             }}
-                          >
-                            {formatWindowChip(rec.start, rec.end)}
-                            {rec.conflict && (
-                              <ScheduleChipEndIcon>
-                                <TriangleExclamationFillIcon />
-                              </ScheduleChipEndIcon>
-                            )}
-                          </ToggleButton>
-                        ))}
-                      </ScheduleChipRow>
-                    </FormSection>
-                  )}
-
-                  <FormSection style={{ marginBottom: DEFAULT_THEME.space.lg }}>
-                    <TwoColRow>
-                      <DateTimeField
-                        label="Start"
-                        value={formData.plannedStart}
-                        minValue={today}
-                        onChange={(v) => {
-                          // A manual edit means this is no longer a preset window.
-                          setSchedulingWindow('');
-                          setFormData((prev) => ({ ...prev, plannedStart: v }));
-                        }}
-                      />
-                      <DateTimeField
-                        label="End"
-                        value={formData.plannedEnd}
-                        minValue={today}
-                        onChange={(v) => {
-                          setSchedulingWindow('');
-                          setFormData((prev) => ({ ...prev, plannedEnd: v }));
-                        }}
-                      />
-                    </TwoColRow>
-                  </FormSection>
-
-                  {scheduleConflict && (
-                    <Alert
-                      type="warning"
-                      style={{ marginBottom: DEFAULT_THEME.space.lg }}
-                    >
-                      <Alert.Title>Scheduling conflict</Alert.Title>
-                      The selected time conflicts with another scheduled change or window. Select a different time or adjust the planned start and end.
-                      <div style={{ marginTop: DEFAULT_THEME.space.base * 3 }}>
-                        <Button
-                          isLink
-                          aria-label="Calendar (opens in a new tab)"
-                          onClick={() =>
-                            window.open(
-                              `${window.location.pathname}?view=calendar`,
-                              '_blank',
-                              'noopener,noreferrer',
-                            )
-                          }
-                        >
-                          Calendar
-                          <Button.EndIcon
-                            style={{
-                              width: DEFAULT_THEME.iconSizes.md,
-                              height: DEFAULT_THEME.iconSizes.md,
+                          />
+                          <DateTimeField
+                            label="End"
+                            value={formData.plannedEnd}
+                            minValue={today}
+                            onChange={(v) => {
+                              setSchedulingWindow("");
+                              setFormData((prev) => ({
+                                ...prev,
+                                plannedEnd: v,
+                              }));
                             }}
-                          >
-                            <NewWindowIcon />
-                          </Button.EndIcon>
-                        </Button>
-                      </div>
-                    </Alert>
-                  )}
+                          />
+                        </TwoColRow>
+                      </FormSection>
 
-                  <FormSection style={{ marginBottom: 16 }}>
-                    <div style={{ maxWidth: 280 }}>
-                      <DurationField
-                        start={formData.plannedStart}
-                        onChange={(end) => {
-                          // Resizing the window is a manual edit, so it no
-                          // longer matches a recommended slot.
-                          setSchedulingWindow('');
-                          setFormData((prev) => ({ ...prev, plannedEnd: end }));
-                        }}
-                      />
-                    </div>
-                  </FormSection>
-              </>
-            )}
+                      {scheduleConflict && (
+                        <Alert
+                          type="warning"
+                          style={{ marginBottom: DEFAULT_THEME.space.lg }}
+                        >
+                          <Alert.Title>Scheduling conflict</Alert.Title>
+                          The selected time conflicts with another scheduled
+                          change or window. Select a different time or adjust
+                          the planned start and end.
+                          <div
+                            style={{ marginTop: DEFAULT_THEME.space.base * 3 }}
+                          >
+                            <Button
+                              isLink
+                              aria-label="Calendar (opens in a new tab)"
+                              onClick={() =>
+                                window.open(
+                                  `${window.location.pathname}?view=calendar`,
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                )
+                              }
+                            >
+                              Calendar
+                              <Button.EndIcon
+                                style={{
+                                  width: DEFAULT_THEME.iconSizes.md,
+                                  height: DEFAULT_THEME.iconSizes.md,
+                                }}
+                              >
+                                <NewWindowIcon />
+                              </Button.EndIcon>
+                            </Button>
+                          </div>
+                        </Alert>
+                      )}
+
+                      <FormSection style={{ marginBottom: 16 }}>
+                        <div style={{ maxWidth: 280 }}>
+                          <DurationField
+                            start={formData.plannedStart}
+                            onChange={(end) => {
+                              // Resizing the window is a manual edit, so it no
+                              // longer matches a recommended slot.
+                              setSchedulingWindow("");
+                              setFormData((prev) => ({
+                                ...prev,
+                                plannedEnd: end,
+                              }));
+                            }}
+                          />
+                        </div>
+                      </FormSection>
+                    </>
+                  )}
                 </Stepper.Content>
               </Stepper.Step>
               <Stepper.Step>
                 <Stepper.Label>Approvals</Stepper.Label>
                 <Stepper.Content>
-            {currentStep === 3 && (
-              <StepContent>
-                  <Hint style={{ display: 'block', marginBottom: DEFAULT_THEME.space.base * 4 }}>
-                    Request the approvals this change needs. You can update them later.
-                  </Hint>
-
-                  <FormSection style={{ marginBottom: 16 }}>
-                    <ComboField>
-                      <ComboField.Label>Approvers</ComboField.Label>
-                      <ComboField.Hint>Those who approve or deny the request.</ComboField.Hint>
-                      <div ref={approverWrapRef} style={{ minWidth: 0 }}>
-                      <ApproverCombobox
-                        isAutocomplete
-                        isMultiselectable
-                        maxTags={approverMaxTags}
-                        placeholder={
-                          approvalApprovers.length > 0 ? undefined : 'Search users and groups'
-                        }
-                        onChange={(changes) => {
-                          if (changes.selectionValue !== undefined) {
-                            const v = changes.selectionValue;
-                            setApprovalApprovers(Array.isArray(v) ? v : v ? [v] : []);
-                          }
+                  {currentStep === 3 && (
+                    <StepContent>
+                      <Hint
+                        style={{
+                          display: "block",
+                          marginBottom: DEFAULT_THEME.space.base * 4,
                         }}
                       >
-                        <OptGroup legend="Groups">
-                          {APPROVER_GROUPS.map((group) => (
-                            <Option
-                              key={group}
-                              value={group}
-                              isSelected={approvalApprovers.includes(group)}
-                              icon={<UserGroupIcon />}
-                              tagProps={{
-                                children: (
-                                  <ApproverTagContent name={group} isGroup />
-                                ),
-                              }}
-                            />
-                          ))}
-                        </OptGroup>
-                        <OptGroup legend="Users">
-                          {APPROVER_USERS.map((user) => (
-                            <Option
-                              key={user}
-                              value={user}
-                              isSelected={approvalApprovers.includes(user)}
-                              icon={<UserIcon />}
-                              tagProps={{
-                                children: <ApproverTagContent name={user} />,
-                              }}
-                            />
-                          ))}
-                        </OptGroup>
-                      </ApproverCombobox>
-                      </div>
-                    </ComboField>
-                  </FormSection>
+                        Request the approvals this change needs. You can update
+                        them later.
+                      </Hint>
 
-                  <FormSection style={{ marginBottom: 16 }}>
-                    <Field>
-                      <Label>Subject</Label>
-                      <Hint>What you need approved.</Hint>
-                      <Input
-                        value={approvalSubject}
-                        onChange={(e) => setApprovalSubject(e.target.value)}
+                      <ParallelApprovalEditor
+                        onChange={setApprovalEditorDraft}
                       />
-                    </Field>
-                  </FormSection>
-
-                  <FormSection style={{ marginBottom: 16 }}>
-                    <Field>
-                      <Label>Description</Label>
-                      <Hint>The info the approver needs to make a decision.</Hint>
-                      <Textarea
-                        value={approvalDescription}
-                        rows={4}
-                        onChange={(e) => setApprovalDescription(e.target.value)}
-                      />
-                    </Field>
-                  </FormSection>
-              </StepContent>
-            )}
+                    </StepContent>
+                  )}
                 </Stepper.Content>
               </Stepper.Step>
             </Stepper>
@@ -977,42 +1086,42 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
 
       <StickyFooter>
         <FooterInner>
-        <FooterGroup>
-          <Button isBasic onClick={onCancel}>
-            Cancel
-          </Button>
-        </FooterGroup>
-        <FooterGroup>
-          {currentStep > 0 && (
-            <Button isBasic onClick={() => setCurrentStep(currentStep - 1)}>
-              Back
+          <FooterGroup>
+            <Button isBasic onClick={onCancel}>
+              Cancel
             </Button>
-          )}
-          <Button
-            isPrimary
-            onClick={() => {
-              if (currentStep === 1) {
-                // Basics fields are required — surface inline errors instead of blocking Next.
-                const nextErrors = {
-                  subject: !formData.subject.trim(),
-                  description: !formData.description.trim(),
-                };
-                if (nextErrors.subject || nextErrors.description) {
-                  setBasicsErrors(nextErrors);
-                  return;
+          </FooterGroup>
+          <FooterGroup>
+            {currentStep > 0 && (
+              <Button isBasic onClick={() => setCurrentStep(currentStep - 1)}>
+                Back
+              </Button>
+            )}
+            <Button
+              isPrimary
+              onClick={() => {
+                if (currentStep === 1) {
+                  // Basics fields are required — surface inline errors instead of blocking Next.
+                  const nextErrors = {
+                    subject: !formData.subject.trim(),
+                    description: !formData.description.trim(),
+                  };
+                  if (nextErrors.subject || nextErrors.description) {
+                    setBasicsErrors(nextErrors);
+                    return;
+                  }
+                  setBasicsErrors({});
+                  setCurrentStep(currentStep + 1);
+                } else if (isLastStep) {
+                  handleSubmit();
+                } else {
+                  setCurrentStep(currentStep + 1);
                 }
-                setBasicsErrors({});
-                setCurrentStep(currentStep + 1);
-              } else if (isLastStep) {
-                handleSubmit();
-              } else {
-                setCurrentStep(currentStep + 1);
-              }
-            }}
-          >
-            {isLastStep ? 'Create draft' : 'Next'}
-          </Button>
-        </FooterGroup>
+              }}
+            >
+              {isLastStep ? "Create draft" : "Next"}
+            </Button>
+          </FooterGroup>
         </FooterInner>
       </StickyFooter>
     </Container>

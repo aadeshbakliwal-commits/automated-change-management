@@ -242,7 +242,11 @@ export function ApprovalRequestWidget({
   onLayoutChange?: (layout: ApprovalRequestWidgetLayout) => void;
   onEdit?: () => void;
 }) {
-  const allApprovers = [...approvalDraft.approvers, ...APPROVAL_STEP_TWO];
+  const approvalSteps = approvalDraft.steps?.map((step) => step.approvers) ?? [
+    approvalDraft.approvers,
+    APPROVAL_STEP_TWO,
+  ];
+  const allApprovers = approvalSteps.flat();
 
   return (
     <ClickableWidget
@@ -274,16 +278,14 @@ export function ApprovalRequestWidget({
         )}
       </SummaryHeader>
 
-      {layout === "stepped" ? (
+      {layout === "stepped" && approvalSteps.length > 1 ? (
         <>
-          <InfoRow>
-            <InfoLabel>Step 1</InfoLabel>
-            <InfoValue>{renderApprovers(approvalDraft.approvers)}</InfoValue>
-          </InfoRow>
-          <InfoRow>
-            <InfoLabel>Step 2</InfoLabel>
-            <InfoValue>{renderApprovers(APPROVAL_STEP_TWO)}</InfoValue>
-          </InfoRow>
+          {approvalSteps.map((approvers, index) => (
+            <InfoRow key={index}>
+              <InfoLabel>Step {index + 1}</InfoLabel>
+              <InfoValue>{renderApprovers(approvers)}</InfoValue>
+            </InfoRow>
+          ))}
         </>
       ) : (
         <InfoRow>
@@ -317,6 +319,7 @@ export function ApprovalRequestsWidget({
   onSelectApproval,
   subject,
   description,
+  stepApproverNames,
 }: {
   layout: ApprovalRequestsWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestsWidgetLayout) => void;
@@ -324,6 +327,7 @@ export function ApprovalRequestsWidget({
   onSelectApproval?: (approvalId: string) => void;
   subject?: string;
   description?: string;
+  stepApproverNames?: string[][];
 }) {
   return (
     <ClickableWidget
@@ -346,6 +350,7 @@ export function ApprovalRequestsWidget({
         onViewAll={onViewAll}
         onSelectApproval={onSelectApproval}
         layout={layout}
+        stepApproverNames={stepApproverNames}
       />
     </ClickableWidget>
   );
