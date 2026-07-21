@@ -10,6 +10,8 @@ import {
   PALETTE,
   getColor,
   Button,
+  SplitButton,
+  ChevronButton,
   Anchor,
   IconButton,
   Breadcrumb,
@@ -21,13 +23,18 @@ import {
   Field,
   MediaInput,
   Modal,
+  Well,
+  FileUpload,
+  File as FileComponent,
 } from '@zendesk-ui/react-components';
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import DocumentSearchIcon from '@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react';
+import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import RiskPill from '../RiskPill';
-import { usePlaybookDraft } from './playbookDraftStore';
+import { usePlaybookDraft, resetPlaybookDraft } from './playbookDraftStore';
 
 const { TabList, Tab } = Tabs;
 
@@ -59,7 +66,7 @@ const PageHeaderWithActions = styled.div`
 
 const PageTitleSection = styled.div``;
 
-const NewPlaybookButton = styled(Button)`
+const NewPlaybookSplit = styled(SplitButton)`
   flex-shrink: 0;
   white-space: nowrap;
 `;
@@ -159,6 +166,68 @@ const SearchLabel = styled(MD)`
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   margin: 0 0 8px 0;
+`;
+
+// ── "Create new playbook manually" modal ──────────────────────────────────────
+const ManualModalDescription = styled(MD)`
+  color: ${PALETTE.grey[800]};
+  margin: 0 0 20px 0;
+`;
+
+// Step 1: download the template. Mirrors the Admin Center document-row pattern
+// (ChangeManagementLanding version-history item): Well row + icon tile + basic
+// download button.
+const DownloadRow = styled(Well)`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 8px;
+`;
+
+const DownloadRowIcon = styled.div`
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${PALETTE.grey[200]};
+  border-radius: 4px;
+  color: ${PALETTE.grey[600]};
+  flex-shrink: 0;
+`;
+
+const DownloadRowText = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const DownloadRowTitle = styled(MD)`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin: 0 0 4px 0;
+`;
+
+const DownloadRowHint = styled(SM)`
+  color: ${PALETTE.grey[700]};
+  margin: 0;
+`;
+
+const ManualFileUpload = styled(FileUpload)`
+  cursor: pointer;
+  margin-top: 8px;
+
+  input[type='file'] {
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    z-index: -1;
+  }
 `;
 
 const TabsRow = styled.div`
@@ -543,6 +612,51 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const [playbookToDeactivate, setPlaybookToDeactivate] = useState<Playbook | null>(null);
   const [playbookToActivate, setPlaybookToActivate] = useState<Playbook | null>(null);
 
+  // Manual creation modal — download template, then upload the filled playbook.
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [manualFile, setManualFile] = useState<File | null>(null);
+
+  // Split button: primary action starts the Admin copilot AI flow (the older
+  // describe-then-generate flow); the dropdown opens manual creation.
+  const handleCreateWithAI = () => {
+    if (copilotMessageHandler) {
+      copilotMessageHandler.openCopilot();
+      copilotMessageHandler.sendMessage('Create new playbook');
+    }
+  };
+
+  const handleCreateManually = () => {
+    setManualFile(null);
+    setShowManualModal(true);
+  };
+
+  const handleCloseManualModal = () => {
+    setShowManualModal(false);
+    setManualFile(null);
+  };
+
+  const handleDownloadTemplate = () => {
+    // Prototype: no real file — just acknowledge the download intent.
+    console.log('Download playbook template');
+  };
+
+  const handleManualFileSelect = (files: File[]) => {
+    if (files.length > 0) setManualFile(files[0]);
+  };
+
+  const handleManualFileClick = () => {
+    // Prototype: seed a mock file so the flow can proceed without a real picker.
+    setManualFile(new File(['mock content'], 'Change_Playbook.xlsx', { type: 'application/vnd.ms-excel' }));
+  };
+
+  const handleManualUploadConfirm = () => {
+    if (!manualFile) return;
+    handleCloseManualModal();
+    // Open the newly created playbook (CHG-DB-001) in its draft state.
+    resetPlaybookDraft();
+    navigate('/admin/change-process/templates/CHG-DB-001');
+  };
+
   const handleMenuSelect = (value: string, playbook: Playbook) => {
     switch (value) {
       case 'view':
@@ -622,14 +736,22 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             Learn about Change playbooks
           </LearnMoreLink>
         </PageTitleSection>
-        <NewPlaybookButton
-          isPrimary
-          onClick={() => {
-            copilotMessageHandler?.sendMessage('Create new playbook');
-          }}
-        >
-          Create new playbook
-        </NewPlaybookButton>
+        <NewPlaybookSplit>
+          <Button isPrimary onClick={handleCreateWithAI}>
+            Create playbook with AI
+          </Button>
+          <Menu
+            button={props => (
+              <ChevronButton {...props} isPrimary aria-label="More create options" />
+            )}
+            placement="bottom-end"
+            onChange={(changes: { value?: string }) => {
+              if (changes.value === 'manual') handleCreateManually();
+            }}
+          >
+            <Item value="manual">Create playbook manually</Item>
+          </Menu>
+        </NewPlaybookSplit>
       </PageHeaderWithActions>
 
       <SearchSection>
@@ -786,6 +908,66 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </Card>
       </PageContentSection>
       </ContentInner>
+
+      {showManualModal && (
+        <Modal onClose={handleCloseManualModal}>
+          <Modal.Header>Create new playbook manually</Modal.Header>
+          <Modal.Body>
+            <ManualModalDescription>
+              Download the playbook template, fill in your change details, then upload it to create the playbook.
+            </ManualModalDescription>
+
+            <Field style={{ marginBottom: 24 }}>
+              <Field.Label>Download playbook</Field.Label>
+              <DownloadRow>
+                <DownloadRowIcon>
+                  <FileDocumentIcon />
+                </DownloadRowIcon>
+                <DownloadRowText>
+                  <DownloadRowTitle>Change playbook template</DownloadRowTitle>
+                  <DownloadRowHint>Excel template with all required fields</DownloadRowHint>
+                </DownloadRowText>
+                <Button isBasic size="small" onClick={handleDownloadTemplate}>
+                  <Button.StartIcon><DownloadIcon /></Button.StartIcon>
+                  Download
+                </Button>
+              </DownloadRow>
+            </Field>
+
+            <Field>
+              <Field.Label>Upload playbook</Field.Label>
+              {!manualFile ? (
+                <ManualFileUpload onClick={handleManualFileClick}>
+                  Select a file or drag and drop here
+                  <input
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    onChange={(e) => handleManualFileSelect(Array.from(e.target.files || []))}
+                  />
+                </ManualFileUpload>
+              ) : (
+                <FileComponent type="document">
+                  {manualFile.name}
+                  <FileComponent.Delete aria-label="Remove file" onClick={() => setManualFile(null)} />
+                </FileComponent>
+              )}
+            </Field>
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.FooterItem>
+              <Button isBasic onClick={handleCloseManualModal}>
+                Cancel
+              </Button>
+            </Modal.FooterItem>
+            <Modal.FooterItem>
+              <Button isPrimary disabled={!manualFile} onClick={handleManualUploadConfirm}>
+                Create playbook
+              </Button>
+            </Modal.FooterItem>
+          </Modal.Footer>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
 
       {playbookToDeactivate && (
         <Modal onClose={() => setPlaybookToDeactivate(null)}>

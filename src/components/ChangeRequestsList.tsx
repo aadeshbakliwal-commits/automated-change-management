@@ -25,6 +25,8 @@ import ChangeRequestCalendarView from './ChangeRequestCalendarView';
 import { getStageTagColors } from './stageColors';
 import RiskPill from './RiskPill';
 import CalendarIconSvg from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+import InboxIcon from '@zendesk-ui/assets/icons/20px/inbox-fill.svg?react';
+import MagnifyingGlassIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react';
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react';
@@ -243,6 +245,51 @@ const ResultsCount = styled(MD)`
   margin-top: ${(p) => p.theme.space.base * 4}px;
   margin-bottom: ${(p) => p.theme.space.base * 4}px;
   color: ${PALETTE.grey[700]};
+`;
+
+// Empty state shown in the list when a view/search/filter returns no changes.
+// Centered icon chip + title + description, with an action to recover.
+const EmptyState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: ${(p) => p.theme.space.sm};
+  padding: ${(p) => p.theme.space.base * 20}px ${(p) => p.theme.space.md}px;
+`;
+
+const EmptyIconChip = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: ${(p) => p.theme.borderRadii.full};
+  background: ${(p) => getColor({ theme: p.theme, variable: 'background.subtle' })};
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.subtle' })};
+
+  svg {
+    width: 26px;
+    height: 26px;
+  }
+`;
+
+const EmptyTitle = styled(MD).attrs({ tag: 'p' })`
+  font-weight: 600;
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.default' })};
+  margin: 0;
+`;
+
+const EmptyDescription = styled(MD).attrs({ tag: 'p' })`
+  color: ${(p) => getColor({ theme: p.theme, variable: 'foreground.subtle' })};
+  margin: 0;
+  max-width: 420px;
+`;
+
+const EmptyActions = styled.div`
+  display: flex;
+  gap: ${(p) => p.theme.space.xs};
+  margin-top: ${(p) => p.theme.space.xs};
 `;
 
 const FilterGroupLabel = styled.div`
@@ -788,6 +835,8 @@ const getRiskLevel = (risk: number) => {
 interface ChangeRequestsListProps {
   onSelectRequest: (id: string, subject: string, status?: string) => void;
   onCreateRequest?: () => void;
+  // Renders the list with no data — used to preview the empty state.
+  forceEmpty?: boolean;
 }
 
 export default function ChangeRequestsList(props: ChangeRequestsListProps) {
@@ -798,7 +847,7 @@ export default function ChangeRequestsList(props: ChangeRequestsListProps) {
   );
 }
 
-function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeRequestsListProps) {
+function ChangeRequestsListContent({ onSelectRequest, onCreateRequest, forceEmpty }: ChangeRequestsListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   // A "?view=calendar" query (e.g. the ticket's "Calendar" button opening in a
   // new tab) lands directly on the Change Calendar view.
@@ -810,7 +859,7 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
   const [viewType, setViewType] = useState<'list' | 'calendar'>(
     openToCalendar ? 'calendar' : 'list',
   );
-  const [data] = useState<ChangeRequest[]>(MOCK_DATA);
+  const [data] = useState<ChangeRequest[]>(forceEmpty ? [] : MOCK_DATA);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
@@ -979,6 +1028,47 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
   // Calculate total count for display
   const totalCount = sortedData.length;
 
+  // Whether the user has narrowed the list via search or the filter drawer.
+  // Drives which empty state we show (no results vs. empty view).
+  const hasActiveSearchOrFilters =
+    searchQuery.trim().length > 0 ||
+    appliedTypes.length > 0 ||
+    appliedRiskLevels.length > 0 ||
+    appliedStatuses.length > 0 ||
+    appliedOwners.length > 0 ||
+    appliedRequestors.length > 0 ||
+    appliedTemplates.length > 0 ||
+    Boolean(appliedTitle || appliedChangeId) ||
+    Boolean(appliedDateStart || appliedDateEnd || appliedEndDateStart || appliedEndDateEnd);
+
+  const clearAllFilters = () => {
+    setSearchQuery('');
+    setAppliedTypes([]);
+    setAppliedRiskLevels([]);
+    setAppliedStatuses([]);
+    setAppliedOwners([]);
+    setAppliedRequestors([]);
+    setAppliedTemplates([]);
+    setAppliedTitle('');
+    setAppliedChangeId('');
+    setAppliedDateStart('');
+    setAppliedDateEnd('');
+    setAppliedEndDateStart('');
+    setAppliedEndDateEnd('');
+    setSelectedTypes([]);
+    setSelectedRiskLevels([]);
+    setSelectedStatuses([]);
+    setSelectedOwners([]);
+    setSelectedRequestors([]);
+    setSelectedTemplates([]);
+    setTitleInput('');
+    setChangeIdInput('');
+    setScheduledDateStart('');
+    setScheduledDateEnd('');
+    setPlannedEndStart('');
+    setPlannedEndEnd('');
+  };
+
   // Format "2026-05-15 02:00 UTC" → "May 15, 2026, 2:00 AM UTC"
   const formatScheduled = (scheduled: string) => {
     const match = scheduled.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})\s+UTC$/);
@@ -1057,7 +1147,9 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
             </>
           )}
         </HeaderLeft>
-        {selectedView !== 'calendar' && (
+        {/* Hide the header CTA when the list is empty — the empty state shows its
+            own primary "Create request", and Flora keeps a single primary action. */}
+        {selectedView !== 'calendar' && !(viewType === 'list' && totalCount === 0) && (
           <HeaderRight>
             <Button isPrimary onClick={() => onCreateRequest?.()}>Create request</Button>
           </HeaderRight>
@@ -1243,7 +1335,37 @@ function ChangeRequestsListContent({ onSelectRequest, onCreateRequest }: ChangeR
         <ChangeRequestCalendarView data={filteredData} onSelectRequest={onSelectRequest} />
       )}
 
-      {viewType === 'list' && (
+      {viewType === 'list' && totalCount === 0 && (
+        hasActiveSearchOrFilters ? (
+          <EmptyState>
+            <EmptyIconChip>
+              <MagnifyingGlassIcon />
+            </EmptyIconChip>
+            <EmptyTitle>No change requests found</EmptyTitle>
+            <EmptyDescription>
+              No change requests match your search and filters. Try adjusting or clearing them to see more results.
+            </EmptyDescription>
+            <EmptyActions>
+              <Button onClick={clearAllFilters}>Clear search and filters</Button>
+            </EmptyActions>
+          </EmptyState>
+        ) : (
+          <EmptyState>
+            <EmptyIconChip>
+              <InboxIcon />
+            </EmptyIconChip>
+            <EmptyTitle>No change requests yet</EmptyTitle>
+            <EmptyDescription>
+              There are no change requests in this view. Create a request to start tracking your changes.
+            </EmptyDescription>
+            <EmptyActions>
+              <Button isPrimary onClick={() => onCreateRequest?.()}>Create request</Button>
+            </EmptyActions>
+          </EmptyState>
+        )
+      )}
+
+      {viewType === 'list' && totalCount > 0 && (
         <>
         <Table style={{ marginTop: DEFAULT_THEME.space.xl }}>
         <StyledTableHead isSticky>

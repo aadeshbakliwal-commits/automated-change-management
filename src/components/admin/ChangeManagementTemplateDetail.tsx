@@ -15,6 +15,8 @@ import {
   Table,
   Alert,
   Modal,
+  Field,
+  Checkbox,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
@@ -290,6 +292,12 @@ const FormFieldType = styled(MD)`
   white-space: nowrap;
 `;
 
+// Admin access-control toggle shown under the Approvals header — lets an admin
+// grant agents permission to edit this playbook's approvals.
+const ApprovalAccessToggle = styled.div`
+  margin-bottom: 20px;
+`;
+
 const ApprovalMessageBox = styled.div`
   padding-bottom: 16px;
   margin-bottom: 0;
@@ -377,8 +385,9 @@ const PostColHeader = styled.div`
   margin: 0 0 16px 0;
 `;
 
-// Colored phase badge (Implementation = yellow, Review = teal, Rollback = orange),
-// tinted from the Flora palette.
+// Colored phase badge. Colors are supplied by the shared getStageTagColors()
+// status tokens (Implementation = yellow, Review = kale, Rollback = orange),
+// so the badges stay in sync with status tags elsewhere in the app.
 const PhaseBadge = styled.span<{ $bg: string; $fg: string }>`
   display: inline-flex;
   align-items: center;
@@ -407,14 +416,21 @@ const NumberedItem = styled.div`
   }
 `;
 
-// Dashed circle bullet matching the workspace task list.
+// Solid grey circle with a sequential step number inside.
 const TaskCircle = styled.span`
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   margin-top: 1px;
   border-radius: 50%;
-  border: 1.5px dashed ${PALETTE.grey[500]};
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
 `;
 
 const TaskBody = styled.div`
@@ -425,12 +441,6 @@ const ItemText = styled(MD).attrs({ tag: 'p' })`
   color: ${PALETTE.grey[900]};
   margin: 0;
   line-height: 20px;
-`;
-
-const ItemDesc = styled(SM).attrs({ tag: 'p' })`
-  color: ${PALETTE.grey[700]};
-  margin: 4px 0 0 0;
-  line-height: 18px;
 `;
 
 
@@ -529,6 +539,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [agentsCanEditApprovals, setAgentsCanEditApprovals] = useState(false);
 
   // Extract template ID from URL and look up the matching playbook.
   const urlParts = location.pathname.split('/');
@@ -727,6 +738,22 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <SectionTitle>Approvals</SectionTitle>
         <SectionDesc>Who must approve before implementation.</SectionDesc>
       </SectionHeader>
+      {/* Agent access toggle only applies when the playbook has approvals to edit. */}
+      {!noApprovalsRequired && (
+        <ApprovalAccessToggle>
+          <Field>
+            <Checkbox
+              checked={agentsCanEditApprovals}
+              onChange={(e) => setAgentsCanEditApprovals(e.target.checked)}
+            >
+              <Field.Label>Turn on access for agents to edit approvals</Field.Label>
+              <Field.Hint>
+                Control whether agents can edit the approvals on this playbook. When turned off, only admins can manage approvals.
+              </Field.Hint>
+            </Checkbox>
+          </Field>
+        </ApprovalAccessToggle>
+      )}
       {noApprovalsRequired ? (
         <Alert type="info">
           <Alert.Title>No approvals required</Alert.Title>
@@ -774,10 +801,9 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             </PostColHeader>
             {phase.tasks.map((task, index) => (
               <NumberedItem key={index}>
-                <TaskCircle />
+                <TaskCircle>{index + 1}</TaskCircle>
                 <TaskBody>
                   <ItemText>{task.title}</ItemText>
-                  <ItemDesc>{task.description}</ItemDesc>
                 </TaskBody>
               </NumberedItem>
             ))}
