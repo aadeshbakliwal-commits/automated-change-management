@@ -9,44 +9,23 @@ export interface DraftPhaseTask {
 export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
   Implementation: [
     {
-      title: "Verify gateway health and backup configuration",
+      title: "Create identity record in Okta",
       description:
-        "Confirm the high-availability pair is healthy, the running configuration is backed up, and the rollback image is available.",
+        "Provision the user's account in Okta as the source of identity.",
     },
     {
-      title: "Upgrade the standby VPN gateway",
+      title: "Assign requested AD/Okta group membership",
       description:
-        "Install the approved firmware on the standby gateway and wait for it to rejoin the high-availability pair.",
+        "Add the user to the Active Directory and Okta groups approved in the request.",
     },
     {
-      title: "Validate the upgraded standby gateway",
+      title: "Trigger downstream sync to Google Workspace and SaaS apps",
       description:
-        "Check firmware integrity, tunnel status, routing, authentication, CPU, and memory.",
+        "Push the new identity and group membership to Google Workspace and connected SaaS apps.",
     },
     {
-      title: "Fail traffic over to the upgraded gateway",
-      description:
-        "Move production VPN traffic to the upgraded gateway and confirm sessions reconnect.",
-    },
-    {
-      title: "Approve the second gateway upgrade",
-      description:
-        "Review the failover results and confirm the change can continue.",
-    },
-    {
-      title: "Upgrade the former active gateway",
-      description:
-        "Install the firmware, restore the high-availability pair, and confirm configuration synchronization.",
-    },
-    {
-      title: "Monitor VPN service health",
-      description:
-        "Track active sessions, tunnel failures, authentication errors, latency, and packet loss throughout the change.",
-    },
-    {
-      title: "Update the change record",
-      description:
-        "Record timestamps, test results, incidents, and rollback decisions as the work progresses.",
+      title: "Notify requester with access summary",
+      description: "Send the requester a summary of the access that was granted.",
     },
   ],
   Review: [

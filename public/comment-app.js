@@ -176,13 +176,13 @@
   // capture useful row/entity keys, but deliberately ignore transient inspector
   // attributes such as data-cursor-element-id.
   var STABLE_ATTRS = [
-    'data-dc-id', 'data-testid', 'data-test-id', 'data-cy', 'data-id',
+    'data-dc-id', 'data-dc-view', 'data-testid', 'data-test-id', 'data-cy', 'data-id',
     'data-key', 'data-row-key', 'data-item-id', 'data-entity-id',
     'data-garden-id', 'name', 'aria-label', 'aria-labelledby', 'href',
     'placeholder', 'alt', 'title', 'for', 'value', 'type', 'role'
   ];
   var STRONG_ATTRS = {
-    id: 1, 'data-dc-id': 1, 'data-testid': 1, 'data-test-id': 1,
+    id: 1, 'data-dc-id': 1, 'data-dc-view': 1, 'data-testid': 1, 'data-test-id': 1,
     'data-cy': 1, 'data-id': 1, 'data-key': 1, 'data-row-key': 1,
     'data-item-id': 1, 'data-entity-id': 1, name: 1, 'aria-label': 1,
     href: 1, placeholder: 1, alt: 1, 'for': 1
@@ -314,6 +314,39 @@
     }
     return false;
   }
+  function isScrollContainer(node) {
+    if (!node || node === document.body || node === document.documentElement) return false;
+    try {
+      var cs = getComputedStyle(node);
+      var scrollX = /^(?:auto|scroll|overlay)$/.test(cs.overflowX) &&
+        node.scrollWidth > node.clientWidth;
+      var scrollY = /^(?:auto|scroll|overlay)$/.test(cs.overflowY) &&
+        node.scrollHeight > node.clientHeight;
+      return scrollX || scrollY;
+    } catch (e) { return false; }
+  }
+  function nearestScrollContainer(node) {
+    var n = composedParent(node), depth = 0;
+    while (n && depth++ < 30 && n !== document.body && n !== document.documentElement) {
+      if (isScrollContainer(n)) return n;
+      n = composedParent(n);
+    }
+    return null;
+  }
+  function captureScrollContext(node, clientX, clientY) {
+    var scroller = nearestScrollContainer(node);
+    if (!scroller) return null;
+    var r = scroller.getBoundingClientRect();
+    return {
+      selector: cssPath(scroller),
+      stableSelector: stableToken(scroller),
+      tag: scroller.tagName ? scroller.tagName.toLowerCase() : null,
+      attrs: captureAttrs(scroller),
+      inShadow: queryRoot(scroller) !== document,
+      contentX: clientX - r.left - scroller.clientLeft + scroller.scrollLeft,
+      contentY: clientY - r.top - scroller.clientTop + scroller.scrollTop
+    };
+  }
   function chooseAnchorNode(node) {
     if (node && node.nodeType === 3) node = node.parentElement;
     if (!(node instanceof Element) || isCommentNode(node)) return document.body || document.documentElement;
@@ -366,7 +399,8 @@
       pageRelX: pageX / (document.documentElement.scrollWidth || 1),
       pageRelY: pageY / (document.documentElement.scrollHeight || 1),
       viewportRelX: clientX / (window.innerWidth || 1),
-      viewportRelY: clientY / (window.innerHeight || 1)
+      viewportRelY: clientY / (window.innerHeight || 1),
+      scrollContext: captureScrollContext(node, clientX, clientY)
     };
   }
 
@@ -381,8 +415,34 @@
         (a.pageRelY != null ? a.pageRelY : 0.5) * (document.documentElement.scrollHeight || 1)
     };
   }
+  function scrollContextPosition(a) {
+    var c = a && a.scrollContext;
+    if (!c || !Number.isFinite(c.contentX) || !Number.isFinite(c.contentY)) return null;
+    var scroller = findBestNode(c, false);
+    if (!scroller) return null;
+    var r = scroller.getBoundingClientRect();
+    var clientX = r.left + scroller.clientLeft + c.contentX - scroller.scrollLeft;
+    var clientY = r.top + scroller.clientTop + c.contentY - scroller.scrollTop;
+    var left = r.left + scroller.clientLeft;
+    var top = r.top + scroller.clientTop;
+    var right = left + scroller.clientWidth;
+    var bottom = top + scroller.clientHeight;
+    return {
+      x: clientX,
+      y: clientY,
+      found: false,
+      fallback: true,
+      visible: clientX >= left && clientX <= right && clientY >= top && clientY <= bottom &&
+        pointIsVisible(scroller, clientX, clientY),
+      node: null,
+      scrollNode: scroller,
+      source: 'scroll'
+    };
+  }
   function fallbackPosition(a) {
-    if (!a) return { x: 0, y: 0, found: false, fallback: true, visible: false, node: null };
+    if (!a) return { x: 0, y: 0, found: false, fallback: true, visible: false, node: null, source: 'saved' };
+    var scrollPos = scrollContextPosition(a);
+    if (scrollPos) return scrollPos;
     var clientX, clientY;
     var hasViewportPoint = !!(a.fixed &&
       Number.isFinite(a.viewportRelX) && Number.isFinite(a.viewportRelY));
@@ -397,17 +457,20 @@
       clientY = exp.y - window.scrollY;
     }
     return {
-      x: clientX + window.scrollX,
-      y: clientY + window.scrollY,
+      x: clientX,
+      y: clientY,
       found: false,
       fallback: true,
       visible: !!((hasViewportPoint || hasPagePoint) &&
         clientX >= 0 && clientY >= 0 &&
         clientX <= window.innerWidth && clientY <= window.innerHeight),
-      node: null
+      node: null,
+      source: 'saved'
     };
   }
   function expectedPoint(a) {
+    var scrollPos = scrollContextPosition(a);
+    if (scrollPos) return { x: scrollPos.x, y: scrollPos.y, client: true };
     if (a && a.fixed && a.viewportRelX != null && a.viewportRelY != null) {
       return { x: a.viewportRelX * window.innerWidth, y: a.viewportRelY * window.innerHeight, client: true };
     }
@@ -579,16 +642,17 @@
       clientY = r.top + (a.relY != null ? a.relY : 0.5) * r.height;
     }
     return {
-      x: clientX + window.scrollX,
-      y: clientY + window.scrollY,
+      x: clientX,
+      y: clientY,
       found: true,
       visible: pointIsVisible(node, clientX, clientY),
-      node: node
+      node: node,
+      source: 'element'
     };
   }
-  // Returns page coords, whether the element was found, whether its exact anchor
-  // point is currently visible, and the live node. Existing v1 anchors continue
-  // to resolve through selector/attributes/text; v2 adds context and Shadow DOM.
+  // Returns viewport coords, whether the element was found, whether its exact
+  // anchor point is visible, and the live node. Existing v1/v2 anchors continue
+  // to resolve through their document-coordinate fallback.
   function resolveAnchor(a, allowText) {
     if (!a) return fallbackPosition(a);
     if (allowText === undefined) allowText = true;
@@ -1181,11 +1245,23 @@
     var idx = (sig || '').indexOf(' \u2016 ');
     return idx >= 0 ? sig.slice(idx + 3) : (sig || '');
   }
+  function currentViewMarker() {
+    try {
+      var nodes = document.querySelectorAll('[data-dc-view]');
+      for (var i = 0; i < nodes.length; i++) {
+        if (!isRendered(nodes[i])) continue;
+        var value = fullText(nodes[i].getAttribute('data-dc-view')).slice(0, 240);
+        if (value) return value;
+      }
+    } catch (e) {}
+    return '';
+  }
   function currentView() {
     return {
       pathname: location.pathname,
       search: location.search || '',
       hash: routeHash(location.hash),
+      key: currentViewMarker(),
       sig: computeViewSig(),
       heads: viewHeads()
     };
@@ -1193,7 +1269,8 @@
   // String form, used to detect when the *view* (not just the path) changed.
   function currentViewKey() {
     var v = currentView();
-    return normRoute(v.pathname) + '\u0001' + v.search + '\u0001' + v.hash + '\u0001' + v.sig;
+    return normRoute(v.pathname) + '\u0001' + v.search + '\u0001' + v.hash +
+      '\u0001' + v.key + '\u0001' + v.sig;
   }
   function currentAddressKey() {
     return normRoute(location.pathname) + '\u0001' + (location.search || '') + '\u0001' + routeHash(location.hash);
@@ -1202,8 +1279,18 @@
   // inside the existing `anchor` JSON, so neither LocalStore nor SupabaseStore
   // needs a new field/column.
   function threadView(t) { return (t && t.anchor && t.anchor.view) || null; }
+  function onThisViewMarker(t, key) {
+    var v = threadView(t);
+    return !(v && v.key) || v.key === key;
+  }
   function captureView() {
-    return { s: location.search || '', h: routeHash(location.hash), sig: computeViewSig(), heads: viewHeads() };
+    return {
+      s: location.search || '',
+      h: routeHash(location.hash),
+      key: currentViewMarker(),
+      sig: computeViewSig(),
+      heads: viewHeads()
+    };
   }
   // URL-addressable identity is a hard boundary. DOM headings are only a hint:
   // stateful UIs can legitimately change headings while the anchored element
@@ -1215,6 +1302,7 @@
     cv = cv || currentView();
     if (v.s != null && v.s !== cv.search) return false;
     if (v.h != null && v.h !== cv.hash) return false;
+    if (v.key && v.key !== cv.key) return false;
     return true;
   }
   // Does thread `t` belong to the view currently on screen?
@@ -1247,12 +1335,25 @@
     var v = threadView(t);
     if (!v) return true; // legacy comments have route-only context
     cv = cv || currentView();
+    if (v.key) {
+      if (v.key !== cv.key) return false;
+      if (v.sig && cv.sig) return v.sig === cv.sig;
+      if (v.heads && cv.heads && v.heads.length && cv.heads.length) {
+        if (v.heads.length !== cv.heads.length) return false;
+        for (var k = 0; k < v.heads.length; k++) if (v.heads[k] !== cv.heads[k]) return false;
+      }
+      return true;
+    }
     if (v.sig && cv.sig) return v.sig === cv.sig;
     if (v.heads && cv.heads && v.heads.length && cv.heads.length) {
       if (v.heads.length !== cv.heads.length) return false;
       for (var i = 0; i < v.heads.length; i++) if (v.heads[i] !== cv.heads[i]) return false;
+      return true;
     }
-    return true;
+    // A v2 anchor with no usable screen identity came from an older state-only
+    // view (notably the heading-less create wizard). Keep it in the panel rather
+    // than floating its saved point onto every screen sharing this URL.
+    return !(t.anchor && t.anchor.version);
   }
 
   // Re-filter pins when the SPA view changes (no full reload happens, so pins
@@ -1281,20 +1382,20 @@
   function placePin(pin, pos, allowFallback) {
     var show = !!(pos && pos.visible && (pos.found || allowFallback));
     pin.style.display = show ? '' : 'none';
-    pin.dataset.positionSource = pos && pos.found ? 'element' : 'saved';
+    pin.dataset.positionSource = (pos && pos.source) || (pos && pos.found ? 'element' : 'saved');
     if (!pos) return;
-    pin.style.left = (pos.x - window.scrollX) + 'px';
-    pin.style.top = (pos.y - window.scrollY) + 'px';
+    pin.style.left = pos.x + 'px';
+    pin.style.top = pos.y + 'px';
   }
 
   function renderPins() {
     if (S.hidden) { if (S.ui.overlay) S.ui.overlay.innerHTML = ''; return; }
     S.ui.overlay.innerHTML = '';
-    // A different path/query/hash is always excluded. State-only views that
-    // share an address are decided by the stronger signal: whether this exact
-    // anchored element can be resolved on the current screen.
+    // Exclude a different path/query/hash or explicit app view before resolving
+    // DOM anchors, so a generic control on another state-only screen cannot
+    // impersonate the original target.
     var cv = currentView();
-    var list = visibleThreads().filter(function (t) { return onThisAddress(t, cv); });
+    var list = visibleThreads().filter(function (t) { return onThisView(t, cv); });
     list.forEach(function (t, i) {
       var pos = resolveAnchor(t.anchor);
       var pin = el('<button class="dc-pin"></button>');
@@ -1327,10 +1428,17 @@
     if (!S.ui.overlay || S.hidden) return;
     var pins = S.ui.overlay.querySelectorAll('.dc-pin');
     var map = {};
+    var viewMarker = currentViewMarker();
     S.threads.forEach(function (t) { map[t.id] = t; });
     pins.forEach(function (pin) {
       var t = map[pin.dataset.id];
       if (!t) return;
+      // The per-frame path only checks the explicit marker. Full heading-based
+      // view matching is handled by renderPins when the mutation observer fires.
+      if (!onThisViewMarker(t, viewMarker)) {
+        pin.style.display = 'none';
+        return;
+      }
       var a = t.anchor || {};
       // Fast path: the cached element is still live on screen — just re-read its
       // box. This runs every frame so the pin tracks scrolling and layout shifts
@@ -1490,8 +1598,8 @@
     if (!t) return;
     S.activeThreadId = id;
     var pos = resolveAnchor(t.anchor);
-    var x = clientX != null ? clientX : (pos.x - window.scrollX);
-    var y = clientY != null ? clientY : (pos.y - window.scrollY);
+    var x = clientX != null ? clientX : pos.x;
+    var y = clientY != null ? clientY : pos.y;
     renderThreadPopover(t, x, y);
   }
   function renderThreadPopover(t, x, y) {
@@ -1754,9 +1862,41 @@
       renderMe();
       if (S.activeThreadId && S.ui.pop) {
         var t = S.threads.find(function (x) { return x.id === S.activeThreadId; });
-        if (t) { var r = resolveAnchor(t.anchor); renderThreadPopover(t, r.x - window.scrollX, r.y - window.scrollY); }
+        if (t) { var r = resolveAnchor(t.anchor); renderThreadPopover(t, r.x, r.y); }
       }
     }).catch(function (e) { alert('Could not change name: ' + e.message); });
+  }
+
+  function scrollAnchorIntoView(anchor, pos, behavior) {
+    if (pos && pos.node && pos.node.scrollIntoView) {
+      try {
+        pos.node.scrollIntoView({ block: 'center', inline: 'center', behavior: behavior });
+        return;
+      } catch (e) {}
+    }
+    var scroller = pos && pos.scrollNode;
+    var context = anchor && anchor.scrollContext;
+    if (scroller && context) {
+      var left = clamp(context.contentX - scroller.clientWidth / 2, 0,
+        Math.max(0, scroller.scrollWidth - scroller.clientWidth));
+      var top = clamp(context.contentY - scroller.clientHeight / 2, 0,
+        Math.max(0, scroller.scrollHeight - scroller.clientHeight));
+      try {
+        scroller.scrollTo({ left: left, top: top, behavior: behavior });
+        return;
+      } catch (e) {
+        scroller.scrollLeft = left;
+        scroller.scrollTop = top;
+        return;
+      }
+    }
+    if (pos) {
+      window.scrollTo({
+        left: Math.max(0, pos.x + window.scrollX - window.innerWidth / 2),
+        top: Math.max(0, pos.y + window.scrollY - window.innerHeight / 2),
+        behavior: behavior
+      });
+    }
   }
 
   function focusThread(t) {
@@ -1780,10 +1920,10 @@
     }
     closePanel();
     var pos = resolveAnchor(t.anchor);
-    window.scrollTo({ left: 0, top: Math.max(0, pos.y - window.innerHeight / 2), behavior: 'smooth' });
+    scrollAnchorIntoView(t.anchor, pos, 'smooth');
     setTimeout(function () {
       var p = resolveAnchor(t.anchor);
-      openThread(t.id, p.x - window.scrollX, p.y - window.scrollY);
+      openThread(t.id, p.x, p.y);
     }, 320);
   }
 
@@ -1797,10 +1937,10 @@
     var t = S.threads.find(function (x) { return x.id === id; });
     if (!t) return;
     var pos = resolveAnchor(t.anchor);
-    window.scrollTo({ left: 0, top: Math.max(0, pos.y - window.innerHeight / 2), behavior: 'auto' });
+    scrollAnchorIntoView(t.anchor, pos, 'auto');
     setTimeout(function () {
       var p = resolveAnchor(t.anchor);
-      openThread(t.id, p.x - window.scrollX, p.y - window.scrollY);
+      openThread(t.id, p.x, p.y);
     }, 350);
   }
 
@@ -1930,7 +2070,12 @@
     // own deep-link token after a same-document navigation.
     window.addEventListener('hashchange', function () { onRouteMaybeChanged(); openFromHash(); });
     var mo = new MutationObserver(debounce(function () { onRouteMaybeChanged(); scheduleReposition(); }, 200));
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class', 'data-dc-view']
+    });
   }
   function patchHistory() {
     if (history.__dcPatched) return;

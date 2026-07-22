@@ -1,7 +1,7 @@
 import { ToggleIconButton, PALETTE } from "@zendesk-ui/react-components";
 import styled, { css } from "styled-components";
 import DocumentSearchIcon from "@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react";
-import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
+import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-plain-stroke.svg?react";
 import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
 import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 

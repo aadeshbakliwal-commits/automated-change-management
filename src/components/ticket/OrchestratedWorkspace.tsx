@@ -1012,8 +1012,7 @@ interface OrchestratedWorkspaceProps {
   tasks: Task[];
   comments: Comment[];
   onTaskToggle: (taskId: number) => void;
-  // Optional phase preselects the side panel's "View tasks for" dropdown.
-  onOpenTasksPanel: (phase?: string) => void;
+  onOpenTasksPanel: () => void;
   onOpenTasksPanelWithAdd?: () => void;
   onSelectApproval: (approvalId: string) => void;
   onViewApprovalFromComment?: (approvalId: string) => void;
@@ -1134,7 +1133,7 @@ export default function OrchestratedWorkspace({
   // Approval card layout preview — click the card to switch between the
   // sequential stepper and the original flat "single" grid.
   const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
-    "stepped",
+    "single",
   );
 
   // When the comments pane opens, jump to the bottom so the newest comment is
@@ -1154,7 +1153,7 @@ export default function OrchestratedWorkspace({
   );
   // Draft approval card toggles between sequential steps (Step 1 / Step 2) and a
   // single flat list of approvers, like the Tasks card's state toggle.
-  const [draftApprovalStepped, setDraftApprovalStepped] = useState(true);
+  const [draftApprovalStepped, setDraftApprovalStepped] = useState(false);
   // Draft-only Tasks preview: switch the card between "this status" (empty) and a
   // read-only preview of the tasks planned for each later phase.
   // The Schedule tile opens on the scheduling-conflict variation by default (like
@@ -1614,7 +1613,7 @@ export default function OrchestratedWorkspace({
           phase={phase}
           state={tasksPreview}
           onStateChange={setTasksPreview}
-          onViewAll={(selectedPhase) => onOpenTasksPanel(selectedPhase)}
+          onViewAll={onOpenTasksPanel}
           onTaskToggle={onTaskToggle}
         />
       </CardSection>
@@ -2061,10 +2060,7 @@ export default function OrchestratedWorkspace({
                             }
                             onEdit={onOpenApprovals}
                           />
-                          <DraftTaskPlanWidget
-                            onOpenTasks={onOpenTasksPanel}
-                            onViewAll={() => onOpenTasksPanel()}
-                          />
+                          <DraftTaskPlanWidget />
                         </DraftOverviewStack>
                       </CardSection>
                     )}

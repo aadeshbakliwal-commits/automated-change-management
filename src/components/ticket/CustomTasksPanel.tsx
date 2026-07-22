@@ -5,15 +5,11 @@ import {
   Anchor,
   Avatar,
   Button,
-  Combobox,
-  ComboboxField,
   IconButton,
   Item,
   MD,
   Menu,
   Notification,
-  OptGroup,
-  Option,
   PALETTE,
   Separator,
   SM,
@@ -27,11 +23,7 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
-import {
-  DRAFT_PREVIEW_PHASES,
-  DRAFT_TASK_PHASES,
-  TASK_PHASE_ORDER,
-} from "./draftTaskPhases";
+import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
 import {
   AI_TASK_COMPLETION_TOOLTIP,
@@ -39,7 +31,7 @@ import {
   getTaskLinkSummary,
   hasAssignedTasks,
   LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
-  PLANNED_TASK_PREVIEW_TOOLTIP,
+  SEQUENTIAL_TASK_LOCKED_TOOLTIP,
   type TaskAssignment,
   type TaskAssignmentCounts,
   type TaskAssignmentFilter,
@@ -224,11 +216,10 @@ const TasksEmptyAction = styled.div`
   margin-top: 20px;
 `;
 
-const TaskItem = styled.div<{ $isHovered: boolean; $isDragging: boolean }>`
+const TaskItem = styled.div<{ $isHovered: boolean }>`
   position: relative;
   background-color: ${(props) =>
     props.$isHovered ? "rgba(31, 115, 183, 0.08)" : "transparent"};
-  opacity: ${(props) => (props.$isDragging ? 0.4 : 1)};
   cursor: default;
   transition: background-color 0.15s ease;
   padding-bottom: 8px;
@@ -325,39 +316,6 @@ const TaskActions = styled.div<{ $isAbsolute: boolean }>`
 const TaskOptionsMenu = styled(Menu)`
   min-width: 200px !important;
 `;
-
-const GripHandle = styled.div<{ $isDragging: boolean }>`
-  position: absolute;
-  left: 0px;
-  top: 0;
-  bottom: 0;
-  width: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${PALETTE.grey[700]};
-  cursor: ${(props) => (props.$isDragging ? "grabbing" : "grab")};
-  z-index: 1;
-`;
-
-const GripIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="12"
-    height="12"
-    focusable="false"
-    viewBox="0 0 12 12"
-  >
-    <g fill="currentColor">
-      <rect width="2" height="2" x="3" y="1" rx=".5" ry=".5" />
-      <rect width="2" height="2" x="7" y="1" rx=".5" ry=".5" />
-      <rect width="2" height="2" x="3" y="5" rx=".5" ry=".5" />
-      <rect width="2" height="2" x="7" y="5" rx=".5" ry=".5" />
-      <rect width="2" height="2" x="3" y="9" rx=".5" ry=".5" />
-      <rect width="2" height="2" x="7" y="9" rx=".5" ry=".5" />
-    </g>
-  </svg>
-);
 
 const LinkText = styled.span`
   text-decoration: underline;
@@ -464,10 +422,10 @@ interface CustomTasksPanelProps {
   setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
   startAddingTask?: boolean;
   onAddTaskStarted?: () => void;
-  // The change's current status, used to show the current and upcoming phases.
+  // The change's current status, used to show tasks for the active phase.
   currentStage?: string;
-  // Preselects the "View tasks for" dropdown (synced from the in-workspace card).
-  initialPreviewPhase?: string;
+  // Tasks from completed phases appear after the active phase and are read-only.
+  completedTaskPhases?: string[];
   readOnly?: boolean;
   assignmentFilter?: TaskAssignmentFilter;
   assignmentCounts?: TaskAssignmentCounts;
@@ -482,7 +440,7 @@ export default function CustomTasksPanel({
   startAddingTask,
   onAddTaskStarted,
   currentStage,
-  initialPreviewPhase,
+  completedTaskPhases = [],
   readOnly = false,
   assignmentFilter = null,
   assignmentCounts,
@@ -495,15 +453,6 @@ export default function CustomTasksPanel({
       ? "Pending approval"
       : (currentStage ?? "Draft");
   const activeStageKey = currentStage ?? "Draft";
-
-  const [previewPhase, setPreviewPhase] = useState(
-    initialPreviewPhase ?? currentPhaseLabel,
-  );
-
-  // Keep the preview in sync when opened from the in-workspace card's "View all".
-  useEffect(() => {
-    setPreviewPhase(initialPreviewPhase ?? currentPhaseLabel);
-  }, [initialPreviewPhase, currentPhaseLabel]);
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [taskName, setTaskName] = useState("");
@@ -520,11 +469,6 @@ export default function CustomTasksPanel({
   const [lockedHeights, setLockedHeights] = useState<
     Record<number, LockedHeight>
   >({});
-  const [draggedTask, setDraggedTask] = useState<number | null>(null);
-  const [dragOverTask, setDragOverTask] = useState<number | string | null>(
-    null,
-  );
-  const [isDraggingActive, setIsDraggingActive] = useState(false);
   const [lastCreatedTaskId, setLastCreatedTaskId] = useState<number | null>(
     null,
   );
@@ -859,150 +803,6 @@ export default function CustomTasksPanel({
     setHoveredTask(null);
   };
 
-  const handleDragStart = (e: React.DragEvent, taskId: number) => {
-    setTimeout(() => setDraggedTask(taskId), 0);
-    e.dataTransfer.effectAllowed = "move";
-
-    const task = tasks.find((t) => t.id === taskId);
-    if (!task) return;
-
-    // Create custom drag image
-    const dragImage = document.createElement("div");
-    dragImage.style.cssText = `
-      position: absolute;
-      top: -9999px;
-      width: 280px;
-      background-color: #FFF;
-      border: 1px solid #D8DCDE;
-      border-radius: 4px;
-      box-shadow: 0 20px 28px 0 rgba(10, 13, 14, 0.16);
-      padding: 12px 8px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    `;
-
-    const gripIcon = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "svg",
-    );
-    gripIcon.setAttribute("width", "12");
-    gripIcon.setAttribute("height", "12");
-    gripIcon.setAttribute("viewBox", "0 0 12 12");
-    gripIcon.style.flexShrink = "0";
-    gripIcon.style.color = "#68737D";
-    gripIcon.innerHTML = `
-      <g fill="currentColor">
-        <rect width="2" height="2" x="3" y="1" rx=".5" ry=".5"/>
-        <rect width="2" height="2" x="7" y="1" rx=".5" ry=".5"/>
-        <rect width="2" height="2" x="3" y="5" rx=".5" ry=".5"/>
-        <rect width="2" height="2" x="7" y="5" rx=".5" ry=".5"/>
-        <rect width="2" height="2" x="3" y="9" rx=".5" ry=".5"/>
-        <rect width="2" height="2" x="7" y="9" rx=".5" ry=".5"/>
-      </g>
-    `;
-
-    const textContainer = document.createElement("div");
-    textContainer.style.flex = "1";
-    textContainer.style.minWidth = "0";
-
-    const title = document.createElement("div");
-    title.textContent = task.title;
-    title.style.fontSize = "14px";
-    title.style.fontWeight = "600";
-    title.style.color = "#2F3941";
-    title.style.lineHeight = "20px";
-    title.style.overflow = "hidden";
-    title.style.textOverflow = "ellipsis";
-    title.style.whiteSpace = "nowrap";
-    title.style.marginBottom = "4px";
-
-    const description = document.createElement("div");
-    description.textContent = task.description;
-    description.style.fontSize = "13px";
-    description.style.color = "#68737D";
-    description.style.lineHeight = "1.5";
-    description.style.overflow = "hidden";
-    description.style.textOverflow = "ellipsis";
-    description.style.whiteSpace = "nowrap";
-
-    textContainer.appendChild(title);
-    textContainer.appendChild(description);
-    dragImage.appendChild(gripIcon);
-    dragImage.appendChild(textContainer);
-
-    document.body.appendChild(dragImage);
-    e.dataTransfer.setDragImage(dragImage, 20, 20);
-
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        if (document.body.contains(dragImage)) {
-          document.body.removeChild(dragImage);
-        }
-      }, 50);
-    });
-  };
-
-  const handleDragOver = (e: React.DragEvent, taskId: number) => {
-    e.preventDefault();
-    const dragged = tasks.find((task) => task.id === draggedTask);
-    const target = tasks.find((task) => task.id === taskId);
-    const isSameExecutionGroup =
-      !groupByExecutionMode ||
-      !dragged ||
-      !target ||
-      getTaskExecutionMode(dragged) === getTaskExecutionMode(target);
-
-    e.dataTransfer.dropEffect = isSameExecutionGroup ? "move" : "none";
-
-    if (isSameExecutionGroup && draggedTask && draggedTask !== taskId) {
-      setDragOverTask(taskId);
-    } else {
-      setDragOverTask(null);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent, dropTaskId: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!draggedTask || draggedTask === dropTaskId) {
-      setDraggedTask(null);
-      setDragOverTask(null);
-      return;
-    }
-
-    const draggedIndex = tasks.findIndex((t) => t.id === draggedTask);
-    const dropIndex = tasks.findIndex((t) => t.id === dropTaskId);
-    const dragged = tasks[draggedIndex];
-    const target = tasks[dropIndex];
-
-    if (
-      draggedIndex === -1 ||
-      dropIndex === -1 ||
-      (groupByExecutionMode &&
-        getTaskExecutionMode(dragged) !== getTaskExecutionMode(target))
-    ) {
-      setDraggedTask(null);
-      setDragOverTask(null);
-      return;
-    }
-
-    const newTasks = [...tasks];
-    const [removed] = newTasks.splice(draggedIndex, 1);
-    newTasks.splice(dropIndex, 0, removed);
-
-    setTasks(newTasks);
-    setDraggedTask(null);
-    setDragOverTask(null);
-  };
-
-  const handleDragEnd = () => {
-    setDraggedTask(null);
-    setDragOverTask(null);
-  };
-
   const renderDescription = (text: string) => {
     const parts = text.split("required documents");
     if (parts.length > 1) {
@@ -1017,17 +817,6 @@ export default function CustomTasksPanel({
     return text;
   };
 
-  const currentPhaseIndex = TASK_PHASE_ORDER.findIndex(
-    (phase) => phase === currentPhaseLabel,
-  );
-  const futurePreviewPhases =
-    currentPhaseIndex >= 0
-      ? TASK_PHASE_ORDER.slice(currentPhaseIndex + 1).filter((phase) =>
-          DRAFT_PREVIEW_PHASES.includes(
-            phase as (typeof DRAFT_PREVIEW_PHASES)[number],
-          ),
-        )
-      : [];
   const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
   const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
   const plannedTaskTitles = new Set(
@@ -1051,7 +840,50 @@ export default function CustomTasksPanel({
         task.stage === null ||
         task.stage === undefined),
   );
-  const allVisibleTasks: Task[] = [...plannedTasks, ...activeCustomTasks];
+  const completedPhaseSet = new Set(completedTaskPhases);
+  const historicalPlannedTasks: Task[] = completedTaskPhases.flatMap(
+    (phase, phaseIndex) =>
+      (DRAFT_TASK_PHASES[phase] ?? []).map((plannedTask, taskIndex) => {
+        const savedTask = tasks.find(
+          (task) => task.title === plannedTask.title,
+        );
+
+        return {
+          ...(savedTask ?? {
+            id: 40000 + phaseIndex * 100 + taskIndex,
+            title: plannedTask.title,
+            description: plannedTask.description,
+            isAdHoc: false,
+            stage: phase as Stage,
+          }),
+          completed: true,
+        };
+      }),
+  );
+  const historicalPlannedTitles = new Set(
+    historicalPlannedTasks.map((task) => task.title),
+  );
+  const historicalCustomTasks: Task[] = tasks
+    .filter(
+      (task) =>
+        task.isAdHoc &&
+        task.stage != null &&
+        completedPhaseSet.has(task.stage) &&
+        !historicalPlannedTitles.has(task.title),
+    )
+    .map((task) => ({ ...task, completed: true }));
+  const historicalTasks = [
+    ...historicalPlannedTasks,
+    ...historicalCustomTasks,
+  ];
+  const historicalTaskTitles = new Set(
+    historicalTasks.map((task) => task.title),
+  );
+  const allVisibleTasks: Task[] = [
+    ...plannedTasks,
+    ...activeCustomTasks,
+    ...historicalTasks,
+  ];
   const effectiveAssignmentFilter =
     assignmentFilter !== null &&
     assignmentCounts &&
@@ -1100,10 +932,6 @@ export default function CustomTasksPanel({
           tasks: visibleTasks,
         },
       ];
-  const currentTaskCount = allVisibleTasks.length;
-  const isPreviewing = previewPhase !== currentPhaseLabel;
-  const previewTasks = DRAFT_TASK_PHASES[previewPhase] ?? [];
-
   return (
     <Container ref={contentRef}>
       {/* Error Notification */}
@@ -1152,7 +980,6 @@ export default function CustomTasksPanel({
           <HeaderTitle>Tasks</HeaderTitle>
           <HeaderActions>
             {!readOnly &&
-              !isPreviewing &&
               (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
                 <IconButton
                   isPill={false}
@@ -1171,50 +998,7 @@ export default function CustomTasksPanel({
         </HeaderContent>
       </StickyHeader>
 
-      {/* Browse tasks for the current phase and any upcoming task phases. */}
-      {!readOnly && currentStage !== "Closed" && (
-        <div style={{ marginBottom: "16px" }}>
-          <ComboboxField>
-            <ComboboxField.Label>View tasks for</ComboboxField.Label>
-            <Combobox
-              isCompact
-              isEditable={false}
-              selectionValue={previewPhase}
-              inputValue={previewPhase}
-              onChange={(changes) => {
-                if (
-                  changes.selectionValue != null &&
-                  typeof changes.selectionValue === "string"
-                ) {
-                  setPreviewPhase(changes.selectionValue);
-                }
-              }}
-            >
-              <OptGroup legend="Current status">
-                <Option value={currentPhaseLabel} label={currentPhaseLabel}>
-                  {currentPhaseLabel}
-                  <Option.Meta>{currentTaskCount} tasks</Option.Meta>
-                </Option>
-              </OptGroup>
-              {futurePreviewPhases.length > 0 && (
-                <OptGroup legend="Statuses with planned tasks">
-                  {futurePreviewPhases.map((phase) => (
-                    <Option key={phase} value={phase} label={phase}>
-                      {phase}
-                      <Option.Meta>
-                        {DRAFT_TASK_PHASES[phase]?.length ?? 0} tasks
-                      </Option.Meta>
-                    </Option>
-                  ))}
-                </OptGroup>
-              )}
-            </Combobox>
-          </ComboboxField>
-        </div>
-      )}
-
       {!readOnly &&
-        !isPreviewing &&
         assignmentCounts &&
         hasAssignedTasks(assignmentCounts) &&
         onAssignmentFilterChange && (
@@ -1238,62 +1022,6 @@ export default function CustomTasksPanel({
             You can’t add or manage tasks after a change is canceled.
           </TasksEmptyText>
         </TasksEmpty>
-      ) : isPreviewing ? (
-        <>
-          <Notification
-            type="info"
-            style={{ marginBottom: "16px", boxShadow: "none" }}
-          >
-            <Notification.Title>Preview only</Notification.Title>
-            These tasks are planned for the selected status.
-          </Notification>
-          <div>
-            {previewTasks.map((task, index) => (
-              <div
-                key={task.title}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "8px",
-                  marginBottom: index < previewTasks.length - 1 ? "12px" : "0",
-                }}
-              >
-                <Tooltip
-                  content={PLANNED_TASK_PREVIEW_TOOLTIP}
-                  size="medium"
-                >
-                  <div
-                    style={{
-                      width: "32px",
-                      height: "20px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                      color: PALETTE.grey[500],
-                    }}
-                  >
-                    <CircleStrokeIcon />
-                  </div>
-                </Tooltip>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <MD
-                    style={{
-                      color: PALETTE.grey[900],
-                      margin: 0,
-                      marginBottom: "2px",
-                    }}
-                  >
-                    {task.title}
-                  </MD>
-                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
-                    {task.description}
-                  </SM>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
       ) : visibleTasks.length === 0 && !isAddingTask ? (
         <TasksEmpty>
           <TasksEmptyIcon>
@@ -1334,13 +1062,20 @@ export default function CustomTasksPanel({
                     {group.tasks.map((task, index) => {
                       const isHovered = hoveredTask === task.id;
                       const lockedData = lockedHeights[task.id];
-                      const isDragging = draggedTask === task.id;
-                      const isDragOver = dragOverTask === task.id;
                       const isEditing = editingTaskId === task.id;
                       const taskLinkSummary = getTaskLinkSummary(task);
+                      const isHistorical = historicalTaskTitles.has(task.title);
+                      // In an ordered group, a task stays locked until every
+                      // earlier task in the sequence is complete.
+                      const isSequenceLocked =
+                        group.ordered &&
+                        !task.completed &&
+                        group.tasks
+                          .slice(0, index)
+                          .some((earlierTask) => !earlierTask.completed);
 
                       // If editing this task inline, show the edit form
-                      if (isEditing) {
+                      if (isEditing && !isHistorical) {
                         const taskForm = (
                           <TaskForm
                             taskName={taskName}
@@ -1388,53 +1123,53 @@ export default function CustomTasksPanel({
                       }
 
                       const taskRow = (
-                        <>
-                          {isDragOver &&
-                            draggedTask &&
-                            draggedTask !== task.id && (
-                              <div style={{ height: "60px", margin: "0" }} />
-                            )}
-                          {!isDragging && (
-                            <TaskItem
-                              ref={setTaskRef(task.id)}
-                              $isHovered={isHovered}
-                              $isDragging={isDragging}
-                              onMouseEnter={() => handleMouseEnter(task.id)}
-                              onMouseLeave={() => handleMouseLeave(task.id)}
-                              onFocusCapture={() => handleMouseEnter(task.id)}
-                              onBlurCapture={(e) => {
-                                if (
-                                  !e.currentTarget.contains(e.relatedTarget)
-                                ) {
-                                  handleMouseLeave(task.id);
-                                }
-                              }}
-                            >
-                              {isHovered && !readOnly && (
-                                <GripHandle
-                                  draggable
-                                  onDragStart={(e) => {
-                                    setIsDraggingActive(true);
-                                    handleDragStart(e, task.id);
-                                  }}
-                                  onDragEnd={() => {
-                                    setIsDraggingActive(false);
-                                    handleDragEnd();
-                                  }}
-                                  $isDragging={
-                                    isDraggingActive && draggedTask === task.id
-                                  }
-                                >
-                                  <GripIcon />
-                                </GripHandle>
-                              )}
+                        <TaskItem
+                          ref={setTaskRef(task.id)}
+                          $isHovered={isHovered}
+                          onMouseEnter={() => handleMouseEnter(task.id)}
+                          onMouseLeave={() => handleMouseLeave(task.id)}
+                          onFocusCapture={() => handleMouseEnter(task.id)}
+                          onBlurCapture={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget)) {
+                              handleMouseLeave(task.id);
+                            }
+                          }}
+                        >
                               <TaskContent
                                 $hasDescription={
                                   !!task.description || task.isAdHoc
                                 }
                               >
                                 <TaskCheckbox>
-                                  {task.linkedTicket ? (
+                                  {isHistorical ? (
+                                    <IconButton
+                                      isBasic
+                                      size="small"
+                                      disabled
+                                      aria-label={`${task.title} was completed in a previous step`}
+                                    >
+                                      <CheckCircleFillIcon />
+                                    </IconButton>
+                                  ) : isSequenceLocked ? (
+                                    <Tooltip
+                                      content={SEQUENTIAL_TASK_LOCKED_TOOLTIP}
+                                    >
+                                      <IconButton
+                                        isBasic
+                                        size="small"
+                                        onClick={(e) => e.preventDefault()}
+                                        aria-label={
+                                          SEQUENTIAL_TASK_LOCKED_TOOLTIP
+                                        }
+                                        style={{
+                                          cursor: "default",
+                                          opacity: 0.6,
+                                        }}
+                                      >
+                                        <CircleStrokeIcon />
+                                      </IconButton>
+                                    </Tooltip>
+                                  ) : task.linkedTicket ? (
                                     <Tooltip
                                       content={
                                         LINKED_TICKET_TASK_COMPLETION_TOOLTIP
@@ -1527,7 +1262,7 @@ export default function CustomTasksPanel({
                                     </div>
                                   )}
                                 </TaskTextContainer>
-                                {isHovered && !readOnly && (
+                                {isHovered && !readOnly && !isHistorical && (
                                   <TaskActions
                                     $isAbsolute={
                                       !task.description &&
@@ -1695,9 +1430,7 @@ export default function CustomTasksPanel({
                                     <span>{task.assignedPerson.name}</span>
                                   </PanelPersonBadge>
                                 )}
-                            </TaskItem>
-                          )}
-                        </>
+                        </TaskItem>
                       );
 
                       return (
@@ -1706,8 +1439,6 @@ export default function CustomTasksPanel({
                           $showConnector={
                             group.ordered && index < group.tasks.length - 1
                           }
-                          onDragOver={(e) => handleDragOver(e, task.id)}
-                          onDrop={(e) => handleDrop(e, task.id)}
                         >
                           {taskRow}
                         </TaskListItem>
@@ -1716,35 +1447,6 @@ export default function CustomTasksPanel({
                   </TaskList>
                 </TaskGroup>
               ))}
-
-              {/* Drop zone at the end of the list */}
-              {draggedTask && (
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "move";
-                    setDragOverTask("end");
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (draggedTask) {
-                      const draggedIndex = tasks.findIndex(
-                        (t) => t.id === draggedTask,
-                      );
-                      const newTasks = [...tasks];
-                      const [removed] = newTasks.splice(draggedIndex, 1);
-                      newTasks.push(removed);
-                      setTasks(newTasks);
-                      setDraggedTask(null);
-                      setDragOverTask(null);
-                    }
-                  }}
-                  style={{
-                    minHeight: dragOverTask === "end" ? "60px" : "20px",
-                    margin: "0 -20px",
-                  }}
-                />
-              )}
             </TaskGroups>
 
             {/* Add Task Button or Inline Form */}

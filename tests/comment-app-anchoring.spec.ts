@@ -17,9 +17,25 @@ type StoredAnchor = {
   repeatedText?: boolean;
   selector?: string;
   stableSelector?: string;
+  scrollContext?: {
+    attrs?: Record<string, string>;
+    contentX: number;
+    contentY: number;
+    inShadow?: boolean;
+    selector?: string;
+    stableSelector?: string;
+    tag?: string;
+  };
   surface?: boolean;
   tag?: string;
   version?: number;
+  view?: {
+    h?: string;
+    heads?: string[];
+    key?: string;
+    s?: string;
+    sig?: string;
+  };
   viewportRelX?: number;
   viewportRelY?: number;
 };
@@ -394,6 +410,124 @@ test('tracks nested scrolling and does not float outside a clipped container', a
   await expectAttached(pin, target, thread.anchor);
 });
 
+test('keeps a missing target attached to its nested scroll content', async ({ page }) => {
+  await setFixture(
+    page,
+    `
+      <div id="dc-scroll-content">
+        <button id="dc-scroll-fallback-target">Nested fallback target</button>
+      </div>
+    `,
+    `
+      #dc-test-fixture {
+        position: fixed;
+        left: 100px;
+        top: 100px;
+        width: 280px;
+        height: 140px;
+        overflow: auto;
+        z-index: 1000;
+        border: 1px solid black;
+      }
+      #dc-scroll-content {
+        position: relative;
+        height: 700px;
+      }
+      #dc-scroll-fallback-target {
+        position: absolute;
+        left: 50px;
+        top: 220px;
+        width: 160px;
+        height: 40px;
+      }
+    `,
+  );
+
+  const scroller = page.locator('#dc-test-fixture');
+  await scroller.evaluate((node) => { node.scrollTop = 150; });
+  const target = page.locator('#dc-scroll-fallback-target');
+  const thread = await dropPin(page, target, 'nested fallback');
+  const pin = page.locator(`.dc-pin[data-id="${thread.id}"]`);
+  await expectAttached(pin, target, thread.anchor);
+  expect(thread.anchor.scrollContext).toMatchObject({
+    selector: '#dc-test-fixture',
+  });
+
+  const initialTargetBox = await target.boundingBox();
+  expect(initialTargetBox).not.toBeNull();
+  const initialY = initialTargetBox
+    ? initialTargetBox.y + thread.anchor.relY * initialTargetBox.height
+    : Number.NaN;
+  await target.evaluate((node) => node.remove());
+  await expect(pin).toHaveAttribute('data-position-source', 'scroll');
+
+  await scroller.evaluate((node) => { node.scrollTop += 30; });
+  await expect.poll(async () => {
+    const box = await pin.boundingBox();
+    return box
+      ? (box.y + box.height / 2) - initialY
+      : Number.POSITIVE_INFINITY;
+  }).toBeCloseTo(-30, 0);
+
+  await scroller.evaluate((node) => { node.scrollTop = 300; });
+  await expect(pin).toBeHidden();
+
+  await scroller.evaluate((node) => { node.scrollTop = 180; });
+  await expect(pin).toBeVisible();
+  await expect(pin).toHaveAttribute('data-position-source', 'scroll');
+});
+
+test('focuses a thread by scrolling its nested container', async ({ page }) => {
+  await setFixture(
+    page,
+    `
+      <div id="dc-focus-content">
+        <button id="dc-focus-target">Nested focus target</button>
+      </div>
+    `,
+    `
+      #dc-test-fixture {
+        position: fixed;
+        left: 100px;
+        top: 100px;
+        width: 280px;
+        height: 140px;
+        overflow: auto;
+        z-index: 1000;
+        border: 1px solid black;
+      }
+      #dc-focus-content {
+        position: relative;
+        height: 900px;
+      }
+      #dc-focus-target {
+        position: absolute;
+        left: 50px;
+        top: 560px;
+        width: 160px;
+        height: 40px;
+      }
+    `,
+  );
+
+  const scroller = page.locator('#dc-test-fixture');
+  await scroller.evaluate((node) => { node.scrollTop = 500; });
+  const target = page.locator('#dc-focus-target');
+  const thread = await dropPin(page, target, 'nested focus');
+  const pin = page.locator(`.dc-pin[data-id="${thread.id}"]`);
+  await expectAttached(pin, target, thread.anchor);
+
+  await scroller.evaluate((node) => { node.scrollTop = 0; });
+  await expect(pin).toBeHidden();
+
+  await page.locator('.dc-list').click();
+  await page.locator('.dc-item').filter({ hasText: 'nested focus' }).click();
+
+  await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBeGreaterThan(400);
+  await expectAttached(pin, target, thread.anchor);
+  await expect(page.locator('.dc-pop')).toBeVisible();
+});
+
 test('captures and resolves the real target inside an open Shadow DOM', async ({ page }) => {
   await page.evaluate(() => {
     const host = document.createElement('div');
@@ -524,9 +658,19 @@ test('skill storage normalization preserves complete v2 anchor metadata', async 
           pageRelY: 0.4,
           viewportRelX: 0.25,
           viewportRelY: 0.5,
+          scrollContext: {
+            selector: '#scroll-region',
+            stableSelector: '#scroll-region',
+            tag: 'div',
+            attrs: { id: 'scroll-region' },
+            inShadow: false,
+            contentX: 440,
+            contentY: 820,
+          },
           view: {
             s: '?tab=details',
             h: '',
+            key: 'support:change-request:CHG-42',
             sig: 'change request ‖ details',
             heads: ['change request', 'details'],
           },
@@ -560,6 +704,18 @@ test('skill storage normalization preserves complete v2 anchor metadata', async 
     pageY: 220,
     viewportRelX: 0.25,
     viewportRelY: 0.5,
+    scrollContext: {
+      selector: '#scroll-region',
+      stableSelector: '#scroll-region',
+      tag: 'div',
+      attrs: { id: 'scroll-region' },
+      inShadow: false,
+      contentX: 440,
+      contentY: 820,
+    },
+    view: {
+      key: 'support:change-request:CHG-42',
+    },
   });
   await context.close();
 });

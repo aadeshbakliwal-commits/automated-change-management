@@ -1,8 +1,10 @@
+import type { KeyboardEvent } from "react";
 import styled from "styled-components";
 import {
   Anchor,
   Avatar,
   Button,
+  DEFAULT_THEME,
   IconButton,
   LG,
   MD,
@@ -94,6 +96,13 @@ const ApproverList = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+`;
+
+const AgentAccessValue = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: ${DEFAULT_THEME.space.sm};
 `;
 
 const Empty = styled.div`
@@ -236,17 +245,32 @@ export function ApprovalRequestWidget({
   layout,
   onLayoutChange,
   onEdit,
+  hideHeader = false,
+  agentsCanEdit,
 }: {
   approvalDraft: ApprovalDraft;
   layout: ApprovalRequestWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestWidgetLayout) => void;
   onEdit?: () => void;
+  hideHeader?: boolean;
+  agentsCanEdit?: boolean;
 }) {
   const approvalSteps = approvalDraft.steps?.map((step) => step.approvers) ?? [
     approvalDraft.approvers,
     APPROVAL_STEP_TWO,
   ];
   const allApprovers = approvalSteps.flat();
+  const approversAreEditable = layout === "single" && agentsCanEdit === true;
+  const toggleLayout = () =>
+    onLayoutChange?.(layout === "stepped" ? "single" : "stepped");
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+
+    if (onLayoutChange && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      toggleLayout();
+    }
+  };
 
   return (
     <ClickableWidget
@@ -259,24 +283,25 @@ export function ApprovalRequestWidget({
             : "Show approvers grouped by step"
           : undefined
       }
-      onClick={() =>
-        onLayoutChange?.(layout === "stepped" ? "single" : "stepped")
-      }
+      onClick={toggleLayout}
+      onKeyDown={handleKeyDown}
     >
-      <SummaryHeader>
-        <LG style={{ margin: 0 }}>Approval request</LG>
-        {onEdit && (
-          <Button
-            isBasic
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit();
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </SummaryHeader>
+      {!hideHeader && (
+        <SummaryHeader>
+          <LG style={{ margin: 0 }}>Approval request</LG>
+          {onEdit && (
+            <Button
+              isBasic
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+            >
+              Edit
+            </Button>
+          )}
+        </SummaryHeader>
+      )}
 
       {layout === "stepped" && approvalSteps.length > 1 ? (
         <>
@@ -304,6 +329,18 @@ export function ApprovalRequestWidget({
         <InfoRow>
           <InfoLabel>Description</InfoLabel>
           <InfoValue>{approvalDraft.description}</InfoValue>
+        </InfoRow>
+      )}
+      {agentsCanEdit !== undefined && (
+        <InfoRow>
+          <InfoLabel>Approver editing</InfoLabel>
+          <InfoValue>
+            <AgentAccessValue>
+              <Tag size="medium" hue={approversAreEditable ? "green" : "grey"}>
+                <span>{approversAreEditable ? "Editable" : "Read-only"}</span>
+              </Tag>
+            </AgentAccessValue>
+          </InfoValue>
         </InfoRow>
       )}
     </ClickableWidget>

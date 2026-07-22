@@ -319,6 +319,8 @@ export default function ScheduleWindowTimeline({
   ticks,
   showHeadline = true,
   showConflictAlert = true,
+  changeLabel = "CHG-1050 · This change",
+  showChangeStatus = true,
 }: {
   variant: ScheduleTimelineVariant;
   headline?: string;
@@ -328,6 +330,8 @@ export default function ScheduleWindowTimeline({
   ticks?: ScheduleTimelineTick[];
   showHeadline?: boolean;
   showConflictAlert?: boolean;
+  changeLabel?: string;
+  showChangeStatus?: boolean;
 }) {
   const viz = VIZ[variant];
   const nowAt = now ?? viz.now;
@@ -384,8 +388,10 @@ export default function ScheduleWindowTimeline({
                 $left={CHANGE_SPAN.left}
                 $width={CHANGE_SPAN.width}
               >
-                <WeekChangeLabel>CHG-1050 · This change</WeekChangeLabel>
-                <WeekChangeStatus>Scheduled</WeekChangeStatus>
+                <WeekChangeLabel>{changeLabel}</WeekChangeLabel>
+                {showChangeStatus && (
+                  <WeekChangeStatus>Scheduled</WeekChangeStatus>
+                )}
               </WeekChangeBar>
             </WeekLane>
           </WeekLanes>

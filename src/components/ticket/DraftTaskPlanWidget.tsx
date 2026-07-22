@@ -1,7 +1,9 @@
+import { useState } from "react";
 import styled from "styled-components";
 import {
-  Button,
+  Anchor,
   LG,
+  MD,
   PALETTE,
   SM,
   Tag,
@@ -11,8 +13,8 @@ import {
 import { getStageTagColors } from "../stageColors";
 import { DRAFT_TASK_PHASES, DRAFT_PREVIEW_PHASES } from "./draftTaskPhases";
 
-// The Draft-stage plan derives from the same phase data the Tasks side panel
-// uses, so counts stay in sync with the "View tasks for" dropdown.
+// The Draft-stage plan derives from the same phase data as the Tasks side panel,
+// so task details and counts stay in sync.
 export interface PlannedPhase {
   phase: string;
   count: number;
@@ -43,6 +45,7 @@ const HorizontalTitleGroup = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 `;
 
 const Subtitle = styled(SM)`
@@ -50,70 +53,153 @@ const Subtitle = styled(SM)`
   color: ${PALETTE.grey[700]};
 `;
 
-const StepButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  background: ${PALETTE.white};
-  border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 6px;
-  cursor: pointer;
-  text-align: left;
-  color: ${PALETTE.grey[900]};
+const ShowAllToggle = styled(Anchor)`
+  flex-shrink: 0;
+`;
 
-  & + & {
-    margin-top: 8px;
+const CollapsedGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+
+  @media (max-width: 800px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  &:hover {
-    border-color: ${PALETTE.grey[400]};
-    background: ${PALETTE.grey[100]};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${PALETTE.blue[600]};
-    outline-offset: 1px;
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 `;
 
-const StageTagCell = styled.div`
-  flex: 1;
+const CollapsedTile = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  background: ${PALETTE.white};
+`;
+
+const PhaseGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+
+  @media (max-width: 800px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const PhaseColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 `;
 
-const HorizontalSteps = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+const PhaseCard = styled.div`
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  background: ${PALETTE.white};
 `;
 
-const HorizontalStepButton = styled(StepButton)`
-  flex: 0 1 calc((100% - 16px) / 3);
-  min-width: 220px;
-  width: auto;
+const PhaseHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+`;
 
-  & + & {
-    margin-top: 0;
+const PhaseCount = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const TaskItem = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
   }
 `;
 
+const TaskNumber = styled.span`
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+`;
+
+const TaskBody = styled.div`
+  min-width: 0;
+`;
+
+const TaskTitle = styled(MD).attrs({ tag: "p" })`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  line-height: 20px;
+`;
+
+const TaskDescription = styled(SM).attrs({ tag: "p" })`
+  margin: 4px 0 0;
+  color: ${PALETTE.grey[700]};
+  line-height: 18px;
+`;
+
 export function DraftTaskPlanWidget({
-  onOpenTasks,
-  onViewAll,
   plannedPhases,
 }: {
-  onOpenTasks?: (phase: string) => void;
-  onViewAll?: () => void;
   plannedPhases?: PlannedPhase[];
 }) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const phases = plannedPhases ?? getDraftPlannedPhases();
-  const totalTasks = phases.reduce((sum, entry) => sum + entry.count, 0);
+  const phasePlans = phases.map((entry) => ({
+    ...entry,
+    tasks: DRAFT_TASK_PHASES[entry.phase] ?? [],
+  }));
+  const totalTasks = phasePlans.reduce(
+    (sum, entry) => sum + entry.tasks.length,
+    0,
+  );
 
-  const openPhase = (phase: string) => {
-    onOpenTasks?.(phase);
-  };
+  // Greedy masonry: keep phase order, but drop each card into whichever
+  // column is currently shortest so tall phases (e.g. Implementation) sit
+  // alongside a stack of shorter ones instead of stretching a single row.
+  const columnCount = phasePlans.length > 1 ? 2 : 1;
+  const columns: (typeof phasePlans)[] = Array.from(
+    { length: columnCount },
+    () => [],
+  );
+  const columnHeights = new Array(columnCount).fill(0);
+  const estimateHeight = (taskCount: number) => 1 + taskCount;
+
+  phasePlans.forEach((entry) => {
+    let shortest = 0;
+    for (let index = 1; index < columnCount; index += 1) {
+      if (columnHeights[index] < columnHeights[shortest]) {
+        shortest = index;
+      }
+    }
+    columns[shortest].push(entry);
+    columnHeights[shortest] += estimateHeight(entry.tasks.length);
+  });
 
   return (
     <Widget>
@@ -125,31 +211,61 @@ export function DraftTaskPlanWidget({
             {phases.length === 1 ? "step" : "steps"}
           </Subtitle>
         </HorizontalTitleGroup>
-        {onViewAll && (
-          <Button isBasic onClick={onViewAll}>
-            View all
-          </Button>
-        )}
+        <ShowAllToggle
+          href="#"
+          aria-expanded={isExpanded}
+          onClick={(event) => {
+            event.preventDefault();
+            setIsExpanded((expanded) => !expanded);
+          }}
+        >
+          {isExpanded ? "Show less" : "Show all"}
+        </ShowAllToggle>
       </HeaderBar>
-      <HorizontalSteps>
-        {phases.map((entry) => (
-          <HorizontalStepButton
-            key={entry.phase}
-            type="button"
-            onClick={() => openPhase(entry.phase)}
-            aria-label={`View ${entry.count} planned tasks for ${entry.phase}`}
-          >
-            <StageTagCell>
+      {isExpanded ? (
+        <PhaseGrid>
+          {columns.map((column, columnIndex) => (
+            <PhaseColumn key={columnIndex}>
+              {column.map((entry) => (
+                <PhaseCard key={entry.phase}>
+                  <PhaseHeader>
+                    <Tag size="medium" style={getStageTagColors(entry.phase)}>
+                      <span>{entry.phase}</span>
+                    </Tag>
+                    <PhaseCount>
+                      {entry.tasks.length}{" "}
+                      {entry.tasks.length === 1 ? "task" : "tasks"}
+                    </PhaseCount>
+                  </PhaseHeader>
+                  {entry.tasks.map((task, index) => (
+                    <TaskItem key={task.title}>
+                      <TaskNumber>{index + 1}</TaskNumber>
+                      <TaskBody>
+                        <TaskTitle>{task.title}</TaskTitle>
+                        <TaskDescription>{task.description}</TaskDescription>
+                      </TaskBody>
+                    </TaskItem>
+                  ))}
+                </PhaseCard>
+              ))}
+            </PhaseColumn>
+          ))}
+        </PhaseGrid>
+      ) : (
+        <CollapsedGrid>
+          {phasePlans.map((entry) => (
+            <CollapsedTile key={entry.phase}>
               <Tag size="medium" style={getStageTagColors(entry.phase)}>
                 <span>{entry.phase}</span>
               </Tag>
-            </StageTagCell>
-            <Tag size="small" hue="grey" isPill>
-              <span>{entry.count}</span>
-            </Tag>
-          </HorizontalStepButton>
-        ))}
-      </HorizontalSteps>
+              <PhaseCount>
+                {entry.tasks.length}{" "}
+                {entry.tasks.length === 1 ? "task" : "tasks"}
+              </PhaseCount>
+            </CollapsedTile>
+          ))}
+        </CollapsedGrid>
+      )}
     </Widget>
   );
 }

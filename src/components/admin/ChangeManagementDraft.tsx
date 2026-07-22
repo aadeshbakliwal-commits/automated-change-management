@@ -29,7 +29,6 @@ import XStrokeIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
-import CircleStrokeIcon from '@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react';
 import ApproverTag from '../ApproverTag';
 import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
@@ -277,13 +276,15 @@ const PlannedTaskMarker = styled.span`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  justify-content: center;
+  width: 20px;
   height: 20px;
-  color: ${PALETTE.grey[600]};
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
 `;
 
 const PlannedTaskText = styled(MD)`
@@ -1079,25 +1080,19 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
             <ContentCard style={{ marginBottom: 0, flex: 1 }}>
               <PlannedTaskList>
                 <PlannedTaskItem>
-                  <PlannedTaskMarker>
-                    <CircleStrokeIcon aria-hidden="true" />
-                  </PlannedTaskMarker>
+                  <PlannedTaskMarker>1</PlannedTaskMarker>
                   <PlannedTaskText>
                     Verify implementation against the planned outcome within 24 hours.
                   </PlannedTaskText>
                 </PlannedTaskItem>
                 <PlannedTaskItem>
-                  <PlannedTaskMarker>
-                    <CircleStrokeIcon aria-hidden="true" />
-                  </PlannedTaskMarker>
+                  <PlannedTaskMarker>2</PlannedTaskMarker>
                   <PlannedTaskText>
                     Confirm monitoring stays healthy for 7 days post-deployment.
                   </PlannedTaskText>
                 </PlannedTaskItem>
                 <PlannedTaskItem>
-                  <PlannedTaskMarker>
-                    <CircleStrokeIcon aria-hidden="true" />
-                  </PlannedTaskMarker>
+                  <PlannedTaskMarker>3</PlannedTaskMarker>
                   <PlannedTaskText>
                     Conduct a post-implementation review for Emergency and failed changes.
                   </PlannedTaskText>

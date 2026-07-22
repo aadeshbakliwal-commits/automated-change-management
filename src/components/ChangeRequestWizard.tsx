@@ -11,6 +11,7 @@ import {
   Tiles,
   Tag,
   ToggleButton,
+  Well,
   MD,
   LG,
   XXL,
@@ -158,13 +159,32 @@ const FormRow = styled.div`
   }
 `;
 
-const ReadOnlyFieldValue = styled(MD)`
+const ReadOnlyInfoRow = styled(Well)`
+  && {
+    display: flex;
+    align-items: center;
+    gap: ${(p) => p.theme.space.md};
+    padding: ${(p) => p.theme.space.md};
+    margin-bottom: ${(p) => p.theme.space.lg};
+  }
+`;
+
+const ReadOnlyInfoLabel = styled.div`
+  width: 92px;
+  flex-shrink: 0;
+  color: ${PALETTE.grey[700]};
+  font-size: 14px;
+  line-height: 20px;
+`;
+
+const ReadOnlyInfoValue = styled(MD)`
   display: flex;
-  min-height: 40px;
+  flex: 1;
   align-items: center;
   gap: ${(p) => p.theme.space.xs};
   margin: 0;
   color: ${PALETTE.grey[900]};
+  line-height: 20px;
 `;
 
 /* ---- Playbook selection (step 1) ---- */
@@ -322,6 +342,7 @@ function ChangeRequestWizardContent({
     tonight.setDate(tonight.getDate() + 1); // Tomorrow at midnight
 
     const tonightEnd = new Date(tonight);
+    tonightEnd.setDate(tonightEnd.getDate() + 1);
     tonightEnd.setHours(4, 0, 0, 0);
 
     // Next weekend (Saturday)
@@ -331,6 +352,7 @@ function ChangeRequestWizardContent({
     weekend.setHours(8, 0, 0, 0);
 
     const weekendEnd = new Date(weekend);
+    weekendEnd.setDate(weekendEnd.getDate() + 1);
     weekendEnd.setHours(12, 0, 0, 0);
 
     // Next business day morning
@@ -351,6 +373,7 @@ function ChangeRequestWizardContent({
     business.setHours(9, 0, 0, 0);
 
     const businessEnd = new Date(business);
+    businessEnd.setDate(businessEnd.getDate() + 1);
     businessEnd.setHours(10, 0, 0, 0);
 
     return { tonight, tonightEnd, weekend, weekendEnd, business, businessEnd };
@@ -417,8 +440,7 @@ function ChangeRequestWizardContent({
     description?: boolean;
   }>({});
 
-  // Step 4 — Approvals. The editor reports its complete sequential-step draft
-  // here so submission preserves both the step grouping and message fields.
+  // Step 4 — Approvals. The editor reports the approver list and message fields.
   const [approvalEditorDraft, setApprovalEditorDraft] =
     useState<ParallelApprovalEditorDraft | null>(null);
 
@@ -517,8 +539,7 @@ function ChangeRequestWizardContent({
     const approvalDraft =
       approvalEditorDraft && approvalSteps && hasApprovers
         ? {
-            // Keep the first-step field for compatibility with existing views,
-            // while `steps` preserves the complete sequential configuration.
+            // Keep both fields for compatibility with existing approval views.
             approvers: approvalSteps[0]?.approvers ?? [],
             steps: approvalSteps,
             subject: approvalEditorDraft.subject,
@@ -780,19 +801,15 @@ function ChangeRequestWizardContent({
                         </Field>
                       </FormSection>
 
-                      <FormSection
-                        style={{ marginBottom: DEFAULT_THEME.space.xs }}
-                      >
-                        <Field>
-                          <Label>Change type</Label>
-                          <ReadOnlyFieldValue>
-                            <TypeDot
-                              $color={changeTypeColor(selectedChangeType)}
-                            />
-                            {selectedChangeType}
-                          </ReadOnlyFieldValue>
-                        </Field>
-                      </FormSection>
+                      <ReadOnlyInfoRow>
+                        <ReadOnlyInfoLabel>Change type</ReadOnlyInfoLabel>
+                        <ReadOnlyInfoValue>
+                          <TypeDot
+                            $color={changeTypeColor(selectedChangeType)}
+                          />
+                          {selectedChangeType}
+                        </ReadOnlyInfoValue>
+                      </ReadOnlyInfoRow>
 
                       <FormRow>
                         <ComboField>
@@ -959,15 +976,6 @@ function ChangeRequestWizardContent({
                         </FormSection>
                       )}
 
-                      <ScheduleTimelinePreview>
-                        <ScheduleWindowTimeline
-                          variant={scheduleConflict ? "conflict" : "others"}
-                          ticks={scheduleTimelineTicks}
-                          showHeadline={false}
-                          showConflictAlert={false}
-                        />
-                      </ScheduleTimelinePreview>
-
                       <FormSection
                         style={{ marginBottom: DEFAULT_THEME.space.lg }}
                       >
@@ -1000,10 +1008,25 @@ function ChangeRequestWizardContent({
                         </TwoColRow>
                       </FormSection>
 
+                      <ScheduleTimelinePreview>
+                        <ScheduleWindowTimeline
+                          variant={scheduleConflict ? "conflict" : "others"}
+                          ticks={scheduleTimelineTicks}
+                          showHeadline={false}
+                          showConflictAlert={false}
+                          changeLabel="This change"
+                          showChangeStatus={false}
+                        />
+                      </ScheduleTimelinePreview>
+
                       {scheduleConflict && (
                         <Alert
                           type="warning"
-                          style={{ marginBottom: DEFAULT_THEME.space.lg }}
+                          style={{
+                            width: "100%",
+                            maxWidth: 600,
+                            marginBottom: DEFAULT_THEME.space.lg,
+                          }}
                         >
                           <Alert.Title>Scheduling conflict</Alert.Title>
                           The selected time conflicts with another scheduled
@@ -1014,7 +1037,7 @@ function ChangeRequestWizardContent({
                           >
                             <Button
                               isLink
-                              aria-label="Calendar (opens in a new tab)"
+                              aria-label="View calendar (opens in a new tab)"
                               onClick={() =>
                                 window.open(
                                   `${window.location.pathname}?view=calendar`,
@@ -1023,7 +1046,7 @@ function ChangeRequestWizardContent({
                                 )
                               }
                             >
-                              Calendar
+                              View calendar
                               <Button.EndIcon
                                 style={{
                                   width: DEFAULT_THEME.iconSizes.md,
