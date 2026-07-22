@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ComponentType, SVGProps } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import {
@@ -15,8 +16,6 @@ import {
   Table,
   Alert,
   Modal,
-  Field,
-  Checkbox,
 } from '@zendesk-ui/react-components';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import SparkleIcon from '@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react';
@@ -31,6 +30,13 @@ import UserGroupIcon from '@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import LightningBoltIcon from '@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react';
 import ArrowReverseIcon from '@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react';
 import ClipboardCheckIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
+// Field-type icons shown in front of each request-form field (Flora / Garden 16px).
+import TextTypeIcon from '@zendeskgarden/svg-icons/src/16/text-stroke.svg?react';
+import ParagraphTypeIcon from '@zendeskgarden/svg-icons/src/16/align-left-stroke.svg?react';
+import DateTypeIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?react';
+import MultiSelectTypeIcon from '@zendeskgarden/svg-icons/src/16/check-box-stroke.svg?react';
+import DropdownTypeIcon from '@zendeskgarden/svg-icons/src/16/list-bullet-stroke.svg?react';
+import UrlTypeIcon from '@zendeskgarden/svg-icons/src/16/link-stroke.svg?react';
 
 const ContentWrapper = styled.div`
   display: flex;
@@ -251,24 +257,26 @@ const ScrollBody = styled.div`
   margin-right: -4px;
 `;
 
-/* WCAG 1.4.4 — 440px shows ~6 rows at 100%, ~3 rows at 200% zoom (min 2 required).
-   tabIndex="0" satisfies WCAG 2.1.1 — keyboard users can focus and scroll with arrow keys. */
-const TableScrollBody = styled.div`
-  max-height: 440px;
-  overflow-y: auto;
-  border-radius: 0 0 12px 12px;
+// Field name is preceded by a type icon so the field's input type reads at a
+// glance (replaces the separate "Type" column).
+const FormFieldNameRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+`;
 
-  /* Fade bottom edge to signal more content */
-  mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent 100%);
+const FieldTypeIcon = styled.span`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.grey[600]};
 
-  /* Ensure scrollbar is visible and not overlapping */
-  scrollbar-width: thin;
-  scrollbar-color: ${PALETTE.grey[400]} transparent;
-
-  &::-webkit-scrollbar { width: 6px; }
-  &::-webkit-scrollbar-track { background: transparent; }
-  &::-webkit-scrollbar-thumb { background: ${PALETTE.grey[400]}; border-radius: 3px; }
-  &:focus { outline: 2px solid ${PALETTE.blue[600]}; outline-offset: 2px; }
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 `;
 
 const FormFieldName = styled(MD)`
@@ -285,23 +293,41 @@ const FormFieldValue = styled(MD)`
   line-height: 20px;
 `;
 
-const FormFieldType = styled(MD)`
-  color: ${PALETTE.grey[600]};
-  font-size: 14px;
-  margin: 0;
-  white-space: nowrap;
-`;
-
-// Admin access-control toggle shown under the Approvals header — lets an admin
-// grant agents permission to edit this playbook's approvals.
-const ApprovalAccessToggle = styled.div`
-  margin-bottom: 20px;
-`;
+// Maps a request-form field's input type to its Flora field-type icon.
+const FIELD_TYPE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
+  'Textbox': TextTypeIcon,
+  'Text area': ParagraphTypeIcon,
+  'Date picker': DateTypeIcon,
+  'Multi-select': MultiSelectTypeIcon,
+  'Dropdown': DropdownTypeIcon,
+  'URL': UrlTypeIcon,
+};
 
 const ApprovalMessageBox = styled.div`
   padding-bottom: 16px;
   margin-bottom: 0;
   border-bottom: 1px solid ${PALETTE.grey[200]};
+`;
+
+// Informational block (inside the approvals card, below the subject) describing
+// that agents may edit approvals during change-request creation.
+const ApprovalAccessBox = styled.div`
+  padding: 16px 0;
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+`;
+
+const ApprovalAccessTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+`;
+
+const ApprovalAccessTitle = styled(SM)`
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0;
 `;
 
 const ApprovalSubject = styled(SM)`
@@ -443,6 +469,13 @@ const ItemText = styled(MD).attrs({ tag: 'p' })`
   line-height: 20px;
 `;
 
+// Secondary line under each task title — the step description.
+const TaskDesc = styled(SM).attrs({ tag: 'p' })`
+  color: ${PALETTE.grey[700]};
+  margin: 4px 0 0 0;
+  line-height: 18px;
+`;
+
 
 const templateData = {
   id: "PB-001",
@@ -539,7 +572,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
-  const [agentsCanEditApprovals, setAgentsCanEditApprovals] = useState(false);
 
   // Extract template ID from URL and look up the matching playbook.
   const urlParts = location.pathname.split('/');
@@ -708,29 +740,32 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <Table.HeaderRow>
               <Table.HeaderCell width="25%">Field</Table.HeaderCell>
               <Table.HeaderCell>Example value</Table.HeaderCell>
-              <Table.HeaderCell width="20%">Type</Table.HeaderCell>
             </Table.HeaderRow>
           </Table.Head>
-        </Table>
-        <TableScrollBody tabIndex={0} role="region" aria-label="Request form fields">
-          <Table>
-            <Table.Body>
-              {templateData.requestForm.map((field, index) => (
-                <Table.Row key={index}>
+          <Table.Body>
+            {templateData.requestForm.map((field, index) => {
+              const TypeIcon = FIELD_TYPE_ICONS[field.type];
+              const isLast = index === templateData.requestForm.length - 1;
+              return (
+                <Table.Row key={index} style={isLast ? { borderBottom: 'none' } : undefined}>
                   <Table.Cell isTruncated={false} width="25%">
-                    <FormFieldName>{field.name}</FormFieldName>
+                    <FormFieldNameRow>
+                      {TypeIcon && (
+                        <FieldTypeIcon aria-label={field.type} title={field.type}>
+                          <TypeIcon />
+                        </FieldTypeIcon>
+                      )}
+                      <FormFieldName>{field.name}</FormFieldName>
+                    </FormFieldNameRow>
                   </Table.Cell>
                   <Table.Cell isTruncated={false}>
                     <FormFieldValue>{field.value}</FormFieldValue>
                   </Table.Cell>
-                  <Table.Cell isTruncated={false} width="20%">
-                    <FormFieldType>{field.type}</FormFieldType>
-                  </Table.Cell>
                 </Table.Row>
-              ))}
-            </Table.Body>
-          </Table>
-        </TableScrollBody>
+              );
+            })}
+          </Table.Body>
+        </Table>
       </Card>
 
       {/* Approvals */}
@@ -738,22 +773,6 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         <SectionTitle>Approvals</SectionTitle>
         <SectionDesc>Who must approve before implementation.</SectionDesc>
       </SectionHeader>
-      {/* Agent access toggle only applies when the playbook has approvals to edit. */}
-      {!noApprovalsRequired && (
-        <ApprovalAccessToggle>
-          <Field>
-            <Checkbox
-              checked={agentsCanEditApprovals}
-              onChange={(e) => setAgentsCanEditApprovals(e.target.checked)}
-            >
-              <Field.Label>Turn on access for agents to edit approvals</Field.Label>
-              <Field.Hint>
-                Control whether agents can edit the approvals on this playbook. When turned off, only admins can manage approvals.
-              </Field.Hint>
-            </Checkbox>
-          </Field>
-        </ApprovalAccessToggle>
-      )}
       {noApprovalsRequired ? (
         <Alert type="info">
           <Alert.Title>No approvals required</Alert.Title>
@@ -765,6 +784,18 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
             <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
           </ApprovalMessageBox>
+
+          <ApprovalAccessBox>
+            <ApprovalAccessTitleRow>
+              <ApprovalAccessTitle>Allow editing approvals during change request creation</ApprovalAccessTitle>
+              <Tag size="small" hue="green">
+                <span>Access granted</span>
+              </Tag>
+            </ApprovalAccessTitleRow>
+            <ApprovalDescription>
+              When turned off, only admins can edit approvals for this playbook. Agents can request changes through Copilot.
+            </ApprovalDescription>
+          </ApprovalAccessBox>
 
           {approvalSteps.map((step, index, arr) => (
             <ApprovalStep key={index} data-last={index === arr.length - 1}>
@@ -804,6 +835,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
                 <TaskCircle>{index + 1}</TaskCircle>
                 <TaskBody>
                   <ItemText>{task.title}</ItemText>
+                  {task.description && <TaskDesc>{task.description}</TaskDesc>}
                 </TaskBody>
               </NumberedItem>
             ))}
