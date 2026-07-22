@@ -71,15 +71,33 @@ const CollapsedGrid = styled.div`
   }
 `;
 
-const CollapsedTile = styled.div`
+const CollapsedTile = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  width: 100%;
   padding: 16px;
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
   background: ${PALETTE.white};
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.1s ease-in-out,
+    background-color 0.1s ease-in-out;
+
+  &:hover {
+    border-color: ${PALETTE.grey[400]};
+    background: ${PALETTE.grey[100]};
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: ${PALETTE.blue[600]};
+    box-shadow: 0 0 0 3px ${PALETTE.blue[200]};
+  }
 `;
 
 const PhaseGrid = styled.div`
@@ -218,7 +236,12 @@ export function DraftTaskPlanWidget({
       ) : (
         <CollapsedGrid>
           {phasePlans.map((entry) => (
-            <CollapsedTile key={entry.phase}>
+            <CollapsedTile
+              key={entry.phase}
+              type="button"
+              aria-label={`Show ${entry.phase} tasks`}
+              onClick={() => setIsExpanded(true)}
+            >
               <Tag size="medium" style={getStageTagColors(entry.phase)}>
                 <span>{entry.phase}</span>
               </Tag>

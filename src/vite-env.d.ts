@@ -1,4 +1,4 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-svgr/client" />
 
-declare const __BUILD_DATE__: string;
+declare const __MAIN_PUSH_DATE__: string;

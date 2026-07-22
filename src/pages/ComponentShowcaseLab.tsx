@@ -142,7 +142,7 @@ const PageDescription = styled(MD)`
 `;
 
 const Section = styled.section`
-  margin-bottom: 48px;
+  margin-bottom: ${DEFAULT_THEME.space.xxl};
   scroll-margin-top: ${DEFAULT_THEME.space.md};
 
   &:last-child {
@@ -154,8 +154,8 @@ const SectionHeader = styled.div`
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: ${DEFAULT_THEME.space.base * 6}px;
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const SectionCopy = styled.div`
@@ -163,18 +163,18 @@ const SectionCopy = styled.div`
 `;
 
 const SectionTitle = styled(LG).attrs({ tag: "h2" })`
-  margin: 0 0 4px;
+  margin: 0 0 ${DEFAULT_THEME.space.xxs};
   color: ${PALETTE.grey[900]};
 `;
 
-const SectionDescription = styled(MD)`
+const SectionDescription = styled(MD).attrs({ tag: "p" })`
   max-width: 720px;
   margin: 0;
   color: ${PALETTE.grey[700]};
 `;
 
-const Source = styled(SM)`
-  margin: 8px 0 0;
+const Source = styled(SM).attrs({ tag: "p" })`
+  margin: ${DEFAULT_THEME.space.xs} 0 0;
   color: ${PALETTE.grey[600]};
 `;
 
@@ -182,8 +182,8 @@ const Controls = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const IndicatorGroups = styled.div`
@@ -210,22 +210,23 @@ const IndicatorItem = styled.div`
   align-items: center;
 `;
 
-const ControlLabel = styled(SM)`
-  margin: 0 4px 0 0;
+const ControlLabel = styled(SM).attrs({ tag: "span" })`
+  margin: 0 ${DEFAULT_THEME.space.xxs} 0 0;
   color: ${PALETTE.grey[700]};
   font-weight: 600;
 `;
 
 const Preview = styled.div`
-  padding: 24px;
+  padding: ${DEFAULT_THEME.space.base * 6}px;
   overflow: hidden;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 12px;
+  border-radius: ${DEFAULT_THEME.borderRadii.lg};
 `;
 
 const PolicyPreview = styled(Preview)`
-  padding: 32px 40px 48px;
+  padding: ${DEFAULT_THEME.space.lg} ${DEFAULT_THEME.space.xl}
+    ${DEFAULT_THEME.space.xxl};
 `;
 
 const ScreenPreview = styled(Preview)`
@@ -865,7 +866,10 @@ export default function ComponentShowcaseLab() {
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Policy processing variations">
+              <Controls
+                role="group"
+                aria-label="Policy processing variations"
+              >
                 <ControlLabel>State</ControlLabel>
                 {(Object.keys(policyLabels) as PolicyProcessingState[]).map(
                   (state) => (

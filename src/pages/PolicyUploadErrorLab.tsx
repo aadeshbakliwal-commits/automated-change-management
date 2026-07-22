@@ -2,6 +2,7 @@ import { useState } from 'react';
 import styled from 'styled-components';
 import {
   ThemeProvider,
+  DEFAULT_THEME,
   XXL,
   LG,
   MD,
@@ -108,7 +109,7 @@ const ScreenBody = styled.div`
  * ------------------------------------------------------------------------ */
 
 const BreadcrumbSection = styled.div`
-  margin-bottom: 16px;
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 
   span {
     color: ${PALETTE.grey[700]};
@@ -116,34 +117,34 @@ const BreadcrumbSection = styled.div`
 `;
 
 const PageHeaderSection = styled.div`
-  margin-bottom: 32px;
+  margin-bottom: ${DEFAULT_THEME.space.lg};
 `;
 
 const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
-  margin: 0 0 8px 0;
+  margin: 0 0 ${DEFAULT_THEME.space.xs} 0;
   color: ${PALETTE.grey[900]};
 `;
 
-const PageDescription = styled(MD)`
+const PageDescription = styled(MD).attrs({ tag: 'p' })`
   color: ${PALETTE.grey[700]};
   margin: 0;
 `;
 
 const SectionHeader = styled.div`
-  margin-bottom: 20px;
+  margin-bottom: ${DEFAULT_THEME.space.md};
 `;
 
 const ContentCard = styled(Well)`
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: ${DEFAULT_THEME.borderRadii.lg};
+  padding: ${DEFAULT_THEME.space.base * 6}px;
 `;
 
 const CardGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  gap: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const PageChrome = ({
@@ -180,7 +181,11 @@ function LoadingScreen() {
         <Skeleton height="24px" width="200px" />
       </SectionHeader>
       <ContentCard>
-        <Skeleton height="20px" width="150px" style={{ marginBottom: 16 }} />
+        <Skeleton
+          height="20px"
+          width="150px"
+          style={{ marginBottom: DEFAULT_THEME.space.base * 4 }}
+        />
         <CardGrid>
           <div><Skeleton height="120px" /></div>
           <div><Skeleton height="120px" /></div>
@@ -201,7 +206,7 @@ const ErrorCard = styled(ContentCard)`
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 56px 32px;
+  padding: ${DEFAULT_THEME.space.base * 14}px ${DEFAULT_THEME.space.lg};
   min-height: 360px;
 `;
 
@@ -212,7 +217,7 @@ const ErrorIconWrap = styled.div<{ $tone: 'error' | 'warning' }>`
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  margin-bottom: 20px;
+  margin-bottom: ${DEFAULT_THEME.space.md};
   background: ${(p) => (p.$tone === 'error' ? PALETTE.red[100] : PALETTE.yellow[100])};
   color: ${(p) => (p.$tone === 'error' ? PALETTE.red[700] : PALETTE.yellow[800])};
 
@@ -222,13 +227,13 @@ const ErrorIconWrap = styled.div<{ $tone: 'error' | 'warning' }>`
   }
 `;
 
-const ErrorTitle = styled(LG)`
+const ErrorTitle = styled(LG).attrs({ tag: 'h3' })`
   color: ${PALETTE.grey[900]};
   font-weight: 700;
-  margin: 0 0 8px 0;
+  margin: 0 0 ${DEFAULT_THEME.space.xs} 0;
 `;
 
-const ErrorMessage = styled(MD)`
+const ErrorMessage = styled(MD).attrs({ tag: 'p' })`
   color: ${PALETTE.grey[700]};
   margin: 0;
   max-width: 440px;
@@ -238,7 +243,7 @@ const ErrorMessage = styled(MD)`
 // The failed upload, shown as a Garden File chip (same as attachments) so the
 // admin recognizes exactly what to swap.
 const FailedFile = styled(FileList)`
-  margin-top: 20px;
+  margin-top: ${DEFAULT_THEME.space.md};
   max-width: 320px;
 `;
 
@@ -246,8 +251,8 @@ const ErrorActions = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-top: 28px;
+  gap: ${DEFAULT_THEME.space.sm};
+  margin-top: ${DEFAULT_THEME.space.base * 7}px;
 `;
 
 interface ErrorConfig {
@@ -261,7 +266,7 @@ interface ErrorConfig {
 const ERRORS: Record<'wrong-document' | 'error', ErrorConfig> = {
   'wrong-document': {
     tone: 'warning',
-    icon: <FileErrorIcon />,
+    icon: <FileErrorIcon aria-hidden="true" />,
     title: "This file isn't a policy document",
     message:
       "This document doesn't contain any change-management content to extract. Check that you uploaded the right file, then re-upload it.",
@@ -269,7 +274,7 @@ const ERRORS: Record<'wrong-document' | 'error', ErrorConfig> = {
   },
   error: {
     tone: 'error',
-    icon: <TriangleExclamationIcon />,
+    icon: <TriangleExclamationIcon aria-hidden="true" />,
     title: "Your policy couldn't be processed",
     message: 'No changes were made. Re-upload the document to try again.',
     showFailedFile: false,
@@ -281,7 +286,11 @@ function ErrorScreen({ kind }: { kind: 'wrong-document' | 'error' }) {
   return (
     <PageChrome description="Processing your policy document...">
       <SectionHeader>
-        <LG isBold style={{ color: PALETTE.grey[900], margin: 0 }}>
+        <LG
+          tag="h2"
+          isBold
+          style={{ color: PALETTE.grey[900], margin: 0 }}
+        >
           Change types
         </LG>
       </SectionHeader>

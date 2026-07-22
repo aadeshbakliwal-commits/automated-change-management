@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import type { ComponentType, SVGProps } from "react";
 import styled from "styled-components";
 import {
@@ -210,6 +209,10 @@ const TooltipTitle = styled.span`
   font-weight: 600;
 `;
 
+const TooltipFieldType = styled.span`
+  font-weight: 400;
+`;
+
 const TooltipValue = styled.span`
   font-weight: 400;
 `;
@@ -224,11 +227,9 @@ function FieldGlyph({
   const Icon = FIELD_ICONS[field.type];
 
   return (
-    <Tooltip content={field.type}>
-      <FieldTypeIcon $surface={surface} aria-label={`${field.type} field type`}>
-        <Icon aria-hidden="true" />
-      </FieldTypeIcon>
-    </Tooltip>
+    <FieldTypeIcon $surface={surface} aria-hidden="true">
+      <Icon />
+    </FieldTypeIcon>
   );
 }
 
@@ -241,35 +242,10 @@ function FieldValue({ field }: { field: RequestFormField }) {
 }
 
 function FieldCardTile({ field }: { field: RequestFormField }) {
-  const valueRef = useRef<HTMLParagraphElement>(null);
-  const [isTruncated, setIsTruncated] = useState(false);
-
-  useEffect(() => {
-    const element = valueRef.current;
-    if (!element) return;
-
-    let frame = 0;
-
-    const measure = () => {
-      if (element.clientHeight === 0) {
-        frame = requestAnimationFrame(measure);
-        return;
-      }
-      setIsTruncated(element.scrollHeight > element.clientHeight + 1);
-    };
-
-    frame = requestAnimationFrame(measure);
-    const observer = new ResizeObserver(() => {
-      if (element.clientHeight > 0) {
-        setIsTruncated(element.scrollHeight > element.clientHeight + 1);
-      }
-    });
-    observer.observe(element);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [field.value]);
+  const valueLabel =
+    field.type === "Dropdown" || field.type === "Multi-select"
+      ? "Selected"
+      : "Prefilled";
 
   const tile = (
     <FieldCard>
@@ -277,7 +253,7 @@ function FieldCardTile({ field }: { field: RequestFormField }) {
         <FieldGlyph field={field} />
         <CardCopy>
           <CardFieldName>{field.name}</CardFieldName>
-          <CardFieldValue ref={valueRef}>
+          <CardFieldValue>
             <FieldValue field={field} />
           </CardFieldValue>
         </CardCopy>
@@ -285,15 +261,16 @@ function FieldCardTile({ field }: { field: RequestFormField }) {
     </FieldCard>
   );
 
-  if (!field.value || !isTruncated) return tile;
-
   return (
     <Tooltip
       size="large"
       content={
         <TooltipContent>
           <TooltipTitle>{field.name}</TooltipTitle>
-          <TooltipValue>{field.value}</TooltipValue>
+          <TooltipFieldType>{field.type}</TooltipFieldType>
+          <TooltipValue>
+            {field.value ? `${valueLabel}: ${field.value}` : "No default value"}
+          </TooltipValue>
         </TooltipContent>
       }
     >
