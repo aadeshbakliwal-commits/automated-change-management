@@ -332,7 +332,7 @@ export function ApprovalRequestWidget({
         </InfoRow>
       )}
       {agentsCanEdit !== undefined && (
-        <InfoRow>
+        <InfoRow style={{ alignItems: "center" }}>
           <InfoLabel>Approver editing</InfoLabel>
           <InfoValue>
             <AgentAccessValue>

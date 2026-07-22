@@ -415,6 +415,17 @@ const TabLabel = styled.span`
   align-items: center;
 `;
 
+const TabCountTag = styled(Tag)<{ $active: boolean }>`
+  && {
+    margin-left: 8px;
+    background-color: ${(p) =>
+      p.$active
+        ? getColor({ theme: p.theme, variable: "foreground.primary" })
+        : PALETTE.grey[200]};
+    color: ${(p) => (p.$active ? PALETTE.white : PALETTE.grey[800])};
+  }
+`;
+
 const SummarySection = styled.div`
   padding: 0 20px 16px 20px;
   background: white;
@@ -1936,20 +1947,14 @@ export default function OrchestratedWorkspace({
                   <TabLabel>
                     Linked resources
                     {linkedResourceCount > 0 && (
-                      <Tag
+                      <TabCountTag
                         size="small"
                         hue="grey"
                         isPill
-                        style={{
-                          marginLeft: "8px",
-                          ...(selectedTab !== "linked" && {
-                            backgroundColor: PALETTE.grey[200],
-                            color: PALETTE.grey[800],
-                          }),
-                        }}
+                        $active={selectedTab === "linked"}
                       >
                         <span>{linkedResourceCount}</span>
-                      </Tag>
+                      </TabCountTag>
                     )}
                   </TabLabel>
                 </Tabs.Tab>

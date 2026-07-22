@@ -1,7 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 import {
-  Anchor,
+  Button,
   LG,
   MD,
   PALETTE,
@@ -53,7 +53,7 @@ const Subtitle = styled(SM)`
   color: ${PALETTE.grey[700]};
 `;
 
-const ShowAllToggle = styled(Anchor)`
+const ShowAllToggle = styled(Button)`
   flex-shrink: 0;
 `;
 
@@ -91,13 +91,6 @@ const PhaseGrid = styled.div`
   @media (max-width: 800px) {
     grid-template-columns: minmax(0, 1fr);
   }
-`;
-
-const PhaseColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
 `;
 
 const PhaseCard = styled.div`
@@ -179,28 +172,6 @@ export function DraftTaskPlanWidget({
     0,
   );
 
-  // Greedy masonry: keep phase order, but drop each card into whichever
-  // column is currently shortest so tall phases (e.g. Implementation) sit
-  // alongside a stack of shorter ones instead of stretching a single row.
-  const columnCount = phasePlans.length > 1 ? 2 : 1;
-  const columns: (typeof phasePlans)[] = Array.from(
-    { length: columnCount },
-    () => [],
-  );
-  const columnHeights = new Array(columnCount).fill(0);
-  const estimateHeight = (taskCount: number) => 1 + taskCount;
-
-  phasePlans.forEach((entry) => {
-    let shortest = 0;
-    for (let index = 1; index < columnCount; index += 1) {
-      if (columnHeights[index] < columnHeights[shortest]) {
-        shortest = index;
-      }
-    }
-    columns[shortest].push(entry);
-    columnHeights[shortest] += estimateHeight(entry.tasks.length);
-  });
-
   return (
     <Widget>
       <HeaderBar>
@@ -212,43 +183,36 @@ export function DraftTaskPlanWidget({
           </Subtitle>
         </HorizontalTitleGroup>
         <ShowAllToggle
-          href="#"
+          isBasic
           aria-expanded={isExpanded}
-          onClick={(event) => {
-            event.preventDefault();
-            setIsExpanded((expanded) => !expanded);
-          }}
+          onClick={() => setIsExpanded((expanded) => !expanded)}
         >
-          {isExpanded ? "Show less" : "Show all"}
+          {isExpanded ? "Hide all" : "Show all"}
         </ShowAllToggle>
       </HeaderBar>
       {isExpanded ? (
         <PhaseGrid>
-          {columns.map((column, columnIndex) => (
-            <PhaseColumn key={columnIndex}>
-              {column.map((entry) => (
-                <PhaseCard key={entry.phase}>
-                  <PhaseHeader>
-                    <Tag size="medium" style={getStageTagColors(entry.phase)}>
-                      <span>{entry.phase}</span>
-                    </Tag>
-                    <PhaseCount>
-                      {entry.tasks.length}{" "}
-                      {entry.tasks.length === 1 ? "task" : "tasks"}
-                    </PhaseCount>
-                  </PhaseHeader>
-                  {entry.tasks.map((task, index) => (
-                    <TaskItem key={task.title}>
-                      <TaskNumber>{index + 1}</TaskNumber>
-                      <TaskBody>
-                        <TaskTitle>{task.title}</TaskTitle>
-                        <TaskDescription>{task.description}</TaskDescription>
-                      </TaskBody>
-                    </TaskItem>
-                  ))}
-                </PhaseCard>
+          {phasePlans.map((entry) => (
+            <PhaseCard key={entry.phase}>
+              <PhaseHeader>
+                <Tag size="medium" style={getStageTagColors(entry.phase)}>
+                  <span>{entry.phase}</span>
+                </Tag>
+                <PhaseCount>
+                  {entry.tasks.length}{" "}
+                  {entry.tasks.length === 1 ? "task" : "tasks"}
+                </PhaseCount>
+              </PhaseHeader>
+              {entry.tasks.map((task, index) => (
+                <TaskItem key={task.title}>
+                  <TaskNumber>{index + 1}</TaskNumber>
+                  <TaskBody>
+                    <TaskTitle>{task.title}</TaskTitle>
+                    <TaskDescription>{task.description}</TaskDescription>
+                  </TaskBody>
+                </TaskItem>
               ))}
-            </PhaseColumn>
+            </PhaseCard>
           ))}
         </PhaseGrid>
       ) : (
