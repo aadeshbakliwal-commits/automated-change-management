@@ -72,19 +72,25 @@ public/
 ## 🧩 Key Components
 
 ### 🪄 ChangeRequestWizard
+
 Multi-step creation wizard:
+
 - Select a playbook, add the basics, then review change details
 - Change details (approvals, implementation, impact, schedule) shown as tabs
 - Submitting opens the change request detail view in the Draft stage
 
 ### 📋 TicketView and OrchestratedWorkspace
+
 Change request detail view:
+
 - Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation)
 - Tabs for Details, Comments, and Audit log
 - Tasks, approvals, risk, and metadata in a side panel
 
 ### 🗂️ TabBar
+
 Header tab management:
+
 - Shows open change requests with active and inactive states
 - Close buttons and an add button
 - Icon, title, and preview text
@@ -110,13 +116,15 @@ This project uses a unique **version snapshot system** that lets you maintain mu
 - **V7** → Change Playbooks refinements (current version)
 
 Each version lives at its own URL:
+
 - http://localhost:5173/v1
 - http://localhost:5173/v2
 - http://localhost:5173/v3
 - http://localhost:5173/v4
 - http://localhost:5173/v5
 - http://localhost:5173/v6
-- http://localhost:5173/v7 or /latest
+- http://localhost:5173/v7
+- http://localhost:5173/v8 or /latest
 
 ### 🤔 Why Use Versions?
 
@@ -128,16 +136,19 @@ Each version lives at its own URL:
 ### ➕ How to Add a New Version
 
 **Tell Claude what you want:**
+
 ```
 Add a version 5 called "Smart Automation" with today's date and description "AI-powered workflow automation"
 ```
 
 **Claude will:**
+
 1. Add V5 to `src/versions.ts` with your details
 2. Update routing in `src/App.tsx` to handle `/v5`
 3. When you're ready to freeze it, create a snapshot
 
 **To create a snapshot (when V5 is done):**
+
 ```
 Create a snapshot of V5 so I can start building V6
 ```
@@ -147,6 +158,7 @@ Claude will copy all V5 components to `src/components/v5-snapshot/` so they're p
 ### 📸 How Snapshots Work
 
 Each version snapshot contains **everything** from that version:
+
 - **Support pages** - Complete ticket/, change/ directories with all components
 - **Admin Center pages** - Complete admin/ directory with all admin components
 - **Shared components** - MainContent, navigation, routing logic
@@ -154,6 +166,7 @@ Each version snapshot contains **everything** from that version:
 - **Frozen in time** - Changes to current code don't affect snapshots
 
 **Example structure:**
+
 ```
 src/components/v3-snapshot/
   ├── MainContent.tsx          (Support entry point)
@@ -166,6 +179,7 @@ src/pages/v3-snapshot/
 ```
 
 This means when you visit:
+
 - `/v3` → Shows V3 Support pages (frozen)
 - `/v3/admin` → Shows V3 Admin Center pages (frozen)
 
@@ -176,6 +190,7 @@ This means when you visit:
 ### 🖼️ Version Showcase
 
 The homepage (`/`) shows all versions with:
+
 - Version number and date
 - Title and description
 - List of features in that version
@@ -193,6 +208,7 @@ Never used GitHub or coding before? No problem! This project is designed to work
 You should already have **Claude Code** set up through Zendesk. If you need help with the prototype plugin:
 
 - **Zendesk Prototype Plugin** - Ask Claude: "Install the Zendesk prototype plugin"
+
   - This gives Claude special skills for building Zendesk prototypes
   - More info: https://zendesk.slack.com/archives/G9H5AAG7M/p1776872532042499
 
@@ -204,16 +220,19 @@ That's it! No coding knowledge required.
 ### ⚡ Quick Start
 
 **1. Clone this project:**
+
 ```
 Clone https://github.com/zendesk/change-management-prototype.git
 ```
 
 **2. Open the project:**
+
 ```
 Open the change-management-prototype folder
 ```
 
 **3. Install and run:**
+
 ```
 Install dependencies and start the dev server
 ```
@@ -225,12 +244,14 @@ Claude will handle all the terminal commands. When done, you'll see a URL like `
 Just tell Claude what you want in plain English:
 
 **Examples:**
+
 - "Show me all the versions"
 - "Add a new version 5 called 'Advanced Reporting'"
 - "Change the V4 title to something more exciting"
 - "Update the description for version 3"
 
 Claude will:
+
 1. Find the right files
 2. Make the changes
 3. Show you what changed
@@ -241,6 +262,7 @@ Claude will:
 Want to add something new? Use the prototype plugin:
 
 **Examples:**
+
 - "Use /prototype to add a new Reports page"
 - "Create a calendar view for change requests"
 - "Add a dark mode toggle"
@@ -250,11 +272,13 @@ The `/prototype` skill knows how to use Garden components and Zendesk-UI pattern
 ### 💾 Saving Your Work
 
 **Commit changes:**
+
 ```
 Commit my changes with message "Added version 5"
 ```
 
 **Push to GitHub:**
+
 ```
 Push to GitHub
 ```
@@ -264,16 +288,19 @@ Claude handles all the git commands for you!
 ### 🔍 Understanding the Project
 
 **View the structure:**
+
 ```
 Show me the project structure
 ```
 
 **Explore a file:**
+
 ```
 Show me what's in src/versions.ts
 ```
 
 **Understand how it works:**
+
 ```
 Explain how the version system works
 ```
@@ -285,18 +312,23 @@ Claude can answer any questions about the code!
 This project was built with the Zendesk prototype plugin. Use it when you want to add production-quality features:
 
 **Build from Figma:**
+
 ```
 /prototype https://figma.com/file/your-design-url
 ```
+
 Claude will analyze the design and build matching components.
 
 **Build from description:**
+
 ```
 /prototype I want to add a settings page with form fields for name, email, and preferences
 ```
+
 Claude will create the page using Garden components.
 
 **The plugin automatically:**
+
 - Uses the right Zendesk components
 - Matches the Zendesk design system
 - Follows navigation patterns
@@ -327,46 +359,55 @@ Done! No terminal, no code editor, just conversation.
 ### 💡 Tips for Success
 
 **Be specific:**
+
 - Clear: "Change version 4's title to 'Enhanced Workflows'"
 - Vague: "Update something"
 
 **Ask questions:**
+
 - "What does this component do?"
 - "Why did you use this pattern?"
 - "Show me where the navigation is defined"
 
 **Iterate freely:**
+
 - "Actually, make the title shorter"
 - "Can you add an emoji to that?"
 - "Move that section to the top"
 
 **Use the plugin for complex work:**
+
 - `/prototype` for new features
 - Direct chat for quick edits
 
 ### ✅ Common Tasks
 
 **View versions:**
+
 ```
 Show me all versions in the showcase
 ```
 
 **Edit a version:**
+
 ```
 Update V4's description to mention the new template system
 ```
 
 **Add version routes:**
+
 ```
 Add routing for version 5 in App.tsx
 ```
 
 **Test it:**
+
 ```
 Start the dev server so I can see version 5
 ```
 
 **Save it:**
+
 ```
 Commit these changes with message "Updated V4 and added V5 route"
 ```
@@ -374,20 +415,25 @@ Commit these changes with message "Updated V4 and added V5 route"
 ### 🔧 Troubleshooting
 
 **Something looks wrong?**
+
 ```
 I see an error in the browser console, can you help?
 ```
 
 **Want to undo?**
+
 ```
 Undo my last commit
 ```
+
 or
+
 ```
 Restore the versions.ts file to how it was before
 ```
 
 **Need to start over?**
+
 ```
 Reset to the last commit and discard all changes
 ```
@@ -399,16 +445,19 @@ Claude handles all the git recovery commands safely.
 Once you're comfortable, use the prototype plugin to build complex features:
 
 **Dashboard:**
+
 ```
 /prototype Create a dashboard with metrics cards showing change requests by status
 ```
 
 **Form wizard:**
+
 ```
 /prototype Build a multi-step wizard for creating change requests
 ```
 
 **Data table:**
+
 ```
 /prototype Add a table showing all change requests with filtering and sorting
 ```
@@ -418,11 +467,13 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 ### 🎓 Learning Resources
 
 **Ask Claude to explain:**
+
 - "How do version snapshots work?"
 - "Show me the difference between V3 and V4"
 - "Explain the routing system"
 
 **Ask Claude to show you:**
+
 - "What Garden components are being used?"
 - "Show me how the admin navigation works"
 - "Where are the icons defined?"
@@ -430,6 +481,7 @@ The plugin uses Garden and Zendesk-UI components, so everything matches the Zend
 ### 👉 Next Steps
 
 **Ready to dive deeper?**
+
 1. Ask Claude to add a new version with your own features
 2. Use `/prototype` to build a new page from scratch
 3. Customize colors, fonts, or spacing

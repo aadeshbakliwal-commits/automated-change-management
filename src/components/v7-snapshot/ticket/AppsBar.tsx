@@ -1,0 +1,136 @@
+import { ToggleIconButton, PALETTE } from "@zendesk-ui/react-components";
+import styled, { css } from "styled-components";
+import DocumentSearchIcon from "@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react";
+import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
+import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
+import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+
+const Container = styled.div`
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+  background: transparent;
+  border-left: 1px solid #d8dcde;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  gap: 12px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  height: 100%;
+`;
+
+// A relative wrapper so the notification dot can anchor to the icon button.
+const AppButton = styled.div<{ $hasUpdate?: boolean }>`
+  position: relative;
+
+  ${(p) =>
+    p.$hasUpdate &&
+    css`
+      &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: ${PALETTE.red[600]};
+        box-shadow: 0 0 0 2px ${PALETTE.white};
+        pointer-events: none;
+      }
+    `}
+`;
+
+interface AppsBarProps {
+  isChangeManagementOpen: boolean;
+  onToggleChangeManagement: () => void;
+  isCommentsOpen: boolean;
+  onToggleComments: () => void;
+  isTasksPanelOpen: boolean;
+  onToggleTasks: () => void;
+  isApprovalsPanelOpen: boolean;
+  onToggleApprovals: () => void;
+  // Show a red notification dot when there are unread comments / pending approvals.
+  hasCommentsUpdate?: boolean;
+  hasApprovalsUpdate?: boolean;
+}
+
+export default function AppsBar({
+  isChangeManagementOpen,
+  onToggleChangeManagement,
+  isCommentsOpen,
+  onToggleComments,
+  isTasksPanelOpen,
+  onToggleTasks,
+  isApprovalsPanelOpen,
+  onToggleApprovals,
+  hasCommentsUpdate = false,
+  hasApprovalsUpdate = false,
+}: AppsBarProps) {
+  return (
+    <Container>
+      <AppButton>
+        <ToggleIconButton
+          aria-label="Change Management"
+          isPill={false}
+          size="small"
+          isBasic
+          isPressed={isChangeManagementOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleChangeManagement();
+          }}
+        >
+          <DocumentSearchIcon />
+        </ToggleIconButton>
+      </AppButton>
+      <AppButton $hasUpdate={hasCommentsUpdate}>
+        <ToggleIconButton
+          aria-label="Comments"
+          isBasic
+          isPill={false}
+          size="small"
+          isPressed={isCommentsOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleComments();
+          }}
+        >
+          <MessageIcon />
+        </ToggleIconButton>
+      </AppButton>
+      <AppButton $hasUpdate={hasApprovalsUpdate}>
+        <ToggleIconButton
+          aria-label="Approvals"
+          isBasic
+          isPill={false}
+          size="small"
+          isPressed={isApprovalsPanelOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleApprovals();
+          }}
+        >
+          <StampIcon />
+        </ToggleIconButton>
+      </AppButton>
+      <AppButton>
+        <ToggleIconButton
+          aria-label="Tasks"
+          isBasic
+          isPill={false}
+          size="small"
+          isPressed={isTasksPanelOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleTasks();
+          }}
+        >
+          <CheckIcon />
+        </ToggleIconButton>
+      </AppButton>
+    </Container>
+  );
+}

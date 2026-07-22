@@ -1,37 +1,52 @@
-import { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { ThemeProvider } from '@zendeskgarden/react-theming';
-import GlobalNav from './components/GlobalNav';
-import MainContent from './components/MainContent';
-import MainContentV1 from './components/v1-snapshot/MainContent';
-import MainContentV2 from './components/v2-snapshot/MainContent';
-import MainContentV3 from './components/v3-snapshot/MainContent';
-import MainContentV4 from './components/v4-snapshot/MainContent';
-import MainContentV5 from './components/v5-snapshot/MainContent';
-import MainContentV6 from './components/v6-snapshot/MainContent';
-import VersionShowcase from './components/VersionShowcase';
-import VersionIndicator, { VersionButton } from './components/VersionIndicator';
-import AdminCenter from './pages/AdminCenter';
-import AdminCenterV2 from './pages/v2-snapshot/AdminCenter';
-import AdminCenterV3 from './pages/v3-snapshot/AdminCenter';
-import AdminCenterV4 from './pages/v4-snapshot/AdminCenter';
-import AdminCenterV5 from './pages/v5-snapshot/AdminCenter';
-import AdminCenterV6 from './pages/v6-snapshot/AdminCenter';
-import StatusStepperLab from './pages/StatusStepperLab';
-import ScheduleTileLab from './pages/ScheduleTileLab';
-import ScheduleSelectLab from './pages/ScheduleSelectLab';
-import AdminIconLab from './pages/AdminIconLab';
-import PolicyUploadErrorLab from './pages/PolicyUploadErrorLab';
-import ChangeIconLab from './pages/ChangeIconLab';
-import ChangeIconLabV2 from './pages/ChangeIconLabV2';
-import ComponentShowcaseLab from './pages/ComponentShowcaseLab';
-import ChangeRequestsEmptyLab from './pages/ChangeRequestsEmptyLab';
-import TaskVisionLab from './pages/TaskVisionLab';
-import { getLatestVersion, getVersion } from './versions';
-import StatusRiskExplore from './pages/StatusRiskExplore';
-import PlaybooksFinal from './pages/PlaybooksFinal';
+import { useState } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
+import { ThemeProvider } from "@zendeskgarden/react-theming";
+import GlobalNav from "./components/GlobalNav";
+import MainContent from "./components/MainContent";
+import MainContentV1 from "./components/v1-snapshot/MainContent";
+import MainContentV2 from "./components/v2-snapshot/MainContent";
+import MainContentV3 from "./components/v3-snapshot/MainContent";
+import MainContentV4 from "./components/v4-snapshot/MainContent";
+import MainContentV5 from "./components/v5-snapshot/MainContent";
+import MainContentV6 from "./components/v6-snapshot/MainContent";
+import MainContentV7 from "./components/v7-snapshot/MainContent";
+import VersionShowcase from "./components/VersionShowcase";
+import VersionIndicator, { VersionButton } from "./components/VersionIndicator";
+import AdminCenter from "./pages/AdminCenter";
+import AdminCenterV2 from "./pages/v2-snapshot/AdminCenter";
+import AdminCenterV3 from "./pages/v3-snapshot/AdminCenter";
+import AdminCenterV4 from "./pages/v4-snapshot/AdminCenter";
+import AdminCenterV5 from "./pages/v5-snapshot/AdminCenter";
+import AdminCenterV6 from "./pages/v6-snapshot/AdminCenter";
+import AdminCenterV7 from "./pages/v7-snapshot/AdminCenter";
+import StatusStepperLab from "./pages/StatusStepperLab";
+import ScheduleTileLab from "./pages/ScheduleTileLab";
+import ScheduleSelectLab from "./pages/ScheduleSelectLab";
+import AdminIconLab from "./pages/AdminIconLab";
+import PolicyUploadErrorLab from "./pages/PolicyUploadErrorLab";
+import ChangeIconLab from "./pages/ChangeIconLab";
+import ChangeIconLabV2 from "./pages/ChangeIconLabV2";
+import ComponentShowcaseLab from "./pages/ComponentShowcaseLab";
+import ChangeRequestsEmptyLab from "./pages/ChangeRequestsEmptyLab";
+import TaskVisionLab from "./pages/TaskVisionLab";
+import { getLatestVersion, getVersion } from "./versions";
+import StatusRiskExplore from "./pages/StatusRiskExplore";
+import PlaybooksFinal from "./pages/PlaybooksFinal";
 
-function AppVersion({ versionId, view = 'support' }: { versionId: string; view?: 'support' | 'admin' }) {
+function AppVersion({
+  versionId,
+  view = "support",
+}: {
+  versionId: string;
+  view?: "support" | "admin";
+}) {
   const version = getVersion(versionId);
   const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
   const navigate = useNavigate();
@@ -43,37 +58,57 @@ function AppVersion({ versionId, view = 'support' }: { versionId: string; view?:
 
   const handleProductSwitch = (product: string) => {
     const versionMatch = location.pathname.match(/\/(v\d+)/);
-    const versionPrefix = versionMatch ? versionMatch[1] : 'latest';
+    const versionPrefix = versionMatch ? versionMatch[1] : "latest";
 
-    if (product === 'admin-center') {
+    if (product === "admin-center") {
       navigate(`/${versionPrefix}/admin`);
-    } else if (product === 'support') {
+    } else if (product === "support") {
       navigate(`/${versionPrefix}`);
     }
   };
 
   // Use snapshots for older versions
   const AdminComponent =
-    versionId === 'v2' && view === 'admin' ? AdminCenterV2 :
-    versionId === 'v3' && view === 'admin' ? AdminCenterV3 :
-    versionId === 'v4' && view === 'admin' ? AdminCenterV4 :
-    versionId === 'v5' && view === 'admin' ? AdminCenterV5 :
-    versionId === 'v6' && view === 'admin' ? AdminCenterV6 :
-    AdminCenter;
+    versionId === "v2" && view === "admin"
+      ? AdminCenterV2
+      : versionId === "v3" && view === "admin"
+        ? AdminCenterV3
+        : versionId === "v4" && view === "admin"
+          ? AdminCenterV4
+          : versionId === "v5" && view === "admin"
+            ? AdminCenterV5
+            : versionId === "v6" && view === "admin"
+              ? AdminCenterV6
+              : versionId === "v7" && view === "admin"
+                ? AdminCenterV7
+                : AdminCenter;
   const ContentComponent =
-    versionId === 'v1' ? MainContentV1 :
-    versionId === 'v2' ? MainContentV2 :
-    versionId === 'v3' ? MainContentV3 :
-    versionId === 'v4' ? MainContentV4 :
-    versionId === 'v5' ? MainContentV5 :
-    versionId === 'v6' ? MainContentV6 :
-    MainContent;
+    versionId === "v1"
+      ? MainContentV1
+      : versionId === "v2"
+        ? MainContentV2
+        : versionId === "v3"
+          ? MainContentV3
+          : versionId === "v4"
+            ? MainContentV4
+            : versionId === "v5"
+              ? MainContentV5
+              : versionId === "v6"
+                ? MainContentV6
+                : versionId === "v7"
+                  ? MainContentV7
+                  : MainContent;
 
-  const versionButtonComponent = <VersionButton version={version} onOpenModal={() => setIsVersionModalOpen(true)} />;
+  const versionButtonComponent = (
+    <VersionButton
+      version={version}
+      onOpenModal={() => setIsVersionModalOpen(true)}
+    />
+  );
 
   return (
     <>
-      {view === 'admin' ? (
+      {view === "admin" ? (
         <AdminComponent
           versionButton={versionButtonComponent}
           onProductSwitch={handleProductSwitch}
@@ -86,7 +121,12 @@ function AppVersion({ versionId, view = 'support' }: { versionId: string; view?:
           <ContentComponent />
         </GlobalNav>
       )}
-      {isVersionModalOpen && <VersionIndicator version={version} onClose={() => setIsVersionModalOpen(false)} />}
+      {isVersionModalOpen && (
+        <VersionIndicator
+          version={version}
+          onClose={() => setIsVersionModalOpen(false)}
+        />
+      )}
     </>
   );
 }
@@ -100,21 +140,74 @@ function App() {
       <BrowserRouter basename={basename}>
         <Routes>
           <Route path="/" element={<VersionShowcase />} />
-          <Route path="/latest" element={<Navigate to={`/${latestVersion.id}`} replace />} />
-          <Route path="/v1" element={<AppVersion versionId="v1" view="support" />} />
-          <Route path="/v2" element={<AppVersion versionId="v2" view="support" />} />
-          <Route path="/v2/admin" element={<AppVersion versionId="v2" view="admin" />} />
-          <Route path="/v3" element={<AppVersion versionId="v3" view="support" />} />
-          <Route path="/v3/admin/*" element={<AppVersion versionId="v3" view="admin" />} />
-          <Route path="/v4" element={<AppVersion versionId="v4" view="support" />} />
-          <Route path="/v4/admin/*" element={<AppVersion versionId="v4" view="admin" />} />
-          <Route path="/v5" element={<AppVersion versionId="v5" view="support" />} />
-          <Route path="/v5/admin/*" element={<AppVersion versionId="v5" view="admin" />} />
-          <Route path="/v6" element={<AppVersion versionId="v6" view="support" />} />
-          <Route path="/v6/admin/*" element={<AppVersion versionId="v6" view="admin" />} />
-          <Route path="/v7" element={<AppVersion versionId="v7" view="support" />} />
-          <Route path="/v7/admin/*" element={<AppVersion versionId="v7" view="admin" />} />
-          <Route path="/admin/*" element={<AppVersion versionId={latestVersion.id} view="admin" />} />
+          <Route
+            path="/latest"
+            element={<Navigate to={`/${latestVersion.id}`} replace />}
+          />
+          <Route
+            path="/v1"
+            element={<AppVersion versionId="v1" view="support" />}
+          />
+          <Route
+            path="/v2"
+            element={<AppVersion versionId="v2" view="support" />}
+          />
+          <Route
+            path="/v2/admin"
+            element={<AppVersion versionId="v2" view="admin" />}
+          />
+          <Route
+            path="/v3"
+            element={<AppVersion versionId="v3" view="support" />}
+          />
+          <Route
+            path="/v3/admin/*"
+            element={<AppVersion versionId="v3" view="admin" />}
+          />
+          <Route
+            path="/v4"
+            element={<AppVersion versionId="v4" view="support" />}
+          />
+          <Route
+            path="/v4/admin/*"
+            element={<AppVersion versionId="v4" view="admin" />}
+          />
+          <Route
+            path="/v5"
+            element={<AppVersion versionId="v5" view="support" />}
+          />
+          <Route
+            path="/v5/admin/*"
+            element={<AppVersion versionId="v5" view="admin" />}
+          />
+          <Route
+            path="/v6"
+            element={<AppVersion versionId="v6" view="support" />}
+          />
+          <Route
+            path="/v6/admin/*"
+            element={<AppVersion versionId="v6" view="admin" />}
+          />
+          <Route
+            path="/v7"
+            element={<AppVersion versionId="v7" view="support" />}
+          />
+          <Route
+            path="/v7/admin/*"
+            element={<AppVersion versionId="v7" view="admin" />}
+          />
+          <Route
+            path="/v8"
+            element={<AppVersion versionId="v8" view="support" />}
+          />
+          <Route
+            path="/v8/admin/*"
+            element={<AppVersion versionId="v8" view="admin" />}
+          />
+          <Route
+            path="/admin/*"
+            element={<AppVersion versionId={latestVersion.id} view="admin" />}
+          />
           <Route path="/explore/status-risk" element={<StatusRiskExplore />} />
           <Route path="/explore/playbooks" element={<PlaybooksFinal />} />
           {/* Standalone design-exploration lab (not linked in the prototype) */}
@@ -122,11 +215,17 @@ function App() {
           <Route path="/lab/schedule-tile" element={<ScheduleTileLab />} />
           <Route path="/lab/schedule-select" element={<ScheduleSelectLab />} />
           <Route path="/lab/admin-icon" element={<AdminIconLab />} />
-          <Route path="/lab/policy-upload-error" element={<PolicyUploadErrorLab />} />
+          <Route
+            path="/lab/policy-upload-error"
+            element={<PolicyUploadErrorLab />}
+          />
           <Route path="/lab/change-icon" element={<ChangeIconLab />} />
           <Route path="/lab/change-icon-v2" element={<ChangeIconLabV2 />} />
           <Route path="/lab/components" element={<ComponentShowcaseLab />} />
-          <Route path="/lab/change-requests-empty" element={<ChangeRequestsEmptyLab />} />
+          <Route
+            path="/lab/change-requests-empty"
+            element={<ChangeRequestsEmptyLab />}
+          />
           <Route path="/lab/task-vision" element={<TaskVisionLab />} />
           {/* Add more version routes as needed */}
         </Routes>
