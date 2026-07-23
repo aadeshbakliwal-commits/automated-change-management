@@ -303,17 +303,21 @@ const FIELD_TYPE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> =
   'URL': UrlTypeIcon,
 };
 
-const ApprovalMessageBox = styled.div`
-  padding-bottom: 16px;
-  margin-bottom: 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
+// Approvals card laid out as a label / value grid: a fixed grey label column
+// on the left and the value on the right, one row per attribute.
+const ApprovalGrid = styled.div`
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  row-gap: 20px;
+  column-gap: 24px;
+  align-items: start;
 `;
 
-// Informational block (inside the approvals card, below the subject) describing
-// that agents may edit approvals during change-request creation.
-const ApprovalAccessBox = styled.div`
-  padding: 16px 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
+const ApprovalRowLabel = styled(SM)`
+  color: ${PALETTE.grey[700]};
+  font-size: 14px;
+  margin: 0;
+  padding-top: 2px;
 `;
 
 const ApprovalAccessTitleRow = styled.div`
@@ -330,11 +334,11 @@ const ApprovalAccessTitle = styled(SM)`
   margin: 0;
 `;
 
-const ApprovalSubject = styled(SM)`
+const ApprovalValue = styled(MD)`
   color: ${PALETTE.grey[900]};
-  font-weight: 700;
   font-size: 14px;
-  margin: 0 0 8px 0;
+  margin: 0;
+  line-height: 20px;
 `;
 
 const ApprovalDescription = styled(MD)`
@@ -345,32 +349,6 @@ const ApprovalDescription = styled(MD)`
   letter-spacing: -0.15px;
   margin: 0;
   white-space: pre-line;
-`;
-
-const ApprovalStep = styled.div`
-  padding: 16px 0;
-  border-bottom: 1px solid ${PALETTE.grey[200]};
-
-  &[data-last='true'] {
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-`;
-
-const StepHeaderRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-`;
-
-
-
-const StepTitleText = styled(SM)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  margin: 0;
 `;
 
 const ApproverTagsRow = styled.div`
@@ -780,35 +758,33 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
         </Alert>
       ) : (
         <Card>
-          <ApprovalMessageBox style={{ padding: '0 0 16px 0', margin: '0 0 0 0' }}>
-            <ApprovalSubject>Subject: {templateData.approvals.subject}</ApprovalSubject>
-            <ApprovalDescription>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalDescription>
-          </ApprovalMessageBox>
+          <ApprovalGrid>
+            <ApprovalRowLabel>Subject</ApprovalRowLabel>
+            <ApprovalValue>{templateData.approvals.subject}</ApprovalValue>
 
-          <ApprovalAccessBox>
-            <ApprovalAccessTitleRow>
-              <ApprovalAccessTitle>Allow editing approvals during change request creation</ApprovalAccessTitle>
-              <Tag size="small" hue="green">
-                <span>Access granted</span>
-              </Tag>
-            </ApprovalAccessTitleRow>
-            <ApprovalDescription>
-              When turned off, only admins can edit approvals for this playbook. Agents can request changes through Copilot.
-            </ApprovalDescription>
-          </ApprovalAccessBox>
+            <ApprovalRowLabel>Description</ApprovalRowLabel>
+            <ApprovalValue>Please review and approve this access request. Your sign-off is required before provisioning can proceed.</ApprovalValue>
 
-          {approvalSteps.map((step, index, arr) => (
-            <ApprovalStep key={index} data-last={index === arr.length - 1}>
-              <StepHeaderRow>
-                <StepTitleText>{step.title}</StepTitleText>
-              </StepHeaderRow>
-              <ApproverTagsRow>
-                {step.approvers.map((approver, aIndex) => (
-                  <WideApproverTag key={aIndex} name={approver.role} />
-                ))}
-              </ApproverTagsRow>
-            </ApprovalStep>
-          ))}
+            <ApprovalRowLabel>Approver editing</ApprovalRowLabel>
+            <div>
+              <ApprovalAccessTitleRow>
+                <ApprovalAccessTitle>Allow editing approvals during change request creation</ApprovalAccessTitle>
+                <Tag size="small" hue="green">
+                  <span>Editable</span>
+                </Tag>
+              </ApprovalAccessTitleRow>
+              <ApprovalDescription>
+                When turned off, only admins can edit approvals for this playbook. Agents can request changes through Copilot.
+              </ApprovalDescription>
+            </div>
+
+            <ApprovalRowLabel>Approvers</ApprovalRowLabel>
+            <ApproverTagsRow>
+              {approvalSteps.flatMap((step) => step.approvers).map((approver, aIndex) => (
+                <WideApproverTag key={aIndex} name={approver.role} />
+              ))}
+            </ApproverTagsRow>
+          </ApprovalGrid>
         </Card>
       )}
 
