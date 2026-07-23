@@ -277,9 +277,20 @@ export function ApprovalRequestWidget({
   ];
   const allApprovers = approvalSteps.flat();
   const approversAreEditable = layout === "single" && agentsCanEdit === true;
+  // When approver editing is a live concept (agentsCanEdit is set) and it's
+  // currently Read-only, the approval collapses to just the primary approver
+  // (Line manager 1). While Editable, every approver is shown.
+  const approverEditingEnforced = agentsCanEdit !== undefined;
+  const readOnlyApprovers = approverEditingEnforced && !approversAreEditable;
+  const lineManagerOnly = allApprovers.filter(
+    (approver) => approver.name === "Line manager 1",
+  );
+  const readOnlyApproverList = lineManagerOnly.length
+    ? lineManagerOnly
+    : allApprovers.slice(0, 1);
   const approvalEditingTooltip = approversAreEditable
-    ? "Agents can edit approvers while creating a change request."
-    : "Only admins can edit approvers, but agents can request changes through admin copilot.";
+    ? "Allow editing approvals during change request creation"
+    : "Editing approvals during change request creation is disabled";
   const toggleLayout = () =>
     onLayoutChange?.(layout === "stepped" ? "single" : "stepped");
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -322,7 +333,12 @@ export function ApprovalRequestWidget({
         </SummaryHeader>
       )}
 
-      {layout === "stepped" && approvalSteps.length > 1 ? (
+      {readOnlyApprovers ? (
+        <InfoRow>
+          <InfoLabel>Approvers</InfoLabel>
+          <InfoValue>{renderApprovers(readOnlyApproverList)}</InfoValue>
+        </InfoRow>
+      ) : layout === "stepped" && approvalSteps.length > 1 ? (
         <>
           {approvalSteps.map((approvers, index) => (
             <InfoRow key={index}>

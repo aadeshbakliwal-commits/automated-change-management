@@ -650,7 +650,7 @@ export const defaultPlaybooks: Playbook[] = [
     id: 'CHG-DB-001',
     name: 'Database Schema Update',
     changeType: 'Normal',
-    category: 'Database',
+    category: 'Database & data platform',
     riskLevel: 'High',
     status: 'active',
     lastUpdated: 'May 20, 2026',

@@ -33,6 +33,11 @@ import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+// Implementation mode glyphs — Flora icons (person = Manual, gear = Automated,
+// half-filled circle = Hybrid).
+import UserSoloIcon from "@zendesk-ui/assets/icons/20px/person-fill.svg?react";
+import GearIcon from "@zendesk-ui/assets/icons/20px/gear-fill.svg?react";
+import HybridIcon from "@zendesk-ui/assets/icons/20px/circle-half-fill.svg?react";
 import LightningBoltIcon from "@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react";
 import ArrowReverseIcon from "@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react";
 import ClipboardCheckIcon from "@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react";
@@ -108,7 +113,36 @@ const PageDescription = styled(MD)`
 
 const MetaText = styled(SM)`
   color: ${PALETTE.grey[600]};
-  margin: 0 0 40px 0;
+  margin: 0;
+`;
+
+// "Implementation mode" labeled pair shown under the header meta line — a bold
+// label with the "Manual" tag inline to its right.
+const ImplModeBlock = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 40px 0;
+`;
+
+const ImplModeLabel = styled(SM)`
+  color: ${PALETTE.grey[700]};
+  font-weight: 700;
+  font-size: 13px;
+  margin: 0;
+`;
+
+// Icon + label content for a Flora Tag (Tag.Avatar isn't exposed, so the icon
+// is laid out inline with a small gap).
+const ImplModeTagContent = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
 `;
 
 /* ── Cards ─────────────────────────────────────────────────── */
@@ -190,14 +224,21 @@ const CardDescription = styled(SM)`
 
 const InfoStrip = styled.div`
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 16px;
+  /* 5 items, weighted so short values (ID, Risk) don't hog width and the
+     longer text values (Category, Linked policy) get room to breathe. */
+  grid-template-columns: 0.8fr 1.4fr 1fr 0.9fr 1.5fr;
+  gap: 24px;
   align-items: start;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
   padding: 24px;
   margin-bottom: 24px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+  }
 `;
 
 const InfoItem = styled.div`
@@ -214,9 +255,15 @@ const InfoLabel = styled(SM)`
   margin: 0;
 `;
 
+/* Values sit on a shared 28px baseline row so plain-text values (ID, Category)
+   line up on the same centerline as the pills (Change type, Risk) and the
+   policy link — regardless of whether the text wraps to a second line. */
 const InfoValue = styled(MD)`
   color: ${PALETTE.grey[900]};
   margin: 0;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
 `;
 
 const PolicyLink = styled(Anchor)`
@@ -258,9 +305,13 @@ const ScrollBody = styled.div`
 /* Spacing uses Garden space tokens: xs=8, sm=12, md=20, lg=32, xl=40 */
 const PostActionsGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px; /* space.md */
   align-items: stretch;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   @media (max-width: 800px) {
     grid-template-columns: minmax(0, 1fr);
@@ -562,6 +613,14 @@ function ChangeManagementTemplateDetailContent({
   const noApprovalsRequired = matchedPlaybook
     ? !matchedPlaybook.approvalsRequired
     : false;
+  // Implementation mode varies per playbook: Production Hotfix is automated,
+  // Mobile App Release is hybrid, everything else is manual.
+  const implementationMode =
+    urlTemplateId === "CHG-HOTFIX-001"
+      ? "Automated"
+      : urlTemplateId === "CHG-MOBILE-001"
+        ? "Hybrid"
+        : "Manual";
 
   // Merge any copilot-added approvers (from the shared draft store) into the steps.
   const approvalSteps = templateData.approvals.steps.map((step, i) => {
@@ -702,6 +761,21 @@ function ChangeManagementTemplateDetailContent({
             Last updated at {displayLastUpdated} · Modified by{" "}
             {templateData.owner}
           </MetaText>
+          <ImplModeBlock>
+            <ImplModeLabel>Implementation mode</ImplModeLabel>
+            <Tag size="medium" hue="grey">
+              <ImplModeTagContent>
+                {implementationMode === "Automated" ? (
+                  <GearIcon />
+                ) : implementationMode === "Hybrid" ? (
+                  <HybridIcon />
+                ) : (
+                  <UserSoloIcon />
+                )}
+                {implementationMode}
+              </ImplModeTagContent>
+            </Tag>
+          </ImplModeBlock>
 
           {/* Info strip */}
           <InfoStrip>
@@ -712,10 +786,6 @@ function ChangeManagementTemplateDetailContent({
             <InfoItem>
               <InfoLabel>Category</InfoLabel>
               <InfoValue>{displayCategory}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>Implementation mode</InfoLabel>
-              <InfoValue>Manual</InfoValue>
             </InfoItem>
             <InfoItem>
               <InfoLabel>Change type</InfoLabel>
