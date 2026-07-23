@@ -939,6 +939,13 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     setManualFile(null);
   };
 
+  // "Back" returns to the create-method chooser modal that opened this one.
+  const handleManualBack = () => {
+    setShowManualModal(false);
+    setManualFile(null);
+    setShowChooserModal(true);
+  };
+
   const handleDownloadTemplate = () => {
     // Prototype: no real file — just acknowledge the download intent.
     console.log('Download playbook template');
@@ -954,7 +961,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   };
 
   const handleManualUploadConfirm = () => {
-    if (!manualFile) return;
     handleCloseManualModal();
     // Open the newly created playbook (CHG-DB-001) in its draft state.
     resetPlaybookDraft();
@@ -1391,12 +1397,12 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>
-              <Button isBasic onClick={handleCloseManualModal}>
-                Cancel
+              <Button isBasic onClick={handleManualBack}>
+                Back
               </Button>
             </Modal.FooterItem>
             <Modal.FooterItem>
-              <Button isPrimary disabled={!manualFile} onClick={handleManualUploadConfirm}>
+              <Button isPrimary onClick={handleManualUploadConfirm}>
                 Create playbook
               </Button>
             </Modal.FooterItem>
