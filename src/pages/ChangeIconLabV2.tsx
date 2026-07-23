@@ -17,6 +17,13 @@ import ArrowRotateRightLeftIcon from "../icons/central-icon-system/arrow-rotate-
 import ArrowRotateClockwiseIcon from "../icons/central-icon-system/arrow-rotate-clockwise-fill.svg?react";
 import ArrowRotateCounterClockwiseIcon from "../icons/central-icon-system/arrow-rotate-counter-clockwise-fill.svg?react";
 import ArrowRefreshIcon from "../icons/central-icon-system/arrow-refresh-fill.svg?react";
+import SwitchArrowsIcon from "../icons/central-icon-system/arrow-right-left-fill.svg?react";
+import GitPullRequestIcon from "../icons/central-icon-system/git-pull-request-fill.svg?react";
+import GitBranchesIcon from "../icons/central-icon-system/git-branches-fill.svg?react";
+import RewriteIcon from "../icons/central-icon-system/rewrite-2-fill.svg?react";
+import ReorderIcon from "../icons/central-icon-system/reorder-fill.svg?react";
+import TacticsOneIcon from "../icons/central-icon-system/tactics-1-fill.svg?react";
+import TacticsTwoIcon from "../icons/change-management-game-plan-fill.svg?react";
 
 // Change management nav icon — Central Icon System candidates only.
 //
@@ -101,6 +108,58 @@ const CENTRAL_ICON_CANDIDATES: CentralIconCandidate[] = [
   },
 ];
 
+const ADDITIONAL_ICON_CANDIDATES: CentralIconCandidate[] = [
+  {
+    id: "switch-arrows",
+    name: "Switch arrows",
+    figmaName: "arrow-right-left, sort 1, switch horizontal",
+    nodeId: "5579:1913",
+    Icon: SwitchArrowsIcon,
+  },
+  {
+    id: "pull-request",
+    name: "Pull request",
+    figmaName: "git-pull-request",
+    nodeId: "5723:59718",
+    Icon: GitPullRequestIcon,
+  },
+  {
+    id: "branches",
+    name: "Branches",
+    figmaName: "git-branches",
+    nodeId: "5723:60076",
+    Icon: GitBranchesIcon,
+  },
+  {
+    id: "rewrite",
+    name: "Rewrite",
+    figmaName: "rewrite-2, write-again, text-edit",
+    nodeId: "11322:25732",
+    Icon: RewriteIcon,
+  },
+  {
+    id: "reorder",
+    name: "Reorder",
+    figmaName: "reorder",
+    nodeId: "9171:34267",
+    Icon: ReorderIcon,
+  },
+  {
+    id: "tactics-one",
+    name: "Tactics 1",
+    figmaName: "tactics-1, game-plan, prototype, play",
+    nodeId: "9091:25635",
+    Icon: TacticsOneIcon,
+  },
+  {
+    id: "tactics-two",
+    name: "Tactics 2",
+    figmaName: "tactics-2, game-plan, prototype, play",
+    nodeId: "75:93 · 11027:26792",
+    Icon: TacticsTwoIcon,
+  },
+];
+
 /* ── Styles ───────────────────────────────────────────────────────────── */
 
 const Page = styled.div`
@@ -151,6 +210,10 @@ const CandidateGrid = styled.div`
   @media (max-width: 480px) {
     grid-template-columns: minmax(0, 1fr);
   }
+`;
+
+const AdditionalSection = styled.section`
+  margin-top: ${DEFAULT_THEME.space.xl};
 `;
 
 const CandidateCard = styled(Well)`
@@ -246,18 +309,16 @@ export default function ChangeIconLabV2() {
           <PageSub>
             Every icon below is a real, exported glyph from the{" "}
             <strong>Central Icon System v1.24</strong> library (node 7-118),
-            filled style — nothing is hand-drawn. These are the
-            change-relevant options from that set: the swap, repeat, rotate,
-            and refresh family. Each is shown in a dark navigation context at
-            20px and as 32px / 20px size comparisons. Standalone lab — the live
-            navigation icon is unchanged.
+            filled style — nothing is hand-drawn. The first set covers swap,
+            repeat, rotate, and refresh. The second set contains the additional
+            workflow alternatives selected from Figma. Each is shown in a dark
+            navigation context at 20px and as 32px / 20px size comparisons.
           </PageSub>
 
           <SectionLabel>
-            Central Icon System v1.24 — {CENTRAL_ICON_CANDIDATES.length}{" "}
-            candidates
+            Arrow and cycle options — {CENTRAL_ICON_CANDIDATES.length} candidates
           </SectionLabel>
-          <CandidateGrid aria-label="Central icon system candidates">
+          <CandidateGrid aria-label="Arrow and cycle icon candidates">
             {CENTRAL_ICON_CANDIDATES.map(({ id, name, figmaName, nodeId, Icon }) => (
               <CandidateCard key={id}>
                 <CandidateName>{name}</CandidateName>
@@ -278,6 +339,36 @@ export default function ChangeIconLabV2() {
               </CandidateCard>
             ))}
           </CandidateGrid>
+
+          <AdditionalSection>
+            <SectionLabel>
+              Additional workflow alternatives — {ADDITIONAL_ICON_CANDIDATES.length}{" "}
+              candidates
+            </SectionLabel>
+            <CandidateGrid aria-label="Additional workflow icon candidates">
+              {ADDITIONAL_ICON_CANDIDATES.map(
+                ({ id, name, figmaName, nodeId, Icon }) => (
+                  <CandidateCard key={id}>
+                    <CandidateName>{name}</CandidateName>
+                    <CandidateMeta>
+                      {figmaName}
+                      <br />
+                      Node {nodeId}
+                    </CandidateMeta>
+                    <NavSample aria-hidden="true">
+                      <NavButton>
+                        <CentralIcon Icon={Icon} size={20} />
+                      </NavButton>
+                    </NavSample>
+                    <SizeRow aria-hidden="true">
+                      <CentralIcon Icon={Icon} size={32} />
+                      <CentralIcon Icon={Icon} size={20} />
+                    </SizeRow>
+                  </CandidateCard>
+                ),
+              )}
+            </CandidateGrid>
+          </AdditionalSection>
         </Inner>
       </Page>
     </ThemeProvider>
