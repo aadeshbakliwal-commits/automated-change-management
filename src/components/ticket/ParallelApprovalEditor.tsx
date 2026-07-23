@@ -1,19 +1,15 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
-  Button,
   Combobox,
   ComboboxField as ComboField,
   Field,
   getColor,
-  IconButton,
   Input,
-  MD,
   Option,
   OptGroup,
   Textarea,
 } from "@zendesk-ui/react-components";
-import TrashIcon from "@zendesk-ui/assets/icons/20px/trash-stroke.svg?react";
 // No Flora stroke equivalent for user/group avatars (Flora ships only fill
 // variants), so these stay on Garden — matching the shared approver pills.
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
@@ -21,9 +17,7 @@ import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import { ApproverTagContent } from "../ApproverTag";
 import { FitTagContainer } from "../FitTagContainer";
 
-// Sequential edit mode for parallel approvals. A change can require several
-// approval steps that run in order; every approver inside a step is requested in
-// parallel and the step clears once all of them respond.
+// All selected approvers receive the request at the same time.
 
 const APPROVER_GROUPS = ["Security Team Review", "Infrastructure Team"];
 const APPROVER_USERS = ["IT Director Approval", "CAB Review", "Line Manager"];
@@ -48,13 +42,28 @@ export interface ParallelApprovalEditorInitialDraft {
 const DEFAULT_APPROVAL_STEPS: ApprovalStepDraft[] = [
   {
     id: "step-1",
-    approvers: ["Security Team Review", "IT Director Approval", "CAB Review"],
+    approvers: [
+      "Security Team Review",
+      "IT Director Approval",
+      "CAB Review",
+      "Infrastructure Team",
+      "Line Manager",
+    ],
   },
-  { id: "step-2", approvers: ["Infrastructure Team", "Line Manager"] },
 ];
 
-let stepCounter = 100;
-const nextStepId = () => `step-${(stepCounter += 1)}`;
+const toSingleApprovalStep = (
+  steps: ApprovalStepDraft[] | undefined,
+): ApprovalStepDraft[] => {
+  const source = steps?.length ? steps : DEFAULT_APPROVAL_STEPS;
+
+  return [
+    {
+      id: source[0]?.id ?? "step-1",
+      approvers: [...new Set(source.flatMap((step) => step.approvers))],
+    },
+  ];
+};
 
 // Approver multiselect combobox. Mirrors the wizard's approver field: selection
 // is read from onChange (uncontrolled value) and reflected via `isSelected`, so
@@ -192,70 +201,6 @@ const MessageFields = styled.div`
   gap: ${(p) => p.theme.space.md};
 `;
 
-const AddStepButton = styled(Button)`
-  align-self: flex-start;
-`;
-
-const StepList = styled.div`
-  display: flex;
-  flex-direction: column;
-`;
-
-const StepItem = styled.div`
-  display: flex;
-  width: 100%;
-`;
-
-const StepContent = styled.div<{ $spaced?: boolean }>`
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding-bottom: ${(p) => (p.$spaced ? p.theme.space.md : "0")};
-`;
-
-// Each step uses the same label-and-hint hierarchy as a Flora form field.
-const StepHeaderRow = styled.div`
-  display: flex;
-  min-height: 40px;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-bottom: ${(p) => p.theme.space.xs};
-`;
-
-const StepTitle = styled(MD)`
-  margin: 0;
-  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.default" })};
-  font-weight: 600;
-`;
-
-const StepCaption = styled(MD)`
-  margin: 0;
-  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.subtle" })};
-`;
-
-// Field and remove button share a row, vertically centered on the 40px field.
-const StepBody = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${(p) => p.theme.space.sm};
-`;
-
-const StepField = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-// Flora trash asset is 20px; constrain it to 16px to match the small button.
-const StepRemove = styled(IconButton)`
-  flex-shrink: 0;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
 export function ParallelApprovalEditor({
   initialDraft,
   onChange,
@@ -263,8 +208,8 @@ export function ParallelApprovalEditor({
   initialDraft?: ParallelApprovalEditorInitialDraft;
   onChange?: (draft: ParallelApprovalEditorDraft) => void;
 }) {
-  const [steps, setSteps] = useState<ApprovalStepDraft[]>(
-    initialDraft?.steps ?? DEFAULT_APPROVAL_STEPS,
+  const [steps, setSteps] = useState<ApprovalStepDraft[]>(() =>
+    toSingleApprovalStep(initialDraft?.steps),
   );
   const [subject, setSubject] = useState(
     initialDraft?.subject ?? "Approval to proceed with this change",
@@ -278,71 +223,23 @@ export function ParallelApprovalEditor({
     onChange?.({ steps, subject, description });
   }, [description, onChange, steps, subject]);
 
-  const setStepApprovers = (id: string, approvers: string[]) =>
-    setSteps((prev) =>
-      prev.map((step) => (step.id === id ? { ...step, approvers } : step)),
-    );
-
-  const addStep = () =>
-    setSteps((prev) => [...prev, { id: nextStepId(), approvers: [] }]);
-
-  const removeStep = (id: string) =>
-    setSteps((prev) => prev.filter((step) => step.id !== id));
-
-  const multiStep = steps.length > 1;
+  const setApprovers = (approvers: string[]) =>
+    setSteps((previous) => [
+      {
+        id: previous[0]?.id ?? "step-1",
+        approvers,
+      },
+    ]);
 
   return (
     <EditorRoot>
-      <StepList>
-        {steps.map((step, index) => {
-          const isLast = index === steps.length - 1;
-          return (
-            <StepItem key={step.id}>
-              <StepContent $spaced={multiStep && !isLast}>
-                {multiStep && (
-                  <StepHeaderRow>
-                    <StepTitle tag="h3">Step {index + 1} approvers</StepTitle>
-                    <StepCaption forwardedAs="span">
-                      {index === 0
-                        ? "When the change is submitted."
-                        : "After the previous step is approved."}
-                    </StepCaption>
-                  </StepHeaderRow>
-                )}
-                <StepBody>
-                  <StepField>
-                    <ApproverSelect
-                      label={
-                        multiStep
-                          ? `Approvers for step ${index + 1}`
-                          : "Approvers"
-                      }
-                      showLabel={!multiStep}
-                      value={step.approvers}
-                      placeholder="Add approvers for this step"
-                      onChange={(approvers) =>
-                        setStepApprovers(step.id, approvers)
-                      }
-                    />
-                  </StepField>
-                  {multiStep && (
-                    <StepRemove
-                      isBasic
-                      size="small"
-                      aria-label={`Remove step ${index + 1}`}
-                      onClick={() => removeStep(step.id)}
-                    >
-                      <TrashIcon aria-hidden="true" />
-                    </StepRemove>
-                  )}
-                </StepBody>
-              </StepContent>
-            </StepItem>
-          );
-        })}
-      </StepList>
-
-      <AddStepButton onClick={addStep}>Add step</AddStepButton>
+      <ApproverSelect
+        label="Approvers"
+        showLabel
+        value={steps[0]?.approvers ?? []}
+        placeholder="Add approvers"
+        onChange={setApprovers}
+      />
 
       <ApprovalMessageFields
         subject={subject}

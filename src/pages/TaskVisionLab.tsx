@@ -1499,10 +1499,7 @@ export default function TaskVisionLab() {
                 {stage === "Draft" && (
                   <DraftPlanArea>
                     <WidgetWrap>
-                      <DraftTaskPlanWidget
-                        onOpenTasks={() => viewAllTasks()}
-                        onViewAll={viewAllTasks}
-                      />
+                      <DraftTaskPlanWidget />
                     </WidgetWrap>
                   </DraftPlanArea>
                 )}
@@ -1538,7 +1535,6 @@ export default function TaskVisionLab() {
                 tasks={tasks}
                 setTasks={setTasks}
                 currentStage="Implementation"
-                initialPreviewPhase="Implementation"
                 assignmentFilter={assignmentFilter}
                 assignmentCounts={assignmentCounts}
                 onAssignmentFilterChange={setAssignmentFilter}

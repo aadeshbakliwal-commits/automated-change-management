@@ -88,17 +88,24 @@ export default function ApprovalRequestsList({
   const initialEditorDraft: ParallelApprovalEditorInitialDraft | undefined =
     savedDraft
       ? {
-          steps: savedDraft.steps?.map((step) => ({
-            id: step.id,
-            approvers: step.approvers.map((approver) => approver.name),
-          })),
+          steps:
+            savedDraft.steps?.map((step) => ({
+              id: step.id,
+              approvers: step.approvers.map((approver) => approver.name),
+            })) ?? [
+              {
+                id: "step-1",
+                approvers: savedDraft.approvers.map(
+                  (approver) => approver.name,
+                ),
+              },
+            ],
           subject: savedDraft.subject,
           description: savedDraft.description,
         }
       : undefined;
 
-  // The sequential editor auto-persists as it changes, so its step grouping and
-  // message fields are saved with the rest of the draft.
+  // The editor auto-persists its approvers and message fields with the draft.
   const handleEditorChange = useCallback(
     (draft: ParallelApprovalEditorDraft) => {
       const steps = draft.steps.map((step) => ({

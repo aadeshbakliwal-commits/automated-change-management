@@ -403,7 +403,7 @@ export default function ApprovalSummary({
   onSelectApproval,
   stacked = false,
   hideHeader = false,
-  layout = "stepped",
+  layout = "single",
   stepApproverNames,
 }: ApprovalSummaryProps) {
   const steps = getApprovalSteps(approvals, stepApproverNames);

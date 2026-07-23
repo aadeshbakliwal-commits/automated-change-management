@@ -9,16 +9,16 @@ export type Version = {
   isLatest?: boolean;
 };
 
-const latestBuildDate = __BUILD_DATE__;
+const latestMainPushDate = __MAIN_PUSH_DATE__;
 
 export const versions: Version[] = [
   {
     id: "v8",
     version: "8.0",
-    date: latestBuildDate,
+    date: latestMainPushDate,
     title: "Current iteration",
     description:
-      "Current working iteration starting from the frozen V7 baseline. The release date updates whenever the demo is rebuilt.",
+      "Current working iteration starting from the frozen V7 baseline. The date reflects the latest push to main.",
     changes: ["Starting point: full V7 feature set"],
     interactions: [],
     isLatest: true,

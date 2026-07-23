@@ -133,6 +133,14 @@ export default function GlobalNav({
   const addMenuItems = customerMode
     ? ADD_MENU_ITEMS.filter((item) => item.value === 'change-request')
     : ADD_MENU_ITEMS;
+  const selectedTab = selectedTabId
+    ? tabs.find((tab) => tab.id === selectedTabId)
+    : undefined;
+  const commentView = !selectedTab
+    ? 'support:change-requests'
+    : selectedTab.preview
+      ? `support:change-request:${selectedTab.preview}`
+      : 'support:create-change-request';
 
   return (
     <Product locale="en-US" products={products}>
@@ -253,7 +261,7 @@ export default function GlobalNav({
       </Nav>
 
       {/* Main Content Area */}
-      <Main>
+      <Main data-dc-view={commentView}>
         {React.cloneElement(children as React.ReactElement, {
           onOpenTab: handleOpenTab,
           selectedTabId,

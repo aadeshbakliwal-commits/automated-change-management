@@ -3,6 +3,7 @@ import styled from "styled-components";
 import {
   Anchor,
   Code,
+  DEFAULT_THEME,
   LG,
   MD,
   PALETTE,
@@ -44,6 +45,7 @@ import { getStageTagColors } from "../components/stageColors";
 import PlaybookStatusTag, {
   PLAYBOOK_STATUSES,
 } from "../components/admin/PlaybookStatusTag";
+import RequestFormFieldVariations from "../components/admin/RequestFormFieldVariations";
 
 const Page = styled.div`
   min-height: 100vh;
@@ -55,7 +57,7 @@ const PageLayout = styled.div`
   display: grid;
   grid-template-columns: 200px minmax(0, 1120px);
   align-items: start;
-  gap: ${(p) => p.theme.space.lg};
+  gap: ${DEFAULT_THEME.space.lg};
   width: 100%;
   max-width: 1352px;
   margin: 0 auto;
@@ -73,7 +75,7 @@ const Inner = styled.div`
 
 const SideNav = styled.nav`
   position: sticky;
-  top: ${(p) => p.theme.space.md};
+  top: ${DEFAULT_THEME.space.md};
   max-height: calc(100vh - 40px);
   overflow-y: auto;
   overflow-anchor: none;
@@ -86,7 +88,7 @@ const SideNav = styled.nav`
 `;
 
 const SideNavTitle = styled(SM)`
-  margin: 0 0 ${(p) => p.theme.space.xs};
+  margin: 0 0 ${DEFAULT_THEME.space.xs};
   color: ${PALETTE.grey[900]};
   font-weight: 600;
 `;
@@ -94,7 +96,7 @@ const SideNavTitle = styled(SM)`
 const SideNavList = styled.ul`
   display: flex;
   flex-direction: column;
-  gap: ${(p) => p.theme.space.xxs};
+  gap: ${DEFAULT_THEME.space.xxs};
   margin: 0;
   padding: 0;
   list-style: none;
@@ -110,8 +112,8 @@ const SideNavLink = styled(Anchor)<{ $active: boolean }>`
     display: flex;
     width: 100%;
     box-sizing: border-box;
-    padding: ${(p) => p.theme.space.xs};
-    border-radius: ${(p) => p.theme.borderRadii.md};
+    padding: ${DEFAULT_THEME.space.xs};
+    border-radius: ${DEFAULT_THEME.borderRadii.md};
     background: ${(p) => (p.$active ? PALETTE.blue[100] : "transparent")};
     color: ${(p) => (p.$active ? PALETTE.blue[700] : PALETTE.grey[700])};
     font-weight: ${(p) => (p.$active ? 600 : 400)};
@@ -140,8 +142,8 @@ const PageDescription = styled(MD)`
 `;
 
 const Section = styled.section`
-  margin-bottom: 48px;
-  scroll-margin-top: ${(p) => p.theme.space.md};
+  margin-bottom: ${DEFAULT_THEME.space.xxl};
+  scroll-margin-top: ${DEFAULT_THEME.space.md};
 
   &:last-child {
     margin-bottom: 0;
@@ -152,8 +154,8 @@ const SectionHeader = styled.div`
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: ${DEFAULT_THEME.space.base * 6}px;
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const SectionCopy = styled.div`
@@ -161,18 +163,18 @@ const SectionCopy = styled.div`
 `;
 
 const SectionTitle = styled(LG).attrs({ tag: "h2" })`
-  margin: 0 0 4px;
+  margin: 0 0 ${DEFAULT_THEME.space.xxs};
   color: ${PALETTE.grey[900]};
 `;
 
-const SectionDescription = styled(MD)`
+const SectionDescription = styled(MD).attrs({ tag: "p" })`
   max-width: 720px;
   margin: 0;
   color: ${PALETTE.grey[700]};
 `;
 
-const Source = styled(SM)`
-  margin: 8px 0 0;
+const Source = styled(SM).attrs({ tag: "p" })`
+  margin: ${DEFAULT_THEME.space.xs} 0 0;
   color: ${PALETTE.grey[600]};
 `;
 
@@ -180,18 +182,18 @@ const Controls = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const IndicatorGroups = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: ${(p) => p.theme.space.lg};
+  gap: ${DEFAULT_THEME.space.lg};
 `;
 
 const IndicatorGroupTitle = styled(MD).attrs({ tag: "h3" })`
-  margin: 0 0 ${(p) => p.theme.space.sm};
+  margin: 0 0 ${DEFAULT_THEME.space.sm};
   color: ${PALETTE.grey[900]};
   font-weight: 600;
 `;
@@ -200,7 +202,7 @@ const IndicatorList = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: ${(p) => p.theme.space.xs};
+  gap: ${DEFAULT_THEME.space.xs};
 `;
 
 const IndicatorItem = styled.div`
@@ -208,22 +210,23 @@ const IndicatorItem = styled.div`
   align-items: center;
 `;
 
-const ControlLabel = styled(SM)`
-  margin: 0 4px 0 0;
+const ControlLabel = styled(SM).attrs({ tag: "span" })`
+  margin: 0 ${DEFAULT_THEME.space.xxs} 0 0;
   color: ${PALETTE.grey[700]};
   font-weight: 600;
 `;
 
 const Preview = styled.div`
-  padding: 24px;
+  padding: ${DEFAULT_THEME.space.base * 6}px;
   overflow: hidden;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
-  border-radius: 12px;
+  border-radius: ${DEFAULT_THEME.borderRadii.lg};
 `;
 
 const PolicyPreview = styled(Preview)`
-  padding: 32px 40px 48px;
+  padding: ${DEFAULT_THEME.space.lg} ${DEFAULT_THEME.space.xl}
+    ${DEFAULT_THEME.space.xxl};
 `;
 
 const ScreenPreview = styled(Preview)`
@@ -348,6 +351,7 @@ const changeStatuses = [
 const sectionLinks = [
   { id: "change-management-icon", label: "Change management icon" },
   { id: "table-tags", label: "Table tags" },
+  { id: "request-form-fields", label: "Request form fields" },
   { id: "approval-request", label: "Approval request" },
   { id: "parallel-approval-editor", label: "Parallel approval editor" },
   { id: "approval-requests", label: "Approval requests" },
@@ -360,7 +364,9 @@ const sectionLinks = [
 ] as const;
 
 function ComponentSideNav() {
-  const [activeSection, setActiveSection] = useState(sectionLinks[0].id);
+  const [activeSection, setActiveSection] = useState<
+    (typeof sectionLinks)[number]["id"]
+  >(sectionLinks[0].id);
 
   useEffect(() => {
     const sections = sectionLinks
@@ -416,9 +422,9 @@ function ComponentSideNav() {
 
 export default function ComponentShowcaseLab() {
   const [draftApprovalLayout, setDraftApprovalLayout] =
-    useState<ApprovalRequestWidgetLayout>("stepped");
+    useState<ApprovalRequestWidgetLayout>("single");
   const [approvalLayout, setApprovalLayout] =
-    useState<ApprovalRequestsWidgetLayout>("stepped");
+    useState<ApprovalRequestsWidgetLayout>("single");
   const [scheduleVariant, setScheduleVariant] =
     useState<ScheduleTimelineVariant>("conflict");
   const [scheduleTiming, setScheduleTiming] =
@@ -577,6 +583,24 @@ export default function ComponentShowcaseLab() {
               </Preview>
             </Section>
 
+            <Section id="request-form-fields">
+              <SectionHeader>
+                <SectionCopy>
+                  <SectionTitle>Request form fields</SectionTitle>
+                  <SectionDescription>
+                    Icon-led field cards for reviewing playbook fields without
+                    a separate Type column.
+                  </SectionDescription>
+                  <Source>
+                    Source: <Code>RequestFormFieldVariations</Code>
+                  </Source>
+                </SectionCopy>
+              </SectionHeader>
+              <Preview>
+                <RequestFormFieldVariations />
+              </Preview>
+            </Section>
+
             <Section id="approval-request">
               <SectionHeader>
                 <SectionCopy>
@@ -618,12 +642,11 @@ export default function ComponentShowcaseLab() {
               <SectionHeader>
                 <SectionCopy>
                   <SectionTitle>
-                    Parallel approvals — sequential edit mode
+                    Parallel approval editor
                   </SectionTitle>
                   <SectionDescription>
-                    Editor for building an approval request with several steps
-                    that run in order. Approvers within a step are requested in
-                    parallel and the step clears once they all respond.
+                    Select the approvers who receive the request at the same
+                    time.
                   </SectionDescription>
                   <Source>
                     Source: <Code>ParallelApprovalEditor</Code>
@@ -784,8 +807,6 @@ export default function ComponentShowcaseLab() {
               <Preview>
                 <DraftTaskPlanWidget
                   plannedPhases={plannedTaskExample.phases}
-                  onOpenTasks={() => undefined}
-                  onViewAll={() => undefined}
                 />
               </Preview>
             </Section>
@@ -845,7 +866,10 @@ export default function ComponentShowcaseLab() {
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Policy processing variations">
+              <Controls
+                role="group"
+                aria-label="Policy processing variations"
+              >
                 <ControlLabel>State</ControlLabel>
                 {(Object.keys(policyLabels) as PolicyProcessingState[]).map(
                   (state) => (

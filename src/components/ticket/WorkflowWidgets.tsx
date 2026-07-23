@@ -1,8 +1,10 @@
+import type { KeyboardEvent } from "react";
 import styled from "styled-components";
 import {
   Anchor,
   Avatar,
   Button,
+  DEFAULT_THEME,
   IconButton,
   LG,
   MD,
@@ -18,6 +20,7 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import InfoIcon from "@zendeskgarden/svg-icons/src/16/info-fill.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 
@@ -94,6 +97,28 @@ const ApproverList = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+`;
+
+const AgentAccessValue = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: ${DEFAULT_THEME.space.sm};
+`;
+
+const AgentAccessTagInfo = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: ${DEFAULT_THEME.space.xxs};
+  opacity: 0.8;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
 `;
 
 const Empty = styled.div`
@@ -236,17 +261,35 @@ export function ApprovalRequestWidget({
   layout,
   onLayoutChange,
   onEdit,
+  hideHeader = false,
+  agentsCanEdit,
 }: {
   approvalDraft: ApprovalDraft;
   layout: ApprovalRequestWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestWidgetLayout) => void;
   onEdit?: () => void;
+  hideHeader?: boolean;
+  agentsCanEdit?: boolean;
 }) {
   const approvalSteps = approvalDraft.steps?.map((step) => step.approvers) ?? [
     approvalDraft.approvers,
     APPROVAL_STEP_TWO,
   ];
   const allApprovers = approvalSteps.flat();
+  const approversAreEditable = layout === "single" && agentsCanEdit === true;
+  const approvalEditingTooltip = approversAreEditable
+    ? "Agents can edit approvers while creating a change request."
+    : "Only admins can edit approvers, but agents can request changes through admin copilot.";
+  const toggleLayout = () =>
+    onLayoutChange?.(layout === "stepped" ? "single" : "stepped");
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+
+    if (onLayoutChange && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      toggleLayout();
+    }
+  };
 
   return (
     <ClickableWidget
@@ -259,24 +302,25 @@ export function ApprovalRequestWidget({
             : "Show approvers grouped by step"
           : undefined
       }
-      onClick={() =>
-        onLayoutChange?.(layout === "stepped" ? "single" : "stepped")
-      }
+      onClick={toggleLayout}
+      onKeyDown={handleKeyDown}
     >
-      <SummaryHeader>
-        <LG style={{ margin: 0 }}>Approval request</LG>
-        {onEdit && (
-          <Button
-            isBasic
-            onClick={(event) => {
-              event.stopPropagation();
-              onEdit();
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </SummaryHeader>
+      {!hideHeader && (
+        <SummaryHeader>
+          <LG style={{ margin: 0 }}>Approval request</LG>
+          {onEdit && (
+            <Button
+              isBasic
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+            >
+              Edit
+            </Button>
+          )}
+        </SummaryHeader>
+      )}
 
       {layout === "stepped" && approvalSteps.length > 1 ? (
         <>
@@ -304,6 +348,23 @@ export function ApprovalRequestWidget({
         <InfoRow>
           <InfoLabel>Description</InfoLabel>
           <InfoValue>{approvalDraft.description}</InfoValue>
+        </InfoRow>
+      )}
+      {agentsCanEdit !== undefined && (
+        <InfoRow style={{ alignItems: "center" }}>
+          <InfoLabel>Approver editing</InfoLabel>
+          <InfoValue>
+            <AgentAccessValue>
+              <Tooltip content={approvalEditingTooltip} placement="top">
+                <Tag size="medium" hue={approversAreEditable ? "green" : "grey"}>
+                  <span>{approversAreEditable ? "Editable" : "Read-only"}</span>
+                  <AgentAccessTagInfo aria-hidden="true">
+                    <InfoIcon aria-hidden="true" />
+                  </AgentAccessTagInfo>
+                </Tag>
+              </Tooltip>
+            </AgentAccessValue>
+          </InfoValue>
         </InfoRow>
       )}
     </ClickableWidget>

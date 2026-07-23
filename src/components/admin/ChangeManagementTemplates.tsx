@@ -576,22 +576,22 @@ const EmptyStateCell = styled(Table.Cell)`
   }
 `;
 
+const CountTag = styled(Tag)<{ $active: boolean }>`
+  && {
+    margin-left: 8px;
+    background-color: ${(p) =>
+      p.$active
+        ? getColor({ theme: p.theme, variable: 'foreground.primary' })
+        : PALETTE.grey[200]};
+    color: ${(p) => (p.$active ? PALETTE.white : PALETTE.grey[800])};
+  }
+`;
+
 function PlaybookTabCount({ count, active }: { count: number; active: boolean }) {
   return (
-    <Tag
-      size="small"
-      hue="grey"
-      isPill
-      style={{
-        marginLeft: '8px',
-        ...(!active && {
-          backgroundColor: PALETTE.grey[200],
-          color: PALETTE.grey[800],
-        }),
-      }}
-    >
+    <CountTag size="small" hue="grey" isPill $active={active}>
       <span>{count}</span>
-    </Tag>
+    </CountTag>
   );
 }
 

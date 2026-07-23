@@ -281,85 +281,22 @@ const INITIAL_TASKS: Task[] = [
     isAdHoc: false,
     stage: "Scheduled",
   },
-  {
-    id: 4,
-    title: "Complete pre-deployment testing",
-    description:
-      "Verify all test cases pass in staging environment including unit tests, integration tests, and end-to-end authentication flows.",
+  ...DRAFT_TASK_PHASES.Implementation.map((task, index) => ({
+    id: 10000 + index,
+    title: task.title,
+    description: task.description,
     completed: false,
     isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 5,
-    title: "Deploy API changes to staging",
-    description:
-      "Deploy updated authentication API endpoints to staging environment for final validation before production rollout.",
+    stage: "Implementation" as const,
+  })),
+  ...DRAFT_TASK_PHASES.Review.map((task, index) => ({
+    id: 20000 + index,
+    title: task.title,
+    description: task.description,
     completed: false,
     isAdHoc: false,
-    stage: "Implementation",
-    linkedTicket: {
-      ticketNumber: "#702",
-      status: "Pending",
-      assignee: {
-        name: "Sam Rodriguez",
-        avatarUrl: "https://i.pravatar.cc/24?u=sam",
-      },
-    },
-  },
-  {
-    id: 9,
-    title: "Validate OAuth 2.0 flows in staging",
-    description:
-      "Confirm login, token refresh, and logout work with the updated authentication flow.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 8,
-    title: "Deploy to production",
-    description: "Execute deployment runbook and monitor for errors.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 10,
-    title: "Enable OAuth 2.0 for pilot traffic",
-    description:
-      "Turn on the OAuth 2.0 feature flag for a small group of production clients.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 11,
-    title: "Monitor authentication health",
-    description:
-      "Track authentication errors, latency, and token failures during the pilot.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 12,
-    title: "Expand rollout to all clients",
-    description:
-      "Increase OAuth 2.0 traffic after the pilot meets the rollout criteria.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
-  {
-    id: 13,
-    title: "Confirm OAuth 1.0 fallback",
-    description:
-      "Verify the legacy authentication flow remains available during the transition.",
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation",
-  },
+    stage: "Review" as const,
+  })),
   {
     id: 6,
     title: "Update runbook documentation",
@@ -466,9 +403,6 @@ function TicketViewBody({
   const [selectedTab, setSelectedTab] = useState("details");
   const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
-  // Phase preselected in the Tasks panel's "View tasks for" dropdown, synced from
-  // the in-workspace Tasks card's "View all".
-  const [tasksPanelPhase, setTasksPanelPhase] = useState("Draft");
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
   const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
@@ -662,6 +596,13 @@ function TicketViewBody({
   // confirmation modal (shown only after any validation passes).
   const [pendingSubmit, setPendingSubmit] = useState<SubmitAction | null>(null);
   const isRolledBack = rollbackReason != null && !isCanceled;
+  const completedTaskPhases = isRolledBack
+    ? currentStatus === "Review"
+      ? ["Implementation", "Review"]
+      : ["Implementation"]
+    : currentStatus === "Review"
+      ? ["Implementation"]
+      : [];
 
   // Label shown in the header status tag, reflecting rollback states.
   const headerStatusLabel = isCanceled
@@ -681,12 +622,6 @@ function TicketViewBody({
       : !readCommentStages.has(headerStatusLabel));
   const hasUnreadApprovalUpdate =
     currentStatus === "Approvals" && !isCanceled && !approvalUpdateRead;
-
-  useEffect(() => {
-    setTasksPanelPhase(
-      isRolledBack ? "Rolled back" : STAGE_LABELS[currentStatus],
-    );
-  }, [currentStatus, isRolledBack]);
 
   const handleConfirmCancel = () => {
     const reason = cancelReasonInput.trim();
@@ -922,8 +857,7 @@ function TicketViewBody({
     scheduleData.plannedEnd,
   );
 
-  const handleOpenTasksPanel = (phase?: string) => {
-    setTasksPanelPhase(phase ?? STAGE_LABELS[currentStatus]);
+  const handleOpenTasksPanel = () => {
     if (isChangeManagementOpen) {
       setIsChangeManagementOpen(false);
     }
@@ -1123,7 +1057,7 @@ function TicketViewBody({
             {isTasksPanelOpen && (
               <CustomTasksPanel
                 currentStage={isRolledBack ? "Rolled back" : currentStatus}
-                initialPreviewPhase={tasksPanelPhase}
+                completedTaskPhases={completedTaskPhases}
                 tasks={
                   currentStatus === "Draft" || currentStatus === "Approvals"
                     ? draftTasks

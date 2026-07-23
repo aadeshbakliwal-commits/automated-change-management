@@ -9,6 +9,8 @@ export const LINKED_TICKET_TASK_COMPLETION_TOOLTIP =
   "Task completes when the linked ticket is solved.";
 export const PLANNED_TASK_PREVIEW_TOOLTIP =
   "You can complete this task when the change reaches its planned status.";
+export const SEQUENTIAL_TASK_LOCKED_TOOLTIP =
+  "Complete the previous task first.";
 
 export function getTaskAssignment(task: {
   assignment?: TaskAssignment;

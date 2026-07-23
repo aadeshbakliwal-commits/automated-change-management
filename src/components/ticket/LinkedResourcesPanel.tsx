@@ -254,7 +254,7 @@ const RESOURCE_TYPES: Record<
 > = {
   "external-link": {
     menuLabel: "External link",
-    menuDescription: "Jira, GitHub, Custom",
+    menuDescription: "Jira, GitHub, custom",
     kind: "url",
     title: "Add external link",
     inputLabel: "Link",

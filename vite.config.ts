@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
@@ -80,7 +81,33 @@ const CUSTOMER_COPY_REPLACEMENTS: Array<[string, string]> = [
   ["@chloe_jones", "@sample_reviewer"],
 ];
 
-const BUILD_DATE = new Date().toISOString().slice(0, 10);
+function toIsoDate(value?: string): string | undefined {
+  if (!value) return undefined;
+
+  const date = /^\d+$/.test(value)
+    ? new Date(Number(value) * 1000)
+    : new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? undefined
+    : date.toISOString().slice(0, 10);
+}
+
+function getCommitDate(ref: string): string | undefined {
+  try {
+    return execFileSync("git", ["log", "-1", "--format=%cI", ref], {
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+const MAIN_PUSH_DATE =
+  toIsoDate(process.env.LAST_MAIN_PUSH_AT) ??
+  toIsoDate(getCommitDate("origin/main")) ??
+  toIsoDate(getCommitDate("main")) ??
+  new Date().toISOString().slice(0, 10);
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -109,7 +136,7 @@ export default defineConfig(({ mode }) => {
     plugins: [customerSanitizer, react(), svgr()],
     base: "/",
     define: {
-      __BUILD_DATE__: JSON.stringify(BUILD_DATE),
+      __MAIN_PUSH_DATE__: JSON.stringify(MAIN_PUSH_DATE),
     },
     build: isCustomerBuild
       ? {
