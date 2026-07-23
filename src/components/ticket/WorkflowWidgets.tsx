@@ -353,7 +353,7 @@ export function ApprovalRequestWidget({
             <SM style={{ margin: 0 }}>
               {approversAreEditable
                 ? "Agents can edit approvers while creating a change request."
-                : "Only admins can edit approvers, but agents can request changes through admin copilot."}
+                : "Only admins can edit approvers."}
             </SM>
           </AgentAccessHint>
         </InfoRow>

@@ -14,9 +14,11 @@ import {
   ThemeProvider,
   ToggleButton,
   Tooltip,
+  Well,
   XXL,
 } from "@zendesk-ui/react-components";
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
+import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
 import { ChangeRequestsListContent } from "../components/ChangeRequestsList";
@@ -35,6 +37,7 @@ import {
   DraftTaskPlanWidget,
   getDraftPlannedPhases,
 } from "../components/ticket/DraftTaskPlanWidget";
+import { DRAFT_TASK_PHASES } from "../components/ticket/draftTaskPhases";
 import AutomatedTaskCompletionControl from "../components/ticket/AutomatedTaskCompletionControl";
 import { AUTOMATED_TASK_TOOLTIP } from "../components/ticket/taskAutomation";
 import { ParallelApprovalEditor } from "../components/ticket/ParallelApprovalEditor";
@@ -252,6 +255,8 @@ const IconRow = styled.div`
 // CircleStrokeIcon inside a 32px basic IconButton, dimmed to opacity 0.6. Each
 // variant keeps that exact base and layers an automation marker on top.
 const AUTOMATED_TASK_NUMBERS = [1, 9, 14];
+const AUTOMATED_PREVIEW_TASK_INDEXES = new Set([0, 2]);
+const AUTOMATED_PREVIEW_TASKS = DRAFT_TASK_PHASES.Implementation;
 const ICON_BUTTON_HOVER_BACKGROUND = getColor({
   theme: DEFAULT_THEME,
   variable: "background.primaryEmphasis",
@@ -380,6 +385,114 @@ const NumberBadgeCornerSparkle = styled.span`
   }
 `;
 
+const AutoTaskExamples = styled.div`
+  margin-top: ${DEFAULT_THEME.space.lg};
+  padding-top: ${DEFAULT_THEME.space.lg};
+  border-top: 1px solid ${PALETTE.grey[200]};
+`;
+
+const AutoTaskExamplesTitle = styled(MD).attrs({ tag: "h3" })`
+  margin: 0 0 ${DEFAULT_THEME.space.sm};
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+`;
+
+const AutoTaskPreviewGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: ${DEFAULT_THEME.space.md};
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const AutoTaskPreviewCard = styled(Well)`
+  && {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: ${DEFAULT_THEME.space.md};
+  }
+`;
+
+const AutoTaskPreviewHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${DEFAULT_THEME.space.sm};
+  margin-bottom: ${DEFAULT_THEME.space.md};
+`;
+
+const AutoTaskPreviewTitle = styled(MD).attrs({ tag: "h4" })`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+`;
+
+const AutoTaskPreviewMeta = styled(SM).attrs({ tag: "span" })`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+  white-space: nowrap;
+`;
+
+const AutoTaskPreviewLabel = styled(MD).attrs({ tag: "h5" })`
+  margin: 0 0 ${DEFAULT_THEME.space.sm};
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+`;
+
+const AutoTaskPreviewRows = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${DEFAULT_THEME.space.sm};
+`;
+
+const AutoTaskPreviewRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: ${DEFAULT_THEME.space.xs};
+  min-width: 0;
+`;
+
+const AutoTaskPreviewCopy = styled.div`
+  min-width: 0;
+  flex: 1;
+`;
+
+const AutoTaskPreviewTaskTitle = styled(MD).attrs({ tag: "p" })<{
+  $completed?: boolean;
+}>`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  line-height: 20px;
+  text-decoration: ${({ $completed }) =>
+    $completed ? "line-through" : "none"};
+`;
+
+const AutoTaskPreviewDescription = styled(SM).attrs({ tag: "p" })`
+  display: -webkit-box;
+  margin: ${DEFAULT_THEME.space.xxs} 0 0;
+  overflow: hidden;
+  color: ${PALETTE.grey[700]};
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+`;
+
+const AutoTaskReadOnlyIconButton = styled(IconButton)`
+  cursor: default;
+  opacity: 0.6;
+`;
+
+const AutoTaskPlanHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.md};
+`;
+
 const IconSwatch = styled.div<{ $dark?: boolean; $tint?: boolean }>`
   display: flex;
   flex-direction: column;
@@ -502,6 +615,108 @@ const sectionLinks = [
   { id: "policy-processing", label: "Policy processing" },
   { id: "change-requests-empty-state", label: "Empty state" },
 ] as const;
+
+function AutomatedTaskListPreview({ completed }: { completed: boolean }) {
+  return (
+    <AutoTaskPreviewCard>
+      <AutoTaskPreviewHeader>
+        <AutoTaskPreviewTitle>
+          {completed ? "Done" : "To do"}
+        </AutoTaskPreviewTitle>
+        <AutoTaskPreviewMeta>
+          {completed ? AUTOMATED_PREVIEW_TASKS.length : 0} of{" "}
+          {AUTOMATED_PREVIEW_TASKS.length} done
+        </AutoTaskPreviewMeta>
+      </AutoTaskPreviewHeader>
+      <AutoTaskPreviewLabel>
+        {completed ? "Completed" : "Up next"}
+      </AutoTaskPreviewLabel>
+      <AutoTaskPreviewRows>
+        {AUTOMATED_PREVIEW_TASKS.slice(0, 3).map((task, index) => {
+          const isAutomated = AUTOMATED_PREVIEW_TASK_INDEXES.has(index);
+
+          return (
+            <AutoTaskPreviewRow key={task.title}>
+              {isAutomated ? (
+                <AutomatedTaskCompletionControl completed={completed} />
+              ) : (
+                <AutoTaskReadOnlyIconButton
+                  isBasic
+                  size="small"
+                  aria-disabled="true"
+                  aria-label={`${task.title} is ${completed ? "complete" : "to do"}`}
+                >
+                  {completed ? (
+                    <CheckCircleFillIcon />
+                  ) : (
+                    <CircleStrokeIcon />
+                  )}
+                </AutoTaskReadOnlyIconButton>
+              )}
+              <AutoTaskPreviewCopy>
+                <AutoTaskPreviewTaskTitle $completed={completed}>
+                  {task.title}
+                </AutoTaskPreviewTaskTitle>
+                <AutoTaskPreviewDescription>
+                  {task.description}
+                </AutoTaskPreviewDescription>
+              </AutoTaskPreviewCopy>
+            </AutoTaskPreviewRow>
+          );
+        })}
+      </AutoTaskPreviewRows>
+    </AutoTaskPreviewCard>
+  );
+}
+
+function AutomatedTaskPlanPreview() {
+  return (
+    <AutoTaskPreviewCard>
+      <AutoTaskPreviewHeader>
+        <AutoTaskPreviewTitle>Planned</AutoTaskPreviewTitle>
+        <AutoTaskPreviewMeta>
+          {AUTOMATED_PREVIEW_TASKS.length} tasks
+        </AutoTaskPreviewMeta>
+      </AutoTaskPreviewHeader>
+      <AutoTaskPlanHeader>
+        <Tag size="medium" style={getStageTagColors("Implementation")}>
+          <span>Implementation</span>
+        </Tag>
+      </AutoTaskPlanHeader>
+      <AutoTaskPreviewRows>
+        {AUTOMATED_PREVIEW_TASKS.map((task, index) => {
+          const number = index + 1;
+          const isAutomated = AUTOMATED_PREVIEW_TASK_INDEXES.has(index);
+
+          return (
+            <AutoTaskPreviewRow key={task.title}>
+              {isAutomated ? (
+                <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
+                  <NumberBadge role="img" tabIndex={0}>
+                    {number}
+                    <NumberBadgeCornerSparkle aria-hidden="true">
+                      <SparkleIcon />
+                    </NumberBadgeCornerSparkle>
+                  </NumberBadge>
+                </Tooltip>
+              ) : (
+                <NumberBadge>{number}</NumberBadge>
+              )}
+              <AutoTaskPreviewCopy>
+                <AutoTaskPreviewTaskTitle>
+                  {task.title}
+                </AutoTaskPreviewTaskTitle>
+                <AutoTaskPreviewDescription>
+                  {task.description}
+                </AutoTaskPreviewDescription>
+              </AutoTaskPreviewCopy>
+            </AutoTaskPreviewRow>
+          );
+        })}
+      </AutoTaskPreviewRows>
+    </AutoTaskPreviewCard>
+  );
+}
 
 function ComponentSideNav() {
   const [activeSection, setActiveSection] = useState<
@@ -1003,8 +1218,8 @@ export default function ComponentShowcaseLab() {
                     comparison.
                   </SectionDescription>
                   <Source>
-                    Source: read-only completion control (
-                    <Code>CustomTasksPanel</Code>),{" "}
+                    Source: <Code>AutomatedTaskCompletionControl</Code>,{" "}
+                    <Code>DRAFT_TASK_PHASES</Code>,{" "}
                     <Code>@zendeskgarden/svg-icons</Code>, and{" "}
                     <Code>@zendesk-ui/assets</Code>
                   </Source>
@@ -1099,6 +1314,16 @@ export default function ComponentShowcaseLab() {
                     </AutoTaskTooltipPreview>
                   </AutoTaskCard>
                 </AutoTaskGrid>
+                <AutoTaskExamples>
+                  <AutoTaskExamplesTitle>
+                    Integrated list examples
+                  </AutoTaskExamplesTitle>
+                  <AutoTaskPreviewGrid>
+                    <AutomatedTaskListPreview completed={false} />
+                    <AutomatedTaskListPreview completed />
+                    <AutomatedTaskPlanPreview />
+                  </AutoTaskPreviewGrid>
+                </AutoTaskExamples>
               </Preview>
             </Section>
 
