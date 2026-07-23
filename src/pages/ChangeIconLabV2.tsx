@@ -454,6 +454,62 @@ const ContainedFilled = ({ size = 20 }: IconProps) => (
   </svg>
 );
 
+/* ── G · Shielded exchange — the contained exchange arrows inside a shield */
+
+const ShieldedExchangeLinear = ({ size = 20 }: IconProps) => (
+  <svg {...svgProps(size)} fill="none">
+    {/* control shield */}
+    <path
+      d="M10 3 15.5 5.1V9.8C15.5 13.4 13.1 15.8 10 17 6.9 15.8 4.5 13.4 4.5 9.8V5.1Z"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* the contained-exchange half-barb arrows, scaled to sit inside the shield */}
+    <g transform="translate(10 9.6) scale(0.52) translate(-10 -10)">
+      <g
+        stroke="currentColor"
+        strokeWidth={2.8}
+        strokeLinecap="round"
+        strokeLinejoin="miter"
+        strokeMiterlimit={10}
+      >
+        {/* top arrow → LEFT: barb → sharp tip → shaft */}
+        <path d="M8.9 4.6 5.2 7.5H14" />
+        {/* bottom arrow → RIGHT: barb → sharp tip → shaft */}
+        <path d="M11.1 15.4 14.8 12.5H6" />
+      </g>
+    </g>
+  </svg>
+);
+
+const ShieldedExchangeFilled = ({ size = 20 }: IconProps) => (
+  <svg {...svgProps(size)} fill="currentColor">
+    <mask id="shielded-exchange-fill" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+      <rect width="20" height="20" fill="white" />
+      {/* knock the half-barb swap arrows out of the solid shield */}
+      <g transform="translate(10 9.6) scale(0.52) translate(-10 -10)">
+        <g
+          stroke="black"
+          strokeWidth={2.8}
+          strokeLinecap="round"
+          strokeLinejoin="miter"
+          strokeMiterlimit={10}
+          fill="none"
+        >
+          <path d="M8.9 4.6 5.2 7.5H14" />
+          <path d="M11.1 15.4 14.8 12.5H6" />
+        </g>
+      </g>
+    </mask>
+    <path
+      d="M10 3 15.5 5.1V9.8C15.5 13.4 13.1 15.8 10 17 6.9 15.8 4.5 13.4 4.5 9.8V5.1Z"
+      mask="url(#shielded-exchange-fill)"
+    />
+  </svg>
+);
+
 /* ── Data ─────────────────────────────────────────────────────────────── */
 
 type IconSet = {
@@ -552,6 +608,17 @@ type KeywordIcon = {
 };
 
 const KEYWORD_ICONS: KeywordIcon[] = [
+  {
+    id: "shielded-exchange",
+    theme: "Structure + Transition",
+    keywords: "Governed · Exchange · Change",
+    vibe: "Two half-barb arrows crossing — a clean give-and-take swap — held inside a protective shield",
+    name: "★ Shielded exchange (new)",
+    rationale:
+      "Combines the two strongest cues: the contained-exchange half-barb arrows (a clean give-and-take swap) nested inside a control shield (governance). Reads as 'change made under control' — governed change, not just motion. Authored on the Flora 20×20 grid; the filled variant knocks the arrows out of the solid shield so it holds on light, tinted, and dark surfaces.",
+    Linear: ShieldedExchangeLinear,
+    Filled: ShieldedExchangeFilled,
+  },
   {
     id: "contained",
     theme: "Transition",

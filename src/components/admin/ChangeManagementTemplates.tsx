@@ -10,8 +10,6 @@ import {
   PALETTE,
   getColor,
   Button,
-  SplitButton,
-  ChevronButton,
   Anchor,
   IconButton,
   Breadcrumb,
@@ -32,6 +30,9 @@ import SearchIcon from '@zendeskgarden/svg-icons/src/16/search-stroke.svg?react'
 import DocumentSearchIcon from '@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
+import BotSparkleIcon from '@zendesk-ui/assets/icons/20px/bot-sparkle-fill.svg?react';
+import NotePencilIcon from '@zendesk-ui/assets/icons/20px/note-pencil-fill.svg?react';
+import CloseIcon from '@zendesk-ui/assets/icons/20px/x-fill.svg?react';
 import ChangeTypeLabel from '../ChangeTypeLabel';
 import RiskPill from '../RiskPill';
 import PlaybookStatusTag, { type PlaybookStatus } from './PlaybookStatusTag';
@@ -67,9 +68,166 @@ const PageHeaderWithActions = styled.div`
 
 const PageTitleSection = styled.div``;
 
-const NewPlaybookSplit = styled(SplitButton)`
+const NewPlaybookButton = styled(Button)`
   flex-shrink: 0;
   white-space: nowrap;
+`;
+
+// ── Gradient AI promo banner (above the page header) ──────────────────────────
+// Copilot brand gradient (purple #8D59B1 → blue #406CC4) at low opacity: heading,
+// description, how-it-works stepper, and a secondary "Set up with Copilot".
+const PromoBanner = styled.div`
+  position: relative;
+  padding: 24px 28px;
+  border: 1px solid ${PALETTE.purple[200]};
+  border-radius: 12px;
+  margin-bottom: 24px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(141, 89, 177, 0.1) 0%,
+      rgba(64, 108, 196, 0.1) 55%,
+      rgba(246, 245, 244, 0.15) 100%
+    ),
+    ${PALETTE.white};
+`;
+
+const PromoHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+`;
+
+const PromoIcon = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #8d59b1 0%, #406cc4 100%);
+  color: ${PALETTE.white};
+  flex-shrink: 0;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+`;
+
+const PromoTitle = styled(MD).attrs({ tag: 'h3' })`
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+  margin: 0;
+`;
+
+const PromoTime = styled(SM)`
+  display: inline-flex;
+  align-items: center;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
+
+  &::before {
+    content: '•';
+    margin-right: 8px;
+    color: ${PALETTE.grey[400]};
+  }
+`;
+
+const PromoDescription = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 20px 0;
+  max-width: 680px;
+`;
+
+const PromoBody = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 24px;
+`;
+
+const PromoStepper = styled.ol`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+`;
+
+const PromoStep = styled.li`
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  &:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    top: 13px;
+    right: 50%;
+    left: -50%;
+    height: 2px;
+    background: ${PALETTE.purple[300]};
+    z-index: 0;
+  }
+`;
+
+const PromoStepNumber = styled.span`
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.purple[400]};
+  color: ${PALETTE.purple[700]};
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+`;
+
+const PromoStepLabel = styled(SM)`
+  color: ${PALETTE.grey[800]};
+  line-height: 1.3;
+  padding: 0 6px;
+`;
+
+const PromoAction = styled.div`
+  flex-shrink: 0;
+`;
+
+const PromoDismiss = styled.button`
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: ${PALETTE.grey[600]};
+  cursor: pointer;
+  transition: background 0.1s ease-in-out;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 `;
 
 const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
@@ -229,6 +387,133 @@ const ManualFileUpload = styled(FileUpload)`
     position: absolute;
     z-index: -1;
   }
+`;
+
+// ── "Create playbook" method chooser modal ────────────────────────────────────
+// Two option cards (Admin Copilot vs. Manual creation) split by an "OR" divider.
+const ChooserDescription = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 20px 0;
+`;
+
+const ChooserCard = styled.div`
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: 12px;
+  padding: 20px;
+  transition: border-color 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+
+  &:hover {
+    border-color: ${PALETTE.grey[400]};
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+`;
+
+const ChooserCardHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+`;
+
+const ChooserCardIcon = styled.div<{ $variant?: 'ai' | 'manual' }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: ${(p) => (p.$variant === 'ai' ? PALETTE.blue[100] : PALETTE.grey[100])};
+  color: ${(p) => (p.$variant === 'ai' ? PALETTE.blue[700] : PALETTE.grey[700])};
+  flex-shrink: 0;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+`;
+
+const ChooserCardTitle = styled(MD).attrs({ tag: 'h3' })`
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+  margin: 0;
+`;
+
+const ChooserCardTime = styled(SM)`
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
+`;
+
+const ChooserCardDescription = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 16px 0;
+`;
+
+const ChooserCardBody = styled.div`
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+`;
+
+const ChooserSteps = styled.ol`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const ChooserStep = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const ChooserStepNumber = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[700]};
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+`;
+
+const ChooserStepLabel = styled(SM)`
+  color: ${PALETTE.grey[800]};
+`;
+
+const ChooserDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: ${PALETTE.grey[600]};
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: ${PALETTE.grey[300]};
+  }
+`;
+
+const ChooserDividerLabel = styled(SM)`
+  font-weight: 600;
+  color: ${PALETTE.grey[600]};
+`;
+
+const ChooserCardAction = styled.div`
+  flex-shrink: 0;
 `;
 
 const TabsRow = styled.div`
@@ -556,6 +841,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     p.id === 'CHG-DB-001' ? { ...p, status: draft.status } : p
   );
   const [selectedTab, setSelectedTab] = useState('all');
+  const [bannerVisible, setBannerVisible] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -618,20 +904,32 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const [playbookToDeactivate, setPlaybookToDeactivate] = useState<Playbook | null>(null);
   const [playbookToActivate, setPlaybookToActivate] = useState<Playbook | null>(null);
 
+  // Create-method chooser modal (Admin Copilot vs. manual creation).
+  const [showChooserModal, setShowChooserModal] = useState(false);
+
   // Manual creation modal — download template, then upload the filled playbook.
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualFile, setManualFile] = useState<File | null>(null);
 
-  // Split button: primary action starts the Admin copilot AI flow (the older
-  // describe-then-generate flow); the dropdown opens manual creation.
+  // "Create playbook" opens a chooser modal offering two paths: Admin Copilot
+  // (AI-drafted) or manual creation (download template → upload).
+  const handleOpenChooser = () => {
+    setShowChooserModal(true);
+  };
+
+  // Chooser → Admin Copilot: close the chooser and start the describe-then-
+  // generate flow in the Admin copilot panel.
   const handleCreateWithAI = () => {
+    setShowChooserModal(false);
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
       copilotMessageHandler.sendMessage('Create new playbook');
     }
   };
 
+  // Chooser → Manual: swap the chooser for the download/upload modal.
   const handleCreateManually = () => {
+    setShowChooserModal(false);
     setManualFile(null);
     setShowManualModal(true);
   };
@@ -732,6 +1030,48 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </Breadcrumb>
       </BreadcrumbSection>
 
+      {bannerVisible && (
+        <PromoBanner>
+          <PromoDismiss
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setBannerVisible(false)}
+          >
+            <CloseIcon />
+          </PromoDismiss>
+          <PromoHeader>
+            <PromoIcon aria-hidden="true">
+              <BotSparkleIcon />
+            </PromoIcon>
+            <PromoTitle>Create playbooks with AI</PromoTitle>
+            <PromoTime>2–5 mins</PromoTime>
+          </PromoHeader>
+          <PromoDescription>
+            Share a few details — even rough notes — and Admin Copilot drafts the
+            playbook for you to review, edit, and publish.
+          </PromoDescription>
+          <PromoBody>
+            <PromoStepper>
+              <PromoStep>
+                <PromoStepNumber>1</PromoStepNumber>
+                <PromoStepLabel>Add quick details</PromoStepLabel>
+              </PromoStep>
+              <PromoStep>
+                <PromoStepNumber>2</PromoStepNumber>
+                <PromoStepLabel>Copilot drafts it</PromoStepLabel>
+              </PromoStep>
+              <PromoStep>
+                <PromoStepNumber>3</PromoStepNumber>
+                <PromoStepLabel>Review &amp; publish</PromoStepLabel>
+              </PromoStep>
+            </PromoStepper>
+            <PromoAction>
+              <Button onClick={handleCreateWithAI}>Set up with Copilot</Button>
+            </PromoAction>
+          </PromoBody>
+        </PromoBanner>
+      )}
+
       <PageHeaderWithActions>
         <PageTitleSection>
           <PageTitle>Change playbooks</PageTitle>
@@ -742,22 +1082,9 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             Learn about Change playbooks
           </LearnMoreLink>
         </PageTitleSection>
-        <NewPlaybookSplit>
-          <Button isPrimary onClick={handleCreateWithAI}>
-            Create playbook with AI
-          </Button>
-          <Menu
-            button={props => (
-              <ChevronButton {...props} isPrimary aria-label="More create options" />
-            )}
-            placement="bottom-end"
-            onChange={(changes: { value?: string }) => {
-              if (changes.value === 'manual') handleCreateManually();
-            }}
-          >
-            <Item value="manual">Create playbook manually</Item>
-          </Menu>
-        </NewPlaybookSplit>
+        <NewPlaybookButton isPrimary onClick={handleOpenChooser}>
+          Create playbook
+        </NewPlaybookButton>
       </PageHeaderWithActions>
 
       <SearchSection>
@@ -926,6 +1253,97 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </Card>
       </PageContentSection>
       </ContentInner>
+
+      {showChooserModal && (
+        <Modal onClose={() => setShowChooserModal(false)} isLarge>
+          <Modal.Header>Create playbook</Modal.Header>
+          <Modal.Body>
+            <ChooserDescription>
+              Choose how you want to create this playbook.
+            </ChooserDescription>
+
+            <ChooserCard>
+              <ChooserCardHeader>
+                <ChooserCardIcon $variant="ai">
+                  <BotSparkleIcon />
+                </ChooserCardIcon>
+                <ChooserCardTitle>Admin Copilot</ChooserCardTitle>
+                <Tag size="small" hue="blue" isPill>
+                  <span>Recommended</span>
+                </Tag>
+                <ChooserCardTime>2–5 mins</ChooserCardTime>
+              </ChooserCardHeader>
+              <ChooserCardDescription>
+                Share a few details — even rough notes — and Copilot drafts the playbook for you.
+              </ChooserCardDescription>
+              <ChooserCardBody>
+                <ChooserSteps>
+                  <ChooserStep>
+                    <ChooserStepNumber>1</ChooserStepNumber>
+                    <ChooserStepLabel>Add quick details</ChooserStepLabel>
+                  </ChooserStep>
+                  <ChooserStep>
+                    <ChooserStepNumber>2</ChooserStepNumber>
+                    <ChooserStepLabel>Copilot drafts it</ChooserStepLabel>
+                  </ChooserStep>
+                  <ChooserStep>
+                    <ChooserStepNumber>3</ChooserStepNumber>
+                    <ChooserStepLabel>Review &amp; publish</ChooserStepLabel>
+                  </ChooserStep>
+                </ChooserSteps>
+                <ChooserCardAction>
+                  <Button isPrimary onClick={handleCreateWithAI}>
+                    Create with Copilot
+                  </Button>
+                </ChooserCardAction>
+              </ChooserCardBody>
+            </ChooserCard>
+
+            <ChooserDivider>
+              <ChooserDividerLabel>OR</ChooserDividerLabel>
+            </ChooserDivider>
+
+            <ChooserCard>
+              <ChooserCardHeader>
+                <ChooserCardIcon $variant="manual">
+                  <NotePencilIcon />
+                </ChooserCardIcon>
+                <ChooserCardTitle>Manual creation</ChooserCardTitle>
+                <ChooserCardTime>5–10 mins</ChooserCardTime>
+              </ChooserCardHeader>
+              <ChooserCardDescription>
+                Full control — set it up yourself using the playbook template.
+              </ChooserCardDescription>
+              <ChooserCardBody>
+                <ChooserSteps>
+                  <ChooserStep>
+                    <ChooserStepNumber>1</ChooserStepNumber>
+                    <ChooserStepLabel>Download template</ChooserStepLabel>
+                  </ChooserStep>
+                  <ChooserStep>
+                    <ChooserStepNumber>2</ChooserStepNumber>
+                    <ChooserStepLabel>Fill in details</ChooserStepLabel>
+                  </ChooserStep>
+                  <ChooserStep>
+                    <ChooserStepNumber>3</ChooserStepNumber>
+                    <ChooserStepLabel>Upload playbook</ChooserStepLabel>
+                  </ChooserStep>
+                  <ChooserStep>
+                    <ChooserStepNumber>4</ChooserStepNumber>
+                    <ChooserStepLabel>Publish</ChooserStepLabel>
+                  </ChooserStep>
+                </ChooserSteps>
+                <ChooserCardAction>
+                  <Button onClick={handleCreateManually}>
+                    Start manual setup
+                  </Button>
+                </ChooserCardAction>
+              </ChooserCardBody>
+            </ChooserCard>
+          </Modal.Body>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
 
       {showManualModal && (
         <Modal onClose={handleCloseManualModal}>

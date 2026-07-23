@@ -36,6 +36,8 @@ import ChangeIconLabV2 from "./pages/ChangeIconLabV2";
 import ComponentShowcaseLab from "./pages/ComponentShowcaseLab";
 import ChangeRequestsEmptyLab from "./pages/ChangeRequestsEmptyLab";
 import TaskVisionLab from "./pages/TaskVisionLab";
+import PlaybookChooserLab from "./pages/PlaybookChooserLab";
+import ApproverEditingLab from "./pages/ApproverEditingLab";
 import { getLatestVersion, getVersion } from "./versions";
 import StatusRiskExplore from "./pages/StatusRiskExplore";
 import PlaybooksFinal from "./pages/PlaybooksFinal";
@@ -227,6 +229,8 @@ function App() {
             element={<ChangeRequestsEmptyLab />}
           />
           <Route path="/lab/task-vision" element={<TaskVisionLab />} />
+          <Route path="/lab/playbook-chooser" element={<PlaybookChooserLab />} />
+          <Route path="/lab/approver-editing" element={<ApproverEditingLab />} />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

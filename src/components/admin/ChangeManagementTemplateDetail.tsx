@@ -191,11 +191,15 @@ const CardDescription = styled(SM)`
 
 /* ── Info strip ────────────────────────────────────────────── */
 
+// Each attribute is sized to its own content and the leftover space is spread
+// evenly between them (justify-content: space-between), so the gap between every
+// pair is visually consistent regardless of label length.
 const InfoStrip = styled.div`
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
+  display: flex;
+  justify-content: space-between;
   align-items: start;
+  flex-wrap: wrap;
+  gap: 24px 32px; /* row-gap space.lg-ish, column-gap Flora space.lg (32px) */
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
@@ -327,13 +331,6 @@ const ApprovalAccessTitleRow = styled.div`
   margin-bottom: 6px;
 `;
 
-const ApprovalAccessTitle = styled(SM)`
-  color: ${PALETTE.grey[900]};
-  font-weight: 700;
-  font-size: 14px;
-  margin: 0;
-`;
-
 const ApprovalValue = styled(MD)`
   color: ${PALETTE.grey[900]};
   font-size: 14px;
@@ -407,6 +404,21 @@ const PhaseBadge = styled.span<{ $bg: string; $fg: string }>`
 
 const PhaseCount = styled(SM).attrs({ tag: 'span' })`
   color: ${PALETTE.grey[700]};
+`;
+
+// "Editable" access badge — solid green (matches the earlier Flora tag color),
+// sized to match the phase badges (Implementation / Review / Rollback).
+const EditableBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  background: ${PALETTE.green[700]};
+  color: ${PALETTE.white};
 `;
 
 const NumberedItem = styled.div`
@@ -688,6 +700,10 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
           <InfoValue>{displayCategory}</InfoValue>
         </InfoItem>
         <InfoItem>
+          <InfoLabel>Implementation mode</InfoLabel>
+          <InfoValue>Manual</InfoValue>
+        </InfoItem>
+        <InfoItem>
           <InfoLabel>Change type</InfoLabel>
           <div>
             <ChangeTypeLabel type={displayChangeType} />
@@ -768,13 +784,10 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
             <ApprovalRowLabel>Approver editing</ApprovalRowLabel>
             <div>
               <ApprovalAccessTitleRow>
-                <ApprovalAccessTitle>Allow editing approvals during change request creation</ApprovalAccessTitle>
-                <Tag size="small" hue="green">
-                  <span>Editable</span>
-                </Tag>
+                <EditableBadge>Editable</EditableBadge>
               </ApprovalAccessTitleRow>
               <ApprovalDescription>
-                When turned off, only admins can edit approvals for this playbook. Agents can request changes through Copilot.
+                Allow editing approvals during change request creation. When turned off, only admins can edit approvals for this playbook. Agents can request changes through Copilot.
               </ApprovalDescription>
             </div>
 
