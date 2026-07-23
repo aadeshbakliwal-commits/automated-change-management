@@ -79,7 +79,7 @@ const NewPlaybookButton = styled(Button)`
 const PromoBanner = styled.div`
   position: relative;
   padding: 24px 28px;
-  border: 1px solid ${PALETTE.purple[200]};
+  border: 1px solid ${(p) => getColor({ theme: p.theme, variable: 'border.default' })};
   border-radius: 12px;
   margin-bottom: 24px;
   background:
@@ -204,25 +204,12 @@ const PromoAction = styled.div`
   flex-shrink: 0;
 `;
 
-const PromoDismiss = styled.button`
+// Flora IconButton for the dismiss affordance — inherits Garden's focus ring,
+// hover state, and sizing tokens rather than a hand-rolled <button>.
+const PromoDismiss = styled(IconButton)`
   position: absolute;
-  top: 16px;
-  right: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: ${PALETTE.grey[600]};
-  cursor: pointer;
-  transition: background 0.1s ease-in-out;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.06);
-  }
+  top: 12px;
+  right: 12px;
 
   svg {
     width: 16px;
@@ -1039,8 +1026,9 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
       {bannerVisible && (
         <PromoBanner>
           <PromoDismiss
-            type="button"
             aria-label="Dismiss"
+            size="small"
+            isBasic
             onClick={() => setBannerVisible(false)}
           >
             <CloseIcon />
