@@ -600,9 +600,11 @@ function TicketViewBody({
     ? currentStatus === "Review"
       ? ["Implementation", "Review"]
       : ["Implementation"]
-    : currentStatus === "Review"
-      ? ["Implementation"]
-      : [];
+    : currentStatus === "Closed"
+      ? ["Implementation", "Review"]
+      : currentStatus === "Review"
+        ? ["Implementation"]
+        : [];
 
   // Label shown in the header status tag, reflecting rollback states.
   const headerStatusLabel = isCanceled
@@ -962,6 +964,7 @@ function TicketViewBody({
                 rollbackReason={rollbackReason}
                 closedAfterRollback={closedAfterRollback}
                 tasks={stageTasks}
+                completedTaskPhases={completedTaskPhases}
                 comments={comments}
                 selectedTab={selectedTab}
                 setSelectedTab={setSelectedTab}

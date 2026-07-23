@@ -952,6 +952,8 @@ export function ChangeRequestsListContent({
     let matchesView = true;
     if (selectedView === "assigned-to-me") {
       matchesView = item.owner === currentUser;
+    } else if (selectedView === "my-requests") {
+      matchesView = getRequestor(item.id) === currentUser;
     } else if (selectedView === "pending-approval") {
       matchesView = item.status === "Pending approval";
     } else if (selectedView === "open") {
@@ -1076,6 +1078,11 @@ export function ChangeRequestsListContent({
       id: "assigned-to-me",
       label: "Assigned to me",
       count: data.filter((d) => d.owner === currentUser).length,
+    },
+    {
+      id: "my-requests",
+      label: "My requests",
+      count: data.filter((d) => getRequestor(d.id) === currentUser).length,
     },
     {
       id: "pending-approval",

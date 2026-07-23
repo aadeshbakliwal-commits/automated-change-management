@@ -16,6 +16,7 @@ import {
   Modal,
 } from "@zendesk-ui/react-components";
 import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
+import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react";
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react";
 import ChangeTypeLabel from "../ChangeTypeLabel";
 import RiskPill from "../RiskPill";
@@ -82,6 +83,20 @@ const ActionFooter = styled.div`
   align-items: center;
   gap: 12px;
   z-index: 10;
+`;
+
+const FooterInfo = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  color: ${PALETTE.grey[700]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
 `;
 
 const BreadcrumbSection = styled.div`
@@ -577,6 +592,9 @@ function ChangeManagementTemplateDetailContent({
   // Shared draft store (copilot edits + publish status) for the CHG-DB-001 demo flow.
   const draft = usePlaybookDraft();
   const isDemoPlaybook = urlTemplateId === "CHG-DB-001";
+  const hasCopilotChanges =
+    isDemoPlaybook &&
+    (draft.copilotEditCount > 0 || draft.extraApprovers.length > 0);
 
   const displayName = matchedPlaybook
     ? matchedPlaybook.name
@@ -897,10 +915,17 @@ function ChangeManagementTemplateDetailContent({
 
       {rawStatus === "draft" ? (
         <ActionFooter>
+          {hasCopilotChanges && (
+            <FooterInfo>
+              <InfoIcon aria-hidden="true" />
+              <SM style={{ margin: 0 }}>
+                Changes saved to this draft. Ask admin copilot to undo them.
+              </SM>
+            </FooterInfo>
+          )}
           <Button isBasic onClick={handleCancel}>
             Cancel
           </Button>
-          <Button onClick={handleSaveChanges}>Save draft</Button>
           <Button isPrimary onClick={() => setIsPublishModalOpen(true)}>
             Publish
           </Button>

@@ -12,7 +12,7 @@ import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
 import CopilotPreviewCard from './CopilotPreviewCard';
 import CopilotActionButtons from './CopilotActionButtons';
-import { addApprover } from './playbookDraftStore';
+import { addApprover, recordCopilotEdit } from './playbookDraftStore';
 
 const PanelContainer = styled.div<{ $hasMessages: boolean }>`
   width: 360px;
@@ -612,6 +612,18 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     if (!inputValue.trim() || isLoading) return;
 
     const messageText = inputValue;
+    const isEditingDraftPlaybook =
+      location.pathname.endsWith('/change-process/templates/CHG-DB-001') &&
+      messagesRef.current.some(
+        message =>
+          message.type === 'user' &&
+          /^Edit the ".+" playbook$/i.test(message.text)
+      );
+
+    if (isEditingDraftPlaybook) {
+      recordCopilotEdit();
+    }
+
     const userMessage: Message = {
       id: `user-${Date.now()}`,
       type: 'user',

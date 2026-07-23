@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { Button, LG, MD, PALETTE } from "@zendesk-ui/react-components";
-import InboxIcon from "@zendesk-ui/assets/icons/20px/inbox-fill.svg?react";
+import ChangeManagementIcon from "../icons/change-management-fill.svg?react";
 
 const EmptyState = styled.div`
   display: flex;
@@ -25,7 +25,7 @@ const EmptyStateIconContainer = styled.div`
   color: ${PALETTE.grey[700]};
 `;
 
-const EmptyStateIcon = styled(InboxIcon)`
+const EmptyStateIcon = styled(ChangeManagementIcon)`
   width: 20px;
   height: 20px;
 `;

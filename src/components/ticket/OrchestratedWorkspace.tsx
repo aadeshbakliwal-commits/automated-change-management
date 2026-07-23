@@ -1021,6 +1021,7 @@ const TaskSummary = styled.div`
 
 interface OrchestratedWorkspaceProps {
   tasks: Task[];
+  completedTaskPhases?: string[];
   comments: Comment[];
   onTaskToggle: (taskId: number) => void;
   onOpenTasksPanel: () => void;
@@ -1073,6 +1074,7 @@ interface OrchestratedWorkspaceProps {
 
 export default function OrchestratedWorkspace({
   tasks,
+  completedTaskPhases = [],
   comments,
   onTaskToggle,
   onOpenTasksPanel,
@@ -1623,6 +1625,7 @@ export default function OrchestratedWorkspace({
           tasks={tasks}
           phase={phase}
           state={tasksPreview}
+          completedTaskPhases={completedTaskPhases}
           onStateChange={setTasksPreview}
           onViewAll={onOpenTasksPanel}
           onTaskToggle={onTaskToggle}

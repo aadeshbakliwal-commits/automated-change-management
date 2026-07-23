@@ -1,5 +1,13 @@
 import styled from "styled-components";
-import { PALETTE, Alert, Field, MD } from "@zendesk-ui/react-components";
+import {
+  PALETTE,
+  Alert,
+  Button,
+  DEFAULT_THEME,
+  Field,
+  MD,
+} from "@zendesk-ui/react-components";
+import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
 import { getStageTagColors } from "./stageColors";
 
 // A compact, change-anchored week timeline shown in the Scheduled stage. "This
@@ -321,6 +329,7 @@ export default function ScheduleWindowTimeline({
   showConflictAlert = true,
   changeLabel = "CHG-1050 · This change",
   showChangeStatus = true,
+  onOpenCalendar,
 }: {
   variant: ScheduleTimelineVariant;
   headline?: string;
@@ -332,6 +341,8 @@ export default function ScheduleWindowTimeline({
   showConflictAlert?: boolean;
   changeLabel?: string;
   showChangeStatus?: boolean;
+  // When provided, the conflict alert shows a "View calendar" link.
+  onOpenCalendar?: () => void;
 }) {
   const viz = VIZ[variant];
   const nowAt = now ?? viz.now;
@@ -412,6 +423,28 @@ export default function ScheduleWindowTimeline({
             The selected time conflicts with another scheduled change or window.
             Select a different time or adjust the planned start and end.
           </Alert.Paragraph>
+          {onOpenCalendar && (
+            <div style={{ marginTop: DEFAULT_THEME.space.base * 3 }}>
+              <Button
+                isLink
+                aria-label="View calendar (opens in a new tab)"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenCalendar();
+                }}
+              >
+                View calendar
+                <Button.EndIcon
+                  style={{
+                    width: DEFAULT_THEME.iconSizes.md,
+                    height: DEFAULT_THEME.iconSizes.md,
+                  }}
+                >
+                  <NewWindowIcon />
+                </Button.EndIcon>
+              </Button>
+            </div>
+          )}
         </Alert>
       )}
     </>

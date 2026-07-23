@@ -19,12 +19,15 @@ export interface ExtraApprover {
 interface PlaybookDraftState {
   // Approvers added via the copilot on top of the base template.
   extraApprovers: ExtraApprover[];
+  // Number of edit requests submitted from the playbook detail copilot flow.
+  copilotEditCount: number;
   // Draft until the user clicks Publish on the detail page, then 'active'.
   status: 'draft' | 'active';
 }
 
 let state: PlaybookDraftState = {
   extraApprovers: [],
+  copilotEditCount: 0,
   status: 'draft',
 };
 
@@ -50,6 +53,11 @@ export const addApprover = (step: number, role: string) => {
   emit();
 };
 
+export const recordCopilotEdit = () => {
+  state.copilotEditCount += 1;
+  emit();
+};
+
 export const publishDraft = () => {
   state.status = 'active';
   emit();
@@ -57,7 +65,7 @@ export const publishDraft = () => {
 
 // Reset back to the initial draft state (useful when re-running the flow).
 export const resetPlaybookDraft = () => {
-  state = { extraApprovers: [], status: 'draft' };
+  state = { extraApprovers: [], copilotEditCount: 0, status: 'draft' };
   emit();
 };
 

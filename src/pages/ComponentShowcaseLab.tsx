@@ -4,6 +4,8 @@ import {
   Anchor,
   Code,
   DEFAULT_THEME,
+  getColor,
+  IconButton,
   LG,
   MD,
   PALETTE,
@@ -11,9 +13,11 @@ import {
   Tag,
   ThemeProvider,
   ToggleButton,
+  Tooltip,
   XXL,
 } from "@zendesk-ui/react-components";
-
+import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
+import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
 import { ChangeRequestsListContent } from "../components/ChangeRequestsList";
 import AttachmentTileGrid from "../components/ticket/AttachmentTileGrid";
@@ -31,6 +35,8 @@ import {
   DraftTaskPlanWidget,
   getDraftPlannedPhases,
 } from "../components/ticket/DraftTaskPlanWidget";
+import AutomatedTaskCompletionControl from "../components/ticket/AutomatedTaskCompletionControl";
+import { AUTOMATED_TASK_TOOLTIP } from "../components/ticket/taskAutomation";
 import { ParallelApprovalEditor } from "../components/ticket/ParallelApprovalEditor";
 import { MOCK_APPROVALS } from "../components/ticket/approvalsData";
 import type { ApprovalDraft } from "../components/ticket/ApprovalRequestsList";
@@ -241,6 +247,139 @@ const IconRow = styled.div`
   gap: 28px;
 `;
 
+// ── Automated-task icon exploration ───────────────────────────────────────────
+// Reference is the real read-only completion control (CustomTasksPanel): a 16px
+// CircleStrokeIcon inside a 32px basic IconButton, dimmed to opacity 0.6. Each
+// variant keeps that exact base and layers an automation marker on top.
+const AUTOMATED_TASK_NUMBERS = [1, 9, 14];
+const ICON_BUTTON_HOVER_BACKGROUND = getColor({
+  theme: DEFAULT_THEME,
+  variable: "background.primaryEmphasis",
+  transparency: DEFAULT_THEME.opacity[100],
+});
+
+const AutoTaskGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${DEFAULT_THEME.space.md};
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+const AutoTaskCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${DEFAULT_THEME.space.sm};
+  padding: ${DEFAULT_THEME.space.md};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+`;
+
+const AutoTaskName = styled(MD).attrs({ tag: "h3" })`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+`;
+
+const AutoTaskDescription = styled(SM).attrs({ tag: "p" })`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const AutoTaskStates = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: ${DEFAULT_THEME.space.lg};
+`;
+
+const AutoTaskState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.xs};
+`;
+
+const AutoTaskTooltipPreview = styled(AutoTaskState)`
+  align-self: stretch;
+  padding-top: 48px;
+`;
+
+const AutoTaskStateLabel = styled(SM).attrs({ tag: "span" })`
+  color: ${PALETTE.grey[600]};
+`;
+
+// The glyph shown inside the completion IconButton: grey 16px stroke, dimmed to
+// read as read-only. Matches the icon box Garden gives a small IconButton
+// (iconSizes.md = 16px) so the circle renders at the same size as the real control.
+const AutoSlot = styled.span`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: ${PALETTE.grey[700]};
+  opacity: 0.6;
+
+  & > svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const ForcedIconButtonHover = styled.div`
+  width: 32px;
+  height: 32px;
+
+  button {
+    background-color: ${ICON_BUTTON_HOVER_BACKGROUND};
+  }
+`;
+
+// The solid numbered step badge (see DraftTaskPlanWidget TaskNumber).
+const NumberBadge = styled.span`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[900]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+`;
+
+const NumberBadgeRange = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: ${DEFAULT_THEME.space.md} ${DEFAULT_THEME.space.sm};
+`;
+
+const NumberBadgeCornerSparkle = styled.span`
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.purple[900]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
 const IconSwatch = styled.div<{ $dark?: boolean; $tint?: boolean }>`
   display: flex;
   flex-direction: column;
@@ -359,6 +498,7 @@ const sectionLinks = [
   { id: "schedule", label: "Schedule" },
   { id: "planned-tasks", label: "Planned tasks" },
   { id: "tasks", label: "Tasks" },
+  { id: "automated-task-icon", label: "Automated task icon" },
   { id: "policy-processing", label: "Policy processing" },
   { id: "change-requests-empty-state", label: "Empty state" },
 ] as const;
@@ -588,8 +728,8 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Request form fields</SectionTitle>
                   <SectionDescription>
-                    Icon-led field cards for reviewing playbook fields without
-                    a separate Type column.
+                    Icon-led field cards for reviewing playbook fields without a
+                    separate Type column.
                   </SectionDescription>
                   <Source>
                     Source: <Code>RequestFormFieldVariations</Code>
@@ -641,9 +781,7 @@ export default function ComponentShowcaseLab() {
             <Section id="parallel-approval-editor">
               <SectionHeader>
                 <SectionCopy>
-                  <SectionTitle>
-                    Parallel approval editor
-                  </SectionTitle>
+                  <SectionTitle>Parallel approval editor</SectionTitle>
                   <SectionDescription>
                     Select the approvers who receive the request at the same
                     time.
@@ -853,6 +991,117 @@ export default function ComponentShowcaseLab() {
               </Preview>
             </Section>
 
+            <Section id="automated-task-icon">
+              <SectionHeader>
+                <SectionCopy>
+                  <SectionTitle>Automated task icon</SectionTitle>
+                  <SectionDescription>
+                    Icon options for marking a task as automated. Each glyph sits
+                    in a real basic <Code>IconButton</Code> so it picks up the
+                    same hover, focus, and pointer states as the completion
+                    control. The plain circle is shown as the reference for
+                    comparison.
+                  </SectionDescription>
+                  <Source>
+                    Source: read-only completion control (
+                    <Code>CustomTasksPanel</Code>),{" "}
+                    <Code>@zendeskgarden/svg-icons</Code>, and{" "}
+                    <Code>@zendesk-ui/assets</Code>
+                  </Source>
+                </SectionCopy>
+              </SectionHeader>
+              <Preview>
+                <AutoTaskGrid>
+                  <AutoTaskCard>
+                    <AutoTaskName>Task list</AutoTaskName>
+                    <AutoTaskDescription>
+                      Places a sparkle inside the circle to mark an automated
+                      task.
+                    </AutoTaskDescription>
+                    <AutoTaskStates>
+                      <AutoTaskState>
+                        <IconButton
+                          isBasic
+                          size="small"
+                          aria-label="Task completion control (reference)"
+                        >
+                          <AutoSlot aria-hidden="true">
+                            <CircleStrokeIcon />
+                          </AutoSlot>
+                        </IconButton>
+                        <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
+                      </AutoTaskState>
+                      <AutoTaskState>
+                        <AutomatedTaskCompletionControl completed={false} />
+                        <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
+                      </AutoTaskState>
+                      <AutoTaskState>
+                        <ForcedIconButtonHover>
+                          <AutomatedTaskCompletionControl completed={false} />
+                        </ForcedIconButtonHover>
+                        <AutoTaskStateLabel>Hover</AutoTaskStateLabel>
+                      </AutoTaskState>
+                      <AutoTaskState>
+                        <AutomatedTaskCompletionControl completed />
+                        <AutoTaskStateLabel>Completed</AutoTaskStateLabel>
+                      </AutoTaskState>
+                    </AutoTaskStates>
+                    <AutoTaskTooltipPreview>
+                      <AutomatedTaskCompletionControl
+                        completed
+                        isTooltipVisible
+                      />
+                      <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
+                    </AutoTaskTooltipPreview>
+                  </AutoTaskCard>
+
+                  <AutoTaskCard>
+                    <AutoTaskName>Task plan</AutoTaskName>
+                    <AutoTaskDescription>
+                      Keeps the step number inside the badge and adds a sparkle
+                      in the corner to mark the task as automated.
+                    </AutoTaskDescription>
+                    <AutoTaskStates>
+                      <AutoTaskState>
+                        <NumberBadge aria-hidden="true">1</NumberBadge>
+                        <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
+                      </AutoTaskState>
+                      <AutoTaskState>
+                        <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
+                          <NumberBadgeRange role="img" tabIndex={0}>
+                            {AUTOMATED_TASK_NUMBERS.map((number) => (
+                              <NumberBadge key={number}>
+                                {number}
+                                <NumberBadgeCornerSparkle aria-hidden="true">
+                                  <SparkleIcon />
+                                </NumberBadgeCornerSparkle>
+                              </NumberBadge>
+                            ))}
+                          </NumberBadgeRange>
+                        </Tooltip>
+                        <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
+                      </AutoTaskState>
+                    </AutoTaskStates>
+                    <AutoTaskTooltipPreview>
+                      <Tooltip
+                        content={AUTOMATED_TASK_TOOLTIP}
+                        isLabel
+                        isVisible
+                      >
+                        <NumberBadge role="img" tabIndex={0}>
+                          1
+                          <NumberBadgeCornerSparkle aria-hidden="true">
+                            <SparkleIcon />
+                          </NumberBadgeCornerSparkle>
+                        </NumberBadge>
+                      </Tooltip>
+                      <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
+                    </AutoTaskTooltipPreview>
+                  </AutoTaskCard>
+                </AutoTaskGrid>
+              </Preview>
+            </Section>
+
             <Section id="policy-processing">
               <SectionHeader>
                 <SectionCopy>
@@ -866,10 +1115,7 @@ export default function ComponentShowcaseLab() {
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls
-                role="group"
-                aria-label="Policy processing variations"
-              >
+              <Controls role="group" aria-label="Policy processing variations">
                 <ControlLabel>State</ControlLabel>
                 {(Object.keys(policyLabels) as PolicyProcessingState[]).map(
                   (state) => (

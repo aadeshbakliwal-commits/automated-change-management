@@ -7,11 +7,11 @@ import {
   Button,
   IconButton,
   Item,
+  ItemGroup,
   MD,
   Menu,
   Notification,
   PALETTE,
-  Separator,
   SM,
   Tag,
   Tooltip,
@@ -28,7 +28,6 @@ import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
 import {
   AI_TASK_COMPLETION_TOOLTIP,
   getTaskAssignment,
-  getTaskLinkSummary,
   hasAssignedTasks,
   LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
   SEQUENTIAL_TASK_LOCKED_TOOLTIP,
@@ -424,7 +423,7 @@ interface CustomTasksPanelProps {
   onAddTaskStarted?: () => void;
   // The change's current status, used to show tasks for the active phase.
   currentStage?: string;
-  // Tasks from completed phases appear after the active phase and are read-only.
+  // Tasks from completed phases remain visible as read-only history.
   completedTaskPhases?: string[];
   readOnly?: boolean;
   assignmentFilter?: TaskAssignmentFilter;
@@ -684,31 +683,6 @@ export default function CustomTasksPanel({
     setIsAddingTask(true);
   };
 
-  const handleEditTask = (task: Task) => {
-    setIsAddingTask(false);
-    setTaskNameError(false);
-    setEditingTaskId(task.id);
-    setTaskName(task.title);
-    setTaskDescription(task.description);
-    setIsAddingTask(true);
-  };
-
-  const handleDeleteTask = (taskId: number) => {
-    const taskIndex = tasks.findIndex((task) => task.id === taskId);
-    const taskToDelete = tasks[taskIndex];
-
-    setDeletedTask({
-      task: taskToDelete,
-      index: taskIndex,
-    });
-
-    setTasks(tasks.filter((task) => task.id !== taskId));
-    setSuccessNotification({
-      title: MESSAGES.TASK_DELETED,
-      hasUndo: true,
-    });
-  };
-
   const handleUndoDelete = () => {
     if (deletedTask) {
       const newTasks = [...tasks];
@@ -716,53 +690,6 @@ export default function CustomTasksPanel({
       setTasks(newTasks);
       setDeletedTask(null);
       setSuccessNotification(null);
-    }
-  };
-
-  const handleMoveUp = (taskId: number) => {
-    const index = tasks.findIndex((t) => t.id === taskId);
-    const task = tasks[index];
-    const previousIndex = groupByExecutionMode
-      ? tasks
-          .map((candidate, candidateIndex) => ({ candidate, candidateIndex }))
-          .filter(
-            ({ candidate, candidateIndex }) =>
-              candidateIndex < index &&
-              getTaskExecutionMode(candidate) === getTaskExecutionMode(task),
-          )
-          .at(-1)?.candidateIndex
-      : index - 1;
-
-    if (index > 0 && previousIndex !== undefined && previousIndex >= 0) {
-      const newTasks = [...tasks];
-      const temp = newTasks[index];
-      newTasks[index] = newTasks[previousIndex];
-      newTasks[previousIndex] = temp;
-      setTasks(newTasks);
-      setHoveredTask(null);
-      setTimeout(() => setHoveredTask(taskId), TIMING.HOVER_RESTORE_DELAY);
-    }
-  };
-
-  const handleMoveDown = (taskId: number) => {
-    const index = tasks.findIndex((t) => t.id === taskId);
-    const task = tasks[index];
-    const nextIndex = groupByExecutionMode
-      ? tasks.findIndex(
-          (candidate, candidateIndex) =>
-            candidateIndex > index &&
-            getTaskExecutionMode(candidate) === getTaskExecutionMode(task),
-        )
-      : index + 1;
-
-    if (index >= 0 && nextIndex > index) {
-      const newTasks = [...tasks];
-      const temp = newTasks[index];
-      newTasks[index] = newTasks[nextIndex];
-      newTasks[nextIndex] = temp;
-      setTasks(newTasks);
-      setHoveredTask(null);
-      setTimeout(() => setHoveredTask(taskId), TIMING.HOVER_RESTORE_DELAY);
     }
   };
 
@@ -823,14 +750,21 @@ export default function CustomTasksPanel({
     currentPlannedTasks.map((plannedTask) => plannedTask.title),
   );
   const plannedTasks: Task[] = currentPlannedTasks.map(
-    (plannedTask, index) =>
-      tasks.find((task) => task.title === plannedTask.title) ?? {
-        id: 10000 + index,
-        title: plannedTask.title,
-        description: plannedTask.description,
-        completed: false,
-        isAdHoc: false,
-      },
+    (plannedTask, index) => {
+      const savedTask = tasks.find(
+        (task) => task.title === plannedTask.title,
+      );
+
+      return {
+        ...(savedTask ?? {
+          id: 10000 + index,
+          title: plannedTask.title,
+          description: plannedTask.description,
+          completed: false,
+          isAdHoc: false,
+        }),
+      };
+    },
   );
   const activeCustomTasks = tasks.filter(
     (task) =>
@@ -879,10 +813,11 @@ export default function CustomTasksPanel({
   const historicalTaskTitles = new Set(
     historicalTasks.map((task) => task.title),
   );
+  const currentTasks = [...plannedTasks, ...activeCustomTasks];
   const allVisibleTasks: Task[] = [
-    ...plannedTasks,
-    ...activeCustomTasks,
+    ...currentTasks.filter((task) => task.completed),
     ...historicalTasks,
+    ...currentTasks.filter((task) => !task.completed),
   ];
   const effectiveAssignmentFilter =
     assignmentFilter !== null &&
@@ -1063,7 +998,6 @@ export default function CustomTasksPanel({
                       const isHovered = hoveredTask === task.id;
                       const lockedData = lockedHeights[task.id];
                       const isEditing = editingTaskId === task.id;
-                      const taskLinkSummary = getTaskLinkSummary(task);
                       const isHistorical = historicalTaskTitles.has(task.title);
                       // In an ordered group, a task stays locked until every
                       // earlier task in the sequence is complete.
@@ -1284,69 +1218,17 @@ export default function CustomTasksPanel({
                                       )}
                                       placement="bottom-end"
                                     >
-                                      {task.isAdHoc && (
+                                      <ItemGroup legend="Link ticket">
                                         <Item
-                                          value="edit"
-                                          onClick={() => handleEditTask(task)}
+                                          value="existing-ticket"
+                                          onClick={() => onEditLink?.(task.id)}
                                         >
-                                          Edit
+                                          Existing ticket
                                         </Item>
-                                      )}
-                                      {onEditLink ? (
-                                        <Item
-                                          value="edit-link"
-                                          onClick={() => onEditLink(task.id)}
-                                        >
-                                          {taskLinkSummary
-                                            ? "Edit link"
-                                            : "Link task"}
-                                          {taskLinkSummary && (
-                                            <Item.Meta>
-                                              {taskLinkSummary}
-                                            </Item.Meta>
-                                          )}
+                                        <Item value="create-subticket">
+                                          Create subticket
                                         </Item>
-                                      ) : (
-                                        <Item
-                                          value="link-ticket"
-                                          onClick={() =>
-                                            console.log("Link ticket")
-                                          }
-                                        >
-                                          Link ticket
-                                        </Item>
-                                      )}
-                                      <Separator />
-                                      {index > 0 && (
-                                        <Item
-                                          value="move-up"
-                                          onClick={() => handleMoveUp(task.id)}
-                                        >
-                                          Move up
-                                        </Item>
-                                      )}
-                                      {index < group.tasks.length - 1 && (
-                                        <Item
-                                          value="move-down"
-                                          onClick={() =>
-                                            handleMoveDown(task.id)
-                                          }
-                                        >
-                                          Move down
-                                        </Item>
-                                      )}
-                                      {task.isAdHoc && <Separator />}
-                                      {task.isAdHoc && (
-                                        <Item
-                                          value="delete"
-                                          type="danger"
-                                          onClick={() =>
-                                            handleDeleteTask(task.id)
-                                          }
-                                        >
-                                          Delete
-                                        </Item>
-                                      )}
+                                      </ItemGroup>
                                     </TaskOptionsMenu>
                                   </TaskActions>
                                 )}

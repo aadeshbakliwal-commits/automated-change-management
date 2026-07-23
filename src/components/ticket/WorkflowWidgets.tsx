@@ -20,7 +20,7 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
-import InfoIcon from "@zendeskgarden/svg-icons/src/16/info-fill.svg?react";
+import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 
@@ -99,25 +99,16 @@ const ApproverList = styled.div`
   gap: 8px;
 `;
 
-const AgentAccessValue = styled.div`
+const AgentAccessHint = styled.div`
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: ${DEFAULT_THEME.space.sm};
-`;
-
-const AgentAccessTagInfo = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-inline-start: ${DEFAULT_THEME.space.xxs};
-  opacity: 0.8;
+  gap: ${DEFAULT_THEME.space.xs};
+  color: ${PALETTE.grey[700]};
 
   svg {
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
 `;
 
@@ -354,6 +345,20 @@ export function ApprovalRequestWidget({
         </InfoRow>
       )}
 
+      {agentsCanEdit !== undefined && (
+        <InfoRow>
+          <InfoLabel aria-hidden="true" />
+          <AgentAccessHint>
+            <InfoIcon aria-hidden="true" />
+            <SM style={{ margin: 0 }}>
+              {approversAreEditable
+                ? "Agents can edit approvers while creating a change request."
+                : "Only admins can edit approvers, but agents can request changes through admin copilot."}
+            </SM>
+          </AgentAccessHint>
+        </InfoRow>
+      )}
+
       {approvalDraft.subject && (
         <InfoRow>
           <InfoLabel>Subject</InfoLabel>
@@ -364,23 +369,6 @@ export function ApprovalRequestWidget({
         <InfoRow>
           <InfoLabel>Description</InfoLabel>
           <InfoValue>{approvalDraft.description}</InfoValue>
-        </InfoRow>
-      )}
-      {agentsCanEdit !== undefined && (
-        <InfoRow style={{ alignItems: "center" }}>
-          <InfoLabel>Approver editing</InfoLabel>
-          <InfoValue>
-            <AgentAccessValue>
-              <Tooltip content={approvalEditingTooltip} placement="top">
-                <Tag size="medium" hue={approversAreEditable ? "green" : "grey"}>
-                  <span>{approversAreEditable ? "Editable" : "Read-only"}</span>
-                  <AgentAccessTagInfo aria-hidden="true">
-                    <InfoIcon aria-hidden="true" />
-                  </AgentAccessTagInfo>
-                </Tag>
-              </Tooltip>
-            </AgentAccessValue>
-          </InfoValue>
         </InfoRow>
       )}
     </ClickableWidget>
@@ -490,6 +478,7 @@ export function ScheduleWidget({
         headline={headline}
         headlineValue={headlineValue}
         now={now}
+        onOpenCalendar={onOpenCalendar}
       />
     </ClickableWidget>
   );
@@ -504,6 +493,7 @@ export function TasksWidget({
   tasks,
   phase,
   state,
+  completedTaskPhases = [],
   maxVisible = 3,
   onStateChange,
   onViewAll,
@@ -515,6 +505,7 @@ export function TasksWidget({
   tasks: Task[];
   phase: TasksWidgetPhase;
   state: TasksWidgetState;
+  completedTaskPhases?: string[];
   maxVisible?: number;
   onStateChange?: (state: TasksWidgetState) => void;
   onViewAll?: (phase: TasksWidgetPhase) => void;
@@ -524,16 +515,70 @@ export function TasksWidget({
   onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
 }) {
   const plannedTasks = DRAFT_TASK_PHASES[phase] ?? [];
-  const phaseTasks: Task[] = plannedTasks.map(
-    (plannedTask, index) =>
-      tasks.find((task) => task.title === plannedTask.title) ?? {
-        id: 20000 + index,
-        title: plannedTask.title,
-        description: plannedTask.description,
-        completed: false,
-        isAdHoc: false,
-      },
+  const plannedTaskTitles = new Set(
+    plannedTasks.map((plannedTask) => plannedTask.title),
   );
+  const plannedPhaseTasks: Task[] = plannedTasks.map(
+    (plannedTask, index) => {
+      const savedTask = tasks.find(
+        (task) => task.title === plannedTask.title,
+      );
+
+      return {
+        ...(savedTask ?? {
+          id: 20000 + index,
+          title: plannedTask.title,
+          description: plannedTask.description,
+          completed: false,
+          isAdHoc: false,
+        }),
+      };
+    },
+  );
+  const customPhaseTasks = tasks.filter(
+    (task) =>
+      task.isAdHoc &&
+      !plannedTaskTitles.has(task.title) &&
+      (task.stage === phase || task.stage == null),
+  );
+  const phaseTasks = [...plannedPhaseTasks, ...customPhaseTasks];
+  const completedPhaseSet = new Set(completedTaskPhases);
+  const historicalPlannedTasks: Task[] = completedTaskPhases.flatMap(
+    (completedPhase, phaseIndex) =>
+      (DRAFT_TASK_PHASES[completedPhase] ?? []).map(
+        (plannedTask, taskIndex) => {
+          const savedTask = tasks.find(
+            (task) => task.title === plannedTask.title,
+          );
+
+          return {
+            ...(savedTask ?? {
+              id: 30000 + phaseIndex * 100 + taskIndex,
+              title: plannedTask.title,
+              description: plannedTask.description,
+              isAdHoc: false,
+            }),
+            completed: true,
+          };
+        },
+      ),
+  );
+  const historicalPlannedTitles = new Set(
+    historicalPlannedTasks.map((task) => task.title),
+  );
+  const historicalCustomTasks = tasks
+    .filter(
+      (task) =>
+        task.isAdHoc &&
+        task.stage != null &&
+        completedPhaseSet.has(task.stage) &&
+        !historicalPlannedTitles.has(task.title),
+    )
+    .map((task) => ({ ...task, completed: true }));
+  const historicalTasks = [
+    ...historicalPlannedTasks,
+    ...historicalCustomTasks,
+  ];
   const nextState =
     TASK_STATES[(TASK_STATES.indexOf(state) + 1) % TASK_STATES.length];
   const isDonePreview = state === "done";
@@ -544,9 +589,12 @@ export function TasksWidget({
           completed: index < 3,
         }))
       : phaseTasks;
+  const completedTasks = effectiveTasks.filter((task) => task.completed);
   const openTasks = effectiveTasks.filter((task) => !task.completed);
-  const todoTasks = openTasks.length > 0 ? openTasks : effectiveTasks;
-  const stateTasks = state === "todo" ? todoTasks : openTasks;
+  const stateTasks =
+    state === "todo" || state === "progress"
+      ? [...completedTasks, ...openTasks]
+      : openTasks;
   const effectiveAssignmentFilter =
     assignmentFilter !== null &&
     assignmentCounts &&
@@ -559,10 +607,11 @@ export function TasksWidget({
       : stateTasks.filter(
           (task) => getTaskAssignment(task) === effectiveAssignmentFilter,
         );
-  const totalCount = phaseTasks.length;
+  const totalCount = phaseTasks.length + historicalTasks.length;
   const completedCount = isDonePreview
     ? totalCount
-    : effectiveTasks.filter((task) => task.completed).length;
+    : historicalTasks.length +
+      effectiveTasks.filter((task) => task.completed).length;
   const percentage =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
@@ -699,9 +748,13 @@ export function TasksWidget({
                         event.stopPropagation();
                         onTaskToggle?.(task.id);
                       }}
-                      aria-label={`Mark ${task.title} as complete`}
+                      aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
                     >
-                      <CircleIcon />
+                      {task.completed ? (
+                        <CheckCircleFillIcon />
+                      ) : (
+                        <CircleIcon />
+                      )}
                     </IconButton>
                   )}
                   <TaskBody>
@@ -710,6 +763,9 @@ export function TasksWidget({
                         color: PALETTE.grey[900],
                         margin: 0,
                         marginBottom: "2px",
+                        textDecoration: task.completed
+                          ? "line-through"
+                          : "none",
                       }}
                     >
                       {task.title}

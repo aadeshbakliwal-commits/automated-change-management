@@ -4,6 +4,8 @@ import {
   ThemeProvider,
   Modal,
   Button,
+  IconButton,
+  Stepper,
   SplitButton,
   ChevronButton,
   Menu,
@@ -213,73 +215,67 @@ const ChooserDividerLabel = styled(SM)`
 // callout strip above the page header, with an illustration tile, copy, a
 // "Find out more" link, and an outlined "Set up with Copilot" action + dismiss X.
 
-// Gradient AI promo banner that sits above the page header — modelled on Admin
-// Center's "Turn your ideas into powerful Zendesk apps" promo. Uses the Copilot
-// brand gradient (purple #8D59B1 → blue #406CC4) at low opacity so it reads as a
-// soft AI wash, with a hairline border and a dismiss X. It carries the heading,
-// description, the how-it-works stepper, and a secondary "Set up with Copilot".
+// Admin Copilot promo banner — full-width light-grey strip flush to the top and
+// left of the canvas: a framed product icon + heading/copy on top, a Flora
+// how-it-works Stepper and a secondary pill action below, plus a dismiss.
 const PromoBanner = styled.div`
   position: relative;
-  padding: 24px 28px;
-  border: 1px solid ${PALETTE.purple[200]};
-  border-radius: 12px;
-  margin-bottom: 28px;
-  background:
-    linear-gradient(
-      135deg,
-      rgba(141, 89, 177, 0.1) 0%,
-      rgba(64, 108, 196, 0.1) 55%,
-      rgba(246, 245, 244, 0.15) 100%
-    ),
-    ${PALETTE.white};
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* Break out of the canvas padding so the banner is flush to the top and left
+     edges (no inner padding above or to the left of it). */
+  margin: -28px -32px 28px -32px;
+  padding: 20px 56px 24px 32px;
+  background-color: ${PALETTE.grey[100]};
+  border-bottom: 1px solid ${PALETTE.grey[200]};
+  border-radius: 12px 12px 0 0;
 `;
 
 const PromoHeader = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 16px;
 `;
 
-// Icon tile with the Copilot brand gradient fill so the AI cue reads immediately.
+// Framed white icon tile with a purple glyph — matches the platform promo.
 const PromoIcon = styled.div`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #8d59b1 0%, #406cc4 100%);
-  color: ${PALETTE.white};
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[200]};
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  color: ${PALETTE.purple[600]};
   flex-shrink: 0;
 
   svg {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
   }
+`;
+
+const PromoText = styled.div`
+  flex: 1 1 auto;
+  min-width: 0;
 `;
 
 const PromoTitle = styled(MD).attrs({ tag: 'h3' })`
   font-weight: 700;
   color: ${PALETTE.grey[900]};
+  margin: 0 0 2px 0;
+`;
+
+const PromoDescription = styled(SM)`
+  color: ${PALETTE.grey[700]};
   margin: 0;
+  max-width: 620px;
 `;
 
-const PromoTime = styled(SM)`
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  color: ${PALETTE.grey[700]};
-  white-space: nowrap;
-`;
-
-const PromoDescription = styled(MD)`
-  color: ${PALETTE.grey[700]};
-  margin: 0 0 20px 0;
-  max-width: 680px;
-`;
-
-// Stepper + action sit on one row: the horizontal stepper flexes to fill the
+// Stepper + action share a row: the horizontal Flora Stepper flexes to fill the
 // width, the secondary CTA is pinned to the right.
 const PromoBody = styled.div`
   display: flex;
@@ -287,87 +283,19 @@ const PromoBody = styled.div`
   gap: 24px;
 `;
 
-const PromoStepper = styled.ol`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  align-items: flex-start;
+const PromoStepper = styled(Stepper)`
   flex: 1 1 auto;
   min-width: 0;
-`;
-
-const PromoStep = styled.li`
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-
-  &:not(:first-child)::before {
-    content: '';
-    position: absolute;
-    top: 13px;
-    right: 50%;
-    left: -50%;
-    height: 2px;
-    background: ${PALETTE.purple[300]};
-    z-index: 0;
-  }
-`;
-
-const PromoStepNumber = styled.span`
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: ${PALETTE.white};
-  border: 1px solid ${PALETTE.purple[400]};
-  color: ${PALETTE.purple[700]};
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 8px;
-`;
-
-const PromoStepLabel = styled(SM)`
-  color: ${PALETTE.grey[800]};
-  line-height: 1.3;
-  padding: 0 6px;
 `;
 
 const PromoAction = styled.div`
   flex-shrink: 0;
 `;
 
-const PromoDismiss = styled.button`
+const PromoDismiss = styled(IconButton)`
   position: absolute;
   top: 16px;
   right: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: ${PALETTE.grey[600]};
-  cursor: pointer;
-  transition: background 0.1s ease-in-out;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.06);
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
 `;
 
 // Page header row (title + description on the left, split-button CTA on the right)
@@ -558,45 +486,44 @@ export default function PlaybookChooserLab() {
           <PageCanvas>
             {bannerVisible && (
               <PromoBanner>
+                <PromoHeader>
+                  <PromoIcon aria-hidden="true">
+                    <BotSparkleIcon />
+                  </PromoIcon>
+                  <PromoText>
+                    <PromoTitle>Create playbooks with AI</PromoTitle>
+                    <PromoDescription>
+                      Share a few details — even rough notes — and Admin Copilot
+                      drafts the playbook for you to review, edit, and publish.
+                    </PromoDescription>
+                  </PromoText>
+                </PromoHeader>
+                <PromoBody>
+                  <PromoStepper isHorizontal activeIndex={0}>
+                    <Stepper.Step>
+                      <Stepper.Label>Add quick details</Stepper.Label>
+                    </Stepper.Step>
+                    <Stepper.Step>
+                      <Stepper.Label>Copilot drafts it</Stepper.Label>
+                    </Stepper.Step>
+                    <Stepper.Step>
+                      <Stepper.Label>Review and publish</Stepper.Label>
+                    </Stepper.Step>
+                  </PromoStepper>
+                  <PromoAction>
+                    <Button isPill onClick={() => setOpen(true)}>
+                      Set up with Copilot
+                    </Button>
+                  </PromoAction>
+                </PromoBody>
                 <PromoDismiss
-                  type="button"
+                  size="small"
+                  isBasic
                   aria-label="Dismiss"
                   onClick={() => setBannerVisible(false)}
                 >
                   <CloseIcon />
                 </PromoDismiss>
-                <PromoHeader>
-                  <PromoIcon aria-hidden="true">
-                    <BotSparkleIcon />
-                  </PromoIcon>
-                  <PromoTitle>Create playbooks with AI</PromoTitle>
-                  <PromoTime>2–5 mins</PromoTime>
-                </PromoHeader>
-                <PromoDescription>
-                  Share a few details — even rough notes — and Admin Copilot drafts
-                  the playbook for you to review, edit, and publish.
-                </PromoDescription>
-                <PromoBody>
-                  <PromoStepper>
-                    <PromoStep>
-                      <PromoStepNumber>1</PromoStepNumber>
-                      <PromoStepLabel>Add quick details</PromoStepLabel>
-                    </PromoStep>
-                    <PromoStep>
-                      <PromoStepNumber>2</PromoStepNumber>
-                      <PromoStepLabel>Copilot drafts it</PromoStepLabel>
-                    </PromoStep>
-                    <PromoStep>
-                      <PromoStepNumber>3</PromoStepNumber>
-                      <PromoStepLabel>Review &amp; publish</PromoStepLabel>
-                    </PromoStep>
-                  </PromoStepper>
-                  <PromoAction>
-                    <Button onClick={() => setOpen(true)}>
-                      Set up with Copilot
-                    </Button>
-                  </PromoAction>
-                </PromoBody>
               </PromoBanner>
             )}
 
