@@ -20,6 +20,7 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import InfoIcon from "@zendeskgarden/svg-icons/src/16/info-fill.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 
@@ -103,6 +104,21 @@ const AgentAccessValue = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: ${DEFAULT_THEME.space.sm};
+`;
+
+const AgentAccessTagInfo = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: ${DEFAULT_THEME.space.xxs};
+  opacity: 0.8;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
 `;
 
 const Empty = styled.div`
@@ -261,6 +277,9 @@ export function ApprovalRequestWidget({
   ];
   const allApprovers = approvalSteps.flat();
   const approversAreEditable = layout === "single" && agentsCanEdit === true;
+  const approvalEditingTooltip = approversAreEditable
+    ? "Agents can edit approvers while creating a change request."
+    : "Only admins can edit approvers, but agents can request changes through admin copilot.";
   const toggleLayout = () =>
     onLayoutChange?.(layout === "stepped" ? "single" : "stepped");
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -336,9 +355,14 @@ export function ApprovalRequestWidget({
           <InfoLabel>Approver editing</InfoLabel>
           <InfoValue>
             <AgentAccessValue>
-              <Tag size="medium" hue={approversAreEditable ? "green" : "grey"}>
-                <span>{approversAreEditable ? "Editable" : "Read-only"}</span>
-              </Tag>
+              <Tooltip content={approvalEditingTooltip} placement="top">
+                <Tag size="medium" hue={approversAreEditable ? "green" : "grey"}>
+                  <span>{approversAreEditable ? "Editable" : "Read-only"}</span>
+                  <AgentAccessTagInfo aria-hidden="true">
+                    <InfoIcon aria-hidden="true" />
+                  </AgentAccessTagInfo>
+                </Tag>
+              </Tooltip>
             </AgentAccessValue>
           </InfoValue>
         </InfoRow>
