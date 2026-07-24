@@ -18,13 +18,13 @@ import {
   Tiles,
 } from '@zendesk-ui/react-components';
 import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
-import { SiGooglecalendar } from 'react-icons/si';
 import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 // No Flora equivalent yet — Garden fallback (per flora-check).
 import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
 import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
 import WarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-fill.svg?react';
+import GoogleCalendarIcon from '../../icons/google-calendar.svg?react';
 const PageWrapper = styled.div`
   padding: 32px 40px;
   /* Content width 1280px plus the left/right 40px gutters. */
@@ -462,7 +462,7 @@ export default function ChangeManagementOverview() {
             >
               <Tiles.Tile value="google-calendar">
                 <Tiles.Icon>
-                  <SiGooglecalendar aria-hidden="true" />
+                  <GoogleCalendarIcon aria-hidden="true" />
                 </Tiles.Icon>
                 <Tiles.Label>Google Calendar</Tiles.Label>
               </Tiles.Tile>
