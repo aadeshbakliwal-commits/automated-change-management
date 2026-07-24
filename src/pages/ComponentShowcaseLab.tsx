@@ -61,6 +61,7 @@ import PlaybookStatusTag, {
   PLAYBOOK_STATUSES,
 } from "../components/admin/PlaybookStatusTag";
 import RequestFormFieldVariations from "../components/admin/RequestFormFieldVariations";
+import ConfigurationStatusLabel from "../components/admin/ConfigurationStatusLabel";
 
 const Page = styled.div`
   min-height: 100vh;
@@ -576,14 +577,14 @@ const scheduleTimingReadouts: Record<
 
 const taskStateLabels: Record<TasksWidgetState, string> = {
   todo: "To do",
-  progress: "Progressed (3/8)",
-  done: "All done",
+  progress: "In progress (3 of 8)",
+  done: "Completed",
   empty: "Empty",
 };
 
 const allPlannedTaskPhases = getDraftPlannedPhases();
 const plannedTaskExamples = [
-  { label: "Basic · 3 planned steps", phases: allPlannedTaskPhases },
+  { label: "3 planned steps", phases: allPlannedTaskPhases },
   { label: "1 planned step", phases: allPlannedTaskPhases.slice(0, 1) },
   { label: "2 planned steps", phases: allPlannedTaskPhases.slice(0, 2) },
 ];
@@ -928,11 +929,11 @@ export default function ComponentShowcaseLab() {
 
           <Inner>
             <PageHeader>
-              <PageTitle>Change management component lab</PageTitle>
+              <PageTitle>Change management components</PageTitle>
               <PageDescription>
-                Shared production components and their supported variations.
-                These previews import the same components used in the prototype,
-                so component updates appear here automatically.
+                Review shared production components and their supported
+                variations. Updates to these components appear here
+                automatically.
               </PageDescription>
             </PageHeader>
 
@@ -941,14 +942,12 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Change management icon</SectionTitle>
                   <SectionDescription>
-                    Navigation glyph for change management. It uses the Garden{" "}
-                    <Code>arrow-retweet-fill</Code> icon — two looping arrows
-                    that read as &ldquo;change / swap&rdquo; and stay legible
-                    down to nav size. It uses <Code>currentColor</Code>, so it
-                    inherits its color on light, tinted, and dark surfaces.
+                    Navigation icon for change management. The looping arrows
+                    stay clear at navigation sizes and inherit color on light,
+                    tinted, and dark backgrounds.
                   </SectionDescription>
                   <Source>
-                    Source:{" "}
+                    Built with{" "}
                     <Code>@zendeskgarden/svg-icons · arrow-retweet-fill</Code>
                   </Source>
                 </SectionCopy>
@@ -971,19 +970,19 @@ export default function ComponentShowcaseLab() {
                     <IconTile>
                       <ChangeManagementIcon width={20} height={20} />
                     </IconTile>
-                    <IconCaption>20px · nav</IconCaption>
+                    <IconCaption>20px · navigation</IconCaption>
                   </IconSwatch>
                   <IconSwatch $tint>
                     <IconTile $tint>
                       <ChangeManagementIcon width={20} height={20} />
                     </IconTile>
-                    <IconCaption>20px · tint</IconCaption>
+                    <IconCaption>20px · tinted background</IconCaption>
                   </IconSwatch>
                   <IconSwatch $dark>
                     <IconTile $dark>
                       <ChangeManagementIcon width={20} height={20} />
                     </IconTile>
-                    <IconCaption>20px · dark</IconCaption>
+                    <IconCaption>20px · dark background</IconCaption>
                   </IconSwatch>
                   <IconSwatch>
                     <IconNavSample>
@@ -1001,13 +1000,16 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Table tags</SectionTitle>
                   <SectionDescription>
-                    Type, risk, and status indicators used in the change request
-                    and playbook tables, plus tags used in the audit log.
+                    Shows type, risk, and status indicators for change requests,
+                    playbooks, and configuration, and event tags for the audit
+                    log.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ChangeTypeLabel</Code>, <Code>RiskPill</Code>,
+                    Built with <Code>ChangeTypeLabel</Code>, <Code>RiskPill</Code>,
                     {" "}
-                    <Code>PlaybookStatusTag</Code>, and <Code>AuditLog</Code>
+                    <Code>PlaybookStatusTag</Code>,{" "}
+                    <Code>ConfigurationStatusLabel</Code>, and{" "}
+                    <Code>AuditLog</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
@@ -1056,6 +1058,22 @@ export default function ComponentShowcaseLab() {
                     </IndicatorList>
                   </div>
                   <div>
+                    <IndicatorGroupTitle>
+                      Configuration status
+                    </IndicatorGroupTitle>
+                    <IndicatorList
+                      role="list"
+                      aria-label="Configuration status labels"
+                    >
+                      <IndicatorItem role="listitem">
+                        <ConfigurationStatusLabel status="completed" />
+                      </IndicatorItem>
+                      <IndicatorItem role="listitem">
+                        <ConfigurationStatusLabel status="action-needed" />
+                      </IndicatorItem>
+                    </IndicatorList>
+                  </div>
+                  <div>
                     <IndicatorGroupTitle>Audit log</IndicatorGroupTitle>
                     <IndicatorList role="list" aria-label="Audit log tags">
                       {auditLogTagExamples.map((example) => (
@@ -1074,11 +1092,11 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Request form fields</SectionTitle>
                   <SectionDescription>
-                    Icon-led field cards for reviewing playbook fields without a
-                    separate Type column.
+                    Shows playbook fields in icon-led cards without a separate
+                    type column.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>RequestFormFieldVariations</Code>
+                    Built with <Code>RequestFormFieldVariations</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
@@ -1092,16 +1110,15 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Approval request</SectionTitle>
                   <SectionDescription>
-                    Draft-stage summary of the approval request configured by
-                    the requester. Compare the sequential workflow with the
-                    condensed approver list.
+                    Shows the approval request configured during Draft. Compare
+                    the sequential workflow with the condensed approver list.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ApprovalRequestWidget</Code>
+                    Built with <Code>ApprovalRequestWidget</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Approval request variations">
+              <Controls aria-label="Approval request layouts">
                 <ControlLabel>Layout</ControlLabel>
                 {(["stepped", "single"] as const).map((layout) => (
                   <ToggleButton
@@ -1133,7 +1150,7 @@ export default function ComponentShowcaseLab() {
                     time.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ParallelApprovalEditor</Code>
+                    Built with <Code>ParallelApprovalEditor</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
@@ -1147,17 +1164,16 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Approval requests</SectionTitle>
                   <SectionDescription>
-                    Pending-approval summary with progress, approver states, and
-                    the 2-step workflow. Switch to the flat layout to compare
-                    all approvers at once.
+                    Shows approval progress and approver status in single-step
+                    and multistep layouts. Select a layout to compare them.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ApprovalRequestsWidget</Code> and{" "}
+                    Built with <Code>ApprovalRequestsWidget</Code> and{" "}
                     <Code>ApprovalSummary</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Approval requests variations">
+              <Controls aria-label="Approval request layouts">
                 <ControlLabel>Layout</ControlLabel>
                 {(["single", "stepped"] as const).map((layout) => (
                   <ToggleButton
@@ -1186,11 +1202,11 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Attachment tiles</SectionTitle>
                   <SectionDescription>
-                    Compact Flora tiles for previewable and unsupported files.
-                    Preview appears only when the file type supports it.
+                    Shows compact Flora tiles for supported and unsupported file
+                    types. Previews appear only for supported files.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>AttachmentTileGrid</Code>
+                    Built with <Code>AttachmentTileGrid</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
@@ -1208,17 +1224,17 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Schedule</SectionTitle>
                   <SectionDescription>
-                    Calendar context and timing for a scheduled change. Compare
-                    clear, overlapping, and conflicting windows before, during,
-                    and after the planned time.
+                    Shows calendar timing for a scheduled change. Compare clear,
+                    overlapping, and conflicting windows before, during, and
+                    after the planned time.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ScheduleWidget</Code> and{" "}
+                    Built with <Code>ScheduleWidget</Code> and{" "}
                     <Code>ScheduleWindowTimeline</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Schedule variations">
+              <Controls aria-label="Calendar states">
                 <ControlLabel>Calendar state</ControlLabel>
                 {(Object.keys(scheduleLabels) as ScheduleTimelineVariant[]).map(
                   (variant) => (
@@ -1233,7 +1249,7 @@ export default function ComponentShowcaseLab() {
                   ),
                 )}
               </Controls>
-              <Controls aria-label="Schedule timing variations">
+              <Controls aria-label="Schedule timings">
                 <ControlLabel>Timing</ControlLabel>
                 {(
                   Object.keys(scheduleTimingLabels) as ScheduleTimingState[]
@@ -1263,20 +1279,19 @@ export default function ComponentShowcaseLab() {
             <Section id="planned-tasks">
               <SectionHeader>
                 <SectionCopy>
-                  <SectionTitle>Planned tasks (Draft)</SectionTitle>
+                  <SectionTitle>Planned tasks</SectionTitle>
                   <SectionDescription>
-                    Full-width Draft summary of how many tasks are planned for
-                    each upcoming step. Selecting a step opens the Tasks side
-                    panel with that status preselected.
+                    Shows planned task counts for each upcoming step during
+                    Draft. Select a step to open its tasks in the side panel.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>DraftTaskPlanWidget</Code> and{" "}
+                    Built with <Code>DraftTaskPlanWidget</Code> and{" "}
                     <Code>DRAFT_TASK_PHASES</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls role="group" aria-label="Planned tasks variations">
-                <ControlLabel>Variation</ControlLabel>
+              <Controls role="group" aria-label="Planned task examples">
+                <ControlLabel>Planned steps</ControlLabel>
                 {plannedTaskExamples.map((example, index) => (
                   <ToggleButton
                     key={example.label}
@@ -1300,17 +1315,17 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Tasks</SectionTitle>
                   <SectionDescription>
-                    Implementation work across empty, to-do, progressed, and
-                    completed states. The widget shows up to 3 tasks; the Tasks
-                    side panel remains the full-list view.
+                    Compare empty, to-do, in-progress, and completed states for
+                    implementation tasks. The widget shows up to 3 tasks. The
+                    side panel shows the full list.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>TasksWidget</Code> and{" "}
+                    Built with <Code>TasksWidget</Code> and{" "}
                     <Code>DRAFT_TASK_PHASES</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Tasks variations">
+              <Controls aria-label="Task states">
                 <ControlLabel>State</ControlLabel>
                 {(Object.keys(taskStateLabels) as TasksWidgetState[]).map(
                   (state) => (
@@ -1342,14 +1357,12 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Automated task icon</SectionTitle>
                   <SectionDescription>
-                    Icon options for marking a task as automated. Each glyph sits
-                    in a real basic <Code>IconButton</Code> so it picks up the
-                    same hover, focus, and pointer states as the completion
-                    control. The plain circle is shown as the reference for
-                    comparison.
+                    Shows ways to mark automated tasks. Each icon uses the same
+                    hover and focus states as the task completion control. The
+                    plain circle provides a reference.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>AutomatedTaskCompletionControl</Code>,{" "}
+                    Built with <Code>AutomatedTaskCompletionControl</Code>,{" "}
                     <Code>DRAFT_TASK_PHASES</Code>,{" "}
                     <Code>@zendeskgarden/svg-icons</Code>, and{" "}
                     <Code>@zendesk-ui/assets</Code>
@@ -1369,7 +1382,7 @@ export default function ComponentShowcaseLab() {
                         <IconButton
                           isBasic
                           size="small"
-                          aria-label="Task completion control (reference)"
+                          aria-label="Reference task completion control"
                         >
                           <AutoSlot aria-hidden="true">
                             <CircleStrokeIcon />
@@ -1447,7 +1460,7 @@ export default function ComponentShowcaseLab() {
                 </AutoTaskGrid>
                 <AutoTaskExamples>
                   <AutoTaskExamplesTitle>
-                    Integrated list examples
+                    Task list examples
                   </AutoTaskExamplesTitle>
                   <AutoTaskPreviewGrid>
                     <AutomatedTaskListPreview completed={false} />
@@ -1463,15 +1476,15 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Policy processing</SectionTitle>
                   <SectionDescription>
-                    Change-policy ingestion after upload. Compare the loading
-                    state with wrong-document and processing-failure outcomes.
+                    Shows policy processing after upload. Compare loading, wrong
+                    document, and processing error states.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>PolicyProcessingPreview</Code>
+                    Built with <Code>PolicyProcessingPreview</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls role="group" aria-label="Policy processing variations">
+              <Controls role="group" aria-label="Policy processing states">
                 <ControlLabel>State</ControlLabel>
                 {(Object.keys(policyLabels) as PolicyProcessingState[]).map(
                   (state) => (
@@ -1494,12 +1507,12 @@ export default function ComponentShowcaseLab() {
             <Section id="change-requests-empty-state">
               <SectionHeader>
                 <SectionCopy>
-                  <SectionTitle>Change requests empty state</SectionTitle>
+                  <SectionTitle>Empty state</SectionTitle>
                   <SectionDescription>
-                    Initial state for an account with no change requests.
+                    Shows the initial view when there are no change requests.
                   </SectionDescription>
                   <Source>
-                    Source: <Code>ChangeRequestsListContent</Code> and{" "}
+                    Built with <Code>ChangeRequestsListContent</Code> and{" "}
                     <Code>ChangeRequestsEmptyState</Code>
                   </Source>
                 </SectionCopy>

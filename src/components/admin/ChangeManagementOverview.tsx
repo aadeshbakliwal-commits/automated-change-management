@@ -18,13 +18,12 @@ import {
   Tiles,
 } from '@zendesk-ui/react-components';
 import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
-import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 // No Flora equivalent yet — Garden fallback (per flora-check).
 import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
-import CheckCircleIcon from '@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react';
-import WarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-fill.svg?react';
 import GoogleCalendarIcon from '../../icons/google-calendar.svg?react';
+import MicrosoftOutlookIcon from '../../icons/microsoft-outlook.svg?react';
+import ConfigurationStatusLabel from './ConfigurationStatusLabel';
 const PageWrapper = styled.div`
   padding: 32px 40px;
   /* Content width 1280px plus the left/right 40px gutters. */
@@ -133,28 +132,6 @@ const StatusCard = styled.div`
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
-`;
-
-// Status pill: an icon-led tag with a light background and a strong (saturated)
-// text/icon color — the inverse of the solid playbook-status tags.
-const StatusLabel = styled.div<{ $action?: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  padding: 2px 10px 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
-  line-height: 20px;
-  font-weight: 600;
-  background: ${props => (props.$action ? PALETTE.orange[100] : PALETTE.green[100])};
-  color: ${props => (props.$action ? PALETTE.orange[700] : PALETTE.green[700])};
-
-  svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-  }
 `;
 
 const StatusTitle = styled(MD)`
@@ -364,10 +341,9 @@ export default function ChangeManagementOverview() {
               <CardGrid>
                 {CONFIG_CARDS.map(card => (
                   <StatusCard key={card.title}>
-                    <StatusLabel $action={card.action}>
-                      {card.action ? <WarningIcon /> : <CheckCircleIcon />}
-                      {card.action ? 'Action needed' : 'Completed'}
-                    </StatusLabel>
+                    <ConfigurationStatusLabel
+                      status={card.action ? 'action-needed' : 'completed'}
+                    />
                     <StatusTitle>{card.title}</StatusTitle>
                     <StatusDesc>{card.description}</StatusDesc>
                     <StatusLink
@@ -468,7 +444,7 @@ export default function ChangeManagementOverview() {
               </Tiles.Tile>
               <Tiles.Tile value="outlook">
                 <Tiles.Icon>
-                  <PiMicrosoftOutlookLogoFill aria-hidden="true" />
+                  <MicrosoftOutlookIcon aria-hidden="true" />
                 </Tiles.Icon>
                 <Tiles.Label>Outlook</Tiles.Label>
               </Tiles.Tile>

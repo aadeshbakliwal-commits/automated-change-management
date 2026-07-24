@@ -42,7 +42,6 @@
     "@zendeskgarden/svg-icons": "^8.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-icons": "^5.7.0",
     "react-router-dom": "^7.15.1",
     "styled-components": "^6.4.1",
     "vite-plugin-svgr": "^5.2.0"

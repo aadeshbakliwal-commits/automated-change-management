@@ -13,8 +13,8 @@ import {
 // No Flora equivalents yet — Garden fallbacks.
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
-import CommentIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
 import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react";
+import CommentIcon from "../../icons/bubbles-stroke.svg?react";
 
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
