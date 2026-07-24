@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import {
   ThemeProvider,
+  DEFAULT_THEME,
   XXL,
   LG,
   MD,
@@ -33,6 +34,7 @@ import ApproverTag from '../ApproverTag';
 import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskPill from '../RiskPill';
+import { useVisionMode } from '../VisionModeContext';
 
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
@@ -83,7 +85,7 @@ const PageDescription = styled(MD)`
 `;
 
 const PageContentSection = styled.div`
-  margin-bottom: 24px;
+  margin-bottom: ${DEFAULT_THEME.space.xl};
 `;
 
 const ActionFooter = styled.div`
@@ -537,6 +539,7 @@ export default function ChangeManagementDraft(props: ChangeManagementDraftProps 
 
 function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagementDraftProps = {}) {
   console.log('ChangeManagementDraft mounted', { hasCopilotHandler: !!copilotMessageHandler });
+  const isVisionMode = useVisionMode();
   const navigate = useNavigate();
   const location = useLocation();
   // Check if we're editing an active version, restoring an old one, or creating new
@@ -825,7 +828,11 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
           </CardGrid>
         ) : (
           <CardGrid>
-            {WORKFLOWS.map(changeType => (
+            {WORKFLOWS.filter(
+              changeType =>
+                isVisionMode ||
+                (changeType.type !== 'Minor' && changeType.type !== 'Operational')
+            ).map(changeType => (
               <TemplateCard key={changeType.type}>
                 <TemplateHeader>
                   <TemplateIcon $color={changeType.color} />

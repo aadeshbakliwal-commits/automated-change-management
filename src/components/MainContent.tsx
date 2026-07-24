@@ -3,6 +3,8 @@ import TicketView, { type Stage } from './ticket/TicketView';
 import type { ApprovalDraft } from './ticket/ApprovalRequestsList';
 import ChangeRequestsList from './ChangeRequestsList';
 import ChangeRequestWizard from './ChangeRequestWizard';
+import { useVisionMode } from './VisionModeContext';
+import { DRAFT_TASK_PHASES } from './ticket/draftTaskPhases';
 
 interface MainContentProps {
   onOpenTab?: (id: string, name: string, preview: string) => void;
@@ -24,7 +26,13 @@ interface SubmittedDraft {
   riskLevel: string;
 }
 
+const USER_ACCESS_CHANGE_DESCRIPTION = DRAFT_TASK_PHASES.Implementation
+  .slice(0, 2)
+  .map(task => task.description)
+  .join(' ');
+
 export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: MainContentProps) {
+  const isVisionMode = useVisionMode();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Tracks the row picked from the list so the detail view can open in the
   // matching stage (e.g. a Draft row opens the Draft stage).
@@ -129,6 +137,11 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
     return (
       <TicketView
         title={selectedRequest.subject}
+        description={
+          isVisionMode && selectedRequest.subject === 'User Access Provisioning'
+            ? USER_ACCESS_CHANGE_DESCRIPTION
+            : undefined
+        }
         changeId={selectedRequest.id}
         status="Draft"
         onBack={handleBack}

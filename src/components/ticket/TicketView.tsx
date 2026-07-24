@@ -36,7 +36,7 @@ const AISummaryIcon = () => (
 );
 
 import ChangeMetadata, { CHANGE_DESCRIPTION } from "./ChangeMetadata";
-import { getStageTagColors } from "../stageColors";
+import { getStageTagStyle } from "../stageColors";
 import ScheduleGate from "./ScheduleGate";
 import LinkedResourcesPanel from "./LinkedResourcesPanel";
 import SupplementalConversation from "./SupplementalConversation";
@@ -112,7 +112,6 @@ export interface LinkedTicket {
   status: "Open" | "Pending" | "Solved";
   assignee: {
     name: string;
-    avatarUrl: string;
   };
 }
 
@@ -132,7 +131,6 @@ export interface Comment {
   author: string;
   timestamp: Date;
   content: string;
-  avatarUrl?: string;
   stage?: string;
 }
 
@@ -310,7 +308,6 @@ const INITIAL_TASKS: Task[] = [
       status: "Open",
       assignee: {
         name: "Chloe Jones",
-        avatarUrl: "https://i.pravatar.cc/24?u=chloe",
       },
     },
   },
@@ -931,7 +928,7 @@ function TicketViewBody({
                         <MetaInfo>
                           <span>{changeId ?? "CHG-1234"}</span>
                           <Tag
-                            style={getStageTagColors(headerStatusLabel)}
+                            style={getStageTagStyle(headerStatusLabel)}
                             size="medium"
                           >
                             <span>{headerStatusLabel}</span>

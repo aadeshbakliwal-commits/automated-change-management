@@ -93,7 +93,6 @@ const DEFAULT_LINKED_TICKET: NonNullable<Task["linkedTicket"]> = {
   status: "Pending",
   assignee: {
     name: "Sam Rodriguez",
-    avatarUrl: "https://i.pravatar.cc/24?u=sam",
   },
 };
 
@@ -115,7 +114,6 @@ const TASK_TICKET_OPTIONS: {
       status: "Open",
       assignee: {
         name: "Chloe Jones",
-        avatarUrl: "https://i.pravatar.cc/24?u=chloe",
       },
     },
   },
@@ -144,17 +142,16 @@ const INITIAL_TASKS: Task[] = DRAFT_TASK_PHASES.Implementation.map(
 
 interface Person {
   name: string;
-  avatarUrl: string;
 }
 
 const PEOPLE: Person[] = [
-  { name: "Sam Rodriguez", avatarUrl: "https://i.pravatar.cc/24?u=sam" },
-  { name: "Priya Patel", avatarUrl: "https://i.pravatar.cc/24?u=priya" },
-  { name: "Alex Chen", avatarUrl: "https://i.pravatar.cc/24?u=alex" },
+  { name: "Sam Rodriguez" },
+  { name: "Priya Patel" },
+  { name: "Alex Chen" },
 ];
 const TASK_LINK_PEOPLE: Person[] = [
   ...PEOPLE,
-  { name: "Chloe Jones", avatarUrl: "https://i.pravatar.cc/24?u=chloe" },
+  { name: "Chloe Jones" },
 ];
 const TASK_LINK_TYPE_OPTIONS: { value: TaskLinkType; label: string }[] = [
   { value: "ai", label: "AI agent" },
@@ -573,7 +570,7 @@ function SequencePreviewTaskMeta({ task }: { task: Task }) {
             size="small"
             hue={
               task.linkedTicket.status === "Open"
-                ? "red"
+                ? undefined
                 : task.linkedTicket.status === "Pending"
                   ? "blue"
                   : "green"
@@ -590,11 +587,8 @@ function SequencePreviewTaskMeta({ task }: { task: Task }) {
           </Anchor>
           <Tag size="medium" isPill>
             <Tag.Avatar>
-              <Avatar size="extraextrasmall">
-                <img
-                  alt={task.linkedTicket.assignee.name}
-                  src={task.linkedTicket.assignee.avatarUrl}
-                />
+              <Avatar size="extraextrasmall" backgroundColor="grey">
+                <UserSoloIcon aria-hidden="true" />
               </Avatar>
             </Tag.Avatar>
             <span>{task.linkedTicket.assignee.name}</span>
@@ -616,11 +610,8 @@ function SequencePreviewTaskMeta({ task }: { task: Task }) {
         </SequencePreviewMetaIcon>
         <Tag size="medium" isPill>
           <Tag.Avatar>
-            <Avatar size="extraextrasmall">
-              <img
-                alt={task.assignedPerson.name}
-                src={task.assignedPerson.avatarUrl}
-              />
+            <Avatar size="extraextrasmall" backgroundColor="grey">
+              <UserSoloIcon aria-hidden="true" />
             </Avatar>
           </Tag.Avatar>
           <span>{task.assignedPerson.name}</span>

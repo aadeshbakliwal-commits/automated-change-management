@@ -1,6 +1,7 @@
 import { Avatar } from '@zendeskgarden/react-avatars';
 import styled from 'styled-components';
 import HeadsetIcon from '@zendeskgarden/svg-icons/src/12/headset-stroke.svg?react';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const MessageContainer = styled.div`
   display: flex;
@@ -74,28 +75,20 @@ interface MessageBubbleProps {
   timestamp: string;
   message: string;
   isAgent?: boolean;
-  avatarUrl?: string;
 }
 
 export default function MessageBubble({
   sender,
   timestamp,
   message,
-  isAgent = false,
-  avatarUrl
+  isAgent = false
 }: MessageBubbleProps) {
   return (
     <MessageContainer>
       <AvatarWrapper>
-        {avatarUrl ? (
-          <Avatar size="medium">
-            <img src={avatarUrl} alt={sender} />
-          </Avatar>
-        ) : (
-          <Avatar size="medium" backgroundColor={isAgent ? "grey" : "blue"}>
-            <Avatar.Text>{sender.charAt(0).toUpperCase()}</Avatar.Text>
-          </Avatar>
-        )}
+        <Avatar size="medium" backgroundColor={isAgent ? "grey" : "blue"}>
+          <UserIcon aria-hidden="true" />
+        </Avatar>
         {isAgent && (
           <AgentBadge>
             <HeadsetIcon />

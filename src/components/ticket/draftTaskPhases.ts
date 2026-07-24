@@ -4,6 +4,7 @@
 export interface DraftPhaseTask {
   title: string;
   description: string;
+  isAutomated?: boolean;
 }
 
 export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
@@ -12,6 +13,7 @@ export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
       title: "Create identity record in Okta",
       description:
         "Provision the user's account in Okta as the source of identity.",
+      isAutomated: true,
     },
     {
       title: "Assign requested AD/Okta group membership",
@@ -22,6 +24,7 @@ export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
       title: "Trigger downstream sync to Google Workspace and SaaS apps",
       description:
         "Push the new identity and group membership to Google Workspace and connected SaaS apps.",
+      isAutomated: true,
     },
     {
       title: "Notify requester with access summary",
@@ -30,36 +33,36 @@ export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
   ],
   Review: [
     {
-      title: "Review VPN service metrics",
+      title: "Mark change as Implemented in ITSM",
       description:
-        "Compare session stability, authentication errors, latency, and tunnel health with the pre-change baseline.",
+        "Update the change status to Implemented in the ITSM system.",
     },
     {
-      title: "Update the gateway maintenance runbook",
+      title: "Send closure notification to requester and manager",
       description:
-        "Document firmware behavior, validation results, and follow-up actions for the next gateway update.",
+        "Notify the requester and their manager that the change is complete.",
     },
     {
-      title: "Close the maintenance communication",
+      title: "Attach approval evidence and validation screenshots",
       description:
-        "Notify stakeholders that the change is complete and describe any remaining impact.",
+        "Add the approval evidence and validation screenshots to the change record.",
     },
   ],
   "Rolled back": [
     {
-      title: "Fail traffic back to the stable gateway",
+      title: "Remove user from assigned groups",
       description:
-        "Move production VPN traffic to the gateway running the previous firmware.",
+        "Take the user out of the AD and Okta groups added during provisioning.",
     },
     {
-      title: "Restore the saved gateway configuration",
+      title: "Revoke SaaS entitlements via SCIM",
       description:
-        "Apply the pre-change configuration and confirm high-availability synchronization.",
+        "Use SCIM to withdraw the entitlements synced to downstream SaaS apps.",
     },
     {
-      title: "Verify VPN connectivity after rollback",
+      title: "Log rollback reason in change record",
       description:
-        "Confirm remote-access sessions, site-to-site tunnels, routing, and authentication are stable.",
+        "Record why the change was rolled back in the change record.",
     },
   ],
 };

@@ -9,6 +9,7 @@ import NewWindowIcon from '@zendeskgarden/svg-icons/src/16/new-window-stroke.svg
 import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
 import FilterIcon from '@zendeskgarden/svg-icons/src/16/filter-stroke.svg?react';
 import ReloadIcon from '@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   background: white;
@@ -239,8 +240,8 @@ export default function CustomerContext() {
             <div style={{ padding: '0 20px 16px' }}>
               <div style={{ marginBottom: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Avatar size="extrasmall">
-                    <img alt="Alice Chen" src="https://i.pravatar.cc/32?u=alice" />
+                  <Avatar size="extrasmall" backgroundColor="grey">
+                    <UserIcon aria-hidden="true" />
                   </Avatar>
                   <strong style={{ fontSize: '13px' }}>Alice Chen</strong>
                   <span style={{ fontSize: '12px', color: '#5c6970' }}>2h ago</span>
@@ -251,8 +252,8 @@ export default function CustomerContext() {
               </div>
               <div style={{ marginBottom: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Avatar size="extrasmall">
-                    <img alt="Bob Smith" src="https://i.pravatar.cc/32?u=bob" />
+                  <Avatar size="extrasmall" backgroundColor="grey">
+                    <UserIcon aria-hidden="true" />
                   </Avatar>
                   <strong style={{ fontSize: '13px' }}>Bob Smith</strong>
                   <span style={{ fontSize: '12px', color: '#5c6970' }}>1h ago</span>
@@ -263,8 +264,8 @@ export default function CustomerContext() {
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                  <Avatar size="extrasmall">
-                    <img alt="Carol Davis" src="https://i.pravatar.cc/32?u=carol" />
+                  <Avatar size="extrasmall" backgroundColor="grey">
+                    <UserIcon aria-hidden="true" />
                   </Avatar>
                   <strong style={{ fontSize: '13px' }}>Carol Davis</strong>
                   <span style={{ fontSize: '12px', color: '#5c6970' }}>30m ago</span>

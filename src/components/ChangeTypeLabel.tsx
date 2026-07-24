@@ -3,11 +3,13 @@ import { PALETTE } from '@zendesk-ui/react-components';
 
 // Change types are called out consistently across the prototype as a colored
 // dot followed by the type label (Standard = green, Normal = blue,
-// Emergency = red).
+// Emergency = red, Minor = yellow, Operational = purple).
 export const getChangeTypeDotColor = (type: string): string => {
   if (type.includes('Emergency')) return PALETTE.red[600];
   if (type.includes('Normal')) return PALETTE.blue[600];
   if (type.includes('Standard')) return PALETTE.green[600];
+  if (type.includes('Minor')) return PALETTE.yellow[600];
+  if (type.includes('Operational')) return PALETTE.purple[600];
   return PALETTE.grey[600];
 };
 

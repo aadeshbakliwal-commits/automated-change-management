@@ -3,6 +3,7 @@ import { PALETTE } from '@zendeskgarden/react-theming';
 import { Tag } from '@zendeskgarden/react-tags';
 import { Avatar } from '@zendeskgarden/react-avatars';
 import { Accordion } from '@zendeskgarden/react-accordions';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   border: 1px solid ${PALETTE.grey[300]};
@@ -111,24 +112,24 @@ export default function TechnicalContextPanel() {
         <InfoGrid>
           <Label>Requester</Label>
           <PersonValue>
-            <Avatar size="extrasmall">
-              <img alt="Riley Green" src="https://i.pravatar.cc/24?u=riley" />
+            <Avatar size="extrasmall" backgroundColor="grey">
+              <UserIcon aria-hidden="true" />
             </Avatar>
             <span>Riley Green</span>
           </PersonValue>
 
           <Label>Assignee</Label>
           <PersonValue>
-            <Avatar size="extrasmall">
-              <img alt="Alex Smith" src="https://i.pravatar.cc/24?u=alex" />
+            <Avatar size="extrasmall" backgroundColor="grey">
+              <UserIcon aria-hidden="true" />
             </Avatar>
             <span>Alex Smith (Support)</span>
           </PersonValue>
 
           <Label>Implementer</Label>
           <PersonValue>
-            <Avatar size="extrasmall">
-              <img alt="Alice Chen" src="https://i.pravatar.cc/24?u=alice" />
+            <Avatar size="extrasmall" backgroundColor="grey">
+              <UserIcon aria-hidden="true" />
             </Avatar>
             <span>Alice Chen (Engineering)</span>
           </PersonValue>

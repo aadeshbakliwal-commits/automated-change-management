@@ -8,6 +8,7 @@ import { PALETTE } from '@zendeskgarden/react-theming';
 import FilterIcon from '@zendeskgarden/svg-icons/src/16/filter-stroke.svg?react';
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import OverflowIcon from '@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   display: flex;
@@ -235,8 +236,8 @@ export default function ConversationArea() {
                 <ApproverList>
                   {group.approvers.map(approver => (
                     <Approver key={approver}>
-                      <Avatar size="extrasmall">
-                        <img alt={approver} src={`https://i.pravatar.cc/32?u=${approver}`} />
+                      <Avatar size="extrasmall" backgroundColor="grey">
+                        <UserIcon aria-hidden="true" />
                       </Avatar>
                       <span>{approver}</span>
                     </Approver>

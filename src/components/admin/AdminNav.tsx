@@ -9,7 +9,9 @@ import {
   Main,
   ProfileMenu,
 } from '@zendesk-ui/navigation';
+import { PALETTE } from '@zendesk-ui/react-components';
 import AdminCopilotPanel from './AdminCopilotPanel';
+import { getAdminBasePath } from './adminRoutes';
 
 // Import icons from @zendesk-ui/assets for navigation (20px)
 import HomeIcon from '@zendesk-ui/assets/icons/20px/home-fill.svg?react';
@@ -30,6 +32,10 @@ import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react'
 import ChangeManagementIcon from '../../icons/change-management-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
+
+const CHANGE_MANAGEMENT_NAV_ICON_STYLE = {
+  '--change-management-icon-cutout': PALETTE.grey[900],
+} as React.CSSProperties;
 
 const CopilotIcon = () => (
   <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -152,8 +158,7 @@ export default function AdminNav({
   const handleSubnavChange = (item: string) => {
     setSelectedSubnavItem(item);
 
-    const versionMatch = location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
+    const basePath = getAdminBasePath(location.pathname);
 
     // Navigate to the appropriate page
     if (item === 'change-templates') {
@@ -299,7 +304,7 @@ export default function AdminNav({
         )}
 
         <Nav.Item
-          icon={<ChangeManagementIcon />}
+          icon={<ChangeManagementIcon style={CHANGE_MANAGEMENT_NAV_ICON_STYLE} />}
           isCurrent={selectedNavItem === 'itsm'}
           onAction={() => setSelectedNavItem('itsm')}
         >

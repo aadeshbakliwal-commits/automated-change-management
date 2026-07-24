@@ -14,28 +14,49 @@ const ReadOnlyIconButton = styled(IconButton)`
   opacity: 0.6;
 `;
 
-const IconSlot = styled.span`
+const IconSlot = styled.span<{ $iconSize: 16 | 20 }>`
   position: relative;
   display: inline-flex;
-  width: 16px;
-  height: 16px;
   align-items: center;
   justify-content: center;
   color: ${PALETTE.grey[700]};
 
-  & > svg {
-    width: 16px;
-    height: 16px;
+  && {
+    width: ${({ $iconSize }) => $iconSize}px;
+    height: ${({ $iconSize }) => $iconSize}px;
+  }
+
+  && > svg {
+    width: ${({ $iconSize }) => $iconSize}px;
+    height: ${({ $iconSize }) => $iconSize}px;
   }
 `;
 
-const AutomationSparkle = styled.span<{ $completed: boolean }>`
+const AutomationSparkle = styled.span<{
+  $completed: boolean;
+  $iconSize: 16 | 20;
+}>`
   position: absolute;
-  top: ${({ $completed }) => ($completed ? "4px" : "3px")};
-  left: ${({ $completed }) => ($completed ? "4px" : "3px")};
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: inline-flex;
-  width: ${({ $completed }) => ($completed ? "8px" : "10px")};
-  height: ${({ $completed }) => ($completed ? "8px" : "10px")};
+  width: ${({ $completed, $iconSize }) =>
+    $iconSize === 20
+      ? $completed
+        ? "10px"
+        : "12px"
+      : $completed
+        ? "8px"
+        : "10px"};
+  height: ${({ $completed, $iconSize }) =>
+    $iconSize === 20
+      ? $completed
+        ? "10px"
+        : "12px"
+      : $completed
+        ? "8px"
+        : "10px"};
   align-items: center;
   justify-content: center;
   color: ${({ $completed }) =>
@@ -49,9 +70,11 @@ const AutomationSparkle = styled.span<{ $completed: boolean }>`
 
 export default function AutomatedTaskCompletionControl({
   completed,
+  iconSize = 16,
   isTooltipVisible,
 }: {
   completed: boolean;
+  iconSize?: 16 | 20;
   isTooltipVisible?: boolean;
 }) {
   const tooltip = completed
@@ -73,9 +96,17 @@ export default function AutomatedTaskCompletionControl({
           event.stopPropagation();
         }}
       >
-        <IconSlot aria-hidden="true">
-          {completed ? <CircleFillIcon /> : <CircleStrokeIcon />}
-          <AutomationSparkle $completed={completed}>
+        <IconSlot $iconSize={iconSize} aria-hidden="true">
+          {completed ? (
+            iconSize === 20 ? (
+              <CircleFillIcon viewBox="0.5 0.5 15 15" />
+            ) : (
+              <CircleFillIcon />
+            )
+          ) : (
+            <CircleStrokeIcon />
+          )}
+          <AutomationSparkle $completed={completed} $iconSize={iconSize}>
             <SparkleIcon />
           </AutomationSparkle>
         </IconSlot>

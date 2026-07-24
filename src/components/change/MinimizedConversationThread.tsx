@@ -2,6 +2,7 @@ import styled from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { Accordion } from '@zendeskgarden/react-accordions';
 import { Avatar } from '@zendeskgarden/react-avatars';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   padding: 16px;
@@ -98,8 +99,8 @@ export default function MinimizedConversationThread() {
       <CommentList>
         {COMMENTS.map(comment => (
           <Comment key={comment.id}>
-            <Avatar size="small">
-              <img alt={comment.author} src={`https://i.pravatar.cc/32?u=${comment.author}`} />
+            <Avatar size="small" backgroundColor="grey">
+              <UserIcon aria-hidden="true" />
             </Avatar>
             <CommentContent>
               <CommentAuthor>

@@ -14,9 +14,12 @@ import {
   Button,
   Field,
   Checkbox,
+  Modal,
+  Tiles,
 } from '@zendesk-ui/react-components';
 import NewWindowIcon from '@zendesk-ui/assets/icons/20px/external-link-fill.svg?react';
-import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
+import { SiGooglecalendar } from 'react-icons/si';
+import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 // No Flora equivalent yet — Garden fallback (per flora-check).
 import GithubIcon from '@zendeskgarden/svg-icons/src/16/github-stroke.svg?react';
 import ClipboardIcon from '@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react';
@@ -115,6 +118,11 @@ const CardGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 16px;
+`;
+
+const ActionFlowGrid = styled(CardGrid)`
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
 `;
 
 const StatusCard = styled.div`
@@ -232,6 +240,19 @@ const FlowDesc = styled(SM)`
   margin: 0;
 `;
 
+const CalendarModalDescription = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  margin: 0 0 20px;
+`;
+
+const CalendarTiles = styled(Tiles)`
+  && {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+`;
+
 const CONFIG_CARDS = [
   {
     title: 'Policy published',
@@ -247,9 +268,10 @@ const CONFIG_CARDS = [
   },
   {
     title: 'Calendar configured',
-    description: 'Freeze windows and the release schedule are synced to Outlook.',
+    description: 'Automatically push change schedules to your calendar for team visibility.',
     link: 'Configure calendar',
     action: false,
+    opensCalendarModal: true,
   },
   {
     title: 'CAB groups',
@@ -266,13 +288,6 @@ const FLOW_CARDS = [
     iconColor: PALETTE.grey[700],
     title: 'Sync changes from GitHub',
     description: 'Import deployments and PR merges based on the schedule you set.',
-  },
-  {
-    Icon: CalendarIcon,
-    chip: PALETTE.blue[100],
-    iconColor: PALETTE.blue[600],
-    title: 'Sync calendar from Outlook',
-    description: 'Automatically push change schedules to your calendar for team visibility.',
   },
   {
     Icon: ClipboardIcon,
@@ -292,7 +307,14 @@ const RESOURCES = [
 export default function ChangeManagementOverview() {
   const [savedActive, setSavedActive] = useState(false);
   const [isActive, setIsActive] = useState(false);
+  const [isCalendarModalOpen, setIsCalendarModalOpen] = useState(false);
+  const [selectedCalendar, setSelectedCalendar] = useState('');
   const hasChanges = isActive !== savedActive;
+
+  const closeCalendarModal = () => {
+    setIsCalendarModalOpen(false);
+    setSelectedCalendar('');
+  };
 
   return (
     <ThemeProvider>
@@ -348,7 +370,15 @@ export default function ChangeManagementOverview() {
                     </StatusLabel>
                     <StatusTitle>{card.title}</StatusTitle>
                     <StatusDesc>{card.description}</StatusDesc>
-                    <StatusLink href="#" onClick={(e) => e.preventDefault()}>
+                    <StatusLink
+                      href="#"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        if (card.opensCalendarModal) {
+                          setIsCalendarModalOpen(true);
+                        }
+                      }}
+                    >
                       {card.link}
                     </StatusLink>
                   </StatusCard>
@@ -365,7 +395,7 @@ export default function ChangeManagementOverview() {
                 Learn about action flows
                 <NewWindowIcon />
               </LearnLink>
-              <CardGrid style={{ marginTop: 16 }}>
+              <ActionFlowGrid>
                 {FLOW_CARDS.map(card => (
                   <FlowCard key={card.title}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, width: '100%' }}>
@@ -378,7 +408,7 @@ export default function ChangeManagementOverview() {
                     <FlowDesc>{card.description}</FlowDesc>
                   </FlowCard>
                 ))}
-              </CardGrid>
+              </ActionFlowGrid>
             </Section>
 
             <Section>
@@ -415,6 +445,37 @@ export default function ChangeManagementOverview() {
             </Button>
           </ActionFooterInner>
         </ActionFooter>
+      )}
+
+      {isCalendarModalOpen && (
+        <Modal onClose={closeCalendarModal}>
+          <Modal.Header>Sync calendar</Modal.Header>
+          <Modal.Body>
+            <CalendarModalDescription>
+              Select a calendar to sync with change management.
+            </CalendarModalDescription>
+            <CalendarTiles
+              isCentered
+              name="calendar-provider"
+              value={selectedCalendar}
+              onChange={(event) => setSelectedCalendar(event.target.value)}
+            >
+              <Tiles.Tile value="google-calendar">
+                <Tiles.Icon>
+                  <SiGooglecalendar aria-hidden="true" />
+                </Tiles.Icon>
+                <Tiles.Label>Google Calendar</Tiles.Label>
+              </Tiles.Tile>
+              <Tiles.Tile value="outlook">
+                <Tiles.Icon>
+                  <PiMicrosoftOutlookLogoFill aria-hidden="true" />
+                </Tiles.Icon>
+                <Tiles.Label>Outlook</Tiles.Label>
+              </Tiles.Tile>
+            </CalendarTiles>
+          </Modal.Body>
+          <Modal.Close aria-label="Close modal" />
+        </Modal>
       )}
       </OverviewRoot>
     </ThemeProvider>

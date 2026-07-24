@@ -42,11 +42,14 @@ import ImplementationModeLab from "./pages/ImplementationModeLab";
 import { getLatestVersion, getVersion } from "./versions";
 import StatusRiskExplore from "./pages/StatusRiskExplore";
 import PlaybooksFinal from "./pages/PlaybooksFinal";
+import { VisionModeProvider } from "./components/VisionModeContext";
 
 function AppVersion({
+  isVision = false,
   versionId,
   view = "support",
 }: {
+  isVision?: boolean;
   versionId: string;
   view?: "support" | "admin";
 }) {
@@ -61,7 +64,11 @@ function AppVersion({
 
   const handleProductSwitch = (product: string) => {
     const versionMatch = location.pathname.match(/\/(v\d+)/);
-    const versionPrefix = versionMatch ? versionMatch[1] : "latest";
+    const versionPrefix = isVision
+      ? "vision"
+      : versionMatch
+        ? versionMatch[1]
+        : "latest";
 
     if (product === "admin-center") {
       navigate(`/${versionPrefix}/admin`);
@@ -110,7 +117,7 @@ function AppVersion({
   );
 
   return (
-    <>
+    <VisionModeProvider enabled={isVision}>
       {view === "admin" ? (
         <AdminComponent
           versionButton={versionButtonComponent}
@@ -130,7 +137,7 @@ function AppVersion({
           onClose={() => setIsVersionModalOpen(false)}
         />
       )}
-    </>
+    </VisionModeProvider>
   );
 }
 
@@ -206,6 +213,26 @@ function App() {
           <Route
             path="/v8/admin/*"
             element={<AppVersion versionId="v8" view="admin" />}
+          />
+          <Route
+            path="/vision"
+            element={
+              <AppVersion
+                isVision
+                versionId={latestVersion.id}
+                view="support"
+              />
+            }
+          />
+          <Route
+            path="/vision/admin/*"
+            element={
+              <AppVersion
+                isVision
+                versionId={latestVersion.id}
+                view="admin"
+              />
+            }
           />
           <Route
             path="/admin/*"

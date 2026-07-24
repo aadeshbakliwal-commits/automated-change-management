@@ -215,7 +215,6 @@ interface Comment {
   author: string;
   timestamp: Date;
   content: string;
-  avatarUrl?: string;
   stage?: string;
 }
 

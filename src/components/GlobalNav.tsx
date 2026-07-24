@@ -33,6 +33,9 @@ import ProductAnalyticsIcon from '@zendesk-ui/assets/icons/20px/product-analytic
 import ProductAdminCenterIcon from '@zendesk-ui/assets/icons/20px/product-admin-center.svg?react';
 
 const IS_CUSTOMER_BUILD = import.meta.env.MODE === 'customer';
+const CHANGE_MANAGEMENT_NAV_ICON_STYLE = {
+  '--change-management-icon-cutout': PALETTE.grey[900],
+} as React.CSSProperties;
 
 interface GlobalNavProps {
   children: ReactNode;
@@ -252,7 +255,7 @@ export default function GlobalNav({
         )}
 
         <Nav.Item
-          icon={<ChangeManagementIcon />}
+          icon={<ChangeManagementIcon style={CHANGE_MANAGEMENT_NAV_ICON_STYLE} />}
           isCurrent={selectedNavItem === 'change-requests'}
           onAction={handleNavToChangeRequests}
         >

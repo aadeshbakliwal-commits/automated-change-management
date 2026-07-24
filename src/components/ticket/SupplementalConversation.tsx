@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { Accordion, Avatar, PALETTE, Tag } from "@zendesk-ui/react-components";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 
 const PanelContent = styled.div`
   padding-bottom: 20px;
@@ -99,11 +100,8 @@ export default function SupplementalConversation() {
               {COMMENTS.map((comment) => (
                 <Comment key={comment.id}>
                   <CommentHeader>
-                    <Avatar size="extrasmall">
-                      <img
-                        alt={comment.author}
-                        src={`https://i.pravatar.cc/24?u=${comment.author}`}
-                      />
+                    <Avatar size="extrasmall" backgroundColor="grey">
+                      <UserIcon aria-hidden="true" />
                     </Avatar>
                     <CommentAuthor>{comment.author}</CommentAuthor>
                     <CommentTime>• {comment.time}</CommentTime>

@@ -40,6 +40,7 @@ import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-con
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 const AISummaryIcon = () => (
   <svg
@@ -1854,7 +1855,7 @@ export default function OrchestratedWorkspace({
                                     size="small"
                                     hue={
                                       task.linkedTicket.status === "Open"
-                                        ? "red"
+                                        ? undefined
                                         : task.linkedTicket.status === "Pending"
                                           ? "blue"
                                           : "green"
@@ -1876,13 +1877,11 @@ export default function OrchestratedWorkspace({
                                 </div>
                                 <Tag size="medium" isPill>
                                   <Tag.Avatar>
-                                    <Avatar size="extraextrasmall">
-                                      <img
-                                        alt={task.linkedTicket.assignee.name}
-                                        src={
-                                          task.linkedTicket.assignee.avatarUrl
-                                        }
-                                      />
+                                    <Avatar
+                                      size="extraextrasmall"
+                                      backgroundColor="grey"
+                                    >
+                                      <UserIcon aria-hidden="true" />
                                     </Avatar>
                                   </Tag.Avatar>
                                   <span>{task.linkedTicket.assignee.name}</span>
@@ -2287,11 +2286,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Riley Green"
-                                src="https://i.pravatar.cc/80?u=riley"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2333,11 +2329,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Carol Davis"
-                                src="https://i.pravatar.cc/80?u=carol"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2378,11 +2371,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Alex Smith"
-                                src="https://i.pravatar.cc/80?u=alex"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2424,11 +2414,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Jordan Lee"
-                                src="https://i.pravatar.cc/80?u=jordan"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2499,11 +2486,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Sam Taylor"
-                                src="https://i.pravatar.cc/80?u=sam"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2543,11 +2527,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Morgan Chen"
-                                src="https://i.pravatar.cc/80?u=morgan"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2587,11 +2568,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Taylor Kim"
-                                src="https://i.pravatar.cc/80?u=taylor"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2631,11 +2609,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Casey Brown"
-                                src="https://i.pravatar.cc/80?u=casey"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2675,11 +2650,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Riley Green"
-                                src="https://i.pravatar.cc/80?u=riley2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2719,11 +2691,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Alex Smith"
-                                src="https://i.pravatar.cc/80?u=alex2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2764,11 +2733,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Jordan Lee"
-                                src="https://i.pravatar.cc/80?u=jordan2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2808,11 +2774,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Carol Davis"
-                                src="https://i.pravatar.cc/80?u=carol2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2852,11 +2815,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Sam Taylor"
-                                src="https://i.pravatar.cc/80?u=sam2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2896,11 +2856,8 @@ export default function OrchestratedWorkspace({
                         {/* Comment */}
                         <CommentContainer>
                           <div style={{ flexShrink: 0 }}>
-                            <Avatar size="small">
-                              <img
-                                alt="Morgan Chen"
-                                src="https://i.pravatar.cc/80?u=morgan2"
-                              />
+                            <Avatar size="small" backgroundColor="grey">
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -2964,11 +2921,8 @@ export default function OrchestratedWorkspace({
                     }}
                   >
                     <div style={{ flexShrink: 0 }}>
-                      <Avatar size="small">
-                        <img
-                          alt="Current User"
-                          src="https://i.pravatar.cc/80?u=current"
-                        />
+                      <Avatar size="small" backgroundColor="grey">
+                        <UserIcon aria-hidden="true" />
                       </Avatar>
                     </div>
                     <div style={{ flex: 1 }}>

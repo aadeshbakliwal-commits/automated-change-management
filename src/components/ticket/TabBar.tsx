@@ -102,7 +102,6 @@ interface TabItem {
   id: string;
   name: string;
   preview: string;
-  avatarUrl?: string;
   icon?: React.ReactNode;
   isActive?: boolean;
 }

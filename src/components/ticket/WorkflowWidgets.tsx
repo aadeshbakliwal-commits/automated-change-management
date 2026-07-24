@@ -23,6 +23,7 @@ import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-st
 import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
@@ -43,6 +44,9 @@ import {
   type TaskAssignmentFilter,
 } from "./taskAssignment";
 import TaskAiAgentBadge from "./TaskAiAgentBadge";
+import AutomatedTaskCompletionControl from "./AutomatedTaskCompletionControl";
+import { isAutomatedTask } from "./taskAutomation";
+import { useVisionMode } from "../VisionModeContext";
 
 const WidgetWell = styled(Well)`
   padding: 20px;
@@ -352,8 +356,8 @@ export function ApprovalRequestWidget({
             <InfoIcon aria-hidden="true" />
             <SM style={{ margin: 0 }}>
               {approversAreEditable
-                ? "Agents can edit approvers while creating a change request."
-                : "Only admins can edit approvers."}
+                ? "Approvers can be edited while creating a change request."
+                : "Approvers cannot be edited while creating a change request."}
             </SM>
           </AgentAccessHint>
         </InfoRow>
@@ -501,6 +505,7 @@ export function TasksWidget({
   assignmentFilter = null,
   assignmentCounts,
   onAssignmentFilterChange,
+  showAutomationMarkers = false,
 }: {
   tasks: Task[];
   phase: TasksWidgetPhase;
@@ -513,7 +518,11 @@ export function TasksWidget({
   assignmentFilter?: TaskAssignmentFilter;
   assignmentCounts?: TaskAssignmentCounts;
   onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
+  showAutomationMarkers?: boolean;
 }) {
+  const isVisionMode = useVisionMode();
+  const shouldShowAutomationMarkers =
+    showAutomationMarkers || isVisionMode;
   const plannedTasks = DRAFT_TASK_PHASES[phase] ?? [];
   const plannedTaskTitles = new Set(
     plannedTasks.map((plannedTask) => plannedTask.title),
@@ -532,6 +541,7 @@ export function TasksWidget({
           completed: false,
           isAdHoc: false,
         }),
+        isAutomated: plannedTask.isAutomated,
       };
     },
   );
@@ -558,6 +568,7 @@ export function TasksWidget({
               description: plannedTask.description,
               isAdHoc: false,
             }),
+            isAutomated: plannedTask.isAutomated,
             completed: true,
           };
         },
@@ -708,7 +719,11 @@ export function TasksWidget({
               </MD>
               {displayTasks.slice(0, maxVisible).map((task) => (
                 <TaskRow key={task.id}>
-                  {task.linkedTicket ? (
+                  {shouldShowAutomationMarkers && isAutomatedTask(task) ? (
+                    <AutomatedTaskCompletionControl
+                      completed={task.completed}
+                    />
+                  ) : task.linkedTicket ? (
                     <Tooltip content={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}>
                       <IconButton
                         isBasic
@@ -780,7 +795,7 @@ export function TasksWidget({
                             size="small"
                             hue={
                               task.linkedTicket.status === "Open"
-                                ? "red"
+                                ? undefined
                                 : task.linkedTicket.status === "Pending"
                                   ? "blue"
                                   : "green"
@@ -797,11 +812,11 @@ export function TasksWidget({
                         </TaskLinkMeta>
                         <Tag size="medium" isPill>
                           <Tag.Avatar>
-                            <Avatar size="extraextrasmall">
-                              <img
-                                alt={task.linkedTicket.assignee.name}
-                                src={task.linkedTicket.assignee.avatarUrl}
-                              />
+                            <Avatar
+                              size="extraextrasmall"
+                              backgroundColor="grey"
+                            >
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </Tag.Avatar>
                           <span>{task.linkedTicket.assignee.name}</span>
@@ -816,11 +831,11 @@ export function TasksWidget({
                       task.assignedPerson && (
                         <TaskPersonBadge size="medium" isPill>
                           <Tag.Avatar>
-                            <Avatar size="extraextrasmall">
-                              <img
-                                alt={task.assignedPerson.name}
-                                src={task.assignedPerson.avatarUrl}
-                              />
+                            <Avatar
+                              size="extraextrasmall"
+                              backgroundColor="grey"
+                            >
+                              <UserIcon aria-hidden="true" />
                             </Avatar>
                           </Tag.Avatar>
                           <span>{task.assignedPerson.name}</span>

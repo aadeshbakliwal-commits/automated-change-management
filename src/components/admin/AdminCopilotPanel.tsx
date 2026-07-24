@@ -10,6 +10,7 @@ import ArrowIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?
 import CopilotUserMessage from './CopilotUserMessage';
 import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
+import { getAdminBasePath } from './adminRoutes';
 import CopilotPreviewCard from './CopilotPreviewCard';
 import CopilotActionButtons from './CopilotActionButtons';
 import { addApprover, recordCopilotEdit } from './playbookDraftStore';
@@ -351,8 +352,7 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
 
   // Build a version-aware path to a playbook's detail page (e.g. /v7/admin/change-process/templates/CHG-DB-001).
   const goToPlaybook = (playbookId: string) => {
-    const versionMatch = location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
+    const basePath = getAdminBasePath(location.pathname);
     navigate(`${basePath}/change-process/templates/${playbookId}`);
   };
   // Mirror of messages so getResponseForMessage can read the latest history synchronously.

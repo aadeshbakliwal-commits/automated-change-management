@@ -19,6 +19,7 @@ import { FitTagContainer } from "../FitTagContainer";
 import RiskPill from "../RiskPill";
 
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 export const CHANGE_DESCRIPTION =
   "This change upgrades the authentication system from OAuth 1.0 to OAuth 2.0 to improve security and align with modern authentication standards.";
 
@@ -31,9 +32,6 @@ const USERS = [
   "Kim Schmitt",
   "Ike Rose",
 ];
-
-// Derive a stable pravatar seed from a person's first name.
-const avatarSeed = (name: string) => name.split(" ")[0].toLowerCase();
 
 const PanelContent = styled.div``;
 
@@ -431,11 +429,8 @@ export default function ChangeMetadata({
                 <InfoRow>
                   <InfoLabel>Requester</InfoLabel>
                   <PersonValue>
-                    <Avatar size="extrasmall">
-                      <img
-                        alt={formData.requester}
-                        src={`https://i.pravatar.cc/48?u=${avatarSeed(formData.requester)}`}
-                      />
+                    <Avatar size="extrasmall" backgroundColor="grey">
+                      <UserIcon aria-hidden="true" />
                     </Avatar>
                     <span>{formData.requester}</span>
                   </PersonValue>
@@ -444,11 +439,8 @@ export default function ChangeMetadata({
                 <InfoRow>
                   <InfoLabel>Assignee</InfoLabel>
                   <PersonValue>
-                    <Avatar size="extrasmall">
-                      <img
-                        alt={formData.assignee}
-                        src={`https://i.pravatar.cc/48?u=${avatarSeed(formData.assignee)}`}
-                      />
+                    <Avatar size="extrasmall" backgroundColor="grey">
+                      <UserIcon aria-hidden="true" />
                     </Avatar>
                     <span>{formData.assignee}</span>
                   </PersonValue>

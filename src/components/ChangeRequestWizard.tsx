@@ -632,14 +632,21 @@ function ChangeRequestWizardContent({
       end: windows.businessEnd,
       recommended: false,
     },
-  ].map((slot) => ({
+  ].map((slot, index, slots) => ({
     ...slot,
-    conflict: getScheduleConflict(
-      slot.start.toISOString(),
-      slot.end.toISOString(),
-      blackoutWindows,
-    ),
+    conflict:
+      index === slots.length - 1
+        ? getScheduleConflict(
+            slot.start.toISOString(),
+            slot.end.toISOString(),
+            blackoutWindows,
+          )
+        : null,
   }));
+  const visibleScheduleConflict = schedulingWindow
+    ? (recommendations.find((slot) => slot.id === schedulingWindow)?.conflict ??
+      null)
+    : scheduleConflict;
 
   const isLastStep = currentStep === 3;
 
@@ -940,6 +947,22 @@ function ChangeRequestWizardContent({
                         Select a suggested time, or set a custom start and end
                         time
                       </Hint>
+                      <FormSection style={{ marginBottom: 16 }}>
+                        <div style={{ maxWidth: 280 }}>
+                          <DurationField
+                            start={formData.plannedStart}
+                            onChange={(end) => {
+                              // Resizing the window is a manual edit, so it no
+                              // longer matches a recommended slot.
+                              setSchedulingWindow("");
+                              setFormData((prev) => ({
+                                ...prev,
+                                plannedEnd: end,
+                              }));
+                            }}
+                          />
+                        </div>
+                      </FormSection>
                       {changeType !== "emergency" && (
                         <FormSection
                           style={{ marginBottom: DEFAULT_THEME.space.lg }}
@@ -1010,7 +1033,9 @@ function ChangeRequestWizardContent({
 
                       <ScheduleTimelinePreview>
                         <ScheduleWindowTimeline
-                          variant={scheduleConflict ? "conflict" : "others"}
+                          variant={
+                            visibleScheduleConflict ? "conflict" : "others"
+                          }
                           ticks={scheduleTimelineTicks}
                           showHeadline={false}
                           showConflictAlert={false}
@@ -1019,7 +1044,7 @@ function ChangeRequestWizardContent({
                         />
                       </ScheduleTimelinePreview>
 
-                      {scheduleConflict && (
+                      {visibleScheduleConflict && (
                         <Alert
                           type="warning"
                           style={{
@@ -1060,22 +1085,6 @@ function ChangeRequestWizardContent({
                         </Alert>
                       )}
 
-                      <FormSection style={{ marginBottom: 16 }}>
-                        <div style={{ maxWidth: 280 }}>
-                          <DurationField
-                            start={formData.plannedStart}
-                            onChange={(end) => {
-                              // Resizing the window is a manual edit, so it no
-                              // longer matches a recommended slot.
-                              setSchedulingWindow("");
-                              setFormData((prev) => ({
-                                ...prev,
-                                plannedEnd: end,
-                              }));
-                            }}
-                          />
-                        </div>
-                      </FormSection>
                     </>
                   )}
                 </Stepper.Content>

@@ -2,6 +2,7 @@ import styled from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { Avatar } from '@zendeskgarden/react-avatars';
 import { Tag } from '@zendeskgarden/react-tags';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   margin-bottom: 24px;
@@ -125,8 +126,8 @@ export default function ModularGovernanceApprovals() {
             <ApproverList>
               {group.approvers.map(approver => (
                 <Approver key={approver.name}>
-                  <Avatar size="small">
-                    <img alt={approver.name} src={`https://i.pravatar.cc/32?u=${approver.name}`} />
+                  <Avatar size="small" backgroundColor="grey">
+                    <UserIcon aria-hidden="true" />
                   </Avatar>
                   <ApproverInfo>
                     <ApproverName>{approver.name}</ApproverName>

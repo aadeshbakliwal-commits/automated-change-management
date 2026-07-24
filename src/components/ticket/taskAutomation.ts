@@ -1,8 +1,8 @@
 export const AUTOMATED_TASK_TOOLTIP =
-  "This task runs automatically as scheduled.";
+  "Runs automatically";
 
 export const COMPLETED_AUTOMATED_TASK_TOOLTIP =
-  "This task completed automatically.";
+  "Completed automatically";
 
 export function isAutomatedTask(task: { isAutomated?: boolean }): boolean {
   return task.isAutomated === true;

@@ -1,4 +1,4 @@
-import { useState, Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   ThemeProvider,
@@ -18,14 +18,17 @@ import {
   getColor,
   DEFAULT_THEME,
   Drawer,
+  OffsetPagination,
+  focusStyles,
 } from "@zendesk-ui/react-components";
 import ChangeRequestCreationModal from "./ticket/ChangeRequestCreationModal";
 import ChangeRequestCalendarView from "./ChangeRequestCalendarView";
 import ChangeRequestsEmptyState from "./ChangeRequestsEmptyState";
 import { FitTagContainer } from "./FitTagContainer";
-import { getStageTagColors } from "./stageColors";
+import { getStageTagStyle } from "./stageColors";
 import RiskPill from "./RiskPill";
 import ChangeTypeLabel from "./ChangeTypeLabel";
+import { useVisionMode } from "./VisionModeContext";
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from "@zendeskgarden/svg-icons/src/16/search-stroke.svg?react";
 import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/12/chevron-left-stroke.svg?react";
@@ -267,6 +270,17 @@ const ResultsCount = styled(MD)`
   color: ${PALETTE.grey[700]};
 `;
 
+const TableRegion = styled.div`
+  outline: none;
+  ${({ theme }) => focusStyles({ theme })};
+`;
+
+const PaginationWrap = styled.div`
+  display: flex;
+  justify-content: center;
+  margin: ${(p) => p.theme.space.lg} 0 ${(p) => p.theme.space.xl};
+`;
+
 const FilterGroupLabel = styled.div`
   font-size: 14px;
   font-weight: 600;
@@ -305,6 +319,8 @@ const getRequestor = (id: string) =>
   REQUESTOR_OPTIONS[idHash(id) % REQUESTOR_OPTIONS.length];
 const getTemplate = (id: string) =>
   TEMPLATE_OPTIONS[idHash(id) % TEMPLATE_OPTIONS.length];
+
+const PAGE_SIZE = 25;
 
 interface ChangeRequest {
   id: string;
@@ -820,6 +836,7 @@ export function ChangeRequestsListContent({
   forceEmpty,
   initialData,
 }: ChangeRequestsListProps) {
+  const isVisionMode = useVisionMode();
   const [searchQuery, setSearchQuery] = useState("");
   // A "?view=calendar" query (e.g. the ticket's "Calendar" button opening in a
   // new tab) lands directly on the Change Calendar view.
@@ -831,13 +848,24 @@ export function ChangeRequestsListContent({
   const [viewType, setViewType] = useState<"list" | "calendar">(
     openToCalendar ? "calendar" : "list",
   );
-  const [data] = useState<ChangeRequest[]>(
-    forceEmpty ? [] : (initialData ?? MOCK_DATA),
-  );
+  const [data] = useState<ChangeRequest[]>(() => {
+    if (forceEmpty) return [];
+    if (initialData) return initialData;
+    if (!isVisionMode) return MOCK_DATA;
+
+    return MOCK_DATA.map((request) =>
+      request.id === "CHG-1270"
+        ? { ...request, subject: "User Access Provisioning" }
+        : request,
+    );
+  });
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const tableRegionRef = useRef<HTMLDivElement>(null);
+  const shouldFocusTableRef = useRef(false);
 
   // Applied filters (used for filtering data)
   const [appliedTypes, setAppliedTypes] = useState<string[]>([]);
@@ -1035,6 +1063,48 @@ export function ChangeRequestsListContent({
   // Calculate total count for display
   const totalCount = sortedData.length;
   const isInitialEmpty = data.length === 0;
+  const shouldPaginate = selectedView === "all" && totalCount > PAGE_SIZE;
+  const totalPages = shouldPaginate
+    ? Math.ceil(totalCount / PAGE_SIZE)
+    : 1;
+  const visiblePage = Math.min(currentPage, totalPages);
+  const visibleData = shouldPaginate
+    ? sortedData.slice(
+        (visiblePage - 1) * PAGE_SIZE,
+        visiblePage * PAGE_SIZE,
+      )
+    : sortedData;
+  const tableLabel = shouldPaginate
+    ? `All changes: page ${visiblePage} of ${totalPages}`
+    : "Change requests";
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    selectedView,
+    searchQuery,
+    sortColumn,
+    sortDirection,
+    appliedTypes,
+    appliedRiskLevels,
+    appliedStatuses,
+    appliedOwners,
+    appliedRequestors,
+    appliedTemplates,
+    appliedTitle,
+    appliedChangeId,
+    appliedDateStart,
+    appliedDateEnd,
+    appliedEndDateStart,
+    appliedEndDateEnd,
+  ]);
+
+  useEffect(() => {
+    if (shouldFocusTableRef.current) {
+      tableRegionRef.current?.focus();
+      shouldFocusTableRef.current = false;
+    }
+  }, [visiblePage]);
 
   // Format "2026-05-15 02:00 UTC" → "May 15, 2026, 2:00 AM UTC"
   const formatScheduled = (scheduled: string) => {
@@ -1071,6 +1141,11 @@ export function ChangeRequestsListContent({
       setSortColumn(column);
       setSortDirection("asc");
     }
+  };
+
+  const handlePageChange = (page: number) => {
+    shouldFocusTableRef.current = true;
+    setCurrentPage(page);
   };
 
   const views = [
@@ -1394,7 +1469,16 @@ export function ChangeRequestsListContent({
             <ChangeRequestsEmptyState onCreateRequest={onCreateRequest} />
           ) : (
             <>
-              <Table style={{ marginTop: DEFAULT_THEME.space.xl }}>
+              <TableRegion
+                ref={tableRegionRef}
+                role="region"
+                aria-label={tableLabel}
+                tabIndex={-1}
+              >
+                <Table
+                  aria-label={tableLabel}
+                  style={{ marginTop: DEFAULT_THEME.space.xl }}
+                >
                 <StyledTableHead isSticky>
                   <Table.HeaderRow>
                     <StyledHeaderCell width="10%">
@@ -1464,7 +1548,7 @@ export function ChangeRequestsListContent({
                   </Table.HeaderRow>
                 </StyledTableHead>
                 <Table.Body>
-                  {sortedData.map((item) => {
+                  {visibleData.map((item) => {
                     const riskInfo = getRiskLevel(item.risk);
                     return (
                       <Table.Row key={item.id}>
@@ -1492,7 +1576,7 @@ export function ChangeRequestsListContent({
                           <RiskPill level={riskInfo.level} />
                         </Table.Cell>
                         <Table.Cell style={{ verticalAlign: "middle" }}>
-                          <Tag style={getStageTagColors(item.status)}>
+                          <Tag style={getStageTagStyle(item.status)}>
                             <span>{item.status}</span>
                           </Tag>
                         </Table.Cell>
@@ -1506,7 +1590,18 @@ export function ChangeRequestsListContent({
                     );
                   })}
                 </Table.Body>
-              </Table>
+                </Table>
+              </TableRegion>
+              {shouldPaginate && (
+                <PaginationWrap>
+                  <OffsetPagination
+                    aria-label={tableLabel}
+                    totalPages={totalPages}
+                    currentPage={visiblePage}
+                    onChange={handlePageChange}
+                  />
+                </PaginationWrap>
+              )}
             </>
           ))}
       </MainArea>

@@ -2,6 +2,7 @@ import styled from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { Avatar } from '@zendeskgarden/react-avatars';
 import { Tag } from '@zendeskgarden/react-tags';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   padding: 16px;
@@ -76,8 +77,8 @@ export default function ParallelApprovalGrid() {
             <ApproverList>
               {group.approvers.map(approver => (
                 <Approver key={approver}>
-                  <Avatar size="small">
-                    <img alt={approver} src={`https://i.pravatar.cc/32?u=${approver}`} />
+                  <Avatar size="small" backgroundColor="grey">
+                    <UserIcon aria-hidden="true" />
                   </Avatar>
                   <span>{approver}</span>
                 </Approver>

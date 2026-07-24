@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Anchor,
+  Avatar,
   Code,
   DEFAULT_THEME,
   getColor,
@@ -20,6 +21,8 @@ import {
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
 import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
 import { ChangeRequestsListContent } from "../components/ChangeRequestsList";
 import AttachmentTileGrid from "../components/ticket/AttachmentTileGrid";
@@ -50,7 +53,10 @@ import {
 import ChangeManagementIcon from "../icons/change-management-fill.svg?react";
 import ChangeTypeLabel from "../components/ChangeTypeLabel";
 import RiskPill from "../components/RiskPill";
-import { getStageTagColors } from "../components/stageColors";
+import {
+  getStageTagColors,
+  getStageTagStyle,
+} from "../components/stageColors";
 import PlaybookStatusTag, {
   PLAYBOOK_STATUSES,
 } from "../components/admin/PlaybookStatusTag";
@@ -96,8 +102,14 @@ const SideNav = styled.nav`
   }
 `;
 
-const SideNavTitle = styled(SM)`
-  margin: 0 0 ${DEFAULT_THEME.space.xs};
+const SideNavGroups = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${DEFAULT_THEME.space.md};
+`;
+
+const SideNavGroupTitle = styled(SM)`
+  margin: 0 0 ${DEFAULT_THEME.space.xxs};
   color: ${PALETTE.grey[900]};
   font-weight: 600;
 `;
@@ -255,7 +267,6 @@ const IconRow = styled.div`
 // CircleStrokeIcon inside a 32px basic IconButton, dimmed to opacity 0.6. Each
 // variant keeps that exact base and layers an automation marker on top.
 const AUTOMATED_TASK_NUMBERS = [1, 9, 14];
-const AUTOMATED_PREVIEW_TASK_INDEXES = new Set([0, 2]);
 const AUTOMATED_PREVIEW_TASKS = DRAFT_TASK_PHASES.Implementation;
 const ICON_BUTTON_HOVER_BACKGROUND = getColor({
   theme: DEFAULT_THEME,
@@ -420,15 +431,9 @@ const AutoTaskPreviewCard = styled(Well)`
 const AutoTaskPreviewHeader = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: ${DEFAULT_THEME.space.sm};
   margin-bottom: ${DEFAULT_THEME.space.md};
-`;
-
-const AutoTaskPreviewTitle = styled(MD).attrs({ tag: "h4" })`
-  margin: 0;
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
 `;
 
 const AutoTaskPreviewMeta = styled(SM).attrs({ tag: "span" })`
@@ -503,6 +508,8 @@ const IconSwatch = styled.div<{ $dark?: boolean; $tint?: boolean }>`
 `;
 
 const IconTile = styled.div<{ $dark?: boolean; $tint?: boolean }>`
+  --change-management-icon-cutout: ${(p) =>
+    p.$dark ? PALETTE.grey[900] : p.$tint ? PALETTE.blue[100] : PALETTE.white};
   display: flex;
   align-items: center;
   justify-content: center;
@@ -519,6 +526,7 @@ const IconCaption = styled(SM)`
 `;
 
 const IconNavSample = styled.div`
+  --change-management-icon-cutout: ${PALETTE.grey[900]};
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -586,7 +594,13 @@ const policyLabels: Record<PolicyProcessingState, string> = {
   error: "Processing failed",
 };
 
-const changeTypes = ["Standard", "Normal", "Emergency"] as const;
+const changeTypes = [
+  "Standard",
+  "Normal",
+  "Emergency",
+  "Minor",
+  "Operational",
+] as const;
 const riskLevels = ["Low", "Medium", "High"] as const;
 
 const changeStatuses = [
@@ -600,29 +614,127 @@ const changeStatuses = [
   "Canceled",
 ] as const;
 
-const sectionLinks = [
-  { id: "change-management-icon", label: "Change management icon" },
-  { id: "table-tags", label: "Table tags" },
-  { id: "request-form-fields", label: "Request form fields" },
-  { id: "approval-request", label: "Approval request" },
-  { id: "parallel-approval-editor", label: "Parallel approval editor" },
-  { id: "approval-requests", label: "Approval requests" },
-  { id: "attachment-tiles", label: "Attachment tiles" },
-  { id: "schedule", label: "Schedule" },
-  { id: "planned-tasks", label: "Planned tasks" },
-  { id: "tasks", label: "Tasks" },
-  { id: "automated-task-icon", label: "Automated task icon" },
-  { id: "policy-processing", label: "Policy processing" },
-  { id: "change-requests-empty-state", label: "Empty state" },
+type AuditLogTagExample = {
+  label: string;
+  kind: "event" | "approval" | "ticket" | "actor";
+  isGroup?: boolean;
+  hasMutedBackground?: boolean;
+};
+
+const auditLogTagExamples: AuditLogTagExample[] = [
+  { label: "Override", kind: "event" },
+  { label: "CI/CD", kind: "event" },
+  { label: "Edit", kind: "event" },
+  { label: "Open", kind: "ticket" },
+  { label: "Status change", kind: "event" },
+  { label: "Created", kind: "event" },
+];
+
+function AuditLogTagExamplePreview({
+  example,
+}: {
+  example: AuditLogTagExample;
+}) {
+  if (example.kind === "approval") {
+    return (
+      <Tag size="small" hue="green">
+        <span>{example.label}</span>
+      </Tag>
+    );
+  }
+
+  if (example.kind === "ticket") {
+    return (
+      <Tag size="small">
+        <span>{example.label}</span>
+      </Tag>
+    );
+  }
+
+  if (example.kind === "actor") {
+    return (
+      <Tag
+        size="medium"
+        isPill
+        style={
+          example.hasMutedBackground
+            ? { background: PALETTE.grey[200] }
+            : undefined
+        }
+      >
+        <Tag.Avatar>
+          <Avatar size="extraextrasmall" backgroundColor="grey">
+            {example.isGroup ? (
+              <UserGroupIcon aria-hidden="true" />
+            ) : (
+              <UserIcon aria-hidden="true" />
+            )}
+          </Avatar>
+        </Tag.Avatar>
+        <span>{example.label}</span>
+      </Tag>
+    );
+  }
+
+  return (
+    <Tag size="small">
+      <span>{example.label}</span>
+    </Tag>
+  );
+}
+
+const sectionGroups = [
+  {
+    label: "Foundations",
+    links: [
+      { id: "change-management-icon", label: "Change management icon" },
+      { id: "table-tags", label: "Table tags" },
+    ],
+  },
+  {
+    label: "Request",
+    links: [
+      { id: "request-form-fields", label: "Request form fields" },
+      { id: "attachment-tiles", label: "Attachment tiles" },
+    ],
+  },
+  {
+    label: "Approvals",
+    links: [
+      { id: "approval-request", label: "Approval request" },
+      { id: "parallel-approval-editor", label: "Parallel approval editor" },
+      { id: "approval-requests", label: "Approval requests" },
+    ],
+  },
+  {
+    label: "Scheduling",
+    links: [{ id: "schedule", label: "Schedule" }],
+  },
+  {
+    label: "Tasks",
+    links: [
+      { id: "planned-tasks", label: "Planned tasks" },
+      { id: "tasks", label: "Tasks" },
+      { id: "automated-task-icon", label: "Automated task icon" },
+    ],
+  },
+  {
+    label: "States",
+    links: [
+      { id: "policy-processing", label: "Policy processing" },
+      { id: "change-requests-empty-state", label: "Empty state" },
+    ],
+  },
 ] as const;
+
+type SectionLink = (typeof sectionGroups)[number]["links"][number];
+
+const sectionLinks = sectionGroups.flatMap<SectionLink>(({ links }) => links);
 
 function AutomatedTaskListPreview({ completed }: { completed: boolean }) {
   return (
     <AutoTaskPreviewCard>
       <AutoTaskPreviewHeader>
-        <AutoTaskPreviewTitle>
-          {completed ? "Done" : "To do"}
-        </AutoTaskPreviewTitle>
         <AutoTaskPreviewMeta>
           {completed ? AUTOMATED_PREVIEW_TASKS.length : 0} of{" "}
           {AUTOMATED_PREVIEW_TASKS.length} done
@@ -632,13 +744,16 @@ function AutomatedTaskListPreview({ completed }: { completed: boolean }) {
         {completed ? "Completed" : "Up next"}
       </AutoTaskPreviewLabel>
       <AutoTaskPreviewRows>
-        {AUTOMATED_PREVIEW_TASKS.slice(0, 3).map((task, index) => {
-          const isAutomated = AUTOMATED_PREVIEW_TASK_INDEXES.has(index);
+        {AUTOMATED_PREVIEW_TASKS.slice(0, 3).map((task) => {
+          const isAutomated = task.isAutomated === true;
 
           return (
             <AutoTaskPreviewRow key={task.title}>
               {isAutomated ? (
-                <AutomatedTaskCompletionControl completed={completed} />
+                <AutomatedTaskCompletionControl
+                  completed={completed}
+                  iconSize={20}
+                />
               ) : (
                 <AutoTaskReadOnlyIconButton
                   isBasic
@@ -673,7 +788,6 @@ function AutomatedTaskPlanPreview() {
   return (
     <AutoTaskPreviewCard>
       <AutoTaskPreviewHeader>
-        <AutoTaskPreviewTitle>Planned</AutoTaskPreviewTitle>
         <AutoTaskPreviewMeta>
           {AUTOMATED_PREVIEW_TASKS.length} tasks
         </AutoTaskPreviewMeta>
@@ -686,7 +800,7 @@ function AutomatedTaskPlanPreview() {
       <AutoTaskPreviewRows>
         {AUTOMATED_PREVIEW_TASKS.map((task, index) => {
           const number = index + 1;
-          const isAutomated = AUTOMATED_PREVIEW_TASK_INDEXES.has(index);
+          const isAutomated = task.isAutomated === true;
 
           return (
             <AutoTaskPreviewRow key={task.title}>
@@ -753,24 +867,30 @@ function ComponentSideNav() {
 
   return (
     <SideNav aria-label="Component sections">
-      <SideNavTitle>On this page</SideNavTitle>
-      <SideNavList>
-        {sectionLinks.map(({ id, label }) => {
-          const isActive = activeSection === id;
+      <SideNavGroups>
+        {sectionGroups.map((group) => (
+          <div key={group.label}>
+            <SideNavGroupTitle>{group.label}</SideNavGroupTitle>
+            <SideNavList>
+              {group.links.map(({ id, label }) => {
+                const isActive = activeSection === id;
 
-          return (
-            <li key={id}>
-              <SideNavLink
-                href={`#${id}`}
-                $active={isActive}
-                aria-current={isActive ? "location" : undefined}
-              >
-                {label}
-              </SideNavLink>
-            </li>
-          );
-        })}
-      </SideNavList>
+                return (
+                  <li key={id}>
+                    <SideNavLink
+                      href={`#${id}`}
+                      $active={isActive}
+                      aria-current={isActive ? "location" : undefined}
+                    >
+                      {label}
+                    </SideNavLink>
+                  </li>
+                );
+              })}
+            </SideNavList>
+          </div>
+        ))}
+      </SideNavGroups>
     </SideNav>
   );
 }
@@ -882,11 +1002,12 @@ export default function ComponentShowcaseLab() {
                   <SectionTitle>Table tags</SectionTitle>
                   <SectionDescription>
                     Type, risk, and status indicators used in the change request
-                    and playbook tables.
+                    and playbook tables, plus tags used in the audit log.
                   </SectionDescription>
                   <Source>
                     Source: <Code>ChangeTypeLabel</Code>, <Code>RiskPill</Code>,
-                    and <Code>PlaybookStatusTag</Code>
+                    {" "}
+                    <Code>PlaybookStatusTag</Code>, and <Code>AuditLog</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
@@ -917,7 +1038,7 @@ export default function ComponentShowcaseLab() {
                     <IndicatorList role="list" aria-label="Change statuses">
                       {changeStatuses.map((status) => (
                         <IndicatorItem role="listitem" key={status}>
-                          <Tag style={getStageTagColors(status)}>
+                          <Tag style={getStageTagStyle(status)}>
                             <span>{status}</span>
                           </Tag>
                         </IndicatorItem>
@@ -930,6 +1051,16 @@ export default function ComponentShowcaseLab() {
                       {PLAYBOOK_STATUSES.map((status) => (
                         <IndicatorItem role="listitem" key={status}>
                           <PlaybookStatusTag status={status} />
+                        </IndicatorItem>
+                      ))}
+                    </IndicatorList>
+                  </div>
+                  <div>
+                    <IndicatorGroupTitle>Audit log</IndicatorGroupTitle>
+                    <IndicatorList role="list" aria-label="Audit log tags">
+                      {auditLogTagExamples.map((example) => (
+                        <IndicatorItem role="listitem" key={example.label}>
+                          <AuditLogTagExamplePreview example={example} />
                         </IndicatorItem>
                       ))}
                     </IndicatorList>
@@ -1028,7 +1159,7 @@ export default function ComponentShowcaseLab() {
               </SectionHeader>
               <Controls aria-label="Approval requests variations">
                 <ControlLabel>Layout</ControlLabel>
-                {(["stepped", "single"] as const).map((layout) => (
+                {(["single", "stepped"] as const).map((layout) => (
                   <ToggleButton
                     key={layout}
                     size="small"

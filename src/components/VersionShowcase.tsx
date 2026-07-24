@@ -44,6 +44,16 @@ const VersionInfo = styled.div`
   flex: 1;
 `;
 
+const VersionActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const VersionLink = styled(Link)`
+  text-decoration: none;
+`;
+
 const VersionBadge = styled.div<{ isLatest?: boolean }>`
   display: inline-block;
   padding: 4px 12px;
@@ -96,9 +106,18 @@ export default function VersionShowcase() {
                     })}
                   </SM>
                 </VersionInfo>
-                <Link to={`/${version.id}`}>
-                  <Button isPrimary>View version</Button>
-                </Link>
+                <VersionActions>
+                  <VersionLink to={`/${version.id}`}>
+                    <Button isPrimary isStretched>
+                      View version
+                    </Button>
+                  </VersionLink>
+                  {version.isLatest && (
+                    <VersionLink to="/vision">
+                      <Button isStretched>Vision work WIP</Button>
+                    </VersionLink>
+                  )}
+                </VersionActions>
               </VersionHeader>
 
               <MD isBold style={{ marginBottom: 12 }}>{version.title}</MD>

@@ -1,5 +1,5 @@
 import { useState, Fragment } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import {
   ThemeProvider,
@@ -37,6 +37,7 @@ import ChangeTypeLabel from '../ChangeTypeLabel';
 import RiskPill from '../RiskPill';
 import PlaybookStatusTag, { type PlaybookStatus } from './PlaybookStatusTag';
 import { usePlaybookDraft, resetPlaybookDraft } from './playbookDraftStore';
+import { getAdminBasePath } from './adminRoutes';
 
 const { TabList, Tab } = Tabs;
 
@@ -821,7 +822,9 @@ export default function ChangeManagementTemplates(props: ChangeManagementTemplat
 }
 
 function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
+  const location = useLocation();
   const navigate = useNavigate();
+  const adminBasePath = getAdminBasePath(location.pathname);
   const draft = usePlaybookDraft();
   // CHG-DB-001 is the copilot-created demo playbook: Draft until published, then Active.
   const playbooks = defaultPlaybooks.map(p =>
@@ -951,23 +954,23 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     handleCloseManualModal();
     // Open the newly created playbook (CHG-DB-001) in its draft state.
     resetPlaybookDraft();
-    navigate('/admin/change-process/templates/CHG-DB-001');
+    navigate(`${adminBasePath}/change-process/templates/CHG-DB-001`);
   };
 
   const handleMenuSelect = (value: string, playbook: Playbook) => {
     switch (value) {
       case 'view':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         break;
       case 'edit':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
           copilotMessageHandler.sendMessage(`Edit the "${playbook.name}" playbook`);
         }
         break;
       case 'clone':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
           copilotMessageHandler.sendMessage(`Clone the "${playbook.name}" playbook`);
@@ -1196,7 +1199,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                     <Table.Row key={playbook.id}>
                       <Table.Cell>
                         <NameCell>
-                          <Anchor onClick={() => navigate(`/admin/change-process/templates/${playbook.id}`)}>
+                          <Anchor onClick={() => navigate(`${adminBasePath}/change-process/templates/${playbook.id}`)}>
                             <MD>{playbook.name}</MD>
                           </Anchor>
                         </NameCell>

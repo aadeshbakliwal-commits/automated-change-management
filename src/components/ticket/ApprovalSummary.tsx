@@ -456,9 +456,12 @@ export default function ApprovalSummary({
             {statusLabel(approval.status)}
           </StatusPill>
           {approval.comments ? (
-            <RowComments>
-              <CommentIcon />
-              {approval.comments}
+            <RowComments
+              aria-label={`${approval.comments} ${
+                approval.comments === 1 ? "comment" : "comments"
+              }`}
+            >
+              <CommentIcon aria-hidden="true" />
             </RowComments>
           ) : null}
         </TileFooter>
@@ -485,8 +488,9 @@ export default function ApprovalSummary({
       </RowContent>
       {approval.comments ? (
         <RowComments>
-          <CommentIcon />
-          {approval.comments}
+          <CommentIcon aria-hidden="true" />
+          {approval.comments}{" "}
+          {approval.comments === 1 ? "comment" : "comments"}
         </RowComments>
       ) : null}
       <RowChevron>

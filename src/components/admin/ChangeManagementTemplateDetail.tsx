@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import {
   ThemeProvider,
+  DEFAULT_THEME,
   XXL,
   LG,
   MD,
@@ -14,17 +15,22 @@ import {
   Tag,
   Alert,
   Modal,
+  Tooltip,
 } from "@zendesk-ui/react-components";
 import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
 import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react";
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react";
+import AutomationSparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
 import ChangeTypeLabel from "../ChangeTypeLabel";
 import RiskPill from "../RiskPill";
+import { useVisionMode } from "../VisionModeContext";
 import type { ApprovalDraft } from "../ticket/ApprovalRequestsList";
 import {
   ApprovalRequestWidget,
   type ApprovalRequestWidgetLayout,
 } from "../ticket/WorkflowWidgets";
+import { DRAFT_TASK_PHASES } from "../ticket/draftTaskPhases";
+import { AUTOMATED_TASK_TOOLTIP } from "../ticket/taskAutomation";
 import {
   RequestFormFieldCards,
   type RequestFormField,
@@ -32,6 +38,7 @@ import {
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
+import { getAdminBasePath } from "./adminRoutes";
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 // Implementation mode glyphs — Flora icons (person = Manual, gear = Automated,
@@ -210,7 +217,7 @@ const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
 
 const SectionHeader = styled.div`
   /* Uniform spacing above and below every section header. */
-  margin: 40px 0 16px 0;
+  margin: ${DEFAULT_THEME.space.xl} 0 ${DEFAULT_THEME.space.base * 4}px;
 `;
 
 const SectionTitle = styled(LG)`
@@ -382,6 +389,7 @@ const NumberedItem = styled.div`
 
 // Solid grey circle with a sequential step number inside.
 const TaskCircle = styled.span`
+  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -396,6 +404,53 @@ const TaskCircle = styled.span`
   font-weight: 600;
   line-height: 1;
 `;
+
+const TaskAutomationMarker = styled.span`
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.purple[900]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+function PlaybookTaskNumber({
+  number,
+  showAutomationMarker,
+}: {
+  number: number;
+  showAutomationMarker: boolean;
+}) {
+  const taskNumber = (
+    <TaskCircle
+      role={showAutomationMarker ? "img" : undefined}
+      tabIndex={showAutomationMarker ? 0 : undefined}
+    >
+      {number}
+      {showAutomationMarker && (
+        <TaskAutomationMarker aria-hidden="true">
+          <AutomationSparkleIcon />
+        </TaskAutomationMarker>
+      )}
+    </TaskCircle>
+  );
+
+  return showAutomationMarker ? (
+    <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
+      {taskNumber}
+    </Tooltip>
+  ) : (
+    taskNumber
+  );
+}
 
 const TaskBody = styled.div`
   min-width: 0;
@@ -494,62 +549,9 @@ const templateData = {
     cabRequirement: "Not required – pre-approved standard change",
   },
   postActions: {
-    implementation: [
-      {
-        title: "Create identity record in Okta",
-        description:
-          "Provision the user's account in Okta as the source of identity.",
-      },
-      {
-        title: "Assign requested AD/Okta group membership",
-        description:
-          "Add the user to the Active Directory and Okta groups approved in the request.",
-      },
-      {
-        title: "Trigger downstream sync to Google Workspace and SaaS apps",
-        description:
-          "Push the new identity and group membership to Google Workspace and connected SaaS apps.",
-      },
-      {
-        title: "Notify requester with access summary",
-        description:
-          "Send the requester a summary of the access that was granted.",
-      },
-    ],
-    review: [
-      {
-        title: "Mark change as Implemented in ITSM",
-        description:
-          "Update the change status to Implemented in the ITSM system.",
-      },
-      {
-        title: "Send closure notification to requester and manager",
-        description:
-          "Notify the requester and their manager that the change is complete.",
-      },
-      {
-        title: "Attach approval evidence and validation screenshots",
-        description:
-          "Add the approval evidence and validation screenshots to the change record.",
-      },
-    ],
-    rollback: [
-      {
-        title: "Remove user from assigned groups",
-        description:
-          "Take the user out of the AD and Okta groups added during provisioning.",
-      },
-      {
-        title: "Revoke SaaS entitlements via SCIM",
-        description:
-          "Use SCIM to withdraw the entitlements synced to downstream SaaS apps.",
-      },
-      {
-        title: "Log rollback reason in change record",
-        description:
-          "Record why the change was rolled back in the change record.",
-      },
-    ],
+    implementation: DRAFT_TASK_PHASES.Implementation,
+    review: DRAFT_TASK_PHASES.Review,
+    rollback: DRAFT_TASK_PHASES["Rolled back"],
   },
   updatedDate: "Jun 10, 2026",
   owner: "Vyankatesh P",
@@ -575,6 +577,7 @@ export default function ChangeManagementTemplateDetail(
 function ChangeManagementTemplateDetailContent({
   copilotMessageHandler,
 }: ChangeManagementTemplateDetailProps = {}) {
+  const isVisionMode = useVisionMode();
   const navigate = useNavigate();
   const location = useLocation();
   const [isEditing, setIsEditing] = useState(false);
@@ -634,11 +637,14 @@ function ChangeManagementTemplateDetailContent({
   // Implementation mode varies per playbook: Production Hotfix is automated,
   // Mobile App Release is hybrid, everything else is manual.
   const implementationMode =
-    urlTemplateId === "CHG-HOTFIX-001"
-      ? "Automated"
-      : urlTemplateId === "CHG-MOBILE-001"
-        ? "Hybrid"
-        : "Manual";
+    isVisionMode && urlTemplateId === "CHG-ACCESS-001"
+      ? "Hybrid"
+      : urlTemplateId === "CHG-HOTFIX-001"
+        ? "Automated"
+        : urlTemplateId === "CHG-MOBILE-001"
+          ? "Hybrid"
+          : "Manual";
+  const showTaskAutomation = implementationMode !== "Manual";
 
   // Merge any copilot-added approvers (from the shared draft store) into the steps.
   const approvalSteps = templateData.approvals.steps.map((step, i) => {
@@ -672,7 +678,7 @@ function ChangeManagementTemplateDetailContent({
   };
 
   const handleBack = () => {
-    navigate("/admin/change-process/templates");
+    navigate(`${getAdminBasePath(location.pathname)}/change-process/templates`);
   };
 
   const handleEdit = () => {
@@ -862,7 +868,15 @@ function ChangeManagementTemplateDetailContent({
               {noApprovalsRequired ? "Implementation" : "Post-approval actions"}
             </SectionTitle>
             <SectionDesc>
-              {noApprovalsRequired
+              {showTaskAutomation
+                ? implementationMode === "Automated"
+                  ? noApprovalsRequired
+                    ? "Automated tasks for implementation — happy path, rollback, and wrap-up."
+                    : "Automated tasks that trigger after approval — happy path, rollback, and wrap-up."
+                  : noApprovalsRequired
+                    ? "Manual and automated tasks for implementation — happy path, rollback, and wrap-up."
+                    : "Manual and automated tasks that trigger after approval — happy path, rollback, and wrap-up."
+                : noApprovalsRequired
                 ? "Manual tasks for implementation — happy path, rollback, and wrap-up."
                 : "Manual tasks that trigger after approval — happy path, rollback, and wrap-up."}
             </SectionDesc>
@@ -899,7 +913,14 @@ function ChangeManagementTemplateDetailContent({
                   </PostColHeader>
                   {phase.tasks.map((task, index) => (
                     <NumberedItem key={index}>
-                      <TaskCircle>{index + 1}</TaskCircle>
+                      <PlaybookTaskNumber
+                        number={index + 1}
+                        showAutomationMarker={
+                          showTaskAutomation &&
+                          (implementationMode === "Automated" ||
+                            task.isAutomated === true)
+                        }
+                      />
                       <TaskBody>
                         <ItemText>{task.title}</ItemText>
                         <ItemDescription>{task.description}</ItemDescription>

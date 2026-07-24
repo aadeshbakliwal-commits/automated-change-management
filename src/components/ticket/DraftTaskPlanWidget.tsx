@@ -7,11 +7,15 @@ import {
   PALETTE,
   SM,
   Tag,
+  Tooltip,
   Well,
 } from "@zendesk-ui/react-components";
+import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
 
 import { getStageTagColors } from "../stageColors";
+import { useVisionMode } from "../VisionModeContext";
 import { DRAFT_TASK_PHASES, DRAFT_PREVIEW_PHASES } from "./draftTaskPhases";
+import { AUTOMATED_TASK_TOOLTIP } from "./taskAutomation";
 
 // The Draft-stage plan derives from the same phase data as the Tasks side panel,
 // so task details and counts stay in sync.
@@ -143,6 +147,7 @@ const TaskItem = styled.div`
 `;
 
 const TaskNumber = styled.span`
+  position: relative;
   display: inline-flex;
   width: 24px;
   height: 24px;
@@ -156,6 +161,23 @@ const TaskNumber = styled.span`
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
+`;
+
+const TaskNumberAutomationMarker = styled.span`
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  color: ${PALETTE.purple[900]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 `;
 
 const TaskBody = styled.div`
@@ -175,11 +197,18 @@ const TaskDescription = styled(SM).attrs({ tag: "p" })`
 `;
 
 export function DraftTaskPlanWidget({
+  defaultExpanded = false,
   plannedPhases,
+  showAutomationMarkers = false,
 }: {
+  defaultExpanded?: boolean;
   plannedPhases?: PlannedPhase[];
+  showAutomationMarkers?: boolean;
 }) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const isVisionMode = useVisionMode();
+  const shouldShowAutomationMarkers =
+    showAutomationMarkers || isVisionMode;
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const phases = plannedPhases ?? getDraftPlannedPhases();
   const phasePlans = phases.map((entry) => ({
     ...entry,
@@ -223,7 +252,18 @@ export function DraftTaskPlanWidget({
               </PhaseHeader>
               {entry.tasks.map((task, index) => (
                 <TaskItem key={task.title}>
-                  <TaskNumber>{index + 1}</TaskNumber>
+                  {shouldShowAutomationMarkers && task.isAutomated ? (
+                    <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
+                      <TaskNumber role="img" tabIndex={0}>
+                        {index + 1}
+                        <TaskNumberAutomationMarker aria-hidden="true">
+                          <SparkleIcon />
+                        </TaskNumberAutomationMarker>
+                      </TaskNumber>
+                    </Tooltip>
+                  ) : (
+                    <TaskNumber>{index + 1}</TaskNumber>
+                  )}
                   <TaskBody>
                     <TaskTitle>{task.title}</TaskTitle>
                     <TaskDescription>{task.description}</TaskDescription>

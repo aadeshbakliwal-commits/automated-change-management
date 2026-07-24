@@ -18,7 +18,7 @@ import {
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import ChevronLeftIcon from '@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react';
 import ChevronRightIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
-import { getStageTagColors } from './stageColors';
+import { getStageTagColors, getStageTagStyle } from './stageColors';
 import ChangeTypeLabel from './ChangeTypeLabel';
 import RiskPill from './RiskPill';
 
@@ -1834,7 +1834,19 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
                         {hasConflict(event) && <ConflictBadge title="Conflict: overlaps with a freeze window">!</ConflictBadge>}
                         <ChangeBlockId>{event.id}</ChangeBlockId>
                         <ChangeBlockTitle>{event.subject}</ChangeBlockTitle>
-                        <Tag size="small" style={{ ...getStageTagColors(event.status), borderColor: 'transparent', marginLeft: 'auto', flexShrink: 0 }}>{event.status}</Tag>
+                        <Tag
+                          size="small"
+                          style={{
+                            ...getStageTagStyle(event.status),
+                            ...(event.status === 'Draft'
+                              ? {}
+                              : { borderColor: 'transparent' }),
+                            marginLeft: 'auto',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {event.status}
+                        </Tag>
                       </ChangeBlockHeader>
                     </SpanningEvent>
                   ))}
@@ -1965,7 +1977,7 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
 
                 <FieldLabel>Status</FieldLabel>
                 <FieldValue>
-                  <Tag style={getStageTagColors(selectedChange.status)}>
+                  <Tag style={getStageTagStyle(selectedChange.status)}>
                     {selectedChange.status}
                   </Tag>
                 </FieldValue>

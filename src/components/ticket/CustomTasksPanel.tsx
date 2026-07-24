@@ -23,6 +23,7 @@ import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fi
 import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
 import {
@@ -36,6 +37,9 @@ import {
   type TaskAssignmentFilter,
 } from "./taskAssignment";
 import TaskAiAgentBadge from "./TaskAiAgentBadge";
+import AutomatedTaskCompletionControl from "./AutomatedTaskCompletionControl";
+import { isAutomatedTask } from "./taskAutomation";
+import { useVisionMode } from "../VisionModeContext";
 
 const TicketLinkIcon = () => (
   <svg
@@ -373,7 +377,6 @@ export interface LinkedTicket {
   status: "Open" | "Pending" | "Solved";
   assignee: {
     name: string;
-    avatarUrl: string;
   };
 }
 
@@ -389,11 +392,11 @@ export interface Task {
   assignment?: TaskAssignment;
   assignedPerson?: {
     name: string;
-    avatarUrl: string;
   };
   executionMode?: TaskExecutionMode;
   sequenceOrder?: number;
   linkedTicket?: LinkedTicket;
+  isAutomated?: boolean;
 }
 
 const getTaskExecutionMode = (task: Task): TaskExecutionMode =>
@@ -431,6 +434,7 @@ interface CustomTasksPanelProps {
   onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
   onEditLink?: (taskId: number) => void;
   groupByExecutionMode?: boolean;
+  showAutomationMarkers?: boolean;
 }
 
 export default function CustomTasksPanel({
@@ -446,7 +450,11 @@ export default function CustomTasksPanel({
   onAssignmentFilterChange,
   onEditLink,
   groupByExecutionMode = false,
+  showAutomationMarkers = false,
 }: CustomTasksPanelProps) {
+  const isVisionMode = useVisionMode();
+  const shouldShowAutomationMarkers =
+    showAutomationMarkers || isVisionMode;
   const currentPhaseLabel =
     currentStage === "Approvals"
       ? "Pending approval"
@@ -763,6 +771,7 @@ export default function CustomTasksPanel({
           completed: false,
           isAdHoc: false,
         }),
+        isAutomated: plannedTask.isAutomated,
       };
     },
   );
@@ -790,6 +799,7 @@ export default function CustomTasksPanel({
             isAdHoc: false,
             stage: phase as Stage,
           }),
+          isAutomated: plannedTask.isAutomated,
           completed: true,
         };
       }),
@@ -1075,7 +1085,12 @@ export default function CustomTasksPanel({
                                 }
                               >
                                 <TaskCheckbox>
-                                  {isHistorical ? (
+                                  {shouldShowAutomationMarkers &&
+                                  isAutomatedTask(task) ? (
+                                    <AutomatedTaskCompletionControl
+                                      completed={task.completed}
+                                    />
+                                  ) : isHistorical ? (
                                     <IconButton
                                       isBasic
                                       size="small"
@@ -1258,7 +1273,7 @@ export default function CustomTasksPanel({
                                       size="small"
                                       hue={
                                         task.linkedTicket.status === "Open"
-                                          ? "red"
+                                          ? undefined
                                           : task.linkedTicket.status ===
                                               "Pending"
                                             ? "blue"
@@ -1280,13 +1295,11 @@ export default function CustomTasksPanel({
                                   </div>
                                   <Tag size="medium" isPill>
                                     <Tag.Avatar>
-                                      <Avatar size="extraextrasmall">
-                                        <img
-                                          alt={task.linkedTicket.assignee.name}
-                                          src={
-                                            task.linkedTicket.assignee.avatarUrl
-                                          }
-                                        />
+                                      <Avatar
+                                        size="extraextrasmall"
+                                        backgroundColor="grey"
+                                      >
+                                        <UserIcon aria-hidden="true" />
                                       </Avatar>
                                     </Tag.Avatar>
                                     <span>
@@ -1302,11 +1315,11 @@ export default function CustomTasksPanel({
                                 task.assignedPerson && (
                                   <PanelPersonBadge size="medium" isPill>
                                     <Tag.Avatar>
-                                      <Avatar size="extraextrasmall">
-                                        <img
-                                          alt={task.assignedPerson.name}
-                                          src={task.assignedPerson.avatarUrl}
-                                        />
+                                      <Avatar
+                                        size="extraextrasmall"
+                                        backgroundColor="grey"
+                                      >
+                                        <UserIcon aria-hidden="true" />
                                       </Avatar>
                                     </Tag.Avatar>
                                     <span>{task.assignedPerson.name}</span>

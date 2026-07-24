@@ -14,6 +14,7 @@ const EmptyState = styled.div`
 `;
 
 const EmptyStateIconContainer = styled.div`
+  --change-management-icon-cutout: ${PALETTE.grey[100]};
   display: flex;
   width: ${(props) => props.theme.space.xxl};
   height: ${(props) => props.theme.space.xxl};

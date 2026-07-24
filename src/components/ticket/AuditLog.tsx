@@ -16,6 +16,8 @@ import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke
 import ArrowRetweetIcon from "@zendeskgarden/svg-icons/src/16/arrow-retweet-stroke.svg?react";
 import GithubIcon from "@zendeskgarden/svg-icons/src/16/github-stroke.svg?react";
 import HistoryIcon from "@zendeskgarden/svg-icons/src/16/history-stroke.svg?react";
+import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 
 const TicketLinkIcon = () => (
   <svg
@@ -40,13 +42,12 @@ interface LinkedTicket {
   status: "Open" | "Pending" | "Solved";
   assignee: {
     name: string;
-    avatarUrl?: string;
   };
 }
 
 interface ApprovalInfo {
   name: string;
-  avatarUrl?: string;
+  isGroup?: boolean;
   subject?: string;
   status: "withdrawn" | "pending" | "approved" | "denied";
 }
@@ -142,7 +143,7 @@ const SAMPLE_EVENTS: AuditEvent[] = [
       type: "approvalList",
       content: {
         name: "Change Advisory Board",
-        avatarUrl: "https://i.pravatar.cc/16?u=cab",
+        isGroup: true,
         subject: "High-risk production deployment approval",
         status: "approved",
       },
@@ -178,7 +179,6 @@ const SAMPLE_EVENTS: AuditEvent[] = [
       type: "approvalList",
       content: {
         name: "Carol Davis",
-        avatarUrl: "https://i.pravatar.cc/16?u=carol",
         subject: "Infrastructure and capacity verification",
         status: "approved",
       },
@@ -209,7 +209,6 @@ const SAMPLE_EVENTS: AuditEvent[] = [
         status: "Open",
         assignee: {
           name: "Chloe Jones",
-          avatarUrl: "https://i.pravatar.cc/20?u=chloe",
         },
       },
     },
@@ -569,7 +568,7 @@ function renderTertiaryContent(content?: TertiaryContent) {
               size="small"
               hue={
                 content.content.status === "Open"
-                  ? "red"
+                  ? undefined
                   : content.content.status === "Pending"
                     ? "yellow"
                     : "green"
@@ -590,11 +589,8 @@ function renderTertiaryContent(content?: TertiaryContent) {
           </div>
           <Tag size="medium" isPill>
             <Tag.Avatar>
-              <Avatar size="extraextrasmall">
-                <img
-                  alt={content.content.assignee.name}
-                  src={content.content.assignee.avatarUrl}
-                />
+              <Avatar size="extraextrasmall" backgroundColor="grey">
+                <UserIcon aria-hidden="true" />
               </Avatar>
             </Tag.Avatar>
             <span>{content.content.assignee.name}</span>
@@ -630,14 +626,12 @@ function renderTertiaryContent(content?: TertiaryContent) {
           </div>
           <Tag size="medium" isPill style={{ background: PALETTE.grey[200] }}>
             <Tag.Avatar>
-              <Avatar size="extraextrasmall">
-                <img
-                  alt={approval.name}
-                  src={
-                    approval.avatarUrl ||
-                    `https://i.pravatar.cc/16?u=${approval.name}`
-                  }
-                />
+              <Avatar size="extraextrasmall" backgroundColor="grey">
+                {approval.isGroup ? (
+                  <UserGroupIcon aria-hidden="true" />
+                ) : (
+                  <UserIcon aria-hidden="true" />
+                )}
               </Avatar>
             </Tag.Avatar>
             <span>{approval.name}</span>

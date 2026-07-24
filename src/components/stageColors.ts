@@ -8,6 +8,12 @@ export interface StageTagColors {
   color: string;
 }
 
+export function getStageTagStyle(
+  label: string,
+): StageTagColors | undefined {
+  return label === "Draft" ? undefined : getStageTagColors(label);
+}
+
 export function getStageTagColors(label: string): StageTagColors {
   switch (label) {
     case "Pending approval":

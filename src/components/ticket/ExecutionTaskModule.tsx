@@ -3,6 +3,7 @@ import { PALETTE } from '@zendeskgarden/react-theming';
 import { Checkbox, Label } from '@zendeskgarden/react-forms';
 import { Avatar } from '@zendeskgarden/react-avatars';
 import { Tag } from '@zendeskgarden/react-tags';
+import UserIcon from '@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react';
 
 const Container = styled.div`
   margin-bottom: 24px;
@@ -126,8 +127,8 @@ export default function ExecutionTaskModule() {
                   <TaskDetails>
                     <TaskTitle completed={task.completed}>{task.title}</TaskTitle>
                     <TaskMeta>
-                      <Avatar size="extrasmall">
-                        <img alt={task.assignee} src={`https://i.pravatar.cc/24?u=${task.assignee}`} />
+                      <Avatar size="extrasmall" backgroundColor="grey">
+                        <UserIcon aria-hidden="true" />
                       </Avatar>
                       <span>{task.assignee}</span>
                       {task.linkedTicket && (
