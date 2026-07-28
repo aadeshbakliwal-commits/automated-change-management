@@ -1070,6 +1070,11 @@ interface OrchestratedWorkspaceProps {
   showSummary?: boolean;
   onToggleSummary?: () => void;
   isCommentsOpen?: boolean;
+  // Side panels the card actions toggle: when one is open its card action
+  // reads "Hide all" instead of "View all".
+  isTasksPanelOpen?: boolean;
+  isApprovalsPanelOpen?: boolean;
+  isLinkedPanelOpen?: boolean;
   showUnreadCommentMarker?: boolean;
 }
 
@@ -1113,6 +1118,9 @@ export default function OrchestratedWorkspace({
   showSummary = false,
   onToggleSummary,
   isCommentsOpen = false,
+  isTasksPanelOpen = false,
+  isApprovalsPanelOpen = false,
+  isLinkedPanelOpen = false,
   showUnreadCommentMarker = false,
 }: OrchestratedWorkspaceProps) {
   const currentStageIndex = stages.indexOf(currentStage);
@@ -1281,7 +1289,7 @@ export default function OrchestratedWorkspace({
                     onOpenLinkedResources();
                   }}
                 >
-                  View all
+                  {isLinkedPanelOpen ? "Hide all" : "View all"}
                 </Button>
               </WellHeader>
               <WellEmpty>
@@ -1320,7 +1328,7 @@ export default function OrchestratedWorkspace({
                     onOpenLinkedResources();
                   }}
                 >
-                  View all
+                  {isLinkedPanelOpen ? "Hide all" : "View all"}
                 </Button>
               </div>
               <div>
@@ -1629,6 +1637,7 @@ export default function OrchestratedWorkspace({
           completedTaskPhases={completedTaskPhases}
           onStateChange={setTasksPreview}
           onViewAll={onOpenTasksPanel}
+          isPanelOpen={isTasksPanelOpen}
           onTaskToggle={onTaskToggle}
         />
       </CardSection>
@@ -2125,6 +2134,7 @@ export default function OrchestratedWorkspace({
                           layout={approvalLayout}
                           onLayoutChange={setApprovalLayout}
                           onViewAll={onOpenApprovals}
+                          isPanelOpen={isApprovalsPanelOpen}
                           onSelectApproval={onSelectApproval}
                         />
                       </CardSection>

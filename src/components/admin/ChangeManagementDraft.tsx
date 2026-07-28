@@ -33,7 +33,7 @@ import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stro
 import ApproverTag from '../ApproverTag';
 import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
-import RiskPill from '../RiskPill';
+import RiskAssessmentModels from './RiskAssessmentModels';
 import { useVisionMode } from '../VisionModeContext';
 
 // Flora exposes these as compound subcomponents of Modal.
@@ -791,7 +791,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                   navigate(`${basePath}/document`);
                 }}
               >
-                View
+                View document
               </Button>
             )}
             {!isProcessingPolicy && (
@@ -848,78 +848,15 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       <PageContentSection>
         <SectionTitle>Risk assessment matrix</SectionTitle>
         <SectionSubtitle>
-          How change type and priority combine to set each request's risk level.
+          Compare matrix-based, rule-based, and manual approaches to assigning
+          risk.
         </SectionSubtitle>
         {isProcessingPolicy ? (
           <div style={{ padding: 16, background: 'white', borderRadius: 8, border: `1px solid ${PALETTE.grey[300]}` }}>
             <Skeleton height="200px" />
           </div>
         ) : (
-        <TableCard>
-          <Table>
-            <Table.Head>
-              <Table.HeaderRow>
-                <Table.HeaderCell width="25%">Change type</Table.HeaderCell>
-                <Table.HeaderCell width="25%">Low priority</Table.HeaderCell>
-                <Table.HeaderCell width="25%">Medium priority</Table.HeaderCell>
-                <Table.HeaderCell width="25%">High priority</Table.HeaderCell>
-              </Table.HeaderRow>
-            </Table.Head>
-            <Table.Body>
-              <Table.Row>
-                <Table.Cell>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <TemplateIcon $color={PALETTE.green[600]} />
-                    <strong>Standard</strong>
-                  </span>
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Low" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Low" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Medium" />
-                </Table.Cell>
-              </Table.Row>
-              <Table.Row>
-                <Table.Cell>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <TemplateIcon $color={PALETTE.blue[600]} />
-                    <strong>Normal</strong>
-                  </span>
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Low" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Medium" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="High" />
-                </Table.Cell>
-              </Table.Row>
-              <Table.Row>
-                <Table.Cell>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <TemplateIcon $color={PALETTE.red[600]} />
-                    <strong>Emergency</strong>
-                  </span>
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="Medium" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="High" />
-                </Table.Cell>
-                <Table.Cell>
-                  <RiskPill level="High" />
-                </Table.Cell>
-              </Table.Row>
-            </Table.Body>
-          </Table>
-        </TableCard>
+          <RiskAssessmentModels />
         )}
       </PageContentSection>
 

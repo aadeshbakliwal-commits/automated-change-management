@@ -7,7 +7,7 @@ import { useVisionMode } from './VisionModeContext';
 import { DRAFT_TASK_PHASES } from './ticket/draftTaskPhases';
 
 interface MainContentProps {
-  onOpenTab?: (id: string, name: string, preview: string) => void;
+  onOpenTab?: (id: string, name: string, preview: string, isDraft?: boolean) => void;
   selectedTabId?: string | null;
   onCloseTab?: (id: string) => void;
 }
@@ -55,13 +55,13 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
   const handleSelectRequest = (id: string, subject: string, status?: string) => {
     setSelectedId(id);
     setSelectedRequest({ id, subject, status: status ?? '' });
-    onOpenTab?.(id, subject, id);
+    onOpenTab?.(id, subject, id, status === 'Draft');
   };
 
   const handleStartCreate = () => {
     const draftId = `draft-${Date.now()}`;
     setSelectedId(draftId);
-    onOpenTab?.(draftId, 'New change request', '');
+    onOpenTab?.(draftId, 'New change request', '', true);
   };
 
   const handleCancelCreate = () => {
@@ -93,7 +93,7 @@ export default function MainContent({ onOpenTab, selectedTabId, onCloseTab }: Ma
       },
     }));
     // Rename the draft tab to the new change request and keep it open on the detail view.
-    onOpenTab?.(selectedId, title, changeId);
+    onOpenTab?.(selectedId, title, changeId, true);
   };
 
   // A submitted draft opens the detail view; an in-progress draft shows the wizard.

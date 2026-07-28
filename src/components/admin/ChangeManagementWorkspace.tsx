@@ -313,6 +313,11 @@ function ChangeManagementWorkspaceContent() {
     return activeVersion ? 'active' : 'empty';
   });
 
+  // Version 1 is the policy the account starts with, so it counts as the
+  // default only while no other version has been published.
+  const isDefaultVersion =
+    activeVersion.split('.')[0] === '1' && previousVersions.length === 0;
+
   const [policyDocument, setPolicyDocument] = useState(() => {
     const versionKey = `changeProcessPolicyDocument_${activeVersion}`;
     return localStorage.getItem(versionKey) || null;
@@ -773,6 +778,11 @@ function ChangeManagementWorkspaceContent() {
                 <Tag hue="green">
                   <span>Active</span>
                 </Tag>
+                {isDefaultVersion && (
+                  <Tag>
+                    <span>Default</span>
+                  </Tag>
+                )}
               </div>
               <MD style={{ margin: 0, color: PALETTE.grey[600] }}>
                 Version {activeVersion}
@@ -787,7 +797,7 @@ function ChangeManagementWorkspaceContent() {
                 handleViewPolicy();
               }}
             >
-              View
+              View details
             </Button>
           </VersionCardActions>
         </VersionCardHeader>
@@ -830,7 +840,7 @@ function ChangeManagementWorkspaceContent() {
               handleViewDocument();
             }}
           >
-            View
+            View document
           </Button>
         </PolicyDocumentCard>
 

@@ -169,7 +169,7 @@ const SearchLabel = styled(MD)`
   margin: 0 0 8px 0;
 `;
 
-// ── "Create new playbook manually" modal ──────────────────────────────────────
+// ── "Create playbook manually" modal ──────────────────────────────────────────
 const ManualModalDescription = styled(MD)`
   color: ${PALETTE.grey[800]};
   margin: 0 0 20px 0;
@@ -627,7 +627,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const handleCreateWithAI = () => {
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
-      copilotMessageHandler.sendMessage('Create new playbook');
+      copilotMessageHandler.sendMessage('Create playbook');
     }
   };
 
@@ -744,7 +744,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </PageTitleSection>
         <NewPlaybookSplit>
           <Button isPrimary onClick={handleCreateWithAI}>
-            Create playbook with AI
+            Create playbook with admin copilot
           </Button>
           <Menu
             button={props => (
@@ -929,7 +929,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
 
       {showManualModal && (
         <Modal onClose={handleCloseManualModal}>
-          <Modal.Header>Create new playbook manually</Modal.Header>
+          <Modal.Header>Create playbook manually</Modal.Header>
           <Modal.Body>
             <ManualModalDescription>
               Download the playbook template, fill in your change details, then upload it to create the playbook.

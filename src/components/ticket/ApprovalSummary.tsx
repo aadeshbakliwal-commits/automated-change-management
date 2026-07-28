@@ -380,6 +380,8 @@ interface ApprovalSummaryProps {
   sentOn?: string;
   approvals?: ApprovalRequest[];
   onViewAll?: () => void;
+  // Drives the header action label: the approvals side panel is already showing.
+  isPanelOpen?: boolean;
   onSelectApproval?: (id: string) => void;
   // Single-column layout for narrow contexts (e.g. the side panel).
   stacked?: boolean;
@@ -400,6 +402,7 @@ export default function ApprovalSummary({
   sentOn = "May 10, 2026 11:30",
   approvals = MOCK_APPROVALS,
   onViewAll,
+  isPanelOpen = false,
   onSelectApproval,
   stacked = false,
   hideHeader = false,
@@ -587,7 +590,7 @@ export default function ApprovalSummary({
                 onViewAll();
               }}
             >
-              View all
+              {isPanelOpen ? "Hide all" : "View all"}
             </Button>
           )}
         </Header>

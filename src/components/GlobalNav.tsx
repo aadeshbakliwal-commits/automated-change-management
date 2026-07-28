@@ -7,7 +7,7 @@ import {
   Main,
   ProfileMenu,
 } from '@zendesk-ui/navigation';
-import { PALETTE } from '@zendesk-ui/react-components';
+import { Button, MD, Modal, PALETTE, ThemeProvider } from '@zendesk-ui/react-components';
 import TabBar from './ticket/TabBar';
 import ClipboardListIcon from '@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react';
 
@@ -63,8 +63,9 @@ export default function GlobalNav({
   isCustomerDemo = false,
 }: GlobalNavProps) {
   const [selectedNavItem, setSelectedNavItem] = useState('change-requests');
-  const [tabs, setTabs] = useState<Array<{ id: string; name: string; preview: string; icon: React.ReactNode }>>([]);
+  const [tabs, setTabs] = useState<Array<{ id: string; name: string; preview: string; icon: React.ReactNode; isDraft: boolean }>>([]);
   const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
+  const [tabPendingClose, setTabPendingClose] = useState<string | null>(null);
 
   const handleCloseTab = (id: string) => {
     setTabs(tabs.filter(tab => tab.id !== id));
@@ -73,13 +74,31 @@ export default function GlobalNav({
     }
   };
 
-  const handleOpenTab = (id: string, name: string, preview: string) => {
+  // Closing a draft from the tab strip is user-initiated and loses unsaved work,
+  // so it needs confirmation. Everything else closes straight away, as do
+  // programmatic closes (cancelling the wizard, going back).
+  const handleRequestCloseTab = (id: string) => {
+    if (tabs.find((tab) => tab.id === id)?.isDraft) {
+      setTabPendingClose(id);
+    } else {
+      handleCloseTab(id);
+    }
+  };
+
+  const handleConfirmCloseTab = () => {
+    if (tabPendingClose) {
+      handleCloseTab(tabPendingClose);
+    }
+    setTabPendingClose(null);
+  };
+
+  const handleOpenTab = (id: string, name: string, preview: string, isDraft = false) => {
     const existingTab = tabs.find(tab => tab.id === id);
     if (existingTab) {
-      setTabs(tabs.map(tab => (tab.id === id ? { ...tab, name, preview } : tab)));
+      setTabs(tabs.map(tab => (tab.id === id ? { ...tab, name, preview, isDraft } : tab)));
       setSelectedTabId(id);
     } else {
-      setTabs([...tabs, { id, name, preview, icon: <ClipboardListIcon /> }]);
+      setTabs([...tabs, { id, name, preview, icon: <ClipboardListIcon />, isDraft }]);
       setSelectedTabId(id);
     }
   };
@@ -92,7 +111,7 @@ export default function GlobalNav({
   const handleAddRequest = () => {
     const draftId = `draft-${Date.now()}`;
     setSelectedNavItem('change-requests');
-    setTabs([...tabs, { id: draftId, name: 'New change request', preview: '', icon: <ClipboardListIcon /> }]);
+    setTabs([...tabs, { id: draftId, name: 'New change request', preview: '', icon: <ClipboardListIcon />, isDraft: true }]);
     setSelectedTabId(draftId);
   };
 
@@ -179,7 +198,7 @@ export default function GlobalNav({
               tabs={tabs}
               selectedTabId={selectedTabId}
               onSelectTab={setSelectedTabId}
-              onCloseTab={handleCloseTab}
+              onCloseTab={handleRequestCloseTab}
               addMenuItems={addMenuItems}
               onAddSelect={handleAddMenuSelect}
             />
@@ -271,6 +290,37 @@ export default function GlobalNav({
           onCloseTab: handleCloseTab
         })}
       </Main>
+
+      {tabPendingClose && (
+        <ThemeProvider>
+          <Modal onClose={() => setTabPendingClose(null)}>
+            <Modal.Header isDanger>
+              Close without saving?
+              <Modal.Close aria-label="Close modal" />
+            </Modal.Header>
+            <Modal.Body>
+              <MD>
+                Closing this tab discards the unsaved changes on{' '}
+                <strong style={{ fontWeight: 600 }}>
+                  {tabs.find((tab) => tab.id === tabPendingClose)?.name ??
+                    'this change request'}
+                </strong>
+                .
+              </MD>
+            </Modal.Body>
+            <Modal.Footer
+              style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}
+            >
+              <Button isBasic onClick={() => setTabPendingClose(null)}>
+                Keep editing
+              </Button>
+              <Button isPrimary isDanger onClick={handleConfirmCloseTab}>
+                Close without saving
+              </Button>
+            </Modal.Footer>
+          </Modal>
+        </ThemeProvider>
+      )}
     </Product>
   );
 }

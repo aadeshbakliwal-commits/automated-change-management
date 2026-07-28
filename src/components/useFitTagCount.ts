@@ -15,6 +15,7 @@ const CARET_RESERVE = 44;
 const MORE_RESERVE = 72;
 // Gap between adjacent tags.
 const TAG_GAP = 4;
+const TRIGGER_SELECTOR = '[data-garden-id="dropdowns.combobox.trigger"]';
 
 export function useFitTagCount(
   labels: string[],
@@ -53,6 +54,21 @@ export function useFitTagCount(
     observer.observe(el);
     return () => observer.disconnect();
   }, [labels, containerRef]);
+
+  // The width estimate above is optimistic for wide labels. Once Garden has
+  // rendered the tags, drop one at a time while they still wrap: the trigger
+  // has a fixed height and `overflow: auto`, so a wrapped row turns it into a
+  // scroll container that swallows the page's scroll.
+  useLayoutEffect(() => {
+    if (count === 0) return;
+
+    const trigger = containerRef.current?.querySelector(TRIGGER_SELECTOR);
+    if (!trigger) return;
+
+    if (trigger.scrollHeight > trigger.clientHeight + 1) {
+      setCount(count - 1);
+    }
+  });
 
   return count;
 }

@@ -2013,8 +2013,9 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
 
               {hasConflict(selectedChange) && (
                 <Alert type="warning">
-                  <strong>Conflict Detected</strong><br />
-                  This change overlaps with a blackout window
+                  <Alert.Title>Scheduling conflict</Alert.Title>
+                  This change overlaps with a blackout window. Select a
+                  different time or adjust the planned start and end.
                 </Alert>
               )}
             </DrawerBodyContent>
@@ -2027,7 +2028,7 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
             </Drawer.FooterItem>
             <Drawer.FooterItem>
               <Button isPrimary onClick={() => onSelectRequest(selectedChange.id, selectedChange.subject)}>
-                Open request
+                View
               </Button>
             </Drawer.FooterItem>
           </StyledFooter>

@@ -109,6 +109,7 @@ interface AdminNavProps {
 
 interface CopilotMessageHandler {
   sendMessage: (message: string) => void;
+  prefillMessage: (message: string) => void;
   openCopilot: () => void;
 }
 
@@ -134,6 +135,7 @@ export default function AdminNav({
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [copilotMessageHandler, setCopilotMessageHandler] = useState<CopilotMessageHandler | null>(null);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const [pendingPrefill, setPendingPrefill] = useState<string | null>(null);
 
   // Create handler that's always available
   const messageHandlerWithOpen: CopilotMessageHandler = {
@@ -144,6 +146,14 @@ export default function AdminNav({
         // Panel is closed, queue the message
         setPendingMessage(message);
         setIsCopilotOpen(true);
+      }
+    },
+    prefillMessage: (message: string) => {
+      setIsCopilotOpen(true);
+      if (copilotMessageHandler) {
+        copilotMessageHandler.prefillMessage(message);
+      } else {
+        setPendingPrefill(message);
       }
     },
     openCopilot: () => setIsCopilotOpen(true)
@@ -502,10 +512,13 @@ export default function AdminNav({
               onClose={() => {
                 setIsCopilotOpen(false);
                 setCopilotMessageHandler(null);
+                setPendingPrefill(null);
               }}
               onRegisterHandler={setCopilotMessageHandler}
               pendingMessage={pendingMessage}
+              pendingPrefill={pendingPrefill}
               onMessageSent={() => setPendingMessage(null)}
+              onPrefillApplied={() => setPendingPrefill(null)}
             />
           )}
         </MainWithCopilotContainer>

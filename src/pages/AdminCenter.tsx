@@ -36,6 +36,7 @@ interface AdminCenterProps {
   selectedSubnavItem?: string;
   copilotMessageHandler?: {
     sendMessage: (message: string) => void;
+    prefillMessage: (message: string) => void;
     openCopilot: () => void;
   } | null;
 }

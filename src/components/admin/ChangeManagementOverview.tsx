@@ -240,14 +240,14 @@ const CONFIG_CARDS = [
   {
     title: '3 playbooks ready',
     description: 'Standard, Normal, and Emergency change playbooks are active.',
-    link: 'Create new playbook',
+    link: 'Create playbook',
     action: false,
   },
   {
-    title: 'Calendar configured',
+    title: 'Calendar',
     description: 'Automatically push change schedules to your calendar for team visibility.',
     link: 'Configure calendar',
-    action: false,
+    action: true,
     opensCalendarModal: true,
   },
   {

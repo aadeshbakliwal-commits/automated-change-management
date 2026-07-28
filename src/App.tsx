@@ -112,9 +112,29 @@ function AppVersion({
   const versionButtonComponent = (
     <VersionButton
       version={version}
+      isVision={isVision}
       onOpenModal={() => setIsVersionModalOpen(true)}
     />
   );
+
+  // The version modal offers a jump between the newest release and Vision:
+  // from the newest release, go to Vision; from anywhere else, go back to it.
+  // Admin keeps its sub-path so the switch lands on the same page — the nav
+  // holds its selected item across the change and would otherwise render a
+  // section the bare /admin route can't resolve.
+  const latestVersion = getLatestVersion();
+  const isNewestRelease = !isVision && version.id === latestVersion.id;
+  const adminSubPath =
+    view === "admin" ? (location.pathname.split("/admin")[1] ?? "") : "";
+  const versionSwitch = isNewestRelease
+    ? {
+        label: "View vision",
+        path: view === "admin" ? `/vision/admin${adminSubPath}` : "/vision",
+      }
+    : {
+        label: `View v${latestVersion.version}`,
+        path: view === "admin" ? `/admin${adminSubPath}` : "/latest",
+      };
 
   return (
     <VisionModeProvider enabled={isVision}>
@@ -134,6 +154,7 @@ function AppVersion({
       {isVersionModalOpen && (
         <VersionIndicator
           version={version}
+          versionSwitch={versionSwitch}
           onClose={() => setIsVersionModalOpen(false)}
         />
       )}

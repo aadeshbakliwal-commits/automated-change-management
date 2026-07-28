@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import {
   ThemeProvider,
+  DEFAULT_THEME,
   XXL,
   MD,
   SM,
@@ -18,6 +19,7 @@ import {
   Menu,
   Item,
   Tabs,
+  Tiles,
   Field,
   MediaInput,
   Modal,
@@ -38,13 +40,72 @@ import RiskPill from '../RiskPill';
 import PlaybookStatusTag, { type PlaybookStatus } from './PlaybookStatusTag';
 import { usePlaybookDraft, resetPlaybookDraft } from './playbookDraftStore';
 import { getAdminBasePath } from './adminRoutes';
+import { useVisionMode } from '../VisionModeContext';
+
+// Playbook creation copy. v8 keeps the shipped wording; Vision carries the
+// content-design pass. Both sets stay side by side so the versions can be
+// compared without digging through history.
+const PLAYBOOK_CREATION_COPY = {
+  v8: {
+    promoTitle: 'Create playbooks with AI',
+    aiTime: '2–5 mins',
+    promoDescription:
+      'Share a few details — even rough notes — and Admin Copilot drafts the playbook for you to review, edit, and publish.',
+    step1: 'Add quick details',
+    step2: 'Copilot drafts it',
+    step3: 'Review & publish',
+    promoAction: 'Set up with Copilot',
+    chooserDescription: 'Choose how you want to create this playbook.',
+    aiCardTitle: 'Admin Copilot',
+    aiCardDescription:
+      'Share a few details — even rough notes — and Copilot drafts the playbook for you.',
+    aiCardAction: 'Create with Copilot',
+    divider: 'OR',
+    manualTime: '5–10 mins',
+    manualDescription:
+      'Full control — set it up yourself using the playbook template.',
+    manualModalHeader: 'Create new playbook manually',
+    createMessage: 'Create new playbook',
+  },
+  vision: {
+    promoTitle: 'Create playbooks with admin copilot',
+    aiTime: '2–5 minutes',
+    promoDescription:
+      'Share details or rough notes, and admin copilot drafts the playbook for you to review, edit, and publish.',
+    step1: 'Describe the change',
+    step2: 'Admin copilot drafts the playbook',
+    step3: 'Review and publish',
+    promoAction: 'Create with copilot',
+    chooserDescription: 'Select how to create this playbook.',
+    aiCardTitle: 'Admin copilot',
+    aiCardDescription:
+      'Share details or rough notes, and admin copilot drafts the playbook for you to review, edit, and publish.',
+    aiCardAction: 'Create playbook with admin copilot',
+    divider: 'or',
+    manualTime: '5–10 minutes',
+    manualDescription: 'Download, complete, and upload the playbook template.',
+    manualModalHeader: 'Create playbook manually',
+    createMessage: 'Create playbook',
+  },
+} as const;
 
 const { TabList, Tab } = Tabs;
+
+// Vision hangs a full-bleed banner above the padded content, so the page
+// background and the content inset live on separate elements.
+const PageShell = styled.div`
+  background-color: ${PALETTE.white};
+  min-height: 100%;
+`;
 
 const PageWrapper = styled.div`
   padding: 32px 40px;
   background-color: ${PALETTE.white};
   min-height: 100%;
+`;
+
+const VisionPageWrapper = styled.div`
+  padding: 32px 40px;
 `;
 
 const ContentInner = styled.div`
@@ -218,6 +279,68 @@ const PromoDismiss = styled(IconButton)`
   }
 `;
 
+// ── Vision promo banner ───────────────────────────────────────────────────────
+// Full-bleed strip pinned above the breadcrumb: icon tile, copy, action, close.
+// Horizontal padding matches the page inset so the icon aligns with the title.
+const VisionPromoBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.base * 4}px;
+  padding: ${DEFAULT_THEME.space.md} ${DEFAULT_THEME.space.xl};
+  background: ${PALETTE.grey[100]};
+  border-bottom: 1px solid ${PALETTE.grey[300]};
+`;
+
+const VisionPromoIcon = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: ${DEFAULT_THEME.space.base * 10}px;
+  height: ${DEFAULT_THEME.space.base * 10}px;
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+  background: ${PALETTE.white};
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  color: ${PALETTE.purple[600]};
+
+  svg {
+    width: ${DEFAULT_THEME.space.md};
+    height: ${DEFAULT_THEME.space.md};
+  }
+`;
+
+const VisionPromoCopy = styled.div`
+  flex: 1 1 auto;
+  min-width: 0;
+`;
+
+const VisionPromoTitle = styled(MD).attrs({ tag: 'h3' })`
+  margin: 0 0 ${DEFAULT_THEME.space.xxs};
+  color: ${PALETTE.grey[900]};
+  font-weight: 700;
+`;
+
+const VisionPromoDescription = styled(MD)`
+  margin: 0;
+  max-width: 640px;
+  color: ${PALETTE.grey[700]};
+  line-height: 20px;
+`;
+
+const VisionPromoActions = styled.div`
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: ${DEFAULT_THEME.space.xs};
+`;
+
+const VisionPromoDismiss = styled(IconButton)`
+  svg {
+    width: ${DEFAULT_THEME.iconSizes.md};
+    height: ${DEFAULT_THEME.iconSizes.md};
+  }
+`;
+
 const PageTitle = styled(XXL).attrs({ tag: 'h1' })`
   margin: 0 0 8px 0;
   color: ${PALETTE.grey[900]};
@@ -315,7 +438,7 @@ const SearchLabel = styled(MD)`
   margin: 0 0 8px 0;
 `;
 
-// ── "Create new playbook manually" modal ──────────────────────────────────────
+// ── "Create playbook manually" modal ──────────────────────────────────────────
 const ManualModalDescription = styled(MD)`
   color: ${PALETTE.grey[800]};
   margin: 0 0 20px 0;
@@ -382,6 +505,68 @@ const ManualFileUpload = styled(FileUpload)`
 const ChooserDescription = styled(MD)`
   color: ${PALETTE.grey[700]};
   margin: 0 0 20px 0;
+`;
+
+// Vision swaps the cards for Flora Tiles. Selecting one starts that method, so
+// the tiles act as the modal's actions and no separate buttons are needed.
+// Content is left-aligned and led by a tinted icon chip, matching the icon
+// treatment used on the overview flow cards.
+const ChooserTiles = styled(Tiles)`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${DEFAULT_THEME.space.base * 4}px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-garden-id='forms.tile'] {
+    text-align: left;
+  }
+
+  [data-garden-id='forms.tile_label'],
+  [data-garden-id='forms.tile_description'] {
+    text-align: left;
+  }
+`;
+
+// Icon chip and the time estimate share a row, so the estimate sits top-right
+// and stays centred against the chip.
+const ChooserTileHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.base * 3}px;
+`;
+
+const ChooserTileIcon = styled(Tiles.Icon)<{ $variant: 'ai' | 'manual' }>`
+  && {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: ${DEFAULT_THEME.space.base * 9}px;
+    height: ${DEFAULT_THEME.space.base * 9}px;
+    margin: 0;
+    border-radius: ${DEFAULT_THEME.borderRadii.md};
+    background: ${(p) =>
+      p.$variant === 'ai' ? PALETTE.purple[100] : PALETTE.grey[100]};
+    color: ${(p) =>
+      p.$variant === 'ai' ? PALETTE.purple[700] : PALETTE.grey[700]};
+  }
+
+  && svg {
+    width: ${DEFAULT_THEME.space.base * 4.5}px;
+    height: ${DEFAULT_THEME.space.base * 4.5}px;
+  }
+`;
+
+const ChooserTileTime = styled(SM).attrs({ tag: 'span' })`
+  flex-shrink: 0;
+  margin: 0;
+  color: ${PALETTE.grey[600]};
+  white-space: nowrap;
 `;
 
 const ChooserCard = styled.div`
@@ -824,6 +1009,10 @@ export default function ChangeManagementTemplates(props: ChangeManagementTemplat
 function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
   const location = useLocation();
   const navigate = useNavigate();
+  const isVisionMode = useVisionMode();
+  const copy = isVisionMode
+    ? PLAYBOOK_CREATION_COPY.vision
+    : PLAYBOOK_CREATION_COPY.v8;
   const adminBasePath = getAdminBasePath(location.pathname);
   const draft = usePlaybookDraft();
   // CHG-DB-001 is the copilot-created demo playbook: Draft until published, then Active.
@@ -913,7 +1102,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     setShowChooserModal(false);
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
-      copilotMessageHandler.sendMessage('Create new playbook');
+      copilotMessageHandler.sendMessage(copy.createMessage);
     }
   };
 
@@ -1015,8 +1204,35 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   };
 
 
+  const Shell = isVisionMode ? PageShell : PageWrapper;
+  const Inset = isVisionMode ? VisionPageWrapper : Fragment;
+
   return (
-    <PageWrapper>
+    <Shell>
+      {isVisionMode && bannerVisible && (
+        <VisionPromoBanner>
+          <VisionPromoIcon aria-hidden="true">
+            <BotSparkleIcon />
+          </VisionPromoIcon>
+          <VisionPromoCopy>
+            <VisionPromoTitle>{copy.promoTitle}</VisionPromoTitle>
+            <VisionPromoDescription>
+              {copy.promoDescription}
+            </VisionPromoDescription>
+          </VisionPromoCopy>
+          <VisionPromoActions>
+            <Button onClick={handleCreateWithAI}>{copy.promoAction}</Button>
+            <VisionPromoDismiss
+              aria-label="Dismiss"
+              isBasic
+              onClick={() => setBannerVisible(false)}
+            >
+              <CloseIcon />
+            </VisionPromoDismiss>
+          </VisionPromoActions>
+        </VisionPromoBanner>
+      )}
+      <Inset>
       <ContentInner>
       <BreadcrumbSection>
         <Breadcrumb>
@@ -1026,7 +1242,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </Breadcrumb>
       </BreadcrumbSection>
 
-      {bannerVisible && (
+      {!isVisionMode && bannerVisible && (
         <PromoBanner>
           <PromoDismiss
             aria-label="Dismiss"
@@ -1040,30 +1256,27 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             <PromoIcon aria-hidden="true">
               <BotSparkleIcon />
             </PromoIcon>
-            <PromoTitle>Create playbooks with AI</PromoTitle>
-            <PromoTime>2–5 mins</PromoTime>
+            <PromoTitle>{copy.promoTitle}</PromoTitle>
+            <PromoTime>{copy.aiTime}</PromoTime>
           </PromoHeader>
-          <PromoDescription>
-            Share a few details — even rough notes — and Admin Copilot drafts the
-            playbook for you to review, edit, and publish.
-          </PromoDescription>
+          <PromoDescription>{copy.promoDescription}</PromoDescription>
           <PromoBody>
             <PromoStepper>
               <PromoStep>
                 <PromoStepNumber>1</PromoStepNumber>
-                <PromoStepLabel>Add quick details</PromoStepLabel>
+                <PromoStepLabel>{copy.step1}</PromoStepLabel>
               </PromoStep>
               <PromoStep>
                 <PromoStepNumber>2</PromoStepNumber>
-                <PromoStepLabel>Copilot drafts it</PromoStepLabel>
+                <PromoStepLabel>{copy.step2}</PromoStepLabel>
               </PromoStep>
               <PromoStep>
                 <PromoStepNumber>3</PromoStepNumber>
-                <PromoStepLabel>Review &amp; publish</PromoStepLabel>
+                <PromoStepLabel>{copy.step3}</PromoStepLabel>
               </PromoStep>
             </PromoStepper>
             <PromoAction>
-              <Button onClick={handleCreateWithAI}>Set up with Copilot</Button>
+              <Button onClick={handleCreateWithAI}>{copy.promoAction}</Button>
             </PromoAction>
           </PromoBody>
         </PromoBanner>
@@ -1250,54 +1463,93 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </Card>
       </PageContentSection>
       </ContentInner>
+      </Inset>
 
-      {showChooserModal && (
+      {showChooserModal && isVisionMode && (
         <Modal onClose={() => setShowChooserModal(false)} isLarge>
           <Modal.Header>Create playbook</Modal.Header>
           <Modal.Body>
-            <ChooserDescription>
-              Choose how you want to create this playbook.
-            </ChooserDescription>
+            <ChooserDescription>{copy.chooserDescription}</ChooserDescription>
+            <ChooserTiles
+              name="playbook-creation-method"
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                if (event.target.value === "copilot") handleCreateWithAI();
+                else handleCreateManually();
+              }}
+            >
+              <Tiles.Tile value="copilot">
+                <ChooserTileHeader>
+                  <ChooserTileIcon $variant="ai">
+                    <BotSparkleIcon />
+                  </ChooserTileIcon>
+                  <ChooserTileTime>{copy.aiTime}</ChooserTileTime>
+                </ChooserTileHeader>
+                <Tiles.Label>{copy.aiCardTitle}</Tiles.Label>
+                <Tiles.Description>
+                  {copy.aiCardDescription}
+                </Tiles.Description>
+              </Tiles.Tile>
+              <Tiles.Tile value="manual">
+                <ChooserTileHeader>
+                  <ChooserTileIcon $variant="manual">
+                    <NotePencilIcon />
+                  </ChooserTileIcon>
+                  <ChooserTileTime>{copy.manualTime}</ChooserTileTime>
+                </ChooserTileHeader>
+                <Tiles.Label>Manual creation</Tiles.Label>
+                <Tiles.Description>{copy.manualDescription}</Tiles.Description>
+              </Tiles.Tile>
+            </ChooserTiles>
+          </Modal.Body>
+          <Modal.Close aria-label="Close" />
+        </Modal>
+      )}
+
+      {showChooserModal && !isVisionMode && (
+        <Modal onClose={() => setShowChooserModal(false)} isLarge>
+          <Modal.Header>Create playbook</Modal.Header>
+          <Modal.Body>
+            <ChooserDescription>{copy.chooserDescription}</ChooserDescription>
 
             <ChooserCard>
               <ChooserCardHeader>
                 <ChooserCardIcon $variant="ai">
                   <BotSparkleIcon />
                 </ChooserCardIcon>
-                <ChooserCardTitle>Admin Copilot</ChooserCardTitle>
+                <ChooserCardTitle>{copy.aiCardTitle}</ChooserCardTitle>
                 <Tag size="small" hue="blue" isPill>
                   <span>Recommended</span>
                 </Tag>
-                <ChooserCardTime>2–5 mins</ChooserCardTime>
+                <ChooserCardTime>{copy.aiTime}</ChooserCardTime>
               </ChooserCardHeader>
               <ChooserCardDescription>
-                Share a few details — even rough notes — and Copilot drafts the playbook for you.
+                {copy.aiCardDescription}
               </ChooserCardDescription>
               <ChooserCardBody>
                 <ChooserSteps>
                   <ChooserStep>
                     <ChooserStepNumber>1</ChooserStepNumber>
-                    <ChooserStepLabel>Add quick details</ChooserStepLabel>
+                    <ChooserStepLabel>{copy.step1}</ChooserStepLabel>
                   </ChooserStep>
                   <ChooserStep>
                     <ChooserStepNumber>2</ChooserStepNumber>
-                    <ChooserStepLabel>Copilot drafts it</ChooserStepLabel>
+                    <ChooserStepLabel>{copy.step2}</ChooserStepLabel>
                   </ChooserStep>
                   <ChooserStep>
                     <ChooserStepNumber>3</ChooserStepNumber>
-                    <ChooserStepLabel>Review &amp; publish</ChooserStepLabel>
+                    <ChooserStepLabel>{copy.step3}</ChooserStepLabel>
                   </ChooserStep>
                 </ChooserSteps>
                 <ChooserCardAction>
                   <Button isPrimary onClick={handleCreateWithAI}>
-                    Create with Copilot
+                    {copy.aiCardAction}
                   </Button>
                 </ChooserCardAction>
               </ChooserCardBody>
             </ChooserCard>
 
             <ChooserDivider>
-              <ChooserDividerLabel>OR</ChooserDividerLabel>
+              <ChooserDividerLabel>{copy.divider}</ChooserDividerLabel>
             </ChooserDivider>
 
             <ChooserCard>
@@ -1306,10 +1558,10 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   <NotePencilIcon />
                 </ChooserCardIcon>
                 <ChooserCardTitle>Manual creation</ChooserCardTitle>
-                <ChooserCardTime>5–10 mins</ChooserCardTime>
+                <ChooserCardTime>{copy.manualTime}</ChooserCardTime>
               </ChooserCardHeader>
               <ChooserCardDescription>
-                Full control — set it up yourself using the playbook template.
+                {copy.manualDescription}
               </ChooserCardDescription>
               <ChooserCardBody>
                 <ChooserSteps>
@@ -1344,7 +1596,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
 
       {showManualModal && (
         <Modal onClose={handleCloseManualModal}>
-          <Modal.Header>Create new playbook manually</Modal.Header>
+          <Modal.Header>{copy.manualModalHeader}</Modal.Header>
           <Modal.Body>
             <ManualModalDescription>
               Download the playbook template, fill in your change details, then upload it to create the playbook.
@@ -1446,6 +1698,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
           <Modal.Close aria-label="Close" />
         </Modal>
       )}
-    </PageWrapper>
+    </Shell>
   );
 }

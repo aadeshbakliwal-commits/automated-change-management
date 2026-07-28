@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
@@ -14,6 +14,7 @@ import { getAdminBasePath } from './adminRoutes';
 import CopilotPreviewCard from './CopilotPreviewCard';
 import CopilotActionButtons from './CopilotActionButtons';
 import { addApprover, recordCopilotEdit } from './playbookDraftStore';
+import { useVisionMode } from '../VisionModeContext';
 
 const PanelContainer = styled.div<{ $hasMessages: boolean }>`
   width: 360px;
@@ -334,21 +335,55 @@ const SendButton = styled.button`
   }
 `;
 
+// Maps a section-scoped prompt back to the phrase used in the reply.
+const SECTION_EDIT_TARGETS: Record<string, string> = {
+  'the request form': 'the request form',
+  approvals: 'the approvals',
+  'implementation tasks': 'the implementation tasks',
+  'post-approval actions': 'the post-approval actions',
+};
+
 interface AdminCopilotPanelProps {
   onClose: () => void;
-  onRegisterHandler?: (handler: { sendMessage: (message: string) => void; openCopilot: () => void }) => void;
+  onRegisterHandler?: (handler: {
+    sendMessage: (message: string) => void;
+    prefillMessage: (message: string) => void;
+    openCopilot: () => void;
+  }) => void;
   pendingMessage?: string | null;
+  pendingPrefill?: string | null;
   onMessageSent?: () => void;
+  onPrefillApplied?: () => void;
 }
 
-export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingMessage, onMessageSent }: AdminCopilotPanelProps) {
+export default function AdminCopilotPanel({
+  onClose,
+  onRegisterHandler,
+  pendingMessage,
+  pendingPrefill,
+  onMessageSent,
+  onPrefillApplied
+}: AdminCopilotPanelProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const isVisionMode = useVisionMode();
+  // Vision carries the content-design pass; v8 keeps the shipped wording.
+  const copy = (vision: string, v8: string) => (isVisionMode ? vision : v8);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
+  const [inputValue, setInputValue] = useState(pendingPrefill ?? '');
   const [isLoading, setIsLoading] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const processedMessageRef = useRef<string | null>(null);
+
+  const prefillMessage = useCallback((message: string) => {
+    setInputValue(message);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(0, 0);
+      if (inputRef.current) inputRef.current.scrollLeft = 0;
+    });
+  }, []);
 
   // Build a version-aware path to a playbook's detail page (e.g. /v7/admin/change-process/templates/CHG-DB-001).
   const goToPlaybook = (playbookId: string) => {
@@ -362,11 +397,14 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
   const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard; navigateToPlaybookId?: string } => {
     const lowerMessage = message.toLowerCase();
 
-    // ── Create new playbook — describe-then-generate flow ─────────
+    // ── Create playbook — describe-then-generate flow ─────────
     // Step 1: kick off — explain what we'll capture, invite a description
-    if (lowerMessage === 'create new playbook') {
+    if (lowerMessage === 'create playbook' || lowerMessage === 'create new playbook') {
       return {
-        text: "Let's create a new change playbook together. To build it, I'll help you define:\n\n1. Playbook title\n2. Description\n3. Request fields (with type, and whether a value can be null)\n4. Approval steps\n5. Implementation steps (including what happens if it fails or succeeds)\n\nIf you're not sure about all of these yet, just describe the change in your own words — as much detail as you can — and I'll draft the whole playbook for you. What change is this playbook for?"
+        text: copy(
+          "Let's create a playbook. I'll help you define:\n\n1. Title\n2. Description\n3. Request form fields and requirements\n4. Approvals\n5. Tasks for implementation, review, and rollback\n\nWhat change is this playbook for? Share as much detail as you have, and I'll draft it for you.",
+          "Let's create a new change playbook together. To build it, I'll help you define:\n\n1. Playbook title\n2. Description\n3. Request fields (with type, and whether a value can be null)\n4. Approval steps\n5. Implementation steps (including what happens if it fails or succeeds)\n\nIf you're not sure about all of these yet, just describe the change in your own words — as much detail as you can — and I'll draft the whole playbook for you. What change is this playbook for?"
+        )
       };
     }
     // Step 2: user described the change → generate the FULL playbook draft at once
@@ -377,15 +415,25 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     ].includes(lowerMessage);
     // An "add approver to step N" edit should NOT be treated as a new playbook description.
     const isApproverEdit = lowerMessage.includes('approver') || (lowerMessage.startsWith('add') && lowerMessage.includes('step'));
+    // Section-scoped prompts from the sparkle actions on a playbook's detail page.
+    const phaseEdit = message.match(/^Edit tasks in the (.+?) phase for the .+ playbook$/i);
+    const sectionEdit = message.match(
+      /^Edit (the request form|approvals|implementation tasks|post-approval actions) for the .+ playbook$/i
+    );
     const looksLikeDescription =
       !isKnownCommand &&
       !isApproverEdit &&
+      !phaseEdit &&
+      !sectionEdit &&
       messagesRef.current.some(m => m.type === 'assistant' && m.text.includes("What change is this playbook for?")) &&
       message.trim().length > 12;
 
     if (looksLikeDescription) {
       return {
-        text: "Here's a complete playbook draft based on your description. Review each section — you can ask me to change anything, or create it as a draft to refine later.",
+        text: copy(
+          "Here's a complete playbook draft based on your description. Review each section. You can ask me to change anything, or create it as a draft to refine later.",
+          "Here's a complete playbook draft based on your description. Review each section — you can ask me to change anything, or create it as a draft to refine later."
+        ),
         previewCard: {
           title: 'Suggested playbook',
           items: [
@@ -397,7 +445,10 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
             'Field · Change ID — Textbox (auto-generated, can be null)',
             'Field · Affected systems — Multi-select (required)',
             'Approval 1 — Line manager (single approver)',
-            'Approval 2 — System owner + Security reviewer (all must approve)',
+            copy(
+              'Approval 2 — System owner and Security reviewer (all must approve)',
+              'Approval 2 — System owner + Security reviewer (all must approve)'
+            ),
             'Approval 3 — Change Advisory Board (High risk only)',
             'Implementation — Run migration, verify integrity, smoke-test',
             'If implementation fails — Execute backout plan, restore snapshot, notify stakeholders',
@@ -414,7 +465,10 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     // Edit — let the user refine a specific section instead of rejecting the whole draft
     if (lowerMessage === 'edit draft') {
       return {
-        text: "Sure — tell me what you'd like to change and I'll update just that part. What would you like to adjust?"
+        text: copy(
+          "What would you like to change? I'll update just that part.",
+          "Sure — tell me what you'd like to change and I'll update just that part. What would you like to adjust?"
+        )
       };
     }
 
@@ -429,7 +483,10 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
       const role = (quoted?.[1] || inline?.[1] || 'Line manager 2').trim();
       addApprover(step, role);
       return {
-        text: `Done — I've added "${role}" as an approver on Step ${step} of the Database Schema Update playbook. Open the playbook to review, then Publish when you're ready.`,
+        text: copy(
+          `I've added "${role}" as an approver on Step ${step} of the Database Schema Update playbook. Open the playbook to review, then Publish when you're ready.`,
+          `Done — I've added "${role}" as an approver on Step ${step} of the Database Schema Update playbook. Open the playbook to review, then Publish when you're ready.`
+        ),
         navigateToPlaybookId: 'CHG-DB-001'
       };
     }
@@ -437,36 +494,69 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     // Final confirmation → done, with a CTA into the new playbook's detail page
     if (lowerMessage === 'confirm create playbook') {
       return {
-        text: "Done! Your new playbook has been created as a Draft. You'll find it at the top of the Change playbooks list under the Draft group. You can review the full details, edit any section, and publish it when you're ready.",
+        text: copy(
+          "I've created your playbook as a Draft. You'll find it at the top of the Change playbooks list under the Draft group. You can review the full details, edit any section, and publish it when you're ready.",
+          "Done! Your new playbook has been created as a Draft. You'll find it at the top of the Change playbooks list under the Draft group. You can review the full details, edit any section, and publish it when you're ready."
+        ),
         navigateToPlaybookId: 'CHG-DB-001'
       };
     }
 
     // Edit an existing playbook — triggered from the row action menu ("Edit the ... playbook")
+    // Scope the reply to the section the sparkle action came from, so the
+    // answer matches the part of the playbook the admin is looking at.
+    if (phaseEdit) {
+      return {
+        text: `What would you like to change in the ${phaseEdit[1]} phase? I'll update just that part.`
+      };
+    }
+
+    if (sectionEdit) {
+      const section = SECTION_EDIT_TARGETS[sectionEdit[1].toLowerCase()];
+      return {
+        text: `What would you like to change in ${section}? I'll update just that part.`
+      };
+    }
+
     if (lowerMessage.startsWith('edit the') && lowerMessage.includes('playbook')) {
       const nameMatch = message.match(/Edit the "(.+?)" playbook/i);
-      const playbookName = nameMatch ? nameMatch[1] : 'this playbook';
+      const target = nameMatch ? `the "${nameMatch[1]}" playbook` : 'this playbook';
       return {
-        text: `Sure — let's edit the "${playbookName}" playbook. Tell me what you'd like to change and I'll update just that part. What would you like to adjust?`
+        text: copy(
+          `What would you like to change in ${target}? I'll update just that part.`,
+          `Sure — let's edit ${target}. Tell me what you'd like to change and I'll update just that part. What would you like to adjust?`
+        )
       };
     }
 
     // Handle action confirmations
     if (lowerMessage === 'add fields') {
       return {
-        text: "Done! I've added the Testing verification, Communication plan, and Backout plan fields to your change templates. You can see them reflected in the templates on the left."
+        text: copy(
+          "I've added the Testing verification, Communication plan, and Backout plan fields to your change templates. You can see them reflected in the templates on the left.",
+          "Done! I've added the Testing verification, Communication plan, and Backout plan fields to your change templates. You can see them reflected in the templates on the left."
+        )
       };
     } else if (lowerMessage === 'update matrix') {
       return {
-        text: "Updated! The risk assessment matrix now shows Emergency + Low Priority changes as Low risk. The change is reflected in your risk matrix."
+        text: copy(
+          "The risk assessment matrix now shows Emergency and Low Priority changes as Low risk.",
+          "Updated! The risk assessment matrix now shows Emergency + Low Priority changes as Low risk. The change is reflected in your risk matrix."
+        )
       };
     } else if (lowerMessage === 'add gate') {
       return {
-        text: "Added! The System Owner Approval gate has been inserted between Pending Approval and Scheduled states for Normal and Emergency changes. Check the workflow gates section to see it."
+        text: copy(
+          "I've added the System Owner Approval gate between the Pending Approval and Scheduled states for Normal and Emergency changes. Check the workflow gates section to see it.",
+          "Added! The System Owner Approval gate has been inserted between Pending Approval and Scheduled states for Normal and Emergency changes. Check the workflow gates section to see it."
+        )
       };
     } else if (lowerMessage === 'add compliance fields') {
       return {
-        text: "Complete! Security impact assessment and Data privacy review fields have been added to your change templates. The compliance fields are now visible in the relevant templates."
+        text: copy(
+          "I've added the Security impact assessment and Data privacy review fields to your change templates. The compliance fields are now visible in the relevant templates.",
+          "Complete! Security impact assessment and Data privacy review fields have been added to your change templates. The compliance fields are now visible in the relevant templates."
+        )
       };
     }
 
@@ -491,7 +581,10 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
         previewCard: {
           title: 'Risk matrix update',
           items: [
-            'Change Emergency + Low Priority from "Medium" to "Low" risk',
+            copy(
+              'Change Emergency and Low Priority from "Medium" to "Low" risk',
+              'Change Emergency + Low Priority from "Medium" to "Low" risk'
+            ),
             'This allows urgent low-impact fixes to proceed faster while maintaining safety',
             'Based on ITIL best practices for emergency change management'
           ],
@@ -583,15 +676,27 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
     }
   }, [pendingMessage]);
 
+  useEffect(() => {
+    if (pendingPrefill) {
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.setSelectionRange(0, 0);
+        if (inputRef.current) inputRef.current.scrollLeft = 0;
+      });
+      onPrefillApplied?.();
+    }
+  }, [onPrefillApplied, pendingPrefill]);
+
   // Register handler for external components to send messages
   useEffect(() => {
     if (onRegisterHandler) {
       onRegisterHandler({
         sendMessage: sendMessageInternal,
+        prefillMessage,
         openCopilot: () => {} // Not needed since panel is already open
       });
     }
-  }, [onRegisterHandler]);
+  }, [onRegisterHandler, prefillMessage]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -788,6 +893,7 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
       <PanelFooter>
         <InputWrapper>
           <StyledInput
+            ref={inputRef}
             placeholder="Ask admin copilot"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}

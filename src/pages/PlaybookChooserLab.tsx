@@ -396,7 +396,7 @@ export default function PlaybookChooserLab() {
               <Modal.Header>Create playbook</Modal.Header>
               <Modal.Body>
                 <ChooserDescription>
-                  Choose how you want to create this playbook.
+                  Select how to create this playbook.
                 </ChooserDescription>
 
                 <ChooserCard $variant="ai">
@@ -405,39 +405,42 @@ export default function PlaybookChooserLab() {
                       <ChooserCardIcon $variant="ai" aria-hidden="true">
                         <BotSparkleIcon />
                       </ChooserCardIcon>
-                      <ChooserCardTitle>Admin Copilot</ChooserCardTitle>
+                      <ChooserCardTitle>Admin copilot</ChooserCardTitle>
                       <Tag size="small" hue="blue" isPill>
                         <span>Recommended</span>
                       </Tag>
-                      <ChooserCardTime>2–5 mins</ChooserCardTime>
+                      <ChooserCardTime>2–5 minutes</ChooserCardTime>
                     </ChooserCardMeta>
                     <ChooserCardAction>
                       <Button isPrimary onClick={() => setOpen(false)}>
-                        Create with Copilot
+                        Create playbook with admin copilot
                       </Button>
                     </ChooserCardAction>
                   </ChooserCardHeader>
                   <ChooserCardDescription>
-                    Share a few details — even rough notes — and Copilot drafts the playbook for you.
+                    Share details or rough notes, and admin copilot drafts the
+                    playbook for you to review, edit, and publish.
                   </ChooserCardDescription>
                   <ChooserStepper>
                     <ChooserStep>
                       <ChooserStepNumber>1</ChooserStepNumber>
-                      <ChooserStepLabel>Add quick details</ChooserStepLabel>
+                      <ChooserStepLabel>Describe the change</ChooserStepLabel>
                     </ChooserStep>
                     <ChooserStep>
                       <ChooserStepNumber>2</ChooserStepNumber>
-                      <ChooserStepLabel>Copilot drafts it</ChooserStepLabel>
+                      <ChooserStepLabel>
+                        Admin copilot drafts the playbook
+                      </ChooserStepLabel>
                     </ChooserStep>
                     <ChooserStep>
                       <ChooserStepNumber>3</ChooserStepNumber>
-                      <ChooserStepLabel>Review &amp; publish</ChooserStepLabel>
+                      <ChooserStepLabel>Review and publish</ChooserStepLabel>
                     </ChooserStep>
                   </ChooserStepper>
                 </ChooserCard>
 
                 <ChooserDivider>
-                  <ChooserDividerLabel>OR</ChooserDividerLabel>
+                  <ChooserDividerLabel>or</ChooserDividerLabel>
                 </ChooserDivider>
 
                 <ChooserCard $variant="manual">
@@ -447,7 +450,7 @@ export default function PlaybookChooserLab() {
                         <NotePencilIcon />
                       </ChooserCardIcon>
                       <ChooserCardTitle>Manual creation</ChooserCardTitle>
-                      <ChooserCardTime>5–10 mins</ChooserCardTime>
+                      <ChooserCardTime>5–10 minutes</ChooserCardTime>
                     </ChooserCardMeta>
                     <ChooserCardAction>
                       <Button onClick={() => setOpen(false)}>
@@ -456,7 +459,7 @@ export default function PlaybookChooserLab() {
                     </ChooserCardAction>
                   </ChooserCardHeader>
                   <ChooserCardDescription>
-                    Full control — set it up yourself using the playbook template.
+                    Download, complete, and upload the playbook template.
                   </ChooserCardDescription>
                   <ChooserStepper>
                     <ChooserStep>
@@ -491,20 +494,22 @@ export default function PlaybookChooserLab() {
                     <BotSparkleIcon />
                   </PromoIcon>
                   <PromoText>
-                    <PromoTitle>Create playbooks with AI</PromoTitle>
+                    <PromoTitle>Create playbooks with admin copilot</PromoTitle>
                     <PromoDescription>
-                      Share a few details — even rough notes — and Admin Copilot
-                      drafts the playbook for you to review, edit, and publish.
+                      Share details or rough notes, and admin copilot drafts the
+                      playbook for you to review, edit, and publish.
                     </PromoDescription>
                   </PromoText>
                 </PromoHeader>
                 <PromoBody>
                   <PromoStepper isHorizontal activeIndex={0}>
                     <Stepper.Step>
-                      <Stepper.Label>Add quick details</Stepper.Label>
+                      <Stepper.Label>Describe the change</Stepper.Label>
                     </Stepper.Step>
                     <Stepper.Step>
-                      <Stepper.Label>Copilot drafts it</Stepper.Label>
+                      <Stepper.Label>
+                        Admin copilot drafts the playbook
+                      </Stepper.Label>
                     </Stepper.Step>
                     <Stepper.Step>
                       <Stepper.Label>Review and publish</Stepper.Label>
@@ -512,7 +517,7 @@ export default function PlaybookChooserLab() {
                   </PromoStepper>
                   <PromoAction>
                     <Button isPill onClick={() => setOpen(true)}>
-                      Set up with Copilot
+                      Create playbook with admin copilot
                     </Button>
                   </PromoAction>
                 </PromoBody>

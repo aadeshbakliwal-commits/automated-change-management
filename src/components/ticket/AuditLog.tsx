@@ -79,7 +79,8 @@ interface AuditEvent {
   secondaryText?: string;
   actor: string;
   timestamp: Date;
-  categoryLabel: string;
+  // Omitted when the event needs no tag in the metadata line.
+  categoryLabel?: string;
   tertiaryContent?: TertiaryContent;
 }
 
@@ -94,7 +95,6 @@ const SAMPLE_EVENTS: AuditEvent[] = [
     secondaryText: "Risk level",
     actor: "Alex Chen (Change Owner)",
     timestamp: new Date("2026-05-20T08:05:00"),
-    categoryLabel: "Override",
     tertiaryContent: {
       type: "fieldChanges",
       content: [{ field: "Risk level", newValue: "High", oldValue: "Low" }],
@@ -771,7 +771,8 @@ export default function AuditLog({
                     })()}
                     <span>•</span>
                     <span>{formatTimestamp(event.timestamp)}</span>
-                    {event.category !== "task" &&
+                    {event.categoryLabel &&
+                      event.category !== "task" &&
                       event.category !== "approval" && (
                         <>
                           <span>•</span>

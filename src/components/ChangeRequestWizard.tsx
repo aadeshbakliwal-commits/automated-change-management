@@ -816,6 +816,17 @@ function ChangeRequestWizardContent({
                           />
                           {selectedChangeType}
                         </ReadOnlyInfoValue>
+                        <Button
+                          isBasic
+                          size="small"
+                          aria-label="Edit change type by selecting a different playbook"
+                          onClick={() => {
+                            setBasicsErrors({});
+                            setCurrentStep(0);
+                          }}
+                        >
+                          Edit
+                        </Button>
                       </ReadOnlyInfoRow>
 
                       <FormRow>

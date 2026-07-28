@@ -385,6 +385,7 @@ export function ApprovalRequestsWidget({
   layout,
   onLayoutChange,
   onViewAll,
+  isPanelOpen = false,
   onSelectApproval,
   subject,
   description,
@@ -393,6 +394,8 @@ export function ApprovalRequestsWidget({
   layout: ApprovalRequestsWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestsWidgetLayout) => void;
   onViewAll?: () => void;
+  // Drives the header action label: the approvals side panel is already showing.
+  isPanelOpen?: boolean;
   onSelectApproval?: (approvalId: string) => void;
   subject?: string;
   description?: string;
@@ -417,6 +420,7 @@ export function ApprovalRequestsWidget({
         subject={subject}
         description={description}
         onViewAll={onViewAll}
+        isPanelOpen={isPanelOpen}
         onSelectApproval={onSelectApproval}
         layout={layout}
         stepApproverNames={stepApproverNames}
@@ -482,7 +486,6 @@ export function ScheduleWidget({
         headline={headline}
         headlineValue={headlineValue}
         now={now}
-        onOpenCalendar={onOpenCalendar}
       />
     </ClickableWidget>
   );
@@ -501,6 +504,7 @@ export function TasksWidget({
   maxVisible = 3,
   onStateChange,
   onViewAll,
+  isPanelOpen = false,
   onTaskToggle,
   assignmentFilter = null,
   assignmentCounts,
@@ -514,6 +518,8 @@ export function TasksWidget({
   maxVisible?: number;
   onStateChange?: (state: TasksWidgetState) => void;
   onViewAll?: (phase: TasksWidgetPhase) => void;
+  // Drives the header action label: the tasks side panel is already showing.
+  isPanelOpen?: boolean;
   onTaskToggle?: (taskId: number) => void;
   assignmentFilter?: TaskAssignmentFilter;
   assignmentCounts?: TaskAssignmentCounts;
@@ -645,7 +651,7 @@ export function TasksWidget({
                   onViewAll(phase);
                 }}
               >
-                View all
+                {isPanelOpen ? "Hide all" : "View all"}
               </Button>
             )}
           </WidgetHeader>
@@ -679,7 +685,7 @@ export function TasksWidget({
                   onViewAll(phase);
                 }}
               >
-                View all
+                {isPanelOpen ? "Hide all" : "View all"}
               </Button>
             )}
           </WidgetHeader>

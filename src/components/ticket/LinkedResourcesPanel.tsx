@@ -65,6 +65,10 @@ const HeaderTitle = styled(LG).attrs({ tag: "h2" })`
   color: ${PALETTE.grey[900]};
 `;
 
+const RequiredIndicator = styled.span`
+  margin-left: 4px;
+`;
+
 const AddBody = styled.div``;
 
 // Page variant: the add form opens inline in a card above the list, rather than
@@ -397,7 +401,7 @@ export default function LinkedResourcesPanel({
   const [titleWasEdited, setTitleWasEdited] = useState(false);
   const [url, setUrl] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [error, setError] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const zendeskComboboxRef = useRef<HTMLDivElement>(null);
   const selectedZendeskLabels = useMemo(
     () =>
@@ -430,21 +434,28 @@ export default function LinkedResourcesPanel({
     setTitleWasEdited(false);
     setUrl("");
     setSelectedIds([]);
-    setError(false);
+    setSubmitAttempted(false);
   };
 
   const cfg = addType ? RESOURCE_TYPES[addType] : null;
 
-  const canAdd =
-    cfg?.kind === "url" ? url.trim().length > 0 : selectedIds.length > 0;
+  // A linked resource needs both a destination and a title to show in the list;
+  // the title is prefilled from the link but can be cleared.
+  const isUrlMissing = !url.trim();
+  const isTitleMissing = !resourceTitle.trim();
+  const areTicketsMissing = selectedIds.length === 0;
 
-  const errorMessage =
-    cfg?.kind === "url" ? "Enter a link" : "Select a ticket";
+  const canAdd =
+    cfg?.kind === "url" ? !isUrlMissing && !isTitleMissing : !areTicketsMissing;
+
+  const urlError = submitAttempted && isUrlMissing;
+  const titleError = submitAttempted && isTitleMissing;
+  const ticketsError = submitAttempted && areTicketsMissing;
 
   const handleAdd = () => {
     if (!cfg || !addType) return;
     if (!canAdd) {
-      setError(true);
+      setSubmitAttempted(true);
       return;
     }
     if (cfg.kind === "url") {
@@ -497,11 +508,16 @@ export default function LinkedResourcesPanel({
     cfg.kind === "url" ? (
       <>
         <Field style={{ marginBottom: "16px" }}>
-          <Field.Label>{cfg.inputLabel}</Field.Label>
+          <Field.Label>
+            {cfg.inputLabel}
+            <RequiredIndicator aria-hidden="true">
+              * (required)
+            </RequiredIndicator>
+          </Field.Label>
           <Input
             value={url}
             placeholder={cfg.placeholder}
-            validation={error ? "error" : undefined}
+            validation={urlError ? "error" : undefined}
             onChange={(e) => {
               const nextUrl = e.target.value;
               setUrl(nextUrl);
@@ -510,27 +526,36 @@ export default function LinkedResourcesPanel({
                   generatedResourceFromUrl(nextUrl).description,
                 );
               }
-              if (error) setError(false);
             }}
           />
-          {error && (
-            <Field.Message validation="error">{errorMessage}</Field.Message>
+          {urlError && (
+            <Field.Message validation="error">Enter a link</Field.Message>
           )}
         </Field>
         <Field>
-          <Field.Label>Title</Field.Label>
+          <Field.Label>
+            Title
+            <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
+          </Field.Label>
           <Input
             value={resourceTitle}
+            validation={titleError ? "error" : undefined}
             onChange={(e) => {
               setTitleWasEdited(true);
               setResourceTitle(e.target.value);
             }}
           />
+          {titleError && (
+            <Field.Message validation="error">Enter a title</Field.Message>
+          )}
         </Field>
       </>
     ) : (
       <ComboField>
-        <ComboField.Label>{cfg.inputLabel}</ComboField.Label>
+        <ComboField.Label>
+          {cfg.inputLabel}
+          <RequiredIndicator aria-hidden="true">* (required)</RequiredIndicator>
+        </ComboField.Label>
         <div ref={zendeskComboboxRef} style={{ minWidth: 0 }}>
           <Combobox
             isAutocomplete
@@ -538,12 +563,11 @@ export default function LinkedResourcesPanel({
             maxTags={zendeskMaxTags}
             selectionValue={selectedIds}
             placeholder={selectedIds.length > 0 ? undefined : cfg.placeholder}
-            validation={error ? "error" : undefined}
+            validation={ticketsError ? "error" : undefined}
             onChange={(changes) => {
               if (changes.selectionValue !== undefined) {
                 const v = changes.selectionValue;
                 setSelectedIds(Array.isArray(v) ? v : v ? [v] : []);
-                if (error) setError(false);
               }
             }}
           >
@@ -560,9 +584,9 @@ export default function LinkedResourcesPanel({
             ))}
           </Combobox>
         </div>
-        {error && (
+        {ticketsError && (
           <ComboField.Message validation="error">
-            {errorMessage}
+            Select a ticket
           </ComboField.Message>
         )}
       </ComboField>

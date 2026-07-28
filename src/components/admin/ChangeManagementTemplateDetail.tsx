@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import {
   ThemeProvider,
   DEFAULT_THEME,
@@ -10,6 +10,7 @@ import {
   SM,
   PALETTE,
   Button,
+  IconButton,
   Anchor,
   Breadcrumb,
   Tag,
@@ -46,6 +47,12 @@ import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import UserSoloIcon from "@zendesk-ui/assets/icons/20px/person-fill.svg?react";
 import GearIcon from "@zendesk-ui/assets/icons/20px/gear-fill.svg?react";
 import HybridIcon from "@zendesk-ui/assets/icons/20px/circle-half-fill.svg?react";
+// Vision-only implementation mode glyphs. Automated uses Flora's solid single
+// star; Hybrid uses the hollow star and Manual the feather, both exported from
+// the Central Icon System because Flora ships neither.
+import SparkleSingleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
+import SparkleSingleStrokeIcon from "../../icons/central-icon-system/sparkle-single-stroke.svg?react";
+import FeatherWritingIcon from "../../icons/central-icon-system/feather-writing-stroke.svg?react";
 import LightningBoltIcon from "@zendeskgarden/svg-icons/src/16/lightning-bolt-stroke.svg?react";
 import ArrowReverseIcon from "@zendeskgarden/svg-icons/src/16/arrow-reverse-stroke.svg?react";
 import ClipboardCheckIcon from "@zendeskgarden/svg-icons/src/16/clipboard-check-stroke.svg?react";
@@ -139,7 +146,7 @@ const MetaText = styled(SM)`
 `;
 
 // "Implementation mode" labeled pair shown under the header meta line — a bold
-// label with the "Manual" tag inline to its right.
+// label with the mode tag inline to its right.
 const ImplModeBlock = styled.div`
   display: flex;
   align-items: center;
@@ -154,8 +161,34 @@ const ImplModeLabel = styled(SM)`
   margin: 0;
 `;
 
+// Vision collapses the two lines above into one row: the mode tag, a dot, then
+// the last-updated details.
+const VisionMetaRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 40px 0;
+`;
+
+const VisionMetaText = styled(MD)`
+  color: ${PALETTE.grey[700]};
+  line-height: 20px;
+  margin: 0;
+`;
+
+const ImplModeSeparator = styled(MD).attrs({
+  tag: "span",
+  "aria-hidden": "true",
+})`
+  color: ${PALETTE.grey[700]};
+  line-height: 20px;
+  margin: 0;
+`;
+
 // Icon + label content for a Flora Tag (Tag.Avatar isn't exposed, so the icon
-// is laid out inline with a small gap).
+// is laid out inline with a small gap). The glyphs share a 13px box; the
+// feather is taller than it is wide, so it scales within that box.
 const ImplModeTagContent = styled.span`
   display: inline-flex;
   align-items: center;
@@ -217,18 +250,175 @@ const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
 
 const SectionHeader = styled.div`
   /* Uniform spacing above and below every section header. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${DEFAULT_THEME.space.sm};
   margin: ${DEFAULT_THEME.space.xl} 0 ${DEFAULT_THEME.space.base * 4}px;
+`;
+
+const SectionHeaderCopy = styled.div`
+  min-width: 0;
 `;
 
 const SectionTitle = styled(LG)`
   color: ${PALETTE.grey[900]};
-  margin: 0 0 4px 0;
+  margin: 0 0 ${DEFAULT_THEME.space.xxs};
 `;
 
 const SectionDesc = styled(MD)`
   color: ${PALETTE.grey[700]};
   margin: 0;
 `;
+
+const copilotGlowSurface = css`
+  && {
+    --glow-x: 50%;
+    --glow-y: 50%;
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: ${DEFAULT_THEME.borderRadii.full};
+    background: rgba(100, 104, 100, 0.08);
+    box-shadow: none;
+    color: ${PALETTE.grey[900]};
+    transition: background 600ms ease-out;
+  }
+
+  &&::before {
+    position: absolute;
+    left: var(--glow-x);
+    top: var(--glow-y);
+    width: ${DEFAULT_THEME.space.base * 30}px;
+    height: ${DEFAULT_THEME.space.base * 30}px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(141, 89, 177, 0.4) 0%,
+      rgba(141, 89, 177, 0.16) 100%
+    );
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    filter: blur(${DEFAULT_THEME.space.base * 4}px);
+    transform: translate(-50%, -50%);
+    transition: opacity 600ms ease-out;
+  }
+
+  &&:hover {
+    background: rgba(100, 104, 100, 0.08);
+    box-shadow: none;
+  }
+
+  &&:hover::before {
+    opacity: 0.5;
+    transition: opacity 300ms ease-in;
+  }
+
+  &&:active {
+    background: rgba(141, 89, 177, 0.24);
+  }
+
+  &&:active::before {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(4);
+    transition:
+      transform 600ms ease-out,
+      opacity 600ms ease-out;
+  }
+`;
+
+const SectionCopilotButton = styled(IconButton)<{ $isCompact?: boolean }>`
+  ${copilotGlowSurface}
+
+  && {
+    width: ${({ $isCompact }) =>
+      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
+    min-width: ${({ $isCompact }) =>
+      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
+    height: ${({ $isCompact }) =>
+      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
+    padding: 0;
+  }
+
+  && svg {
+    position: relative;
+    z-index: 1;
+    width: ${({ $isCompact }) =>
+      $isCompact ? DEFAULT_THEME.iconSizes.md : DEFAULT_THEME.space.md};
+    height: ${({ $isCompact }) =>
+      $isCompact ? DEFAULT_THEME.iconSizes.md : DEFAULT_THEME.space.md};
+  }
+`;
+
+const CopilotPillButton = styled(Button)`
+  ${copilotGlowSurface}
+
+  && {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: ${DEFAULT_THEME.space.xl};
+    margin-left: auto;
+    padding: ${DEFAULT_THEME.space.xs} ${DEFAULT_THEME.space.base * 4}px;
+    gap: ${DEFAULT_THEME.space.xs};
+    font-size: ${DEFAULT_THEME.fontSizes.md};
+    font-weight: ${DEFAULT_THEME.fontWeights.regular};
+    line-height: ${DEFAULT_THEME.lineHeights.md};
+    white-space: nowrap;
+  }
+
+  && > span,
+  && svg {
+    position: relative;
+    z-index: 1;
+  }
+
+  && svg {
+    width: ${DEFAULT_THEME.iconSizes.md};
+    height: ${DEFAULT_THEME.iconSizes.md};
+  }
+`;
+
+function handleCopilotGlowMouseMove(event: MouseEvent<HTMLButtonElement>) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty(
+    "--glow-x",
+    `${event.clientX - rect.left}px`,
+  );
+  event.currentTarget.style.setProperty(
+    "--glow-y",
+    `${event.clientY - rect.top}px`,
+  );
+}
+
+function SectionCopilotAction({
+  label,
+  disabled,
+  onClick,
+  isCompact = false,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  isCompact?: boolean;
+}) {
+  return (
+    <Tooltip content={label} isLabel>
+      <SectionCopilotButton
+        isBasic
+        size="small"
+        $isCompact={isCompact}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+        onMouseMove={handleCopilotGlowMouseMove}
+      >
+        <SparkleIcon aria-hidden="true" />
+      </SectionCopilotButton>
+    </Tooltip>
+  );
+}
 
 const CardTitle = styled(MD)`
   font-weight: 700;
@@ -324,6 +514,12 @@ const ScrollBody = styled.div`
 
 /* ── Post-approval actions ─────────────────────────────────── */
 
+/* Establishes the query container so the grid reflows when the copilot panel
+   narrows the page, not just when the window itself gets smaller. */
+const PostActionsContainer = styled.div`
+  container-type: inline-size;
+`;
+
 /* Spacing uses Garden space tokens: xs=8, sm=12, md=20, lg=32, xl=40 */
 const PostActionsGrid = styled.div`
   display: grid;
@@ -331,11 +527,11 @@ const PostActionsGrid = styled.div`
   gap: 20px; /* space.md */
   align-items: stretch;
 
-  @media (max-width: 1100px) {
+  @container (max-width: 900px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @media (max-width: 800px) {
+  @container (max-width: 460px) {
     grid-template-columns: minmax(0, 1fr);
   }
 `;
@@ -354,6 +550,11 @@ const PostColHeader = styled.div`
   align-items: center;
   gap: 8px; /* space.xs */
   margin: 0 0 16px 0;
+`;
+
+const PostColCopilotAction = styled.div`
+  flex: 0 0 auto;
+  margin-left: auto;
 `;
 
 // Colored phase badge. Colors are supplied by the shared getStageTagColors()
@@ -560,6 +761,7 @@ const templateData = {
 interface ChangeManagementTemplateDetailProps {
   copilotMessageHandler?: {
     sendMessage: (message: string) => void;
+    prefillMessage: (message: string) => void;
     openCopilot: () => void;
   } | null;
 }
@@ -602,7 +804,7 @@ function ChangeManagementTemplateDetailContent({
   const displayName = matchedPlaybook
     ? matchedPlaybook.name
     : templateData.name;
-  // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow.
+  // CHG-DB-001 is the playbook created via the "Create playbook" copilot flow.
   // It presents as a Draft (with Publish/Cancel footer) until published via the store.
   const rawStatus = isDemoPlaybook
     ? draft.status // 'draft' until Publish, then 'active'
@@ -645,6 +847,8 @@ function ChangeManagementTemplateDetailContent({
           ? "Hybrid"
           : "Manual";
   const showTaskAutomation = implementationMode !== "Manual";
+  // Vision folds the "Implementation mode" label into the tag itself.
+  const implementationModeLabel = `${implementationMode} implementation`;
 
   // Merge any copilot-added approvers (from the shared draft store) into the steps.
   const approvalSteps = templateData.approvals.steps.map((step, i) => {
@@ -721,6 +925,15 @@ function ChangeManagementTemplateDetailContent({
     }
   };
 
+  // Sends the prompt straight away, matching the header edit button, so the
+  // copilot answers with the section already in scope.
+  const handleSectionCopilot = (prompt: string) => {
+    if (!copilotMessageHandler) return;
+
+    copilotMessageHandler.openCopilot();
+    copilotMessageHandler.sendMessage(prompt);
+  };
+
   const getRiskColor = (risk: string) => {
     switch (risk.toLowerCase()) {
       case "low":
@@ -758,18 +971,28 @@ function ChangeManagementTemplateDetailContent({
               <span>{displayStatus}</span>
             </Tag>
             {rawStatus === "draft" ? (
-              <Button
-                onClick={handleEdit}
-                style={{
-                  marginLeft: "auto",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <SparkleIcon style={{ width: 16, height: 16 }} />
-                Edit with AI
-              </Button>
+              isVisionMode ? (
+                <CopilotPillButton
+                  onClick={handleEdit}
+                  onMouseMove={handleCopilotGlowMouseMove}
+                >
+                  <SparkleIcon aria-hidden="true" />
+                  <span>Edit with admin copilot</span>
+                </CopilotPillButton>
+              ) : (
+                <Button
+                  onClick={handleEdit}
+                  style={{
+                    marginLeft: "auto",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <SparkleIcon style={{ width: 16, height: 16 }} />
+                  Edit with AI
+                </Button>
+              )
             ) : (
               <Button onClick={handleClone} style={{ marginLeft: "auto" }}>
                 Clone
@@ -781,25 +1004,49 @@ function ChangeManagementTemplateDetailContent({
             It includes predefined access details, blast radius tracking, and
             required lead times.
           </PageDescription>
-          <MetaText>
-            Last updated at {displayLastUpdated} · Modified by{" "}
-            {templateData.owner}
-          </MetaText>
-          <ImplModeBlock>
-            <ImplModeLabel>Implementation mode</ImplModeLabel>
-            <Tag size="medium" hue="grey">
-              <ImplModeTagContent>
-                {implementationMode === "Automated" ? (
-                  <GearIcon />
-                ) : implementationMode === "Hybrid" ? (
-                  <HybridIcon />
-                ) : (
-                  <UserSoloIcon />
-                )}
-                {implementationMode}
-              </ImplModeTagContent>
-            </Tag>
-          </ImplModeBlock>
+          {isVisionMode ? (
+            <VisionMetaRow>
+              <Tag size="medium">
+                <ImplModeTagContent>
+                  {implementationMode === "Automated" ? (
+                    <SparkleSingleIcon aria-hidden="true" />
+                  ) : implementationMode === "Hybrid" ? (
+                    <SparkleSingleStrokeIcon aria-hidden="true" />
+                  ) : (
+                    <FeatherWritingIcon aria-hidden="true" />
+                  )}
+                  {implementationModeLabel}
+                </ImplModeTagContent>
+              </Tag>
+              <ImplModeSeparator>·</ImplModeSeparator>
+              <VisionMetaText>
+                Last updated at {displayLastUpdated} · Modified by{" "}
+                {templateData.owner}
+              </VisionMetaText>
+            </VisionMetaRow>
+          ) : (
+            <>
+              <MetaText>
+                Last updated at {displayLastUpdated} · Modified by{" "}
+                {templateData.owner}
+              </MetaText>
+              <ImplModeBlock>
+                <ImplModeLabel>Implementation mode</ImplModeLabel>
+                <Tag size="medium" hue="grey">
+                  <ImplModeTagContent>
+                    {implementationMode === "Automated" ? (
+                      <GearIcon />
+                    ) : implementationMode === "Hybrid" ? (
+                      <HybridIcon />
+                    ) : (
+                      <UserSoloIcon />
+                    )}
+                    {implementationMode}
+                  </ImplModeTagContent>
+                </Tag>
+              </ImplModeBlock>
+            </>
+          )}
 
           {/* Info strip */}
           <InfoStrip>
@@ -833,17 +1080,43 @@ function ChangeManagementTemplateDetailContent({
 
           {/* Request form */}
           <SectionHeader>
-            <SectionTitle>Request form</SectionTitle>
-            <SectionDesc>
-              What the requester sees after picking this template.
-            </SectionDesc>
+            <SectionHeaderCopy>
+              <SectionTitle>Request form</SectionTitle>
+              <SectionDesc>
+                What the requester sees after picking this template.
+              </SectionDesc>
+            </SectionHeaderCopy>
+            {isVisionMode && (
+              <SectionCopilotAction
+                label="Edit request form with admin copilot"
+                disabled={!copilotMessageHandler}
+                onClick={() =>
+                  handleSectionCopilot(
+                    `Edit the request form for the ${displayName} playbook`,
+                  )
+                }
+              />
+            )}
           </SectionHeader>
           <RequestFormFieldCards fields={templateData.requestForm} />
 
           {/* Approvals */}
           <SectionHeader>
-            <SectionTitle>Approvals</SectionTitle>
-            <SectionDesc>Who must approve before implementation.</SectionDesc>
+            <SectionHeaderCopy>
+              <SectionTitle>Approvals</SectionTitle>
+              <SectionDesc>Who must approve before implementation.</SectionDesc>
+            </SectionHeaderCopy>
+            {isVisionMode && (
+              <SectionCopilotAction
+                label="Edit approvals with admin copilot"
+                disabled={!copilotMessageHandler}
+                onClick={() =>
+                  handleSectionCopilot(
+                    `Edit approvals for the ${displayName} playbook`,
+                  )
+                }
+              />
+            )}
           </SectionHeader>
           {noApprovalsRequired ? (
             <Alert type="info">
@@ -864,73 +1137,93 @@ function ChangeManagementTemplateDetailContent({
 
           {/* Post-approval actions */}
           <SectionHeader>
-            <SectionTitle>
-              {noApprovalsRequired ? "Implementation" : "Post-approval actions"}
-            </SectionTitle>
-            <SectionDesc>
-              {showTaskAutomation
-                ? implementationMode === "Automated"
-                  ? noApprovalsRequired
-                    ? "Automated tasks for implementation — happy path, rollback, and wrap-up."
-                    : "Automated tasks that trigger after approval — happy path, rollback, and wrap-up."
+            <SectionHeaderCopy>
+              <SectionTitle>
+                {noApprovalsRequired
+                  ? "Implementation"
+                  : "Post-approval actions"}
+              </SectionTitle>
+              <SectionDesc>
+                {showTaskAutomation
+                  ? implementationMode === "Automated"
+                    ? noApprovalsRequired
+                      ? "Automated tasks for implementation — happy path, rollback, and wrap-up."
+                      : "Automated tasks that trigger after approval — happy path, rollback, and wrap-up."
+                    : noApprovalsRequired
+                      ? "Manual and automated tasks for implementation — happy path, rollback, and wrap-up."
+                      : "Manual and automated tasks that trigger after approval — happy path, rollback, and wrap-up."
                   : noApprovalsRequired
-                    ? "Manual and automated tasks for implementation — happy path, rollback, and wrap-up."
-                    : "Manual and automated tasks that trigger after approval — happy path, rollback, and wrap-up."
-                : noApprovalsRequired
-                ? "Manual tasks for implementation — happy path, rollback, and wrap-up."
-                : "Manual tasks that trigger after approval — happy path, rollback, and wrap-up."}
-            </SectionDesc>
+                    ? "Manual tasks for implementation — happy path, rollback, and wrap-up."
+                    : "Manual tasks that trigger after approval — happy path, rollback, and wrap-up."}
+              </SectionDesc>
+            </SectionHeaderCopy>
           </SectionHeader>
-          <PostActionsGrid>
-            {[
-              {
-                label: "Implementation",
-                statusKey: "Implementation",
-                tasks: templateData.postActions.implementation,
-              },
-              {
-                label: "Review",
-                statusKey: "Review",
-                tasks: templateData.postActions.review,
-              },
-              {
-                label: "Rollback",
-                statusKey: "Rolled back",
-                tasks: templateData.postActions.rollback,
-              },
-            ].map((phase) => {
-              const colors = getStageTagColors(phase.statusKey);
-              return (
-                <PostCol key={phase.label}>
-                  <PostColHeader>
-                    <PhaseBadge $bg={colors.background} $fg={colors.color}>
-                      {phase.label}
-                    </PhaseBadge>
-                    <PhaseCount>
-                      {phase.tasks.length}{" "}
-                      {phase.tasks.length === 1 ? "task" : "tasks"}
-                    </PhaseCount>
-                  </PostColHeader>
-                  {phase.tasks.map((task, index) => (
-                    <NumberedItem key={index}>
-                      <PlaybookTaskNumber
-                        number={index + 1}
-                        showAutomationMarker={
-                          showTaskAutomation &&
-                          (implementationMode === "Automated" ||
-                            task.isAutomated === true)
-                        }
-                      />
-                      <TaskBody>
-                        <ItemText>{task.title}</ItemText>
-                        <ItemDescription>{task.description}</ItemDescription>
-                      </TaskBody>
-                    </NumberedItem>
-                  ))}
-                </PostCol>
-              );
-            })}
-          </PostActionsGrid>
+          <PostActionsContainer>
+            <PostActionsGrid>
+              {[
+                {
+                  label: "Implementation",
+                  statusKey: "Implementation",
+                  tasks: templateData.postActions.implementation,
+                },
+                {
+                  label: "Review",
+                  statusKey: "Review",
+                  tasks: templateData.postActions.review,
+                },
+                {
+                  label: "Rollback",
+                  statusKey: "Rolled back",
+                  tasks: templateData.postActions.rollback,
+                },
+              ].map((phase) => {
+                const colors = getStageTagColors(phase.statusKey);
+                return (
+                  <PostCol key={phase.label}>
+                    <PostColHeader>
+                      <PhaseBadge $bg={colors.background} $fg={colors.color}>
+                        {phase.label}
+                      </PhaseBadge>
+                      <PhaseCount>
+                        {phase.tasks.length}{" "}
+                        {phase.tasks.length === 1 ? "task" : "tasks"}
+                      </PhaseCount>
+                      {isVisionMode && (
+                        <PostColCopilotAction>
+                          <SectionCopilotAction
+                            isCompact
+                            label={`Edit ${phase.label} phase with admin copilot`}
+                            disabled={!copilotMessageHandler}
+                            onClick={() =>
+                              handleSectionCopilot(
+                                `Edit tasks in the ${phase.label} phase for the ${displayName} playbook`,
+                              )
+                            }
+                          />
+                        </PostColCopilotAction>
+                      )}
+                    </PostColHeader>
+                    {phase.tasks.map((task, index) => (
+                      <NumberedItem key={index}>
+                        <PlaybookTaskNumber
+                          number={index + 1}
+                          showAutomationMarker={
+                            showTaskAutomation &&
+                            (implementationMode === "Automated" ||
+                              task.isAutomated === true)
+                          }
+                        />
+                        <TaskBody>
+                          <ItemText>{task.title}</ItemText>
+                          <ItemDescription>{task.description}</ItemDescription>
+                        </TaskBody>
+                      </NumberedItem>
+                    ))}
+                  </PostCol>
+                );
+              })}
+            </PostActionsGrid>
+          </PostActionsContainer>
         </PageWrapper>
       </ScrollArea>
 

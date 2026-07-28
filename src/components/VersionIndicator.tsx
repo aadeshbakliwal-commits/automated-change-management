@@ -30,27 +30,39 @@ const ModalFooter = styled(Footer)`
   gap: 8px;
 `;
 
+interface VersionSwitch {
+  label: string;
+  path: string;
+}
+
 interface VersionIndicatorProps {
   version: Version;
   onOpenModal: () => void;
   onClose: () => void;
+  versionSwitch: VersionSwitch;
 }
 
 interface VersionButtonProps {
   version: Version;
   onOpenModal: () => void;
+  isVision?: boolean;
 }
 
-export function VersionButton({ version, onOpenModal }: VersionButtonProps) {
+export function VersionButton({ version, onOpenModal, isVision = false }: VersionButtonProps) {
   return (
     <Button isBasic size="small" onClick={onOpenModal}>
-      v{version.version}
+      {isVision ? 'Vision' : `v${version.version}`}
     </Button>
   );
 }
 
-export default function VersionIndicator({ version, onClose }: Omit<VersionIndicatorProps, 'onOpenModal'>) {
+export default function VersionIndicator({ version, onClose, versionSwitch }: Omit<VersionIndicatorProps, 'onOpenModal'>) {
   const navigate = useNavigate();
+
+  const handleVersionSwitch = () => {
+    onClose();
+    navigate(versionSwitch.path);
+  };
 
   return (
     <>
@@ -98,8 +110,8 @@ export default function VersionIndicator({ version, onClose }: Omit<VersionIndic
           <Button isBasic onClick={() => navigate('/')}>
             View all versions
           </Button>
-          <Button isPrimary onClick={onClose}>
-            Close
+          <Button isPrimary onClick={handleVersionSwitch}>
+            {versionSwitch.label}
           </Button>
         </ModalFooter>
       </WideModal>

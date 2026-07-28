@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import {
   Anchor,
@@ -50,6 +50,7 @@ import {
   PolicyProcessingPreview,
   type PolicyProcessingState,
 } from "./PolicyUploadErrorLab";
+import RiskAssessmentModels from "../components/admin/RiskAssessmentModels";
 import ChangeManagementIcon from "../icons/change-management-fill.svg?react";
 import ChangeTypeLabel from "../components/ChangeTypeLabel";
 import RiskPill from "../components/RiskPill";
@@ -623,7 +624,6 @@ type AuditLogTagExample = {
 };
 
 const auditLogTagExamples: AuditLogTagExample[] = [
-  { label: "Override", kind: "event" },
   { label: "CI/CD", kind: "event" },
   { label: "Edit", kind: "event" },
   { label: "Open", kind: "ticket" },
@@ -717,6 +717,12 @@ const sectionGroups = [
       { id: "planned-tasks", label: "Planned tasks" },
       { id: "tasks", label: "Tasks" },
       { id: "automated-task-icon", label: "Automated task icon" },
+    ],
+  },
+  {
+    label: "Policy",
+    links: [
+      { id: "risk-assessment-models", label: "Risk assessment models" },
     ],
   },
   {
@@ -833,6 +839,52 @@ function AutomatedTaskPlanPreview() {
   );
 }
 
+// The lab has no side panel to open, so the header action only flips its own
+// label. Holding the state here also keeps the click from re-rendering the rest
+// of the page, which would drag the scroll position back to the approver field.
+function ApprovalRequestsPreview({
+  layout,
+  onLayoutChange,
+}: {
+  layout: ApprovalRequestsWidgetLayout;
+  onLayoutChange: (layout: ApprovalRequestsWidgetLayout) => void;
+}) {
+  const [isPanelOpen, setPanelOpen] = useState(false);
+
+  return (
+    <ApprovalRequestsWidget
+      layout={layout}
+      onLayoutChange={onLayoutChange}
+      subject={DEFAULT_APPROVAL_DRAFT.subject}
+      description={DEFAULT_APPROVAL_DRAFT.description}
+      onViewAll={() => setPanelOpen((open) => !open)}
+      isPanelOpen={isPanelOpen}
+    />
+  );
+}
+
+function TasksPreview({
+  state,
+  onStateChange,
+}: {
+  state: TasksWidgetState;
+  onStateChange: (state: TasksWidgetState) => void;
+}) {
+  const [isPanelOpen, setPanelOpen] = useState(false);
+
+  return (
+    <TasksWidget
+      tasks={[]}
+      phase="Implementation"
+      state={state}
+      maxVisible={3}
+      onStateChange={onStateChange}
+      onViewAll={() => setPanelOpen((open) => !open)}
+      isPanelOpen={isPanelOpen}
+    />
+  );
+}
+
 function ComponentSideNav() {
   const [activeSection, setActiveSection] = useState<
     (typeof sectionLinks)[number]["id"]
@@ -893,6 +945,147 @@ function ComponentSideNav() {
         ))}
       </SideNavGroups>
     </SideNav>
+  );
+}
+
+// Owns its own visibility state: Garden's Combobox scrolls its input back into
+// view whenever it re-renders, so toggling these tooltips from the page level
+// would drag the page back up to the approver field while scrolling past.
+function AutomatedTaskIconSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [areTooltipsVisible, setTooltipsVisible] = useState(false);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setTooltipsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Section id="automated-task-icon" ref={sectionRef}>
+      <SectionHeader>
+        <SectionCopy>
+          <SectionTitle>Automated task icon</SectionTitle>
+          <SectionDescription>
+            Shows ways to mark automated tasks. Each icon uses the same hover and
+            focus states as the task completion control. The plain circle
+            provides a reference.
+          </SectionDescription>
+          <Source>
+            Built with <Code>AutomatedTaskCompletionControl</Code>,{" "}
+            <Code>DRAFT_TASK_PHASES</Code>,{" "}
+            <Code>@zendeskgarden/svg-icons</Code>, and{" "}
+            <Code>@zendesk-ui/assets</Code>
+          </Source>
+        </SectionCopy>
+      </SectionHeader>
+      <Preview>
+        <AutoTaskGrid>
+          <AutoTaskCard>
+            <AutoTaskName>Task list</AutoTaskName>
+            <AutoTaskDescription>
+              Places a sparkle inside the circle to mark an automated task.
+            </AutoTaskDescription>
+            <AutoTaskStates>
+              <AutoTaskState>
+                <IconButton
+                  isBasic
+                  size="small"
+                  aria-label="Reference task completion control"
+                >
+                  <AutoSlot aria-hidden="true">
+                    <CircleStrokeIcon />
+                  </AutoSlot>
+                </IconButton>
+                <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
+              </AutoTaskState>
+              <AutoTaskState>
+                <AutomatedTaskCompletionControl completed={false} />
+                <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
+              </AutoTaskState>
+              <AutoTaskState>
+                <ForcedIconButtonHover>
+                  <AutomatedTaskCompletionControl completed={false} />
+                </ForcedIconButtonHover>
+                <AutoTaskStateLabel>Hover</AutoTaskStateLabel>
+              </AutoTaskState>
+              <AutoTaskState>
+                <AutomatedTaskCompletionControl completed />
+                <AutoTaskStateLabel>Completed</AutoTaskStateLabel>
+              </AutoTaskState>
+            </AutoTaskStates>
+            <AutoTaskTooltipPreview>
+              <AutomatedTaskCompletionControl
+                completed
+                isTooltipVisible={areTooltipsVisible}
+              />
+              <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
+            </AutoTaskTooltipPreview>
+          </AutoTaskCard>
+
+          <AutoTaskCard>
+            <AutoTaskName>Task plan</AutoTaskName>
+            <AutoTaskDescription>
+              Keeps the step number inside the badge and adds a sparkle in the
+              corner to mark the task as automated.
+            </AutoTaskDescription>
+            <AutoTaskStates>
+              <AutoTaskState>
+                <NumberBadge aria-hidden="true">1</NumberBadge>
+                <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
+              </AutoTaskState>
+              <AutoTaskState>
+                <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
+                  <NumberBadgeRange role="img" tabIndex={0}>
+                    {AUTOMATED_TASK_NUMBERS.map((number) => (
+                      <NumberBadge key={number}>
+                        {number}
+                        <NumberBadgeCornerSparkle aria-hidden="true">
+                          <SparkleIcon />
+                        </NumberBadgeCornerSparkle>
+                      </NumberBadge>
+                    ))}
+                  </NumberBadgeRange>
+                </Tooltip>
+                <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
+              </AutoTaskState>
+            </AutoTaskStates>
+            <AutoTaskTooltipPreview>
+              <Tooltip
+                content={AUTOMATED_TASK_TOOLTIP}
+                isLabel
+                isVisible={areTooltipsVisible}
+              >
+                <NumberBadge role="img" tabIndex={0}>
+                  1
+                  <NumberBadgeCornerSparkle aria-hidden="true">
+                    <SparkleIcon />
+                  </NumberBadgeCornerSparkle>
+                </NumberBadge>
+              </Tooltip>
+              <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
+            </AutoTaskTooltipPreview>
+          </AutoTaskCard>
+        </AutoTaskGrid>
+        <AutoTaskExamples>
+          <AutoTaskExamplesTitle>Task list examples</AutoTaskExamplesTitle>
+          <AutoTaskPreviewGrid>
+            <AutomatedTaskListPreview completed={false} />
+            <AutomatedTaskListPreview completed />
+            <AutomatedTaskPlanPreview />
+          </AutoTaskPreviewGrid>
+        </AutoTaskExamples>
+      </Preview>
+    </Section>
   );
 }
 
@@ -1001,14 +1194,15 @@ export default function ComponentShowcaseLab() {
                   <SectionTitle>Table tags</SectionTitle>
                   <SectionDescription>
                     Shows type, risk, and status indicators for change requests,
-                    playbooks, and configuration, and event tags for the audit
-                    log.
+                    playbooks, and configuration, policy version tags, and event
+                    tags for the audit log.
                   </SectionDescription>
                   <Source>
                     Built with <Code>ChangeTypeLabel</Code>, <Code>RiskPill</Code>,
                     {" "}
                     <Code>PlaybookStatusTag</Code>,{" "}
-                    <Code>ConfigurationStatusLabel</Code>, and{" "}
+                    <Code>ConfigurationStatusLabel</Code>,{" "}
+                    <Code>ChangeManagementWorkspace</Code>, and{" "}
                     <Code>AuditLog</Code>
                   </Source>
                 </SectionCopy>
@@ -1070,6 +1264,21 @@ export default function ComponentShowcaseLab() {
                       </IndicatorItem>
                       <IndicatorItem role="listitem">
                         <ConfigurationStatusLabel status="action-needed" />
+                      </IndicatorItem>
+                    </IndicatorList>
+                  </div>
+                  <div>
+                    <IndicatorGroupTitle>Policy version</IndicatorGroupTitle>
+                    <IndicatorList role="list" aria-label="Policy version tags">
+                      <IndicatorItem role="listitem">
+                        <Tag hue="green">
+                          <span>Active</span>
+                        </Tag>
+                      </IndicatorItem>
+                      <IndicatorItem role="listitem">
+                        <Tag>
+                          <span>Default</span>
+                        </Tag>
                       </IndicatorItem>
                     </IndicatorList>
                   </div>
@@ -1187,12 +1396,9 @@ export default function ComponentShowcaseLab() {
                 ))}
               </Controls>
               <Preview>
-                <ApprovalRequestsWidget
+                <ApprovalRequestsPreview
                   layout={approvalLayout}
                   onLayoutChange={setApprovalLayout}
-                  subject={DEFAULT_APPROVAL_DRAFT.subject}
-                  description={DEFAULT_APPROVAL_DRAFT.description}
-                  onViewAll={() => undefined}
                 />
               </Preview>
             </Section>
@@ -1341,134 +1547,28 @@ export default function ComponentShowcaseLab() {
                 )}
               </Controls>
               <Preview>
-                <TasksWidget
-                  tasks={[]}
-                  phase="Implementation"
-                  state={taskState}
-                  maxVisible={3}
-                  onStateChange={setTaskState}
-                  onViewAll={() => undefined}
-                />
+                <TasksPreview state={taskState} onStateChange={setTaskState} />
               </Preview>
             </Section>
 
-            <Section id="automated-task-icon">
+            <AutomatedTaskIconSection />
+
+            <Section id="risk-assessment-models">
               <SectionHeader>
                 <SectionCopy>
-                  <SectionTitle>Automated task icon</SectionTitle>
+                  <SectionTitle>Risk assessment models</SectionTitle>
                   <SectionDescription>
-                    Shows ways to mark automated tasks. Each icon uses the same
-                    hover and focus states as the task completion control. The
-                    plain circle provides a reference.
+                    Compare matrix-based, rule-based, and manual approaches to
+                    assigning risk.
                   </SectionDescription>
                   <Source>
-                    Built with <Code>AutomatedTaskCompletionControl</Code>,{" "}
-                    <Code>DRAFT_TASK_PHASES</Code>,{" "}
-                    <Code>@zendeskgarden/svg-icons</Code>, and{" "}
-                    <Code>@zendesk-ui/assets</Code>
+                    Built with <Code>RiskAssessmentModels</Code>,{" "}
+                    <Code>Table</Code>, <Code>RiskPill</Code>, and{" "}
+                    <Code>Alert</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Preview>
-                <AutoTaskGrid>
-                  <AutoTaskCard>
-                    <AutoTaskName>Task list</AutoTaskName>
-                    <AutoTaskDescription>
-                      Places a sparkle inside the circle to mark an automated
-                      task.
-                    </AutoTaskDescription>
-                    <AutoTaskStates>
-                      <AutoTaskState>
-                        <IconButton
-                          isBasic
-                          size="small"
-                          aria-label="Reference task completion control"
-                        >
-                          <AutoSlot aria-hidden="true">
-                            <CircleStrokeIcon />
-                          </AutoSlot>
-                        </IconButton>
-                        <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
-                      </AutoTaskState>
-                      <AutoTaskState>
-                        <AutomatedTaskCompletionControl completed={false} />
-                        <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
-                      </AutoTaskState>
-                      <AutoTaskState>
-                        <ForcedIconButtonHover>
-                          <AutomatedTaskCompletionControl completed={false} />
-                        </ForcedIconButtonHover>
-                        <AutoTaskStateLabel>Hover</AutoTaskStateLabel>
-                      </AutoTaskState>
-                      <AutoTaskState>
-                        <AutomatedTaskCompletionControl completed />
-                        <AutoTaskStateLabel>Completed</AutoTaskStateLabel>
-                      </AutoTaskState>
-                    </AutoTaskStates>
-                    <AutoTaskTooltipPreview>
-                      <AutomatedTaskCompletionControl
-                        completed
-                        isTooltipVisible
-                      />
-                      <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
-                    </AutoTaskTooltipPreview>
-                  </AutoTaskCard>
-
-                  <AutoTaskCard>
-                    <AutoTaskName>Task plan</AutoTaskName>
-                    <AutoTaskDescription>
-                      Keeps the step number inside the badge and adds a sparkle
-                      in the corner to mark the task as automated.
-                    </AutoTaskDescription>
-                    <AutoTaskStates>
-                      <AutoTaskState>
-                        <NumberBadge aria-hidden="true">1</NumberBadge>
-                        <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
-                      </AutoTaskState>
-                      <AutoTaskState>
-                        <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
-                          <NumberBadgeRange role="img" tabIndex={0}>
-                            {AUTOMATED_TASK_NUMBERS.map((number) => (
-                              <NumberBadge key={number}>
-                                {number}
-                                <NumberBadgeCornerSparkle aria-hidden="true">
-                                  <SparkleIcon />
-                                </NumberBadgeCornerSparkle>
-                              </NumberBadge>
-                            ))}
-                          </NumberBadgeRange>
-                        </Tooltip>
-                        <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
-                      </AutoTaskState>
-                    </AutoTaskStates>
-                    <AutoTaskTooltipPreview>
-                      <Tooltip
-                        content={AUTOMATED_TASK_TOOLTIP}
-                        isLabel
-                        isVisible
-                      >
-                        <NumberBadge role="img" tabIndex={0}>
-                          1
-                          <NumberBadgeCornerSparkle aria-hidden="true">
-                            <SparkleIcon />
-                          </NumberBadgeCornerSparkle>
-                        </NumberBadge>
-                      </Tooltip>
-                      <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
-                    </AutoTaskTooltipPreview>
-                  </AutoTaskCard>
-                </AutoTaskGrid>
-                <AutoTaskExamples>
-                  <AutoTaskExamplesTitle>
-                    Task list examples
-                  </AutoTaskExamplesTitle>
-                  <AutoTaskPreviewGrid>
-                    <AutomatedTaskListPreview completed={false} />
-                    <AutomatedTaskListPreview completed />
-                    <AutomatedTaskPlanPreview />
-                  </AutoTaskPreviewGrid>
-                </AutoTaskExamples>
-              </Preview>
+              <RiskAssessmentModels showControls />
             </Section>
 
             <Section id="policy-processing">

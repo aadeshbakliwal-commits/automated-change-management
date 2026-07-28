@@ -154,6 +154,10 @@ const ContentRow = styled.div`
   min-height: 0;
 `;
 
+const RequiredIndicator = styled.span`
+  margin-left: 4px;
+`;
+
 const MainArea = styled.div`
   display: flex;
   flex-direction: column;
@@ -889,6 +893,27 @@ function TicketViewBody({
     setIsApprovalsPanelOpen(true);
   };
 
+  const handleOpenLinkedPanel = () => {
+    setIsChangeManagementOpen(false);
+    setIsTasksPanelOpen(false);
+    setIsApprovalsPanelOpen(false);
+    setIsCommentsPanelOpen(false);
+    setIsLinkedPanelOpen(true);
+  };
+
+  // The card actions ("View all" / "Hide all") open their panel, or close it
+  // again when it's the one already showing.
+  const handleToggleTasksPanel = () =>
+    isTasksPanelOpen ? setIsTasksPanelOpen(false) : handleOpenTasksPanel();
+
+  const handleToggleApprovalsPanel = () =>
+    isApprovalsPanelOpen
+      ? setIsApprovalsPanelOpen(false)
+      : handleOpenApprovalsPanel();
+
+  const handleToggleLinkedPanel = () =>
+    isLinkedPanelOpen ? setIsLinkedPanelOpen(false) : handleOpenLinkedPanel();
+
   // Risk lives in the Change Management dock — open it and jump into edit mode.
   const handleOpenRisk = () => {
     setIsTasksPanelOpen(false);
@@ -976,7 +1001,7 @@ function TicketViewBody({
                     ),
                   );
                 }}
-                onOpenTasksPanel={handleOpenTasksPanel}
+                onOpenTasksPanel={handleToggleTasksPanel}
                 onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
                 onSelectApproval={(approvalId) => {
                   if (currentStatus === "Approvals") {
@@ -1011,16 +1036,13 @@ function TicketViewBody({
                   setApprovalFromComments(true);
                   setIsApprovalsPanelOpen(true);
                 }}
-                onOpenApprovals={handleOpenApprovalsPanel}
+                onOpenApprovals={handleToggleApprovalsPanel}
                 onOpenRisk={handleOpenRisk}
                 onOpenSchedule={handleOpenSchedule}
-                onOpenLinkedResources={() => {
-                  setIsChangeManagementOpen(false);
-                  setIsTasksPanelOpen(false);
-                  setIsApprovalsPanelOpen(false);
-                  setIsCommentsPanelOpen(false);
-                  setIsLinkedPanelOpen(true);
-                }}
+                onOpenLinkedResources={handleToggleLinkedPanel}
+                isTasksPanelOpen={isTasksPanelOpen}
+                isApprovalsPanelOpen={isApprovalsPanelOpen}
+                isLinkedPanelOpen={isLinkedPanelOpen}
                 onStageSelect={(stage) => {
                   if (
                     stage === "Approvals" &&
@@ -1189,10 +1211,17 @@ function TicketViewBody({
               Canceling stops all remaining work on this change.
             </MD>
             <Field>
-              <Field.Label>Reason for canceling</Field.Label>
+              <Field.Label>
+                Reason for canceling
+                <RequiredIndicator aria-hidden="true">
+                  * (required)
+                </RequiredIndicator>
+              </Field.Label>
               <Textarea
                 value={cancelReasonInput}
                 rows={4}
+                required
+                aria-required="true"
                 validation={cancelReasonError ? "error" : undefined}
                 onChange={(e) => {
                   setCancelReasonInput(e.target.value);
@@ -1210,7 +1239,7 @@ function TicketViewBody({
             style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
           >
             <Button isBasic onClick={() => setShowCancelModal(false)}>
-              Keep change request
+              Cancel
             </Button>
             <Button isPrimary isDanger onClick={handleConfirmCancel}>
               Cancel change request
@@ -1227,14 +1256,20 @@ function TicketViewBody({
           </ModalHeader>
           <ModalBody>
             <MD style={{ marginBottom: 16 }}>
-              Rolling back reverts this change to its last stable state.
-              Complete all rollback tasks before submitting to cancel.
+              Revert this change to its last stable state and reopen its tasks.
             </MD>
             <Field>
-              <Field.Label>Reason for rolling back</Field.Label>
+              <Field.Label>
+                Reason for rolling back
+                <RequiredIndicator aria-hidden="true">
+                  * (required)
+                </RequiredIndicator>
+              </Field.Label>
               <Textarea
                 value={rollbackReasonInput}
                 rows={4}
+                required
+                aria-required="true"
                 validation={rollbackReasonError ? "error" : undefined}
                 onChange={(e) => {
                   setRollbackReasonInput(e.target.value);
@@ -1252,10 +1287,10 @@ function TicketViewBody({
             style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}
           >
             <Button isBasic onClick={() => setShowRollbackModal(false)}>
-              Don't roll back
+              Cancel
             </Button>
             <Button isPrimary isDanger onClick={handleConfirmRollback}>
-              Roll back change
+              Roll back
             </Button>
           </ModalFooter>
         </Modal>

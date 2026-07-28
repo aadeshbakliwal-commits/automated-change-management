@@ -144,25 +144,63 @@ export default function StateTransitionControls({
         );
       case "Implementation":
         return (
-          <>
-            <Button isDanger onClick={() => onTransition?.("rollback")}>
-              Initiate rollback
-            </Button>
+          <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("review")}>
               Submit to review
             </Button>
-          </>
+            <Menu
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPrimary
+                  isPill={false}
+                  aria-label="More actions"
+                >
+                  <ChevronDownIcon />
+                </IconButton>
+              )}
+              placement="top-end"
+              zIndex={10000}
+            >
+              <Item
+                value="rollback"
+                type="danger"
+                onClick={() => onTransition?.("rollback")}
+              >
+                Start rollback
+              </Item>
+            </Menu>
+          </SplitButton>
         );
       case "Review":
         return (
-          <>
-            <Button isDanger onClick={() => onTransition?.("rollback")}>
-              Initiate rollback
-            </Button>
+          <SplitButton isPill={false}>
             <Button isPrimary onClick={() => onTransition?.("complete")}>
-              Submit to close
+              Submit to closed
             </Button>
-          </>
+            <Menu
+              button={(props) => (
+                <IconButton
+                  {...props}
+                  isPrimary
+                  isPill={false}
+                  aria-label="More actions"
+                >
+                  <ChevronDownIcon />
+                </IconButton>
+              )}
+              placement="top-end"
+              zIndex={10000}
+            >
+              <Item
+                value="rollback"
+                type="danger"
+                onClick={() => onTransition?.("rollback")}
+              >
+                Start rollback
+              </Item>
+            </Menu>
+          </SplitButton>
         );
       case "Rollback":
         return (
