@@ -41,6 +41,7 @@ import PlaybookStatusTag, { type PlaybookStatus } from './PlaybookStatusTag';
 import { usePlaybookDraft, resetPlaybookDraft } from './playbookDraftStore';
 import { getAdminBasePath } from './adminRoutes';
 import { useVisionMode } from '../VisionModeContext';
+import TabCount, { TabLabel } from './TabCount';
 
 // Playbook creation copy. v8 keeps the shipped wording; Vision carries the
 // content-design pass. Both sets stay side by side so the versions can be
@@ -75,7 +76,7 @@ const PLAYBOOK_CREATION_COPY = {
     step1: 'Describe the change',
     step2: 'Admin copilot drafts the playbook',
     step3: 'Review and publish',
-    promoAction: 'Create with copilot',
+    promoAction: 'Create with admin copilot',
     chooserDescription: 'Select how to create this playbook.',
     aiCardTitle: 'Admin copilot',
     aiCardDescription:
@@ -698,11 +699,6 @@ const TabsRow = styled.div`
   }
 `;
 
-const TabLabel = styled.span`
-  display: inline-flex;
-  align-items: center;
-`;
-
 // Centered empty state shown in the table body when no playbooks match the
 // current search/tab. Icon chip + title + description, with an optional
 // "Clear search" affordance when a query is active.
@@ -748,25 +744,6 @@ const EmptyStateCell = styled(Table.Cell)`
     padding: 0;
   }
 `;
-
-const CountTag = styled(Tag)<{ $active: boolean }>`
-  && {
-    margin-left: 8px;
-    background-color: ${(p) =>
-      p.$active
-        ? getColor({ theme: p.theme, variable: 'foreground.primary' })
-        : PALETTE.grey[200]};
-    color: ${(p) => (p.$active ? PALETTE.white : PALETTE.grey[800])};
-  }
-`;
-
-function PlaybookTabCount({ count, active }: { count: number; active: boolean }) {
-  return (
-    <CountTag size="small" hue="grey" isPill $active={active}>
-      <span>{count}</span>
-    </CountTag>
-  );
-}
 
 interface Playbook {
   id: string;
@@ -1314,13 +1291,13 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             <Tab item="all">
               <TabLabel>
                 All
-                <PlaybookTabCount count={counts.all} active={selectedTab === 'all'} />
+                <TabCount count={counts.all} active={selectedTab === 'all'} />
               </TabLabel>
             </Tab>
             <Tab item="standard">
               <TabLabel>
                 Standard
-                <PlaybookTabCount
+                <TabCount
                   count={counts.standard}
                   active={selectedTab === 'standard'}
                 />
@@ -1329,13 +1306,13 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             <Tab item="normal">
               <TabLabel>
                 Normal
-                <PlaybookTabCount count={counts.normal} active={selectedTab === 'normal'} />
+                <TabCount count={counts.normal} active={selectedTab === 'normal'} />
               </TabLabel>
             </Tab>
             <Tab item="emergency">
               <TabLabel>
                 Emergency
-                <PlaybookTabCount
+                <TabCount
                   count={counts.emergency}
                   active={selectedTab === 'emergency'}
                 />

@@ -10,7 +10,6 @@ import {
   SM,
   PALETTE,
   Button,
-  IconButton,
   Anchor,
   Breadcrumb,
   Tag,
@@ -36,6 +35,10 @@ import {
   RequestFormFieldCards,
   type RequestFormField,
 } from "./RequestFormFieldVariations";
+import SectionCopilotAction, {
+  copilotGlowSurface,
+  handleCopilotGlowMouseMove,
+} from "./SectionCopilotAction";
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
@@ -271,86 +274,6 @@ const SectionDesc = styled(MD)`
   margin: 0;
 `;
 
-const copilotGlowSurface = css`
-  && {
-    --glow-x: 50%;
-    --glow-y: 50%;
-    position: relative;
-    overflow: hidden;
-    border: 0;
-    border-radius: ${DEFAULT_THEME.borderRadii.full};
-    background: rgba(100, 104, 100, 0.08);
-    box-shadow: none;
-    color: ${PALETTE.grey[900]};
-    transition: background 600ms ease-out;
-  }
-
-  &&::before {
-    position: absolute;
-    left: var(--glow-x);
-    top: var(--glow-y);
-    width: ${DEFAULT_THEME.space.base * 30}px;
-    height: ${DEFAULT_THEME.space.base * 30}px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      rgba(141, 89, 177, 0.4) 0%,
-      rgba(141, 89, 177, 0.16) 100%
-    );
-    content: "";
-    opacity: 0;
-    pointer-events: none;
-    filter: blur(${DEFAULT_THEME.space.base * 4}px);
-    transform: translate(-50%, -50%);
-    transition: opacity 600ms ease-out;
-  }
-
-  &&:hover {
-    background: rgba(100, 104, 100, 0.08);
-    box-shadow: none;
-  }
-
-  &&:hover::before {
-    opacity: 0.5;
-    transition: opacity 300ms ease-in;
-  }
-
-  &&:active {
-    background: rgba(141, 89, 177, 0.24);
-  }
-
-  &&:active::before {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(4);
-    transition:
-      transform 600ms ease-out,
-      opacity 600ms ease-out;
-  }
-`;
-
-const SectionCopilotButton = styled(IconButton)<{ $isCompact?: boolean }>`
-  ${copilotGlowSurface}
-
-  && {
-    width: ${({ $isCompact }) =>
-      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
-    min-width: ${({ $isCompact }) =>
-      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
-    height: ${({ $isCompact }) =>
-      $isCompact ? DEFAULT_THEME.space.lg : DEFAULT_THEME.space.xl};
-    padding: 0;
-  }
-
-  && svg {
-    position: relative;
-    z-index: 1;
-    width: ${({ $isCompact }) =>
-      $isCompact ? DEFAULT_THEME.iconSizes.md : DEFAULT_THEME.space.md};
-    height: ${({ $isCompact }) =>
-      $isCompact ? DEFAULT_THEME.iconSizes.md : DEFAULT_THEME.space.md};
-  }
-`;
-
 const CopilotPillButton = styled(Button)`
   ${copilotGlowSurface}
 
@@ -379,46 +302,6 @@ const CopilotPillButton = styled(Button)`
     height: ${DEFAULT_THEME.iconSizes.md};
   }
 `;
-
-function handleCopilotGlowMouseMove(event: MouseEvent<HTMLButtonElement>) {
-  const rect = event.currentTarget.getBoundingClientRect();
-  event.currentTarget.style.setProperty(
-    "--glow-x",
-    `${event.clientX - rect.left}px`,
-  );
-  event.currentTarget.style.setProperty(
-    "--glow-y",
-    `${event.clientY - rect.top}px`,
-  );
-}
-
-function SectionCopilotAction({
-  label,
-  disabled,
-  onClick,
-  isCompact = false,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  isCompact?: boolean;
-}) {
-  return (
-    <Tooltip content={label} isLabel>
-      <SectionCopilotButton
-        isBasic
-        size="small"
-        $isCompact={isCompact}
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-        onMouseMove={handleCopilotGlowMouseMove}
-      >
-        <SparkleIcon aria-hidden="true" />
-      </SectionCopilotButton>
-    </Tooltip>
-  );
-}
 
 const CardTitle = styled(MD)`
   font-weight: 700;
@@ -681,8 +564,8 @@ const templateData = {
   policyUrl: "#",
   // What the requester sees after picking this template.
   requestForm: [
-    { name: "Title", value: "", type: "Textbox" },
-    { name: "Description", value: "", type: "Text area" },
+    { name: "Title", value: "", type: "Textbox", isRequired: true },
+    { name: "Description", value: "", type: "Text area", isRequired: true },
     { name: "Business justification", value: "", type: "Text area" },
     { name: "Requester", value: "Auto from logged-in user", type: "Textbox" },
     {
@@ -700,6 +583,7 @@ const templateData = {
       value:
         "Production service(s), PagerDuty, Status page, Argo CD / deploy pipeline",
       type: "Multi-select",
+      isRequired: true,
     },
     { name: "Severity", value: "High", type: "Dropdown" },
     { name: "Hotfix artifact", value: "", type: "URL" },
@@ -1098,7 +982,15 @@ function ChangeManagementTemplateDetailContent({
               />
             )}
           </SectionHeader>
-          <RequestFormFieldCards fields={templateData.requestForm} />
+          <RequestFormFieldCards
+            fields={templateData.requestForm}
+            isEditable={!!copilotMessageHandler}
+            onEditField={(field) =>
+              handleSectionCopilot(
+                `Edit the "${field.name}" field on the request form for the ${displayName} playbook`,
+              )
+            }
+          />
 
           {/* Approvals */}
           <SectionHeader>

@@ -6,7 +6,9 @@ import { addMinutes } from "./DateTimeField";
 const Label = Field.Label;
 const Hint = Field.Hint;
 
-type Unit = "minutes" | "hours" | "days";
+export type DurationUnit = "minutes" | "hours" | "days";
+
+type Unit = DurationUnit;
 
 const UNIT_MINUTES: Record<Unit, number> = {
   minutes: 1,
@@ -40,15 +42,20 @@ export default function DurationField({
   onChange,
   label = "Lead time",
   hint,
+  // Callers that already know the duration, such as a playbook's own lead time,
+  // can open the field on it instead of the sensible 2h default.
+  defaultAmount = "2",
+  defaultUnit = "hours",
 }: {
   start: string;
   onChange: (nextEnd: string) => void;
   label?: string;
   hint?: string;
+  defaultAmount?: string;
+  defaultUnit?: Unit;
 }) {
-  // Prefilled with a sensible 2h default; the requester can change it.
-  const [amount, setAmount] = useState("2");
-  const [unit, setUnit] = useState<Unit>("hours");
+  const [amount, setAmount] = useState(defaultAmount);
+  const [unit, setUnit] = useState<Unit>(defaultUnit);
 
   const apply = (nextAmount: string, nextUnit: Unit) => {
     const n = Number(nextAmount);
