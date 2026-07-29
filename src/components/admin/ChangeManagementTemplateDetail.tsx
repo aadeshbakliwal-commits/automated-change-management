@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import styled, { css } from "styled-components";
 import {
@@ -39,6 +39,11 @@ import SectionCopilotAction, {
   copilotGlowSurface,
   handleCopilotGlowMouseMove,
 } from "./SectionCopilotAction";
+import CopilotTargetable from "./CopilotTargetable";
+import {
+  applyFieldEdits,
+  useRequestFormEdits,
+} from "./requestFormEditStore";
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
@@ -666,6 +671,12 @@ function ChangeManagementTemplateDetailContent({
   const isVisionMode = useVisionMode();
   const navigate = useNavigate();
   const location = useLocation();
+  const requestFormEdits = useRequestFormEdits();
+  // Whatever the copilot has changed sits on top of the template's own fields.
+  const requestFormFields = useMemo(
+    () => applyFieldEdits(templateData.requestForm, requestFormEdits),
+    [requestFormEdits],
+  );
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
@@ -963,27 +974,31 @@ function ChangeManagementTemplateDetailContent({
           </InfoStrip>
 
           {/* Request form */}
-          <SectionHeader>
-            <SectionHeaderCopy>
-              <SectionTitle>Request form</SectionTitle>
-              <SectionDesc>
-                What the requester sees after picking this template.
-              </SectionDesc>
-            </SectionHeaderCopy>
-            {isVisionMode && (
-              <SectionCopilotAction
-                label="Edit request form with admin copilot"
-                disabled={!copilotMessageHandler}
-                onClick={() =>
-                  handleSectionCopilot(
-                    `Edit the request form for the ${displayName} playbook`,
-                  )
-                }
-              />
-            )}
-          </SectionHeader>
+          <CopilotTargetable
+            target={{ id: "request-form", label: "Request form" }}
+          >
+            <SectionHeader>
+              <SectionHeaderCopy>
+                <SectionTitle>Request form</SectionTitle>
+                <SectionDesc>
+                  What the requester sees after picking this template.
+                </SectionDesc>
+              </SectionHeaderCopy>
+              {isVisionMode && (
+                <SectionCopilotAction
+                  label="Edit request form with admin copilot"
+                  disabled={!copilotMessageHandler}
+                  onClick={() =>
+                    handleSectionCopilot(
+                      `Edit the request form for the ${displayName} playbook`,
+                    )
+                  }
+                />
+              )}
+            </SectionHeader>
+          </CopilotTargetable>
           <RequestFormFieldCards
-            fields={templateData.requestForm}
+            fields={requestFormFields}
             isEditable={!!copilotMessageHandler}
             onEditField={(field) =>
               handleSectionCopilot(
@@ -993,23 +1008,29 @@ function ChangeManagementTemplateDetailContent({
           />
 
           {/* Approvals */}
-          <SectionHeader>
-            <SectionHeaderCopy>
-              <SectionTitle>Approvals</SectionTitle>
-              <SectionDesc>Who must approve before implementation.</SectionDesc>
-            </SectionHeaderCopy>
-            {isVisionMode && (
-              <SectionCopilotAction
-                label="Edit approvals with admin copilot"
-                disabled={!copilotMessageHandler}
-                onClick={() =>
-                  handleSectionCopilot(
-                    `Edit approvals for the ${displayName} playbook`,
-                  )
-                }
-              />
-            )}
-          </SectionHeader>
+          <CopilotTargetable
+            target={{ id: "approvals", label: "Approvals" }}
+          >
+            <SectionHeader>
+              <SectionHeaderCopy>
+                <SectionTitle>Approvals</SectionTitle>
+                <SectionDesc>
+                  Who must approve before implementation.
+                </SectionDesc>
+              </SectionHeaderCopy>
+              {isVisionMode && (
+                <SectionCopilotAction
+                  label="Edit approvals with admin copilot"
+                  disabled={!copilotMessageHandler}
+                  onClick={() =>
+                    handleSectionCopilot(
+                      `Edit approvals for the ${displayName} playbook`,
+                    )
+                  }
+                />
+              )}
+            </SectionHeader>
+          </CopilotTargetable>
           {noApprovalsRequired ? (
             <Alert type="info">
               <Alert.Title>No approvals required</Alert.Title>
@@ -1071,7 +1092,14 @@ function ChangeManagementTemplateDetailContent({
               ].map((phase) => {
                 const colors = getStageTagColors(phase.statusKey);
                 return (
-                  <PostCol key={phase.label}>
+                  <CopilotTargetable
+                    key={phase.label}
+                    target={{
+                      id: `phase-${phase.label}`,
+                      label: `${phase.label} phase`,
+                    }}
+                  >
+                    <PostCol>
                     <PostColHeader>
                       <PhaseBadge $bg={colors.background} $fg={colors.color}>
                         {phase.label}
@@ -1111,7 +1139,8 @@ function ChangeManagementTemplateDetailContent({
                         </TaskBody>
                       </NumberedItem>
                     ))}
-                  </PostCol>
+                    </PostCol>
+                  </CopilotTargetable>
                 );
               })}
             </PostActionsGrid>

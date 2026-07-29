@@ -23,6 +23,7 @@ import EyeIcon from "@zendeskgarden/svg-icons/src/16/eye-stroke.svg?react";
 import CloseIcon from "@zendeskgarden/svg-icons/src/16/x-stroke.svg?react";
 import { useVisionMode } from "../VisionModeContext";
 import { FieldGlyph } from "./FieldGlyph";
+import { copilotLabelProps } from "./CopilotTargetable";
 import SectionCopilotAction from "./SectionCopilotAction";
 import TabCount, { TabLabel } from "./TabCount";
 import {
@@ -120,6 +121,9 @@ const PreviewWell = styled(Well)`
     padding: 0;
     overflow: hidden;
     background: ${PALETTE.white};
+    /* The copilot panel narrows this well without narrowing the window, so the
+       card grid inside has to answer to the well's width, not the viewport's. */
+    container-type: inline-size;
   }
 `;
 
@@ -135,11 +139,13 @@ const CardGrid = styled.ul`
   padding: ${DEFAULT_THEME.space.md};
   list-style: none;
 
-  @media (max-width: 920px) {
+  /* Three cards stop being readable under roughly 200px each, which is where
+     a laptop lands once the copilot panel is open. */
+  @container (max-width: 700px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @media (max-width: 620px) {
+  @container (max-width: 420px) {
     grid-template-columns: minmax(0, 1fr);
   }
 `;
@@ -182,6 +188,19 @@ const FieldCard = styled.li<{
           grid-template-rows: auto 1fr;
           column-gap: ${DEFAULT_THEME.space.lg};
           padding-bottom: ${BODY_INSET};
+
+          /* Side by side, the setup and the preview each get too little room to
+             read, so once the tile is this narrow they stack and a rule keeps
+             the two halves apart. */
+          @container (max-width: 700px) {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+              "heading close"
+              "setup   setup"
+              "preview preview";
+            grid-template-rows: auto auto auto;
+            row-gap: ${DEFAULT_THEME.space.sm};
+          }
         `
       : css`
           display: flex;
@@ -372,6 +391,8 @@ const StepBody = styled.div<{ $isLast: boolean }>`
   padding: 0 ${DEFAULT_THEME.space.base * 5}px
     ${DEFAULT_THEME.space.base * 6}px ${DEFAULT_THEME.space.base * 6}px;
   border-left: ${(p) => (p.$isLast ? "0" : `1px solid ${PALETTE.grey[300]}`)};
+  /* The stepper indents each step, so its grid is narrower again. */
+  container-type: inline-size;
 `;
 
 const StepCount = styled.span`
@@ -412,6 +433,13 @@ function FieldCardTile({
       ? "Selected"
       : "Prefilled";
   const requirement = getRequirement(field);
+  // Spread rather than wrapped, because the tooltip below clones the tile too.
+  // The id follows the original name so a rename does not detach the field
+  // from the edits already made to it.
+  const copilotTargetProps = copilotLabelProps({
+    id: `field-${field.originalName ?? field.name}`,
+    label: `${field.name} field`,
+  });
 
   // The body outlives the closing transition so the collapse is visible, and it
   // mounts shut before it opens so there are two heights to travel between.
@@ -451,6 +479,7 @@ function FieldCardTile({
 
   const tile = (
     <FieldCard
+      {...copilotTargetProps}
       $isGrouped={isGrouped}
       $isSpanning={isBodyMounted}
       $isOpen={isBodyOpen}

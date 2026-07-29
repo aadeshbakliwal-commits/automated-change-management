@@ -1,4 +1,4 @@
-import React, { type ReactNode, useState } from 'react';
+import React, { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import {
@@ -12,6 +12,12 @@ import {
 import { PALETTE } from '@zendesk-ui/react-components';
 import AdminCopilotPanel from './AdminCopilotPanel';
 import { getAdminBasePath } from './adminRoutes';
+import {
+  CopilotTargetProvider,
+  type CopilotTarget,
+} from './CopilotTargetContext';
+import { CopilotTargetStyles } from './CopilotTargetable';
+import CopilotPickerOverlay from './CopilotPickerOverlay';
 
 // Import icons from @zendesk-ui/assets for navigation (20px)
 import HomeIcon from '@zendesk-ui/assets/icons/20px/home-fill.svg?react';
@@ -136,6 +142,34 @@ export default function AdminNav({
   const [copilotMessageHandler, setCopilotMessageHandler] = useState<CopilotMessageHandler | null>(null);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [pendingPrefill, setPendingPrefill] = useState<string | null>(null);
+  // The copilot input and the page it points at are separate branches below,
+  // so the picker state sits here and reaches the targets through context.
+  const [isPickingTarget, setIsPickingTarget] = useState(false);
+  const [selectedTarget, setSelectedTarget] = useState<CopilotTarget | null>(null);
+
+  // Picking swallows clicks across the page, so Escape has to let go of it.
+  useEffect(() => {
+    if (!isPickingTarget) return;
+
+    const cancelOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsPickingTarget(false);
+    };
+
+    window.addEventListener('keydown', cancelOnEscape);
+    return () => window.removeEventListener('keydown', cancelOnEscape);
+  }, [isPickingTarget]);
+
+  const copilotTargetValue = useMemo(
+    () => ({
+      isPicking: isPickingTarget,
+      selectedTarget,
+      pickTarget: (target: CopilotTarget) => {
+        setSelectedTarget(target);
+        setIsPickingTarget(false);
+      },
+    }),
+    [isPickingTarget, selectedTarget],
+  );
 
   // Create handler that's always available
   const messageHandlerWithOpen: CopilotMessageHandler = {
@@ -498,13 +532,23 @@ export default function AdminNav({
       )}
 
         {/* Main Content Area with Copilot */}
-        <MainWithCopilotContainer>
-          <StyledMain $copilotOpen={isCopilotOpen}>
-            {React.cloneElement(children as React.ReactElement, {
-              selectedSubnavItem,
-              copilotMessageHandler: customerMode ? null : messageHandlerWithOpen
-            })}
-          </StyledMain>
+        <MainWithCopilotContainer
+          data-copilot-picking={isPickingTarget || undefined}
+        >
+          <CopilotTargetProvider value={copilotTargetValue}>
+            <CopilotTargetStyles />
+            <CopilotPickerOverlay
+              isPicking={isPickingTarget}
+              selectedTarget={selectedTarget}
+              onPick={copilotTargetValue.pickTarget}
+            />
+            <StyledMain $copilotOpen={isCopilotOpen}>
+              {React.cloneElement(children as React.ReactElement, {
+                selectedSubnavItem,
+                copilotMessageHandler: customerMode ? null : messageHandlerWithOpen
+              })}
+            </StyledMain>
+          </CopilotTargetProvider>
 
           {/* Admin Copilot Panel */}
           {!customerMode && isCopilotOpen && (
@@ -513,12 +557,18 @@ export default function AdminNav({
                 setIsCopilotOpen(false);
                 setCopilotMessageHandler(null);
                 setPendingPrefill(null);
+                setIsPickingTarget(false);
+                setSelectedTarget(null);
               }}
               onRegisterHandler={setCopilotMessageHandler}
               pendingMessage={pendingMessage}
               pendingPrefill={pendingPrefill}
               onMessageSent={() => setPendingMessage(null)}
               onPrefillApplied={() => setPendingPrefill(null)}
+              isPickingTarget={isPickingTarget}
+              onTogglePickTarget={() => setIsPickingTarget(picking => !picking)}
+              selectedTarget={selectedTarget}
+              onClearTarget={() => setSelectedTarget(null)}
             />
           )}
         </MainWithCopilotContainer>

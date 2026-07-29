@@ -1,12 +1,24 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 import { PALETTE } from '@zendeskgarden/react-theming';
 import { XL, MD, SM } from '@zendeskgarden/react-typography';
 import HistoryIcon from '@zendeskgarden/svg-icons/src/16/history-stroke.svg?react';
 import EditIcon from '@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react';
 import XIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
 import ArrowIcon from '@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react';
+import CursorArrowIcon from '../../icons/central-icon-system/cursor-1-arrow-stroke.svg?react';
+import { Tag } from '@zendesk-ui/react-components';
+import { copilotGlowSurface } from './SectionCopilotAction';
+import type { CopilotTarget } from './CopilotTargetContext';
+import {
+  describeCopilotEdit,
+  describeEditableActions,
+  editToPatch,
+  fieldNameFromTarget,
+} from './copilotEdits';
+import { proposeEdit } from './copilotEditModel';
+import { editField } from './requestFormEditStore';
 import CopilotUserMessage from './CopilotUserMessage';
 import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
@@ -251,10 +263,10 @@ const InputWrapper = styled.div`
   border-radius: 99px;
 `;
 
-const StyledInput = styled.input`
+const StyledInput = styled.input<{ $hasPicker?: boolean }>`
   width: 100%;
   min-height: 48px;
-  padding: 10px 56px 10px 20px;
+  padding: 10px 56px 10px ${props => (props.$hasPicker ? '52px' : '20px')};
   border: 2px solid ${PALETTE.purple[600]};
   border-radius: 99px;
   font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -283,6 +295,13 @@ interface PreviewCard {
   }>;
 }
 
+/** What the panel needs in order to render one assistant turn. */
+interface CopilotResponse {
+  text: string;
+  previewCard?: PreviewCard;
+  navigateToPlaybookId?: string;
+}
+
 interface Message {
   id: string;
   type: 'user' | 'assistant';
@@ -306,6 +325,61 @@ const ViewPlaybookLink = styled.span`
   &:hover {
     text-decoration: underline;
   }
+`;
+
+/**
+ * Starts the pick-a-part mode. Sits opposite the send button so the input reads
+ * as "point at something, then ask about it".
+ */
+const PickButton = styled.button<{ $isActive: boolean }>`
+  ${copilotGlowSurface}
+
+  && {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    color: ${PALETTE.grey[700]};
+  }
+
+  && svg {
+    position: relative;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Held-down state: the button stays lit for as long as the page is armed for
+     a pick, so it reads as a mode rather than a one-shot press. */
+  ${props =>
+    props.$isActive &&
+    css`
+      && {
+        background: ${PALETTE.purple[700]};
+        color: ${PALETTE.white};
+      }
+
+      &&:hover {
+        background: ${PALETTE.purple[800]};
+      }
+
+      &&::before {
+        opacity: 0;
+      }
+    `}
+`;
+
+/** Names the attached part above the input, with an X to detach it. */
+const TargetChipRow = styled.div`
+  display: flex;
+  padding: 0 0 8px 4px;
 `;
 
 const SendButton = styled.button`
@@ -354,6 +428,10 @@ interface AdminCopilotPanelProps {
   pendingPrefill?: string | null;
   onMessageSent?: () => void;
   onPrefillApplied?: () => void;
+  isPickingTarget?: boolean;
+  onTogglePickTarget?: () => void;
+  selectedTarget?: CopilotTarget | null;
+  onClearTarget?: () => void;
 }
 
 export default function AdminCopilotPanel({
@@ -362,7 +440,11 @@ export default function AdminCopilotPanel({
   pendingMessage,
   pendingPrefill,
   onMessageSent,
-  onPrefillApplied
+  onPrefillApplied,
+  isPickingTarget = false,
+  onTogglePickTarget,
+  selectedTarget = null,
+  onClearTarget
 }: AdminCopilotPanelProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -394,8 +476,16 @@ export default function AdminCopilotPanel({
   const messagesRef = useRef<Message[]>([]);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
 
-  const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard; navigateToPlaybookId?: string } => {
+  const getResponseForMessage = (message: string, scope?: string | null): { text: string; previewCard?: PreviewCard; navigateToPlaybookId?: string } => {
     const lowerMessage = message.toLowerCase();
+
+    // A part of the page is attached, so every question stays inside it rather
+    // than falling through to the whole-playbook suggestions below.
+    if (scope) {
+      return {
+        text: `Working on ${scope} only — the rest of the playbook stays as it is. What should change there?`
+      };
+    }
 
     // ── Create playbook — describe-then-generate flow ─────────
     // Step 1: kick off — explain what we'll capture, invite a description
@@ -713,6 +803,34 @@ export default function AdminCopilotPanel({
     (e.currentTarget as HTMLButtonElement).style.setProperty('--glow-y', `${y}px`);
   };
 
+  /**
+   * With a field attached, the question is first read as an edit to that
+   * field. Only when it isn't one does it fall through to the scripted
+   * answers, so "make it optional" changes the form instead of describing it.
+   */
+  const tryFieldEdit = async (
+    instruction: string,
+  ): Promise<CopilotResponse | null> => {
+    const field = fieldNameFromTarget(selectedTarget);
+    if (!field) return null;
+
+    const edit = await proposeEdit({
+      instruction,
+      field,
+      // Only the attached field is in scope, so an edit can never reach a
+      // field the admin did not point at.
+      knownFields: [field],
+    });
+
+    // A field is attached either way, so the answer stays about that field
+    // rather than falling back to a whole-playbook reply.
+    if (!edit) return { text: describeEditableActions(field) };
+
+    editField(edit.field, editToPatch(edit));
+
+    return { text: describeCopilotEdit(edit) };
+  };
+
   const handleSendMessage = () => {
     if (!inputValue.trim() || isLoading) return;
 
@@ -740,8 +858,10 @@ export default function AdminCopilotPanel({
     setIsLoading(true);
 
     // Route through the scripted responses so the guided flows work from the input box too
-    setTimeout(() => {
-      const response = getResponseForMessage(messageText);
+    setTimeout(async () => {
+      const applied = await tryFieldEdit(messageText);
+      const response: CopilotResponse =
+        applied ?? getResponseForMessage(messageText, selectedTarget?.scope);
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         type: 'assistant',
@@ -785,7 +905,7 @@ export default function AdminCopilotPanel({
   };
 
   return (
-    <PanelContainer $hasMessages={messages.length > 0}>
+    <PanelContainer data-copilot-panel $hasMessages={messages.length > 0}>
       <PanelHeader>
         <div style={{ width: 32, height: 32 }} />
         <HeaderActions>
@@ -891,10 +1011,44 @@ export default function AdminCopilotPanel({
       )}
 
       <PanelFooter>
+        {selectedTarget && (
+          <TargetChipRow>
+            <Tag size="medium" hue={PALETTE.pink[300]} isPill>
+              <span>{selectedTarget.label}</span>
+              <Tag.Close
+                aria-label={`Remove ${selectedTarget.label} from the question`}
+                onClick={onClearTarget}
+              />
+            </Tag>
+          </TargetChipRow>
+        )}
         <InputWrapper>
+          {isVisionMode && (
+            <PickButton
+              type="button"
+              $isActive={isPickingTarget}
+              aria-pressed={isPickingTarget}
+              aria-label={
+                isPickingTarget
+                  ? 'Cancel picking a part of the page'
+                  : 'Pick a part of the page to ask about'
+              }
+              onClick={onTogglePickTarget}
+              onMouseMove={handlePillMouseMove}
+            >
+              <CursorArrowIcon />
+            </PickButton>
+          )}
           <StyledInput
             ref={inputRef}
-            placeholder="Ask admin copilot"
+            $hasPicker={isVisionMode}
+            placeholder={
+              selectedTarget
+                ? `Ask about ${selectedTarget.label}`
+                : isPickingTarget
+                  ? 'Pick a part of the page'
+                  : 'Ask admin copilot'
+            }
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={handleKeyPress}

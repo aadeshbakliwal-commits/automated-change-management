@@ -49,7 +49,7 @@ const FIELD_STEPS: Record<string, { step: RequestStepId; order: number }> = {
   "Change ID": { step: "auto", order: 2 },
 };
 
-type StepFieldInput = { name: string; value: string };
+type StepFieldInput = { name: string; value: string; step?: RequestStepId };
 
 /**
  * Auto-filled fields are neither required nor optional: the requester never
@@ -76,6 +76,11 @@ export function isAutoFilledValue(value: string) {
 }
 
 export function getStepIdForField(field: StepFieldInput): RequestStepId {
+  // An explicit step means the field was moved, so it outranks its name.
+  if (field.step) {
+    return field.step;
+  }
+
   const mapped = FIELD_STEPS[field.name];
 
   if (mapped) {

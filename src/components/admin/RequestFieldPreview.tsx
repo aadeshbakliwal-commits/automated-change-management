@@ -32,11 +32,20 @@ const Label = Field.Label;
  */
 const HEADING_ROW = 32;
 
-/* A rule rather than a card, so the control reads as part of the same tile. */
+/* A rule rather than a card, so the control reads as part of the same tile.
+   The tile stacks its two halves once it is too narrow to sit them side by
+   side, and the rule turns with them. */
 const PreviewSide = styled.div`
   height: 100%;
   padding-left: ${DEFAULT_THEME.space.md};
   border-left: 1px solid ${PALETTE.grey[300]};
+
+  @container (max-width: 700px) {
+    padding-top: ${DEFAULT_THEME.space.md};
+    padding-left: 0;
+    border-top: 1px solid ${PALETTE.grey[300]};
+    border-left: 0;
+  }
 `;
 
 const PreviewHeader = styled.div`
@@ -411,7 +420,7 @@ export function RequestFieldControl({ field }: { field: RequestFormField }) {
   const [isTouched, setIsTouched] = useState(false);
 
   return (
-    <PreviewSide>
+    <PreviewSide data-preview-side="">
       <PreviewHeader>
         <ColumnTitle>Preview</ColumnTitle>
       </PreviewHeader>

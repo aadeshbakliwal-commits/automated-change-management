@@ -23,6 +23,16 @@ export interface RequestFormField {
   type: RequestFieldType;
   /** Matches the fields the draft creation wizard refuses to submit without. */
   isRequired?: boolean;
+  /**
+   * Set when a field has been moved out of the step its name would place it
+   * in, which is how the copilot reorders the wizard.
+   */
+  step?: "basics" | "schedule" | "auto";
+  /**
+   * The name the template shipped with. A renamed field still has to be
+   * recognisable as the same field, so edits key off this rather than `name`.
+   */
+  originalName?: string;
 }
 
 type FieldIcon = ComponentType<SVGProps<SVGSVGElement>>;
