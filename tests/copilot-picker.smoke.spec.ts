@@ -22,7 +22,13 @@ test("names a curated part by its own label", async ({ page }) => {
   );
 
   await card.click({ position: { x: 3, y: 3 } });
-  await expect(page.getByPlaceholder("Ask about Title field")).toBeVisible();
+  const input = page.getByPlaceholder("Ask about Title field");
+  await expect(input).toBeVisible();
+
+  // The caret is already in the input, so typing can start straight away.
+  await expect(input).toBeFocused();
+  await page.keyboard.type("make it optional");
+  await expect(input).toHaveValue("make it optional");
 });
 
 test("goes granular into the text inside a curated part", async ({ page }) => {

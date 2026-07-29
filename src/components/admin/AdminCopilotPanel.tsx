@@ -777,6 +777,14 @@ export default function AdminCopilotPanel({
     }
   }, [onPrefillApplied, pendingPrefill]);
 
+  // Attaching a part of the page is the start of a question, so the caret
+  // lands in the input rather than making the admin click into it.
+  useEffect(() => {
+    if (!selectedTarget) return;
+
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [selectedTarget]);
+
   // Register handler for external components to send messages
   useEffect(() => {
     if (onRegisterHandler) {
