@@ -32,6 +32,10 @@ import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?re
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 
+// Policy state is stored per release so publishing in this version cannot
+// change what the other versions of the prototype show.
+const STORAGE_PREFIX = 'v6:';
+
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
 const Body = Modal.Body;
@@ -493,13 +497,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       return location.state.policyDocument;
     }
     // Otherwise load policy document for the current version being edited
-    const versionKey = `changeProcessPolicyDocument_${currentVersion}`;
+    const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${currentVersion}`;
     return localStorage.getItem(versionKey) || null;
   });
 
   // Check if there's an active version in localStorage
-  const hasActiveVersion = localStorage.getItem('changeProcessActiveVersion') !== null;
-  const existingActiveVersion = localStorage.getItem('changeProcessActiveVersion') || '1.0';
+  const hasActiveVersion = localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`) !== null;
+  const existingActiveVersion = localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`) || '1.0';
 
   // Calculate next version
   // For editing active version: increment minor (1.0 → 1.1)
@@ -520,7 +524,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleActivate = () => {
     // Save policy document for the NEW version being activated
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     // Navigate back to the main change policy page with the newly published version
@@ -555,7 +559,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleConfirmActivate = () => {
     // Save policy document for the new major version
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextMajorVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextMajorVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     setShowActivateModal(false);
@@ -568,7 +572,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleConfirmSave = () => {
     // Save policy document for the next version (e.g., 1.0 → 1.1)
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     setShowSaveModal(false);
@@ -617,7 +621,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       setUploadedPolicyName(policyName);
       // Store policy for the NEW version (nextVersion), not current version
       // This way when we save as version 1.1, only 1.1 has the policy, not 1.0
-      const nextVersionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const nextVersionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(nextVersionKey, policyName);
       setIsProcessingPolicy(false);
     }, 3000);

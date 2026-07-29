@@ -169,7 +169,7 @@ const SearchLabel = styled(MD)`
   margin: 0 0 8px 0;
 `;
 
-// ── "Create playbook manually" modal ──────────────────────────────────────────
+// ── "Create new playbook manually" modal ──────────────────────────────────────
 const ManualModalDescription = styled(MD)`
   color: ${PALETTE.grey[800]};
   margin: 0 0 20px 0;
@@ -550,6 +550,12 @@ export default function ChangeManagementTemplates(props: ChangeManagementTemplat
 
 function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
   const navigate = useNavigate();
+  // Keep playbook links inside the version being viewed; an unprefixed path
+  // would drop the reader onto the latest release.
+  const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+  const templatesBasePath = versionMatch
+    ? `/${versionMatch[1]}/admin/change-process/templates`
+    : '/admin/change-process/templates';
   const draft = usePlaybookDraft();
   // CHG-DB-001 is the copilot-created demo playbook: Draft until published, then Active.
   const playbooks = defaultPlaybooks.map(p =>
@@ -627,7 +633,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
   const handleCreateWithAI = () => {
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
-      copilotMessageHandler.sendMessage('Create playbook');
+      copilotMessageHandler.sendMessage('Create new playbook');
     }
   };
 
@@ -660,23 +666,23 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     handleCloseManualModal();
     // Open the newly created playbook (CHG-DB-001) in its draft state.
     resetPlaybookDraft();
-    navigate('/admin/change-process/templates/CHG-DB-001');
+    navigate(`${templatesBasePath}/CHG-DB-001`);
   };
 
   const handleMenuSelect = (value: string, playbook: Playbook) => {
     switch (value) {
       case 'view':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${templatesBasePath}/${playbook.id}`);
         break;
       case 'edit':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${templatesBasePath}/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
           copilotMessageHandler.sendMessage(`Edit the "${playbook.name}" playbook`);
         }
         break;
       case 'clone':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${templatesBasePath}/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
           copilotMessageHandler.sendMessage(`Clone the "${playbook.name}" playbook`);
@@ -744,7 +750,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         </PageTitleSection>
         <NewPlaybookSplit>
           <Button isPrimary onClick={handleCreateWithAI}>
-            Create playbook with admin copilot
+            Create playbook with AI
           </Button>
           <Menu
             button={props => (
@@ -875,7 +881,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                     <Table.Row key={playbook.id}>
                       <Table.Cell>
                         <NameCell>
-                          <Anchor onClick={() => navigate(`/admin/change-process/templates/${playbook.id}`)}>
+                          <Anchor onClick={() => navigate(`${templatesBasePath}/${playbook.id}`)}>
                             <MD>{playbook.name}</MD>
                           </Anchor>
                         </NameCell>
@@ -929,7 +935,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
 
       {showManualModal && (
         <Modal onClose={handleCloseManualModal}>
-          <Modal.Header>Create playbook manually</Modal.Header>
+          <Modal.Header>Create new playbook manually</Modal.Header>
           <Modal.Body>
             <ManualModalDescription>
               Download the playbook template, fill in your change details, then upload it to create the playbook.

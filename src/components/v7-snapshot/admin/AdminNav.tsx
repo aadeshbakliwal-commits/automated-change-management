@@ -27,7 +27,7 @@ import GearIcon from '@zendesk-ui/assets/icons/20px/gear-fill.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
 import DatabaseIcon from '@zendesk-ui/assets/icons/20px/database-fill.svg?react';
 import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
-import ChangeManagementIcon from '../../../icons/change-management-fill.svg?react';
+import ChangeManagementIcon from '../icons/change-management-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
 

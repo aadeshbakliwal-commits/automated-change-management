@@ -9,6 +9,7 @@
     "build:customer": "vite build --mode customer",
     "audit:customer": "node scripts/audit-customer-build.mjs",
     "check:customer": "npm run build:customer && npm run audit:customer",
+    "check:versions": "node scripts/check-version-scope.mjs",
     "sync:customer-review": "npm run check:customer && node scripts/sync-customer-review.mjs",
     "build:check": "tsc -b && vite build",
     "lint": "eslint .",

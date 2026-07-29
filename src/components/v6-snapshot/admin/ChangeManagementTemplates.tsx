@@ -366,12 +366,16 @@ export default function ChangeManagementTemplates(props: ChangeManagementTemplat
 
 function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManagementTemplatesProps = {}) {
   const navigate = useNavigate();
+  // Keep playbook links inside the version being viewed; an unprefixed path
+  // would drop the reader onto the latest release.
+  const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+  const adminBasePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
   const [playbooks] = useState<Playbook[]>(defaultPlaybooks);
   const [selectedTab, setSelectedTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleBack = () => {
-    navigate('/admin/change-process');
+    navigate(`${adminBasePath}/change-process`);
   };
 
   // Filter playbooks based on selected tab and search
@@ -406,10 +410,10 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     switch (value) {
       case 'view':
       case 'edit':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         break;
       case 'clone':
-        navigate(`/admin/change-process/templates/${playbook.id}`);
+        navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
           copilotMessageHandler.sendMessage(`Clone the "${playbook.name}" playbook`);
@@ -542,7 +546,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             {filteredPlaybooks.map((playbook) => (
               <Table.Row key={playbook.id}>
                 <Table.Cell>
-                  <Anchor onClick={() => navigate(`/admin/change-process/templates/${playbook.id}`)}>
+                  <Anchor onClick={() => navigate(`${adminBasePath}/change-process/templates/${playbook.id}`)}>
                     <MD>{playbook.name}</MD>
                   </Anchor>
                 </Table.Cell>

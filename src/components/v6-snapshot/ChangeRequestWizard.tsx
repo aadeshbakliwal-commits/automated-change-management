@@ -633,11 +633,11 @@ function ChangeRequestWizardContent({ onCancel, onComplete }: ChangeRequestWizar
                   <FormSection>
                     <ComboField>
                       <ComboField.Label>
-                        Impacted assets
+                        Impacted systems
                         <RequiredIndicator aria-hidden="true">*</RequiredIndicator>
                       </ComboField.Label>
                       <ComboField.Hint>
-                        List the assets impacted by the change request.
+                        List the systems that will be impacted by the change request.
                       </ComboField.Hint>
                       <Combobox
                         isAutocomplete

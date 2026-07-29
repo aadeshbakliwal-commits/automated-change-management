@@ -242,7 +242,7 @@ const CONFIG_CARDS = [
   {
     title: '3 playbooks ready',
     description: 'Standard, Normal, and Emergency change playbooks are active.',
-    link: 'Create playbook',
+    link: 'Create new playbook',
     action: false,
   },
   {

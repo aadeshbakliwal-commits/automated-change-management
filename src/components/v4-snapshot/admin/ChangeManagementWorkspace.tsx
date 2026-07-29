@@ -27,6 +27,10 @@ import CalendarIcon from '@zendeskgarden/svg-icons/src/16/calendar-stroke.svg?re
 import ClockIcon from '@zendeskgarden/svg-icons/src/16/clock-stroke.svg?react';
 import AlertWarningIcon from '@zendeskgarden/svg-icons/src/16/alert-warning-stroke.svg?react';
 
+// Policy state is stored per release so publishing in this version cannot
+// change what the other versions of the prototype show.
+const STORAGE_PREFIX = 'v4:';
+
 // === Standard Admin Page Layout ===
 
 const PageWrapper = styled.div`
@@ -397,10 +401,10 @@ export default function ChangeManagementWorkspace() {
 
   // Initialize with default active policy
   const [activeVersion, setActiveVersion] = useState(() => {
-    return localStorage.getItem('changeProcessActiveVersion') || '1.0';
+    return localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`) || '1.0';
   });
   const [previousVersions, setPreviousVersions] = useState<string[]>(() => {
-    const saved = localStorage.getItem('changeProcessPreviousVersions');
+    const saved = localStorage.getItem(`${STORAGE_PREFIX}changeProcessPreviousVersions`);
     return saved ? JSON.parse(saved) : [];
   });
 
@@ -415,7 +419,7 @@ export default function ChangeManagementWorkspace() {
 
   const [policyDocument, setPolicyDocument] = useState(() => {
     // Load policy for the current active version
-    const versionKey = `changeProcessPolicyDocument_${activeVersion}`;
+    const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${activeVersion}`;
     return localStorage.getItem(versionKey) || null;
   });
 
@@ -423,14 +427,14 @@ export default function ChangeManagementWorkspace() {
   useEffect(() => {
     if (location.state?.newVersion) {
       setActiveVersion(location.state.newVersion);
-      localStorage.setItem('changeProcessActiveVersion', location.state.newVersion);
+      localStorage.setItem(`${STORAGE_PREFIX}changeProcessActiveVersion`, location.state.newVersion);
 
       if (location.state.previousVersion) {
         setPreviousVersions(prev => {
           // Only add if not already in the list
           if (!prev.includes(location.state.previousVersion)) {
             const updated = [location.state.previousVersion, ...prev];
-            localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+            localStorage.setItem(`${STORAGE_PREFIX}changeProcessPreviousVersions`, JSON.stringify(updated));
             return updated;
           }
           return prev;
@@ -441,7 +445,7 @@ export default function ChangeManagementWorkspace() {
     }
 
     // Sync policy document from localStorage for the current active version
-    const versionKey = `changeProcessPolicyDocument_${activeVersion}`;
+    const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${activeVersion}`;
     const storedPolicy = localStorage.getItem(versionKey);
     if (storedPolicy !== policyDocument) {
       setPolicyDocument(storedPolicy);
@@ -783,11 +787,11 @@ export default function ChangeManagementWorkspace() {
   const handleDeactivate = () => {
     // Move current active version to previous versions
     setPreviousVersions(prev => [activeVersion, ...prev]);
-    localStorage.setItem('changeProcessPreviousVersions', JSON.stringify([activeVersion, ...previousVersions]));
+    localStorage.setItem(`${STORAGE_PREFIX}changeProcessPreviousVersions`, JSON.stringify([activeVersion, ...previousVersions]));
 
     // Clear active version
     setActiveVersion('');
-    localStorage.removeItem('changeProcessActiveVersion');
+    localStorage.removeItem(`${STORAGE_PREFIX}changeProcessActiveVersion`);
 
     // Close modal and go to empty state
     setShowDeactivateModal(false);
@@ -804,7 +808,7 @@ export default function ChangeManagementWorkspace() {
     if (activeVersion) {
       setPreviousVersions(prev => {
         const updated = [activeVersion, ...prev];
-        localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+        localStorage.setItem(`${STORAGE_PREFIX}changeProcessPreviousVersions`, JSON.stringify(updated));
         return updated;
       });
     }
@@ -812,13 +816,13 @@ export default function ChangeManagementWorkspace() {
     // Remove the version to activate from previous versions
     setPreviousVersions(prev => {
       const updated = prev.filter(v => v !== versionToActivate);
-      localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+      localStorage.setItem(`${STORAGE_PREFIX}changeProcessPreviousVersions`, JSON.stringify(updated));
       return updated;
     });
 
     // Set as active version
     setActiveVersion(versionToActivate);
-    localStorage.setItem('changeProcessActiveVersion', versionToActivate);
+    localStorage.setItem(`${STORAGE_PREFIX}changeProcessActiveVersion`, versionToActivate);
 
     // Close modal and set to active state
     setShowActivateModal(false);

@@ -9,6 +9,13 @@ import {
 } from "react-router-dom";
 import { ThemeProvider } from "@zendeskgarden/react-theming";
 import GlobalNav from "./components/GlobalNav";
+import GlobalNavV1 from "./components/v1-snapshot/GlobalNav";
+import GlobalNavV2 from "./components/v2-snapshot/GlobalNav";
+import GlobalNavV3 from "./components/v3-snapshot/GlobalNav";
+import GlobalNavV4 from "./components/v4-snapshot/GlobalNav";
+import GlobalNavV5 from "./components/v5-snapshot/GlobalNav";
+import GlobalNavV6 from "./components/v6-snapshot/GlobalNav";
+import GlobalNavV7 from "./components/v7-snapshot/GlobalNav";
 import MainContent from "./components/MainContent";
 import MainContentV1 from "./components/v1-snapshot/MainContent";
 import MainContentV2 from "./components/v2-snapshot/MainContent";
@@ -39,10 +46,24 @@ import TaskVisionLab from "./pages/TaskVisionLab";
 import PlaybookChooserLab from "./pages/PlaybookChooserLab";
 import ApproverEditingLab from "./pages/ApproverEditingLab";
 import ImplementationModeLab from "./pages/ImplementationModeLab";
+import ImplementationTasksLab from "./pages/ImplementationTasksLab";
 import { getLatestVersion, getVersion } from "./versions";
 import StatusRiskExplore from "./pages/StatusRiskExplore";
 import PlaybooksFinal from "./pages/PlaybooksFinal";
 import { VisionModeProvider } from "./components/VisionModeContext";
+
+// The nav shell is part of each release's design, so every frozen version keeps
+// its own copy. Without this, later nav work would retroactively change how the
+// older versions look.
+const SNAPSHOT_NAVS: Record<string, typeof GlobalNav> = {
+  v1: GlobalNavV1,
+  v2: GlobalNavV2,
+  v3: GlobalNavV3,
+  v4: GlobalNavV4,
+  v5: GlobalNavV5,
+  v6: GlobalNavV6,
+  v7: GlobalNavV7,
+};
 
 function AppVersion({
   isVision = false,
@@ -108,6 +129,7 @@ function AppVersion({
                 : versionId === "v7"
                   ? MainContentV7
                   : MainContent;
+  const NavComponent = SNAPSHOT_NAVS[versionId] ?? GlobalNav;
 
   const versionButtonComponent = (
     <VersionButton
@@ -144,12 +166,12 @@ function AppVersion({
           onProductSwitch={handleProductSwitch}
         />
       ) : (
-        <GlobalNav
+        <NavComponent
           versionButton={versionButtonComponent}
           onProductSwitch={handleProductSwitch}
         >
           <ContentComponent />
-        </GlobalNav>
+        </NavComponent>
       )}
       {isVersionModalOpen && (
         <VersionIndicator
@@ -281,6 +303,10 @@ function App() {
           <Route path="/lab/playbook-chooser" element={<PlaybookChooserLab />} />
           <Route path="/lab/approver-editing" element={<ApproverEditingLab />} />
           <Route path="/lab/implementation-mode" element={<ImplementationModeLab />} />
+          <Route
+            path="/lab/implementation-tasks"
+            element={<ImplementationTasksLab />}
+          />
           {/* Add more version routes as needed */}
         </Routes>
       </BrowserRouter>

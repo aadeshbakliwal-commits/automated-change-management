@@ -1,0 +1,55 @@
+---
+description: Keep prototype changes scoped to the version the user asked for (Vision, V8, or a frozen V1-V7 snapshot)
+alwaysApply: true
+---
+
+# Version isolation
+
+This prototype ships every release side by side at `/v1`…`/v8` and `/vision`. A change
+must only affect the version the user named.
+
+## Where each version lives
+
+| Version | Code |
+| --- | --- |
+| Vision (`/vision`) | live `src/components/`, `src/pages/`, behind `useVisionMode()` |
+| V8 / latest (`/v8`, `/admin`) | live `src/components/`, `src/pages/` |
+| V1–V7 (`/v1`…`/v7`) | `src/components/vN-snapshot/`, `src/pages/vN-snapshot/` |
+
+Vision and V8 render the **same** live components. `/vision` wraps them in
+`VisionModeProvider enabled`; branch on `useVisionMode()` to tell them apart.
+
+## Rules
+
+1. Identify the target version before editing. If the user didn't say, ask.
+2. Editing a live file changes **both V8 and Vision**. Vision-only work goes behind
+   `useVisionMode()`.
+3. `vN-snapshot/` folders are frozen releases. Only edit one when the user names that
+   version. A copy pass (renaming, content-design, lint fixes) must skip them.
+4. Never carry an old design forward into live code, and never let new work reach back
+   into a snapshot.
+5. Snapshots stay self-contained: import only from inside their own `vN-snapshot/`
+   folder. When freezing a version, copy every shared file it renders.
+6. A version must not reach outside itself at runtime either:
+   - `navigate()` paths carry the version prefix, or the click lands on the latest
+     release. Derive it: ``const m = window.location.pathname.match(/\/(v\d+)/)``.
+   - `localStorage` keys carry the version prefix (`STORAGE_PREFIX`), or publishing
+     in one version changes what another version displays.
+
+## Example
+
+A Vision-only copy change to a shared component:
+
+```tsx
+// BAD — also changes V8
+<Button>Create playbook</Button>
+
+// GOOD — Vision only
+const isVision = useVisionMode();
+<Button>{isVision ? "Create playbook" : "Create new playbook"}</Button>
+```
+
+## Before finishing
+
+Run `npm run check:versions`. Confirm the versions it reports match what was asked, and
+that the import, route, and storage isolation checks all pass.

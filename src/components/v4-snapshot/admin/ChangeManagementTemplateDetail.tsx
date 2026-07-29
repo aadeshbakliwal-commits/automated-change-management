@@ -168,7 +168,13 @@ export default function ChangeManagementTemplateDetail() {
   const { templateId } = useParams();
 
   const handleBack = () => {
-    navigate('/admin/change-process/templates');
+    // Stay on the version being viewed rather than falling through to the latest release.
+    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+    navigate(
+      versionMatch
+        ? `/${versionMatch[1]}/admin/change-process/templates`
+        : '/admin/change-process/templates',
+    );
   };
 
   const getRiskColor = (risk: string) => {

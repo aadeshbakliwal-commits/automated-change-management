@@ -13,6 +13,10 @@ import { SplitButton } from '@zendeskgarden/react-buttons';
 import ChevronDownIcon from '@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react';
 import DownloadIcon from '@zendeskgarden/svg-icons/src/16/download-stroke.svg?react';
 
+// Policy state is stored per release so publishing in this version cannot
+// change what the other versions of the prototype show.
+const STORAGE_PREFIX = 'v3:';
+
 const PageWrapper = styled.div`
   padding: 32px 40px;
   max-width: 1200px;
@@ -305,8 +309,8 @@ export default function ChangeManagementDraft({ copilotMessageHandler }: ChangeM
   const currentVersion = location.state?.currentVersion || '1.0';
 
   // Check if there's an active version in localStorage
-  const hasActiveVersion = localStorage.getItem('changeProcessActiveVersion') !== null;
-  const existingActiveVersion = localStorage.getItem('changeProcessActiveVersion') || '1.0';
+  const hasActiveVersion = localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`) !== null;
+  const existingActiveVersion = localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`) || '1.0';
 
   // Calculate next version
   // For editing active version: increment minor (1.0 → 1.1)

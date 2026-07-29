@@ -106,10 +106,14 @@ const defaultTemplates: Template[] = [
 
 export default function ChangeManagementTemplates() {
   const navigate = useNavigate();
+  // Keep template links inside the version being viewed; an unprefixed path
+  // would drop the reader onto the latest release.
+  const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+  const adminBasePath = versionMatch ? `/${versionMatch[1]}/admin` : '/admin';
   const [templates] = useState<Template[]>(defaultTemplates);
 
   const handleBack = () => {
-    navigate('/admin/change-process');
+    navigate(`${adminBasePath}/change-process`);
   };
 
   const getRiskColor = (risk: string) => {
@@ -176,7 +180,7 @@ export default function ChangeManagementTemplates() {
             {templates.map((template) => (
               <Table.Row key={template.id}>
                 <Table.Cell>
-                  <Anchor onClick={() => navigate(`/admin/change-process/templates/${template.id}`)}>
+                  <Anchor onClick={() => navigate(`${adminBasePath}/change-process/templates/${template.id}`)}>
                     <MD>{template.name}</MD>
                   </Anchor>
                 </Table.Cell>

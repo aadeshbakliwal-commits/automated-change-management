@@ -551,7 +551,7 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   const isDemoPlaybook = urlTemplateId === 'CHG-DB-001';
 
   const displayName = matchedPlaybook ? matchedPlaybook.name : templateData.name;
-  // CHG-DB-001 is the playbook created via the "Create playbook" copilot flow.
+  // CHG-DB-001 is the playbook created via the "Create new playbook" copilot flow.
   // It presents as a Draft (with Publish/Cancel footer) until published via the store.
   const rawStatus = isDemoPlaybook
     ? draft.status // 'draft' until Publish, then 'active'
@@ -576,7 +576,13 @@ function ChangeManagementTemplateDetailContent({ copilotMessageHandler }: Change
   });
 
   const handleBack = () => {
-    navigate('/admin/change-process/templates');
+    // Stay on the version being viewed rather than falling through to the latest release.
+    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
+    navigate(
+      versionMatch
+        ? `/${versionMatch[1]}/admin/change-process/templates`
+        : '/admin/change-process/templates',
+    );
   };
 
   const handleEdit = () => {

@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { Button, LG, MD, PALETTE } from "@zendesk-ui/react-components";
-import ChangeManagementIcon from "../../icons/change-management-fill.svg?react";
+import ChangeManagementIcon from "./icons/change-management-fill.svg?react";
 
 const EmptyState = styled.div`
   display: flex;

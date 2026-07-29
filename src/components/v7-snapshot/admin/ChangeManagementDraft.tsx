@@ -35,6 +35,10 @@ import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskPill from '../RiskPill';
 
+// Policy state is stored per release so publishing in this version cannot
+// change what the other versions of the prototype show.
+const STORAGE_PREFIX = 'v7:';
+
 // Flora exposes these as compound subcomponents of Modal.
 const Header = Modal.Header;
 const Body = Modal.Body;
@@ -560,13 +564,13 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       return location.state.policyDocument;
     }
     // Otherwise load policy document for the current version being edited
-    const versionKey = `changeProcessPolicyDocument_${currentVersion}`;
+    const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${currentVersion}`;
     return localStorage.getItem(versionKey) || null;
   });
 
   // Navigation state is the source of truth during the upload flow because the
   // prototype's default active version (1.0) may not be persisted yet.
-  const storedActiveVersion = localStorage.getItem('changeProcessActiveVersion');
+  const storedActiveVersion = localStorage.getItem(`${STORAGE_PREFIX}changeProcessActiveVersion`);
   const hasActiveVersion =
     location.state?.hasActiveVersion ??
     Boolean(storedActiveVersion || isActiveVersion || isPreviousVersion || isRestoreMode);
@@ -590,7 +594,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleActivate = () => {
     // Save policy document for the NEW version being activated
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     // Navigate back to the main change policy page with the newly published version
@@ -625,7 +629,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleConfirmActivate = () => {
     // Save policy document for the new major version
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextMajorVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextMajorVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     setShowActivateModal(false);
@@ -638,7 +642,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
   const handleConfirmSave = () => {
     // Save the policy document for the next major version (e.g., 1.0 → 2.0).
     if (uploadedPolicyName) {
-      const versionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const versionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     setShowSaveModal(false);
@@ -687,7 +691,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       setUploadedPolicyName(policyName);
       // Store policy for the NEW version (nextVersion), not current version
       // This way only the new version has the replacement policy document.
-      const nextVersionKey = `changeProcessPolicyDocument_${nextVersion}`;
+      const nextVersionKey = `${STORAGE_PREFIX}changeProcessPolicyDocument_${nextVersion}`;
       localStorage.setItem(nextVersionKey, policyName);
       setIsProcessingPolicy(false);
     }, 3000);

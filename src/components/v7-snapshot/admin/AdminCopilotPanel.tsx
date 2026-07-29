@@ -362,11 +362,11 @@ export default function AdminCopilotPanel({ onClose, onRegisterHandler, pendingM
   const getResponseForMessage = (message: string): { text: string; previewCard?: PreviewCard; navigateToPlaybookId?: string } => {
     const lowerMessage = message.toLowerCase();
 
-    // ── Create playbook — describe-then-generate flow ─────────
+    // ── Create new playbook — describe-then-generate flow ─────────
     // Step 1: kick off — explain what we'll capture, invite a description
-    if (lowerMessage === 'create playbook') {
+    if (lowerMessage === 'create new playbook') {
       return {
-        text: "Let's create a playbook. I'll help you define:\n\n1. Title\n2. Description\n3. Request form fields and requirements\n4. Approvals\n5. Tasks for implementation, review, and rollback\n\nWhat change is this playbook for? Share as much detail as you have, and I'll draft it for you."
+        text: "Let's create a new change playbook together. To build it, I'll help you define:\n\n1. Playbook title\n2. Description\n3. Request fields (with type, and whether a value can be null)\n4. Approval steps\n5. Implementation steps (including what happens if it fails or succeeds)\n\nIf you're not sure about all of these yet, just describe the change in your own words — as much detail as you can — and I'll draft the whole playbook for you. What change is this playbook for?"
       };
     }
     // Step 2: user described the change → generate the FULL playbook draft at once

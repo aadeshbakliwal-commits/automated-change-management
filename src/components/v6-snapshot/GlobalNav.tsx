@@ -1,0 +1,234 @@
+import React, { type ReactNode, useState } from 'react';
+import {
+  Product,
+  Header,
+  Nav,
+  Subnav,
+  Main,
+  ProfileMenu,
+} from '@zendesk-ui/navigation';
+import { PALETTE } from '@zendesk-ui/react-components';
+import TabBar from './ticket/TabBar';
+import ClipboardListIcon from '@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react';
+
+// Import icons from @zendesk-ui/assets for navigation (20px)
+import HomeIcon from '@zendesk-ui/assets/icons/20px/home-fill.svg?react';
+import InboxIcon from '@zendesk-ui/assets/icons/20px/inbox-fill.svg?react';
+import PeopleIcon from '@zendesk-ui/assets/icons/20px/people-fill.svg?react';
+import BuildingIcon from '@zendesk-ui/assets/icons/20px/building-fill.svg?react';
+import ShapesIcon from '@zendesk-ui/assets/icons/20px/shapes-fill.svg?react';
+import FoldersIcon from '@zendesk-ui/assets/icons/20px/folders-fill.svg?react';
+import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
+import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
+import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
+import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
+
+// Import product icons for product tray
+import ProductSupportIcon from '@zendesk-ui/assets/icons/20px/product-support.svg?react';
+import ProductKnowledgeIcon from '@zendesk-ui/assets/icons/20px/product-knowledge.svg?react';
+import ProductCommunityIcon from '@zendesk-ui/assets/icons/20px/product-community.svg?react';
+import ProductChatIcon from '@zendesk-ui/assets/icons/20px/product-chat.svg?react';
+import ProductVoiceIcon from '@zendesk-ui/assets/icons/20px/product-voice.svg?react';
+import ProductAnalyticsIcon from '@zendesk-ui/assets/icons/20px/product-analytics.svg?react';
+import ProductAdminCenterIcon from '@zendesk-ui/assets/icons/20px/product-admin-center.svg?react';
+
+interface GlobalNavProps {
+  children: ReactNode;
+  versionButton?: ReactNode;
+  onProductSwitch?: (product: string) => void;
+}
+
+// Shared "Add" menu options — used by both the header Add button (no tabs) and
+// the tab-strip "+" button (with tabs) so they show the same options in the same
+// order. Only "Change request" is wired up; the rest are placeholder actions.
+export const ADD_MENU_ITEMS = [
+  { value: 'ticket', label: 'Ticket' },
+  { value: 'user', label: 'User' },
+  { value: 'organization', label: 'Organization' },
+  { value: 'search', label: 'Search' },
+  { value: 'it-asset', label: 'IT asset' },
+  { value: 'change-request', label: 'Change request' },
+];
+
+export default function GlobalNav({ children, versionButton, onProductSwitch }: GlobalNavProps) {
+  const [selectedNavItem, setSelectedNavItem] = useState('change-requests');
+  const [tabs, setTabs] = useState<Array<{ id: string; name: string; preview: string; icon: React.ReactNode }>>([]);
+  const [selectedTabId, setSelectedTabId] = useState<string | null>(null);
+
+  const handleCloseTab = (id: string) => {
+    setTabs(tabs.filter(tab => tab.id !== id));
+    if (selectedTabId === id) {
+      setSelectedTabId(null);
+    }
+  };
+
+  const handleOpenTab = (id: string, name: string, preview: string) => {
+    const existingTab = tabs.find(tab => tab.id === id);
+    if (existingTab) {
+      setTabs(tabs.map(tab => (tab.id === id ? { ...tab, name, preview } : tab)));
+      setSelectedTabId(id);
+    } else {
+      setTabs([...tabs, { id, name, preview, icon: <ClipboardListIcon /> }]);
+      setSelectedTabId(id);
+    }
+  };
+
+  const handleNavToChangeRequests = () => {
+    setSelectedNavItem('change-requests');
+    setSelectedTabId(null);
+  };
+
+  const handleAddRequest = () => {
+    const draftId = `draft-${Date.now()}`;
+    setSelectedNavItem('change-requests');
+    setTabs([...tabs, { id: draftId, name: 'New change request', preview: '', icon: <ClipboardListIcon /> }]);
+    setSelectedTabId(draftId);
+  };
+
+  const handleAddMenuSelect = (value: string) => {
+    if (value === 'change-request') {
+      handleAddRequest();
+    }
+  };
+
+  const handleProductChange = (value: string) => {
+    if (onProductSwitch && value === 'admin-center') {
+      onProductSwitch(value);
+    }
+  };
+
+  const products = [
+    { value: 'support', label: 'Support', href: '#', icon: <ProductSupportIcon />, isSelected: true },
+    { value: 'knowledge', label: 'Knowledge', href: '#', icon: <ProductKnowledgeIcon /> },
+    { value: 'community', label: 'Community', href: '#', icon: <ProductCommunityIcon /> },
+    { value: 'chat', label: 'Chat', href: '#', icon: <ProductChatIcon /> },
+    { value: 'voice', label: 'Voice', href: '#', icon: <ProductVoiceIcon /> },
+    { value: 'analytics', label: 'Analytics', href: '#', icon: <ProductAnalyticsIcon /> },
+    { value: 'admin-center', label: 'Admin center', icon: <ProductAdminCenterIcon />, onClick: () => handleProductChange('admin-center') },
+  ];
+
+  return (
+    <Product locale="en-US" products={products}>
+      {/* Header */}
+      <Header
+        startChildren={
+          <>
+            {tabs.length === 0 && (
+              <Header.Menu
+                button={(props) => (
+                  <Header.Button {...props}>
+                    <PlusIcon style={{ width: 20, height: 20, color: PALETTE.grey[700] }} />
+                    <span style={{ paddingInlineStart: 4, textTransform: 'capitalize', color: PALETTE.grey[700] }}>
+                      Add
+                    </span>
+                  </Header.Button>
+                )}
+              >
+                <Header.MenuItemGroup legend="New">
+                  {ADD_MENU_ITEMS.map((item) => (
+                    <Header.MenuItem
+                      key={item.value}
+                      value={item.value}
+                      onClick={() => handleAddMenuSelect(item.value)}
+                    >
+                      {item.label}
+                    </Header.MenuItem>
+                  ))}
+                </Header.MenuItemGroup>
+              </Header.Menu>
+            )}
+            <TabBar
+              tabs={tabs}
+              selectedTabId={selectedTabId}
+              onSelectTab={setSelectedTabId}
+              onCloseTab={handleCloseTab}
+              addMenuItems={ADD_MENU_ITEMS}
+              onAddSelect={handleAddMenuSelect}
+            />
+          </>
+        }
+      >
+        {versionButton}
+        <Header.IconButton tooltip="Search">
+          <SearchIcon />
+        </Header.IconButton>
+        <Header.IconButton tooltip="Help">
+          <HelpIcon />
+        </Header.IconButton>
+        <ProfileMenu name="User Name" status="available">
+          <ProfileMenu.Item value="profile">Profile</ProfileMenu.Item>
+          <ProfileMenu.Item value="settings">Settings</ProfileMenu.Item>
+          <ProfileMenu.Item value="signout">Sign out</ProfileMenu.Item>
+        </ProfileMenu>
+      </Header>
+
+      {/* Main Navigation */}
+      <Nav>
+        <Nav.Item
+          icon={<HomeIcon />}
+          isCurrent={selectedNavItem === 'home'}
+          onAction={() => setSelectedNavItem('home')}
+        >
+          Home
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<InboxIcon />}
+          isCurrent={selectedNavItem === 'views'}
+          onAction={() => setSelectedNavItem('views')}
+        >
+          Views
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<PeopleIcon />}
+          isCurrent={selectedNavItem === 'customers'}
+          onAction={() => setSelectedNavItem('customers')}
+        >
+          Customers
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<BuildingIcon />}
+          isCurrent={selectedNavItem === 'organizations'}
+          onAction={() => setSelectedNavItem('organizations')}
+        >
+          Organizations
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<ShapesIcon />}
+          isCurrent={selectedNavItem === 'custom-objects'}
+          onAction={() => setSelectedNavItem('custom-objects')}
+        >
+          Custom objects
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<FoldersIcon />}
+          isCurrent={selectedNavItem === 'asset-management'}
+          onAction={() => setSelectedNavItem('asset-management')}
+        >
+          Asset management
+        </Nav.Item>
+
+        <Nav.Item
+          icon={<FileDocumentIcon />}
+          isCurrent={selectedNavItem === 'change-requests' && !selectedTabId}
+          onAction={handleNavToChangeRequests}
+        >
+          Change requests
+        </Nav.Item>
+      </Nav>
+
+      {/* Main Content Area */}
+      <Main>
+        {React.cloneElement(children as React.ReactElement, {
+          onOpenTab: handleOpenTab,
+          selectedTabId,
+          onCloseTab: handleCloseTab
+        })}
+      </Main>
+    </Product>
+  );
+}
