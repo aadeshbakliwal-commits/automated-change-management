@@ -772,6 +772,7 @@ export default function CustomTasksPanel({
           isAdHoc: false,
         }),
         isAutomated: plannedTask.isAutomated,
+        linkedTicket: savedTask?.linkedTicket ?? plannedTask.linkedTicket,
       };
     },
   );

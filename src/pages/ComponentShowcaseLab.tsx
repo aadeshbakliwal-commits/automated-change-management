@@ -32,8 +32,10 @@ import {
   ApprovalRequestsWidget,
   ScheduleWidget,
   TasksWidget,
+  TASK_STATE_LABELS,
   type ApprovalRequestWidgetLayout,
   type ApprovalRequestsWidgetLayout,
+  type TasksWidgetPhase,
   type TasksWidgetState,
 } from "../components/ticket/WorkflowWidgets";
 import {
@@ -576,12 +578,14 @@ const scheduleTimingReadouts: Record<
   overdue: { headline: "Overdue by", value: "3 hours", now: 0.92 },
 };
 
-const taskStateLabels: Record<TasksWidgetState, string> = {
-  todo: "To do",
-  progress: "In progress (3 of 8)",
-  done: "Completed",
-  empty: "Empty",
-};
+// Every phase the Tasks card can be shown in. Review and Rolled back inherit
+// the finished tasks of the phases before them, which is what gives them a
+// "Previous" step.
+const TASK_PHASES: { phase: TasksWidgetPhase; completedBefore: string[] }[] = [
+  { phase: "Implementation", completedBefore: [] },
+  { phase: "Review", completedBefore: ["Implementation"] },
+  { phase: "Rolled back", completedBefore: ["Implementation"] },
+];
 
 const allPlannedTaskPhases = getDraftPlannedPhases();
 const plannedTaskExamples = [
@@ -865,9 +869,13 @@ function ApprovalRequestsPreview({
 
 function TasksPreview({
   state,
+  phase,
+  completedTaskPhases,
   onStateChange,
 }: {
   state: TasksWidgetState;
+  phase: TasksWidgetPhase;
+  completedTaskPhases: string[];
   onStateChange: (state: TasksWidgetState) => void;
 }) {
   const [isPanelOpen, setPanelOpen] = useState(false);
@@ -875,8 +883,9 @@ function TasksPreview({
   return (
     <TasksWidget
       tasks={[]}
-      phase="Implementation"
+      phase={phase}
       state={state}
+      completedTaskPhases={completedTaskPhases}
       maxVisible={3}
       onStateChange={onStateChange}
       onViewAll={() => setPanelOpen((open) => !open)}
@@ -1098,7 +1107,8 @@ export default function ComponentShowcaseLab() {
     useState<ScheduleTimelineVariant>("conflict");
   const [scheduleTiming, setScheduleTiming] =
     useState<ScheduleTimingState>("upcoming");
-  const [taskState, setTaskState] = useState<TasksWidgetState>("todo");
+  const [taskState, setTaskState] = useState<TasksWidgetState>("first");
+  const [taskPhaseIndex, setTaskPhaseIndex] = useState(0);
   const [plannedTaskExampleIndex, setPlannedTaskExampleIndex] = useState(0);
   const [policyState, setPolicyState] =
     useState<PolicyProcessingState>("wrong-document");
@@ -1521,9 +1531,10 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Tasks</SectionTitle>
                   <SectionDescription>
-                    Compare empty, to-do, in-progress, and completed states for
-                    implementation tasks. The widget shows up to 3 tasks. The
-                    side panel shows the full list.
+                    The card reads as position in the phase — what just
+                    finished, what is happening now, and what follows. Pick a
+                    stage and a position to compare them. The side panel shows
+                    the full list.
                   </SectionDescription>
                   <Source>
                     Built with <Code>TasksWidget</Code> and{" "}
@@ -1531,9 +1542,22 @@ export default function ComponentShowcaseLab() {
                   </Source>
                 </SectionCopy>
               </SectionHeader>
+              <Controls aria-label="Task stages">
+                <ControlLabel>Stage</ControlLabel>
+                {TASK_PHASES.map((option, index) => (
+                  <ToggleButton
+                    key={option.phase}
+                    size="small"
+                    isPressed={taskPhaseIndex === index}
+                    onClick={() => setTaskPhaseIndex(index)}
+                  >
+                    {option.phase}
+                  </ToggleButton>
+                ))}
+              </Controls>
               <Controls aria-label="Task states">
-                <ControlLabel>State</ControlLabel>
-                {(Object.keys(taskStateLabels) as TasksWidgetState[]).map(
+                <ControlLabel>Position</ControlLabel>
+                {(Object.keys(TASK_STATE_LABELS) as TasksWidgetState[]).map(
                   (state) => (
                     <ToggleButton
                       key={state}
@@ -1541,13 +1565,20 @@ export default function ComponentShowcaseLab() {
                       isPressed={taskState === state}
                       onClick={() => setTaskState(state)}
                     >
-                      {taskStateLabels[state]}
+                      {TASK_STATE_LABELS[state]}
                     </ToggleButton>
                   ),
                 )}
               </Controls>
               <Preview>
-                <TasksPreview state={taskState} onStateChange={setTaskState} />
+                <TasksPreview
+                  state={taskState}
+                  phase={TASK_PHASES[taskPhaseIndex].phase}
+                  completedTaskPhases={
+                    TASK_PHASES[taskPhaseIndex].completedBefore
+                  }
+                  onStateChange={setTaskState}
+                />
               </Preview>
             </Section>
 

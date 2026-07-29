@@ -1,10 +1,17 @@
 // Planned tasks previewed per phase, so the requester can see up front what
 // each current or upcoming phase will involve.
 // Shared by the in-workspace Tasks card and the Tasks side panel.
+// Type-only, so this stays a data module at runtime even though the panel it
+// borrows the shape from imports these phases.
+import type { LinkedTicket } from "./CustomTasksPanel";
+
 export interface DraftPhaseTask {
   title: string;
   description: string;
   isAutomated?: boolean;
+  // Work tracked in its own ticket: the task closes out with that ticket
+  // rather than being ticked off here.
+  linkedTicket?: LinkedTicket;
 }
 
 export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
@@ -19,6 +26,11 @@ export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
       title: "Assign requested AD/Okta group membership",
       description:
         "Add the user to the Active Directory and Okta groups approved in the request.",
+      linkedTicket: {
+        ticketNumber: "#2481",
+        status: "Open",
+        assignee: { name: "Dana Whitfield" },
+      },
     },
     {
       title: "Trigger downstream sync to Google Workspace and SaaS apps",
@@ -36,6 +48,11 @@ export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
       title: "Mark change as Implemented in ITSM",
       description:
         "Update the change status to Implemented in the ITSM system.",
+      linkedTicket: {
+        ticketNumber: "#2494",
+        status: "Pending",
+        assignee: { name: "Marco Reyes" },
+      },
     },
     {
       title: "Send closure notification to requester and manager",

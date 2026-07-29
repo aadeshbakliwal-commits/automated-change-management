@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import {
   Accordion,
   Anchor,
@@ -16,12 +16,16 @@ import {
   Stepper,
   Tag,
   ThemeProvider,
+  ToggleButton,
   Tooltip,
   Well,
   XXL,
 } from "@zendesk-ui/react-components";
 import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-lg-stroke.svg?react";
 import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
+// The two icons the live TasksWidget uses for its empty and completed states.
+import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 // Same split the task panel uses: a solid open circle you can act on, and the
 // dashed one for a task that is not available yet.
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
@@ -54,11 +58,37 @@ const nextTask = openTasks[0];
 const lastDoneTask = doneTasks[doneTasks.length - 1];
 const completedCount = doneTasks.length;
 const totalCount = TASKS.length;
-const percentage = Math.round((completedCount / totalCount) * 100);
 const manualOpenCount = openTasks.filter((task) => !task.isAutomated).length;
 const automatedOpenCount = openTasks.length - manualOpenCount;
 // Everything queued behind the next task, for the collapsed variation.
 const laterTasks = openTasks.slice(1);
+
+// How far the agent has got through the phase. The stepper reads position in a
+// sequence, so it looks different at each end of the list — those ends are
+// where it either loses the line above, the line below, or has nothing to say.
+type Progress = "empty" | "first" | "middle" | "last" | "complete";
+
+const PROGRESS_OPTIONS: { value: Progress; label: string }[] = [
+  { value: "empty", label: "No tasks" },
+  { value: "first", label: "On first task" },
+  { value: "middle", label: "On middle task" },
+  { value: "last", label: "On last task" },
+  { value: "complete", label: "All done" },
+];
+
+const DONE_COUNT: Record<Progress, number> = {
+  empty: 0,
+  first: 0,
+  middle: 1,
+  last: TASKS.length - 1,
+  complete: TASKS.length,
+};
+
+function tasksForProgress(progress: Progress): LabTask[] {
+  if (progress === "empty") return [];
+  const done = DONE_COUNT[progress];
+  return TASKS.map((task, index) => ({ ...task, completed: index < done }));
+}
 
 /* ── Page scaffolding ──────────────────────────────────────── */
 
@@ -105,6 +135,21 @@ const VariationNote = styled(SM).attrs({ tag: "p" })`
   line-height: 18px;
 `;
 
+// Same control strip the component lab uses to switch a preview's layout.
+const Controls = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.sm};
+`;
+
+const ControlLabel = styled(SM).attrs({ tag: "span" })`
+  margin: 0 ${DEFAULT_THEME.space.xxs} 0 0;
+  color: ${PALETTE.grey[700]};
+  font-weight: 600;
+`;
+
 /* ── Shared card pieces ────────────────────────────────────── */
 // Card, header, progress, and "View all" mirror the live TasksWidget so the
 // variations differ only in how the task list itself is presented.
@@ -149,20 +194,35 @@ const MetaText = styled(SM).attrs({ tag: "span" })`
   white-space: nowrap;
 `;
 
-// The live widget puts the title, progress, and action on one row.
-function CardTopRow({ showViewAll = true }: { showViewAll?: boolean }) {
+// The live widget puts the title, progress, and action on one row. With no
+// tasks there is nothing to measure, so it drops the progress the way the live
+// widget's empty state does.
+function CardTopRow({
+  showViewAll = true,
+  done = completedCount,
+  total = totalCount,
+}: {
+  showViewAll?: boolean;
+  done?: number;
+  total?: number;
+}) {
   return (
     <CardHeader>
       <CardTitleGroup>
         <CardTitle>Tasks</CardTitle>
-        <ProgressRow>
-          <ProgressTrack>
-            <Progress value={percentage} size="medium" />
-          </ProgressTrack>
-          <MetaText>
-            {completedCount} of {totalCount} done
-          </MetaText>
-        </ProgressRow>
+        {total > 0 && (
+          <ProgressRow>
+            <ProgressTrack>
+              <Progress
+                value={Math.round((done / total) * 100)}
+                size="medium"
+              />
+            </ProgressTrack>
+            <MetaText>
+              {done} of {total} done
+            </MetaText>
+          </ProgressRow>
+        )}
       </CardTitleGroup>
       {showViewAll && <Button isBasic>View all</Button>}
     </CardHeader>
@@ -315,7 +375,7 @@ function FullChecklistVariation() {
 // Between a task and the line under it.
 const STEP_GAP = DEFAULT_THEME.space.xs;
 
-const StepperCard = styled(Card)`
+const StepperCard = styled(Card)<{ $hasMore?: boolean }>`
   ol {
     margin: 0;
   }
@@ -343,23 +403,25 @@ const StepperCard = styled(Card)`
     min-width: 0;
   }
 
-  /* A finished step is not waiting on anything, so nothing runs from it into
-     the task in progress: the line starts at the work still to do. */
-  [data-garden-id="accordions.step"][data-state="done"]
+  /* The tile around the current task needs clearance before the next marker,
+     which the other steps do not: their text ends the block. */
+  [data-garden-id="accordions.step"][data-state="todo"]
     [data-garden-id="accordions.step_content"] {
-    border-left: none;
+    padding-bottom: ${DEFAULT_THEME.space.sm};
   }
-`;
 
-// Keeps the automation tag on the task's line rather than above or below it.
-const StepTitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${DEFAULT_THEME.space.xs};
-`;
-
-const StepDescription = styled(TaskDescription)`
-  margin-top: ${STEP_GAP};
+  /* Garden ends the connector at the last step. When the phase carries on past
+     the tasks the card shows, the line continues to say so; when the last step
+     really is the last task, it stops there. Same border Garden draws between
+     the steps above. */
+  ${({ $hasMore }) =>
+    $hasMore &&
+    css`
+      [data-garden-id="accordions.step"]:last-child
+        [data-garden-id="accordions.step_content"] {
+        border-left: 1px solid ${PALETTE.grey[300]};
+      }
+    `}
 `;
 
 // Closes out the sequence under the last task shown.
@@ -368,10 +430,58 @@ const StepperMore = styled(SM).attrs({ tag: "p" })`
   color: ${PALETTE.grey[700]};
 `;
 
-const previousTask = lastDoneTask;
-const followingTask = openTasks[1];
-// Everything past the three steps the card shows.
-const remainingAfterStepper = Math.max(openTasks.length - 2, 0);
+// The task in hand gets the same tile the "Next task only" card uses, so the
+// one thing to act on reads as an object rather than another line of history.
+const StepTile = styled.div`
+  padding: ${DEFAULT_THEME.space.sm};
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+`;
+
+// With no tasks, and with every task finished, there is no sequence to place
+// the agent in. Both fall back to the live TasksWidget's centred message.
+const Empty = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 24px;
+`;
+
+const EmptyIcon = styled.div<{ $done?: boolean }>`
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  background: ${({ $done }) =>
+    $done ? PALETTE.green[100] : PALETTE.grey[100]};
+  color: ${({ $done }) => ($done ? PALETTE.green[700] : PALETTE.grey[600])};
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+`;
+
+const EmptyTitle = styled.div`
+  font-size: 16px;
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+  margin-bottom: 4px;
+`;
+
+const EmptyText = styled.div`
+  font-size: 14px;
+  line-height: 20px;
+  color: ${PALETTE.grey[600]};
+  max-width: 320px;
+`;
 
 // The side panel's completion controls stand in for the step numbers: with only
 // three steps shown, numbers would read 1-2-3 and contradict each task's real
@@ -424,26 +534,49 @@ function StepControl({
   );
 }
 
-function StepperVariation() {
+function StepperVariation({ progress }: { progress: Progress }) {
+  const tasks = tasksForProgress(progress);
+  const done = tasks.filter((task) => task.completed);
+  const open = tasks.filter((task) => !task.completed);
+  // Everything past the three steps the card shows.
+  const remaining = Math.max(open.length - 2, 0);
+
   const steps = [
     {
       key: "previous",
       stage: "Previous",
-      task: previousTask,
+      task: done[done.length - 1],
       state: "done" as const,
     },
-    { key: "now", stage: "Now", task: nextTask, state: "todo" as const },
-    {
-      key: "next",
-      stage: "Next",
-      task: followingTask,
-      state: "locked" as const,
-    },
+    { key: "now", stage: "Now", task: open[0], state: "todo" as const },
+    { key: "next", stage: "Next", task: open[1], state: "locked" as const },
   ].filter((step) => step.task);
 
+  if (steps.length === 0 || open.length === 0) {
+    const isComplete = tasks.length > 0;
+    return (
+      <StepperCard>
+        <CardTopRow done={done.length} total={tasks.length} />
+        <Empty>
+          <EmptyIcon $done={isComplete}>
+            {isComplete ? <CheckCircleIcon /> : <ClipboardListIcon />}
+          </EmptyIcon>
+          <EmptyTitle>
+            {isComplete ? "All tasks done" : "No tasks yet"}
+          </EmptyTitle>
+          <EmptyText>
+            {isComplete
+              ? "Every task for this status is complete."
+              : "There are no planned tasks for this status."}
+          </EmptyText>
+        </Empty>
+      </StepperCard>
+    );
+  }
+
   return (
-    <StepperCard>
-      <CardTopRow />
+    <StepperCard $hasMore={remaining > 0}>
+      <CardTopRow done={done.length} total={tasks.length} />
 
       {/* Garden swaps in its own check for any step before activeIndex, which
           would override the markers, so no step is marked active. The label
@@ -458,21 +591,19 @@ function StepperVariation() {
               {step.stage}
             </Stepper.Label>
             <Stepper.Content>
-              <StepTitleRow>
+              {step.key === "now" ? (
+                <StepTile>
+                  <TaskTitle>{step.task.title}</TaskTitle>
+                  <TaskDescription>{step.task.description}</TaskDescription>
+                </StepTile>
+              ) : (
                 <StrikeTitle $done={step.state === "done"}>
                   {step.task.title}
                 </StrikeTitle>
-                {step.key === "now" && step.task.isAutomated && (
-                  <AutomatedTag />
-                )}
-              </StepTitleRow>
-              {step.key === "now" && (
-                <StepDescription>{step.task.description}</StepDescription>
               )}
-              {step.key === "next" && remainingAfterStepper > 0 && (
+              {step.key === "next" && remaining > 0 && (
                 <StepperMore>
-                  +{remainingAfterStepper} more{" "}
-                  {remainingAfterStepper === 1 ? "task" : "tasks"}
+                  +{remaining} more {remaining === 1 ? "task" : "tasks"}
                 </StepperMore>
               )}
             </Stepper.Content>
@@ -480,6 +611,31 @@ function StepperVariation() {
         ))}
       </Stepper>
     </StepperCard>
+  );
+}
+
+// The stepper is the one variation whose shape depends on where the agent is in
+// the phase, so it ships with every position rather than a single snapshot.
+function StepperSection() {
+  const [progress, setProgress] = useState<Progress>("middle");
+
+  return (
+    <>
+      <Controls aria-label="Task progress states">
+        <ControlLabel>Progress</ControlLabel>
+        {PROGRESS_OPTIONS.map((option) => (
+          <ToggleButton
+            key={option.value}
+            size="small"
+            isPressed={progress === option.value}
+            onClick={() => setProgress(option.value)}
+          >
+            {option.label}
+          </ToggleButton>
+        ))}
+      </Controls>
+      <StepperVariation progress={progress} />
+    </>
   );
 }
 
@@ -627,7 +783,7 @@ const VARIATIONS = [
     id: "stepper",
     name: "3. Vertical stepper",
     note: "A Flora stepper cut down to previous, now, and next, so the card reads as position in a sequence rather than a second copy of the list.",
-    render: () => <StepperVariation />,
+    render: () => <StepperSection />,
   },
   {
     id: "split-by-owner",

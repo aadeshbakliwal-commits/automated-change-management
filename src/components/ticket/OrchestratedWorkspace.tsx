@@ -90,6 +90,7 @@ import {
   ApprovalRequestsWidget,
   ScheduleWidget,
   TasksWidget,
+  type TasksWidgetState,
 } from "./WorkflowWidgets";
 import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleWindowTimeline, {
@@ -1145,12 +1146,10 @@ export default function OrchestratedWorkspace({
         : currentStageIndex;
 
   // Prototype-only preview toggles so each state can be demoed. The Tasks card
-  // cycles through its four states (to do → progressed → all done → empty); Linked
-  // resources keeps its simple full/empty toggle.
-  const [tasksPreview, setTasksPreview] = useState<
-    "todo" | "progress" | "done" | "empty"
-  >(() =>
-    tasks.length > 0 && tasks.every((t) => t.completed) ? "done" : "todo",
+  // cycles through the agent's position in the phase (first → middle → last →
+  // all done → no tasks); Linked resources keeps its simple full/empty toggle.
+  const [tasksPreview, setTasksPreview] = useState<TasksWidgetState>(() =>
+    tasks.length > 0 && tasks.every((t) => t.completed) ? "complete" : "first",
   );
   // Approval card layout preview — click the card to switch between the
   // sequential stepper and the original flat "single" grid.
@@ -1664,15 +1663,15 @@ export default function OrchestratedWorkspace({
           role="button"
           tabIndex={0}
           aria-label={
-            tasksPreview === "todo"
+            tasksPreview === "first"
               ? "Show all tasks done state"
-              : tasksPreview === "done"
+              : tasksPreview === "complete"
                 ? "Show empty tasks state"
                 : "Show tasks to do state"
           }
           onClick={() =>
             setTasksPreview((v) =>
-              v === "todo" ? "done" : v === "done" ? "empty" : "todo",
+              v === "first" ? "complete" : v === "complete" ? "empty" : "first",
             )
           }
         >
@@ -1706,8 +1705,8 @@ export default function OrchestratedWorkspace({
               // Preview override: "done" forces the all-complete state regardless of
               // the underlying task data, so the empty/done/to-do cases can all be
               // demoed from the same card.
-              const showDone = tasksPreview === "done";
-              const showTodo = tasksPreview === "todo";
+              const showDone = tasksPreview === "complete";
+              const showTodo = tasksPreview === "first";
               const openTasks = stageDisplayTasks.filter((t) => !t.completed);
               // For the "to do" preview, if the current stage has marked every task
               // complete, still surface them as to-do items so the state is

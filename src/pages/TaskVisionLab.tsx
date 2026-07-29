@@ -1195,7 +1195,7 @@ type LabExperience = "tasks" | "draft-creation";
 
 export default function TaskVisionLab() {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [taskState, setTaskState] = useState<TasksWidgetState>("todo");
+  const [taskState, setTaskState] = useState<TasksWidgetState>("first");
   const [assignmentFilter, setAssignmentFilter] =
     useState<TaskAssignmentFilter>(null);
   const [experience, setExperience] = useState<LabExperience>("tasks");

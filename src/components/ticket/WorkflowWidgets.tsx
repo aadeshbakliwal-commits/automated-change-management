@@ -1,5 +1,5 @@
-import type { KeyboardEvent } from "react";
-import styled from "styled-components";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import styled, { css, keyframes } from "styled-components";
 import {
   Anchor,
   Avatar,
@@ -11,6 +11,7 @@ import {
   PALETTE,
   Progress,
   SM,
+  Stepper,
   Tag,
   Tooltip,
   Well,
@@ -40,6 +41,7 @@ import {
   getTaskAssignment,
   hasAssignedTasks,
   LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
+  SEQUENTIAL_TASK_LOCKED_TOOLTIP,
   type TaskAssignmentCounts,
   type TaskAssignmentFilter,
 } from "./taskAssignment";
@@ -157,6 +159,176 @@ const EmptyText = styled.div`
   max-width: 320px;
 `;
 
+/* ── Tasks stepper ─────────────────────────────────────────────
+   The card reads as position in the phase — what just finished, what is
+   happening now, and what follows. The side panel still holds the full list. */
+
+const StepperWrap = styled.div<{ $hasMore?: boolean }>`
+  ol {
+    margin: 0;
+  }
+
+  /* The step marker is the task's completion control, so drop Garden's
+     numbered chip and let the icon button sit in its place. */
+  [data-garden-id="accordions.step_icon"] {
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  /* Garden collapses every step but the active one, and no step here is
+     active — each one shows its task. With no padding under the text the
+     block is the text, so the task sits centred between the two markers. */
+  [data-garden-id="accordions.step_content"] {
+    grid-template-rows: 1fr;
+    padding-bottom: 0;
+    min-width: 0;
+  }
+
+  /* The tile around the current task needs clearance before the next marker,
+     which the other steps do not: their text ends the block. */
+  [data-garden-id="accordions.step"][data-state="todo"]
+    [data-garden-id="accordions.step_content"] {
+    padding-bottom: ${DEFAULT_THEME.space.sm};
+  }
+
+  /* No step is Garden-active, so nothing picks out where the agent is. The
+     task in progress takes the weight and colour Garden gives its active step
+     label, matching the request wizard. */
+  [data-garden-id="accordions.step"][data-state="todo"]
+    [data-garden-id="accordions.step_label_text"] {
+    font-weight: 600;
+    color: ${PALETTE.grey[900]};
+  }
+
+  /* Garden ends the connector at the last step. The line continues only when
+     the phase carries on past the tasks the card shows. */
+  ${({ $hasMore }) =>
+    $hasMore &&
+    css`
+      [data-garden-id="accordions.step"]:last-child
+        [data-garden-id="accordions.step_content"] {
+        border-left: 1px solid ${PALETTE.grey[300]};
+      }
+    `}
+`;
+
+// Completing a task moves the sequence on. The tile collapses so the steps
+// below travel up into its place, which is the sequence advancing rather than
+// the card redrawing.
+const tileEnter = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
+// The marker lands on its completed state with a beat of its own, so the click
+// is acknowledged before everything moves.
+const markerPop = keyframes`
+  0% {
+    transform: scale(0.5);
+    opacity: 0.3;
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+`;
+
+// The task in hand gets a tile, so the one thing to act on reads as an object
+// rather than another line of history.
+const StepTile = styled.div`
+  padding: ${DEFAULT_THEME.space.base * 4}px;
+  background: ${PALETTE.white};
+  border: 1px solid ${PALETTE.grey[300]};
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+  animation: ${tileEnter} 240ms ease both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+// Collapsing a grid row from 1fr to 0fr animates the height without pinning a
+// pixel value the content has to stay under.
+const StepTileWrap = styled.div<{ $completing?: boolean }>`
+  display: grid;
+  grid-template-rows: ${({ $completing }) => ($completing ? "0fr" : "1fr")};
+  opacity: ${({ $completing }) => ($completing ? 0 : 1)};
+  transition:
+    grid-template-rows 280ms ease,
+    opacity 220ms ease;
+
+  > * {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const MarkerPop = styled.span`
+  display: inline-flex;
+  animation: ${markerPop} 260ms ease both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const StepTileAction = styled.div`
+  margin-top: ${DEFAULT_THEME.space.sm};
+`;
+
+// A task tracked in its own ticket is closed out there, so the card explains
+// that instead of offering an action it cannot honour. One line, so the icon
+// sits on the text's centre line rather than its first line.
+const StepTileNote = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.xxs};
+  margin-top: ${DEFAULT_THEME.space.sm};
+  color: ${PALETTE.grey[700]};
+
+  svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+  }
+`;
+
+const StepTitle = styled(MD).attrs({ tag: "p" })<{ $done?: boolean }>`
+  margin: 0;
+  color: ${PALETTE.grey[900]};
+  font-weight: 600;
+  text-decoration: ${({ $done }) => ($done ? "line-through" : "none")};
+`;
+
+const StepDescription = styled(SM).attrs({ tag: "p" })`
+  margin: ${DEFAULT_THEME.space.xxs} 0 0;
+  color: ${PALETTE.grey[700]};
+  line-height: 18px;
+`;
+
+// Closes out the sequence under the last task shown.
+const StepperMore = styled(SM).attrs({ tag: "p" })`
+  margin: ${DEFAULT_THEME.space.xs} 0 0;
+  color: ${PALETTE.grey[700]};
+`;
+
 const TaskRow = styled.div`
   display: flex;
   align-items: flex-start;
@@ -175,12 +347,12 @@ const TaskBody = styled.div`
 const TaskLinkedTicket = styled.div`
   display: flex;
   align-items: center;
-  padding: 8px 8px 8px 12px;
-  gap: 12px;
+  padding: ${DEFAULT_THEME.space.sm};
+  gap: ${DEFAULT_THEME.space.sm};
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[200]};
-  border-radius: 4px;
-  margin-top: 8px;
+  border-radius: ${DEFAULT_THEME.borderRadii.sm};
+  margin-top: ${DEFAULT_THEME.space.xs};
 `;
 
 const TaskLinkIcon = styled.div`
@@ -195,7 +367,8 @@ const TaskLinkIcon = styled.div`
 const TaskLinkMeta = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: ${DEFAULT_THEME.space.xs};
+  white-space: nowrap;
 `;
 
 const TaskDescription = styled(SM)`
@@ -491,10 +664,139 @@ export function ScheduleWidget({
   );
 }
 
-export type TasksWidgetState = "todo" | "progress" | "done" | "empty";
+export type TasksWidgetState =
+  | "empty"
+  | "first"
+  | "middle"
+  | "last"
+  | "complete";
 export type TasksWidgetPhase = "Implementation" | "Review" | "Rolled back";
 
-const TASK_STATES: TasksWidgetState[] = ["todo", "progress", "done", "empty"];
+// The step marker doubles as the task's completion control, so it carries that
+// task's real state: done, open and actionable, or waiting on the task above.
+function TaskStepControl({
+  task,
+  state,
+  showAutomationMarker,
+  justCompleted = false,
+  onToggle,
+}: {
+  task: Task;
+  state: "done" | "todo" | "locked";
+  showAutomationMarker: boolean;
+  justCompleted?: boolean;
+  onToggle?: (taskId: number) => void;
+}) {
+  if (showAutomationMarker) {
+    return <AutomatedTaskCompletionControl completed={task.completed} />;
+  }
+
+  if (state === "done") {
+    const check = <CheckCircleFillIcon />;
+    return (
+      <IconButton
+        isBasic
+        size="small"
+        disabled
+        aria-label={`${task.title} is complete`}
+      >
+        {justCompleted ? <MarkerPop>{check}</MarkerPop> : check}
+      </IconButton>
+    );
+  }
+
+  if (state === "locked") {
+    return (
+      <Tooltip content={SEQUENTIAL_TASK_LOCKED_TOOLTIP}>
+        <IconButton
+          isBasic
+          size="small"
+          onClick={(event) => event.stopPropagation()}
+          aria-label={SEQUENTIAL_TASK_LOCKED_TOOLTIP}
+          style={{ cursor: "default", opacity: 0.6 }}
+        >
+          <CircleStrokeIcon />
+        </IconButton>
+      </Tooltip>
+    );
+  }
+
+  // The linked ticket carries this task, so it is no more tickable here than a
+  // task still waiting its turn — same dashed marker, its own reason. The
+  // completed case is already handled above.
+  if (task.linkedTicket) {
+    return (
+      <Tooltip content={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}>
+        <IconButton
+          isBasic
+          size="small"
+          onClick={(event) => event.stopPropagation()}
+          aria-label={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
+          style={{ cursor: "default", opacity: 0.6 }}
+        >
+          <CircleStrokeIcon />
+        </IconButton>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <IconButton
+      isBasic
+      size="small"
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle?.(task.id);
+      }}
+      aria-label={`Mark ${task.title} as complete`}
+    >
+      <CircleIcon />
+    </IconButton>
+  );
+}
+
+// Clicking the card walks the agent through the phase, so the states are
+// positions in the task list rather than loose descriptions of it.
+const TASK_STATES: TasksWidgetState[] = [
+  "first",
+  "middle",
+  "last",
+  "complete",
+  "empty",
+];
+
+export const TASK_STATE_LABELS: Record<TasksWidgetState, string> = {
+  empty: "No tasks",
+  first: "On first task",
+  middle: "On middle task",
+  last: "On last task",
+  complete: "All done",
+};
+
+// Finishing the current task moves the agent one place along the phase.
+const POSITION_AFTER_COMPLETE: Partial<
+  Record<TasksWidgetState, TasksWidgetState>
+> = {
+  first: "middle",
+  middle: "last",
+  last: "complete",
+};
+
+// How many of the phase's own tasks are finished at each position. Tasks
+// carried in from an earlier phase are always done and counted separately.
+function doneCountForState(state: TasksWidgetState, total: number) {
+  switch (state) {
+    case "empty":
+    case "first":
+      return 0;
+    case "middle":
+      return Math.min(1, total);
+    case "last":
+      return Math.max(total - 1, 0);
+    case "complete":
+      return total;
+  }
+}
 
 export function TasksWidget({
   tasks,
@@ -529,6 +831,19 @@ export function TasksWidget({
   const isVisionMode = useVisionMode();
   const shouldShowAutomationMarkers =
     showAutomationMarkers || isVisionMode;
+  // Held only for the length of the hand-off: the marker shows its completed
+  // state and the tile collapses before the sequence moves on.
+  const [completingTaskId, setCompletingTaskId] = useState<number | null>(null);
+  const handOffTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (handOffTimer.current !== null) {
+        window.clearTimeout(handOffTimer.current);
+      }
+    },
+    [],
+  );
   const plannedTasks = DRAFT_TASK_PHASES[phase] ?? [];
   const plannedTaskTitles = new Set(
     plannedTasks.map((plannedTask) => plannedTask.title),
@@ -548,6 +863,7 @@ export function TasksWidget({
           isAdHoc: false,
         }),
         isAutomated: plannedTask.isAutomated,
+        linkedTicket: savedTask?.linkedTicket ?? plannedTask.linkedTicket,
       };
     },
   );
@@ -575,6 +891,7 @@ export function TasksWidget({
               isAdHoc: false,
             }),
             isAutomated: plannedTask.isAutomated,
+            linkedTicket: savedTask?.linkedTicket ?? plannedTask.linkedTicket,
             completed: true,
           };
         },
@@ -598,32 +915,56 @@ export function TasksWidget({
   ];
   const nextState =
     TASK_STATES[(TASK_STATES.indexOf(state) + 1) % TASK_STATES.length];
-  const isDonePreview = state === "done";
+  const isDonePreview = state === "complete";
+  // The state names a position in the phase, so it decides how far through the
+  // phase's own tasks the agent is.
+  const phaseDoneCount = doneCountForState(state, phaseTasks.length);
   const effectiveTasks =
-    state === "progress"
-      ? phaseTasks.map((task, index) => ({
+    state === "empty"
+      ? []
+      : phaseTasks.map((task, index) => ({
           ...task,
-          completed: index < 3,
-        }))
-      : phaseTasks;
-  const completedTasks = effectiveTasks.filter((task) => task.completed);
-  const openTasks = effectiveTasks.filter((task) => !task.completed);
-  const stateTasks =
-    state === "todo" || state === "progress"
-      ? [...completedTasks, ...openTasks]
-      : openTasks;
+          completed: index < phaseDoneCount,
+        }));
   const effectiveAssignmentFilter =
     assignmentFilter !== null &&
     assignmentCounts &&
     assignmentCounts[assignmentFilter] === 0
       ? null
       : assignmentFilter;
-  const displayTasks =
+  // Tasks carried in from a phase the change has already passed are done, and
+  // they are what gives Review a "Previous" step to sit under.
+  const sequenceTasks = [...historicalTasks, ...effectiveTasks];
+  const filteredSequence =
     effectiveAssignmentFilter === null
-      ? stateTasks
-      : stateTasks.filter(
+      ? sequenceTasks
+      : sequenceTasks.filter(
           (task) => getTaskAssignment(task) === effectiveAssignmentFilter,
         );
+  const doneSequence = filteredSequence.filter((task) => task.completed);
+  const openSequence = filteredSequence.filter((task) => !task.completed);
+  // Everything past the three steps the card shows.
+  const remainingAfterSteps = Math.max(openSequence.length - 2, 0);
+  const steps = [
+    {
+      key: "previous",
+      stage: "Previous",
+      task: doneSequence[doneSequence.length - 1],
+      state: "done" as const,
+    },
+    {
+      key: "now",
+      stage: "Now",
+      task: openSequence[0],
+      state: "todo" as const,
+    },
+    {
+      key: "next",
+      stage: "Next",
+      task: openSequence[1],
+      state: "locked" as const,
+    },
+  ].filter((step) => step.task);
   const totalCount = phaseTasks.length + historicalTasks.length;
   const completedCount = isDonePreview
     ? totalCount
@@ -632,11 +973,28 @@ export function TasksWidget({
   const percentage =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
+  const handleMarkComplete = (task: Task) => {
+    if (completingTaskId !== null) return;
+    setCompletingTaskId(task.id);
+    onTaskToggle?.(task.id);
+
+    const nextPosition = POSITION_AFTER_COMPLETE[state];
+    handOffTimer.current = window.setTimeout(() => {
+      handOffTimer.current = null;
+      setCompletingTaskId(null);
+      if (nextPosition) onStateChange?.(nextPosition);
+    }, 340);
+  };
+
   return (
     <ClickableWidget
       role={onStateChange ? "button" : undefined}
       tabIndex={onStateChange ? 0 : undefined}
-      aria-label={onStateChange ? `Show ${nextState} tasks state` : undefined}
+      aria-label={
+        onStateChange
+          ? `Show tasks state: ${TASK_STATE_LABELS[nextState]}`
+          : undefined
+      }
       onClick={() => onStateChange?.(nextState)}
     >
       {state === "empty" ? (
@@ -702,7 +1060,7 @@ export function TasksWidget({
               </TaskAssignmentFilters>
             )}
 
-          {isDonePreview || displayTasks.length === 0 ? (
+          {isDonePreview || steps.length === 0 ? (
             <Empty>
               <EmptyIcon
                 style={{
@@ -716,141 +1074,146 @@ export function TasksWidget({
               <EmptyText>Every task for this status is complete.</EmptyText>
             </Empty>
           ) : (
-            <>
-              <MD
-                isBold
-                style={{ marginBottom: "8px", color: PALETTE.grey[900] }}
-              >
-                Up next
-              </MD>
-              {displayTasks.slice(0, maxVisible).map((task) => (
-                <TaskRow key={task.id}>
-                  {shouldShowAutomationMarkers && isAutomatedTask(task) ? (
-                    <AutomatedTaskCompletionControl
-                      completed={task.completed}
-                    />
-                  ) : task.linkedTicket ? (
-                    <Tooltip content={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}>
-                      <IconButton
-                        isBasic
-                        size="small"
-                        onClick={(event) => event.stopPropagation()}
-                        aria-label={LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
-                        style={{ cursor: "default", opacity: 0.6 }}
-                      >
-                        {task.completed ? (
-                          <CheckCircleFillIcon />
-                        ) : (
-                          <CircleStrokeIcon />
-                        )}
-                      </IconButton>
-                    </Tooltip>
-                  ) : getTaskAssignment(task) === "ai" ? (
-                    <Tooltip content={AI_TASK_COMPLETION_TOOLTIP}>
-                      <IconButton
-                        isBasic
-                        size="small"
-                        onClick={(event) => event.stopPropagation()}
-                        aria-label={AI_TASK_COMPLETION_TOOLTIP}
-                        style={{ cursor: "default", opacity: 0.6 }}
-                      >
-                        {task.completed ? (
-                          <CheckCircleFillIcon />
-                        ) : (
-                          <CircleStrokeIcon />
-                        )}
-                      </IconButton>
-                    </Tooltip>
-                  ) : (
-                    <IconButton
-                      isBasic
-                      size="small"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onTaskToggle?.(task.id);
-                      }}
-                      aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
+            <StepperWrap $hasMore={remainingAfterSteps > 0}>
+              {/* Garden swaps in its own check for any step before activeIndex,
+                  which would override the completion controls, so no step is
+                  marked active. The label names where the step sits in the
+                  sequence and the task itself goes in the content. */}
+              <Stepper activeIndex={-1}>
+                {steps.map((step) => (
+                  <Stepper.Step key={step.key} data-state={step.state}>
+                    <Stepper.Label
+                      icon={
+                        <TaskStepControl
+                          task={step.task}
+                          state={
+                            completingTaskId === step.task.id
+                              ? "done"
+                              : step.state
+                          }
+                          justCompleted={completingTaskId === step.task.id}
+                          showAutomationMarker={
+                            shouldShowAutomationMarkers &&
+                            isAutomatedTask(step.task)
+                          }
+                          onToggle={onTaskToggle}
+                        />
+                      }
                     >
-                      {task.completed ? (
-                        <CheckCircleFillIcon />
+                      {step.stage}
+                    </Stepper.Label>
+                    <Stepper.Content>
+                      {step.key === "now" ? (
+                        <StepTileWrap
+                          $completing={completingTaskId === step.task.id}
+                        >
+                          <StepTile key={step.task.id}>
+                            <StepTitle
+                              $done={completingTaskId === step.task.id}
+                            >
+                              {step.task.title}
+                            </StepTitle>
+                            {/* A task tracked in its own ticket keeps the
+                                ticket, owner, and description together the way
+                                the task list shows them, and closes out with
+                                that ticket rather than offering an action the
+                                card cannot honour. An automated task completes
+                                itself, so it offers no action either. */}
+                            {step.task.linkedTicket ? (
+                              <>
+                                <StepDescription>
+                                  {step.task.description}
+                                </StepDescription>
+                                <TaskLinkedTicket>
+                                  <TaskLinkIcon>
+                                    <LinkIcon />
+                                  </TaskLinkIcon>
+                                  <TaskLinkMeta>
+                                    <Tag
+                                      size="small"
+                                      hue={
+                                        step.task.linkedTicket.status === "Open"
+                                          ? undefined
+                                          : step.task.linkedTicket.status ===
+                                              "Pending"
+                                            ? "blue"
+                                            : "green"
+                                      }
+                                    >
+                                      {step.task.linkedTicket.status}
+                                    </Tag>
+                                    <Anchor
+                                      href="#"
+                                      onClick={(event) =>
+                                        event.stopPropagation()
+                                      }
+                                    >
+                                      {step.task.linkedTicket.ticketNumber}
+                                    </Anchor>
+                                  </TaskLinkMeta>
+                                  <Tag size="medium" isPill>
+                                    <Tag.Avatar>
+                                      <Avatar
+                                        size="extraextrasmall"
+                                        backgroundColor="grey"
+                                      >
+                                        <UserIcon aria-hidden="true" />
+                                      </Avatar>
+                                    </Tag.Avatar>
+                                    <span>
+                                      {step.task.linkedTicket.assignee.name}
+                                    </span>
+                                  </Tag>
+                                </TaskLinkedTicket>
+                                <StepTileNote>
+                                  <InfoIcon aria-hidden="true" />
+                                  <SM style={{ margin: 0 }}>
+                                    {LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
+                                  </SM>
+                                </StepTileNote>
+                              </>
+                            ) : (
+                              <>
+                                <StepDescription>
+                                  {step.task.description}
+                                </StepDescription>
+                                {!(
+                                  shouldShowAutomationMarkers &&
+                                  isAutomatedTask(step.task)
+                                ) && (
+                                  <StepTileAction>
+                                    <Button
+                                      size="small"
+                                      disabled={completingTaskId !== null}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        handleMarkComplete(step.task);
+                                      }}
+                                    >
+                                      Mark as completed
+                                    </Button>
+                                  </StepTileAction>
+                                )}
+                              </>
+                            )}
+                          </StepTile>
+                        </StepTileWrap>
                       ) : (
-                        <CircleIcon />
+                        <StepTitle $done={step.state === "done"}>
+                          {step.task.title}
+                        </StepTitle>
                       )}
-                    </IconButton>
-                  )}
-                  <TaskBody>
-                    <MD
-                      style={{
-                        color: PALETTE.grey[900],
-                        margin: 0,
-                        marginBottom: "2px",
-                        textDecoration: task.completed
-                          ? "line-through"
-                          : "none",
-                      }}
-                    >
-                      {task.title}
-                    </MD>
-                    {task.linkedTicket ? (
-                      <TaskLinkedTicket>
-                        <TaskLinkIcon>
-                          <LinkIcon />
-                        </TaskLinkIcon>
-                        <TaskLinkMeta>
-                          <Tag
-                            size="small"
-                            hue={
-                              task.linkedTicket.status === "Open"
-                                ? undefined
-                                : task.linkedTicket.status === "Pending"
-                                  ? "blue"
-                                  : "green"
-                            }
-                          >
-                            {task.linkedTicket.status}
-                          </Tag>
-                          <Anchor
-                            href="#"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {task.linkedTicket.ticketNumber}
-                          </Anchor>
-                        </TaskLinkMeta>
-                        <Tag size="medium" isPill>
-                          <Tag.Avatar>
-                            <Avatar
-                              size="extraextrasmall"
-                              backgroundColor="grey"
-                            >
-                              <UserIcon aria-hidden="true" />
-                            </Avatar>
-                          </Tag.Avatar>
-                          <span>{task.linkedTicket.assignee.name}</span>
-                        </Tag>
-                        <TaskDescription>{task.description}</TaskDescription>
-                      </TaskLinkedTicket>
-                    ) : (
-                      <TaskDescription>{task.description}</TaskDescription>
-                    )}
-                    {getTaskAssignment(task) === "ai" && <TaskAiAgentBadge />}
-                    {getTaskAssignment(task) === "people" &&
-                      task.assignedPerson && (
-                        <TaskPersonBadge size="medium" isPill>
-                          <Tag.Avatar>
-                            <Avatar
-                              size="extraextrasmall"
-                              backgroundColor="grey"
-                            >
-                              <UserIcon aria-hidden="true" />
-                            </Avatar>
-                          </Tag.Avatar>
-                          <span>{task.assignedPerson.name}</span>
-                        </TaskPersonBadge>
+                      {step.key === "next" && remainingAfterSteps > 0 && (
+                        <StepperMore>
+                          +{remainingAfterSteps} more{" "}
+                          {remainingAfterSteps === 1 ? "task" : "tasks"}
+                        </StepperMore>
                       )}
-                  </TaskBody>
-                </TaskRow>
-              ))}
-            </>
+                    </Stepper.Content>
+                  </Stepper.Step>
+                ))}
+              </Stepper>
+            </StepperWrap>
           )}
         </>
       )}
