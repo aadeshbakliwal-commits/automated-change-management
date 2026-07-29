@@ -344,11 +344,16 @@ const StepHeading = styled.span`
   gap: ${DEFAULT_THEME.space.xs};
 `;
 
-/* The flow prefix and the step name read as one plain line, so they share a
-   style; the field count is the only part that steps down. */
+/* The step name carries the line, so the flow prefix leading into it stays
+   quiet; the field count steps down further. */
 const StepText = styled.span`
   color: ${PALETTE.grey[700]};
   font-weight: ${DEFAULT_THEME.fontWeights.regular};
+`;
+
+const StepName = styled.span`
+  color: ${PALETTE.grey[900]};
+  font-weight: ${DEFAULT_THEME.fontWeights.semibold};
 `;
 
 const StepSeparator = styled.span`
@@ -757,7 +762,7 @@ export function RequestFormFieldCards({
                             <span aria-hidden="true"> ›</span>
                           </StepText>
                         )}
-                        <StepText>{group.step.label}</StepText>
+                        <StepName>{group.step.label}</StepName>
                         <StepSeparator aria-hidden="true">·</StepSeparator>
                         <StepCount>
                           {group.fields.length}{" "}
