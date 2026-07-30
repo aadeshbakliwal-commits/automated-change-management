@@ -75,6 +75,15 @@ export function isAutoFilledValue(value: string) {
   return value.trimStart().toLowerCase().startsWith("auto");
 }
 
+/**
+ * Requester, Request date and Change ID are filled in when the draft is
+ * created and never reach the requester as inputs, so they belong to the
+ * draft step by nature rather than by arrangement.
+ */
+export function isAutoFilledField(name: string): boolean {
+  return FIELD_STEPS[name]?.step === "auto";
+}
+
 export function getStepIdForField(field: StepFieldInput): RequestStepId {
   // An explicit step means the field was moved, so it outranks its name.
   if (field.step) {

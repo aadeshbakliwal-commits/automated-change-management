@@ -1,5 +1,9 @@
 import type { FieldEdit } from "./requestFormEditStore";
-import { REQUEST_FORM_STEPS, type RequestStepId } from "./requestFormSteps";
+import {
+  isAutoFilledField,
+  REQUEST_FORM_STEPS,
+  type RequestStepId,
+} from "./requestFormSteps";
 
 /**
  * The complete set of changes the copilot is allowed to make to a request
@@ -66,6 +70,9 @@ export function parseCopilotEdit(
         : null;
 
     case "move_to_step":
+      // An auto-filled field has no place in the wizard to move to.
+      if (isAutoFilledField(field)) return null;
+
       return typeof candidate.step === "string" &&
         STEP_IDS.includes(candidate.step as RequestStepId)
         ? { op, field, step: candidate.step as RequestStepId }
@@ -106,6 +113,10 @@ export function editToPatch(edit: CopilotEdit): FieldEdit {
  * admin has already described.
  */
 export function describeEditableActions(field: string): string {
+  if (isAutoFilledField(field)) {
+    return `“${field}” is filled in when the draft is created, so it can't move between steps. What I can do: make it required or optional, rename it, or set a default value.`;
+  }
+
   return `I can't make that change to “${field}” yet. What I can do: make it required or optional, move it to another step, rename it, or set a default value.`;
 }
 

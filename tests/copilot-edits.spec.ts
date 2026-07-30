@@ -115,6 +115,38 @@ test("a field can be renamed twice", async ({ page }) => {
   ).toBeVisible({ timeout: 10000 });
 });
 
+test("an auto-filled field cannot be moved between steps", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(TEMPLATE);
+
+  await attachField(page, "Requester");
+  await ask(page, "Requester", "move it to the basics step");
+
+  await expect(
+    page.getByText("filled in when the draft is created", { exact: false }),
+  ).toBeVisible({ timeout: 10000 });
+
+  // It stays where it was. "Change request" is unique to the Draft step.
+  await page.getByText("By steps").click();
+  const draftStep = page
+    .locator("li")
+    .filter({ hasText: "Change request" })
+    .first();
+  await expect(draftStep).toContainText("Requester");
+});
+
+test("an auto-filled field can still be renamed", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(TEMPLATE);
+
+  await attachField(page, "Requester");
+  await ask(page, "Requester", "rename it to Raised by");
+
+  await expect(
+    page.getByText("Renamed “Requester” to “Raised by”."),
+  ).toBeVisible({ timeout: 10000 });
+});
+
 test("an instruction it cannot apply says so and offers what it can", async ({
   page,
 }) => {
