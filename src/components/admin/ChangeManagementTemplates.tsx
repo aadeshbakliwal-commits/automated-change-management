@@ -59,8 +59,8 @@ const PLAYBOOK_CREATION_COPY = {
     chooserDescription: 'Choose how you want to create this playbook.',
     aiCardTitle: 'Admin Copilot',
     aiCardDescription:
-      'Share a few details — even rough notes — and Copilot drafts the playbook for you.',
-    aiCardAction: 'Create with Copilot',
+      'Share details and admin copilot will draft the playbook for you.',
+    aiCardAction: 'Create with admin copilot',
     divider: 'OR',
     manualTime: '5–10 mins',
     manualDescription:
@@ -997,7 +997,9 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
     p.id === 'CHG-DB-001' ? { ...p, status: draft.status } : p
   );
   const [selectedTab, setSelectedTab] = useState('all');
-  const [bannerVisible, setBannerVisible] = useState(true);
+  // Promo banner hidden for now (flip back to `true` to restore it). All banner
+  // markup, copy, and dismiss handlers stay in place.
+  const [bannerVisible, setBannerVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -1534,7 +1536,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                 <ChooserCardIcon $variant="manual">
                   <NotePencilIcon />
                 </ChooserCardIcon>
-                <ChooserCardTitle>Manual creation</ChooserCardTitle>
+                <ChooserCardTitle>Do it yourself</ChooserCardTitle>
                 <ChooserCardTime>{copy.manualTime}</ChooserCardTime>
               </ChooserCardHeader>
               <ChooserCardDescription>
@@ -1560,9 +1562,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   </ChooserStep>
                 </ChooserSteps>
                 <ChooserCardAction>
-                  <Button onClick={handleCreateManually}>
-                    Start manual setup
-                  </Button>
+                  <Button onClick={handleCreateManually}>Create playbook</Button>
                 </ChooserCardAction>
               </ChooserCardBody>
             </ChooserCard>
