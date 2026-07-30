@@ -7,7 +7,52 @@ import {
   parseCopilotApprovalEdit,
   type CopilotApprovalEdit,
 } from "./copilotApprovalEdits";
+import {
+  parseCopilotMetaEdit,
+  type CopilotMetaEdit,
+  type MetaField,
+} from "./copilotMetaEdits";
+import { CHANGE_TYPES, RISK_LEVELS } from "./playbookMetaEditStore";
 import { REQUEST_FORM_STEPS } from "./requestFormSteps";
+
+export interface MetaProposalContext {
+  instruction: string;
+  field: MetaField;
+}
+
+/** Reads an instruction as a change to one fact in the info strip. */
+export async function proposeMetaEdit(
+  context: MetaProposalContext,
+): Promise<CopilotMetaEdit | null> {
+  return parseCopilotMetaEdit(readMetaInstruction(context));
+}
+
+function readMetaInstruction({
+  instruction,
+  field,
+}: MetaProposalContext): Record<string, unknown> | null {
+  const text = instruction.toLowerCase();
+
+  if (field === "risk") {
+    const level = RISK_LEVELS.find((entry) =>
+      new RegExp(`\\b${entry.toLowerCase()}\\b`).test(text),
+    );
+
+    return level ? { op: "set_risk", riskLevel: level } : null;
+  }
+
+  if (field === "change-type") {
+    const type = CHANGE_TYPES.find((entry) =>
+      new RegExp(`\\b${entry.toLowerCase()}\\b`).test(text),
+    );
+
+    return type ? { op: "set_change_type", changeType: type } : null;
+  }
+
+  const category = trailingValue(instruction);
+
+  return category ? { op: "set_category", category } : null;
+}
 
 export interface ApprovalProposalContext {
   instruction: string;

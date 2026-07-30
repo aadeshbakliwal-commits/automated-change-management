@@ -20,6 +20,7 @@ import {
 import {
   proposeApprovalEdit,
   proposeEdit,
+  proposeMetaEdit,
   proposeTaskEdit,
 } from './copilotEditModel';
 import {
@@ -45,6 +46,16 @@ import {
   setApprovalsRequired,
 } from './approvalEditStore';
 import { PLAYBOOK_APPROVALS } from './playbookApprovals';
+import {
+  describeCopilotMetaEdit,
+  describeMetaActions,
+  metaFieldFromTarget,
+} from './copilotMetaEdits';
+import {
+  setPlaybookCategory,
+  setPlaybookChangeType,
+  setPlaybookRisk,
+} from './playbookMetaEditStore';
 import CopilotUserMessage from './CopilotUserMessage';
 import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
@@ -879,6 +890,19 @@ export default function AdminCopilotPanel({
       editField(edit.field, editToPatch(edit));
 
       return { text: describeCopilotEdit(edit) };
+    }
+
+    const metaField = metaFieldFromTarget(selectedTarget);
+    if (metaField) {
+      const edit = await proposeMetaEdit({ instruction, field: metaField });
+      if (!edit) return { text: describeMetaActions(metaField) };
+
+      if (edit.op === 'set_category') setPlaybookCategory(edit.category);
+      else if (edit.op === 'set_change_type')
+        setPlaybookChangeType(edit.changeType);
+      else setPlaybookRisk(edit.riskLevel);
+
+      return { text: describeCopilotMetaEdit(edit) };
     }
 
     if (isApprovalsTarget(selectedTarget)) {

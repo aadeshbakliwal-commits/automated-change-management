@@ -47,6 +47,7 @@ import {
 import { applyTaskEdits, useTaskEdits } from "./taskEditStore";
 import { applyApprovalEdits, useApprovalEdits } from "./approvalEditStore";
 import { PLAYBOOK_APPROVALS } from "./playbookApprovals";
+import { usePlaybookMetaEdits } from "./playbookMetaEditStore";
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
@@ -656,6 +657,7 @@ function ChangeManagementTemplateDetailContent({
   const requestFormEdits = useRequestFormEdits();
   const taskEdits = useTaskEdits();
   const approvalEdits = useApprovalEdits();
+  const metaEdits = usePlaybookMetaEdits();
   // Whatever the copilot has changed sits on top of the template's own fields.
   const requestFormFields = useMemo(
     () => applyFieldEdits(templateData.requestForm, requestFormEdits),
@@ -700,15 +702,16 @@ function ChangeManagementTemplateDetailContent({
     rawStatus === "draft" || rawStatus === "inactive"
       ? { background: PALETTE.grey[100], color: PALETTE.grey[800] }
       : { background: PALETTE.green[100], color: PALETTE.green[700] };
-  const displayChangeType = matchedPlaybook
-    ? matchedPlaybook.changeType
-    : templateData.changeType;
-  const displayCategory = matchedPlaybook
-    ? matchedPlaybook.category
-    : templateData.category;
-  const displayRisk = matchedPlaybook
-    ? matchedPlaybook.riskLevel
-    : templateData.riskLevel;
+  // Anything the copilot has set wins over the playbook's own value.
+  const displayChangeType =
+    metaEdits.changeType ??
+    (matchedPlaybook ? matchedPlaybook.changeType : templateData.changeType);
+  const displayCategory =
+    metaEdits.category ??
+    (matchedPlaybook ? matchedPlaybook.category : templateData.category);
+  const displayRisk =
+    metaEdits.riskLevel ??
+    (matchedPlaybook ? matchedPlaybook.riskLevel : templateData.riskLevel);
   const displayLastUpdated = matchedPlaybook
     ? matchedPlaybook.lastUpdated
     : templateData.updatedDate;
@@ -938,22 +941,32 @@ function ChangeManagementTemplateDetailContent({
               <InfoLabel>ID</InfoLabel>
               <InfoValue>{templateData.id}</InfoValue>
             </InfoItem>
-            <InfoItem>
-              <InfoLabel>Category</InfoLabel>
-              <InfoValue>{displayCategory}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>Change type</InfoLabel>
-              <div>
-                <ChangeTypeLabel type={displayChangeType} />
-              </div>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>Risk</InfoLabel>
-              <div>
-                <RiskPill level={displayRisk} />
-              </div>
-            </InfoItem>
+            <CopilotTargetable
+              target={{ id: "meta-category", label: "Category" }}
+            >
+              <InfoItem>
+                <InfoLabel>Category</InfoLabel>
+                <InfoValue>{displayCategory}</InfoValue>
+              </InfoItem>
+            </CopilotTargetable>
+            <CopilotTargetable
+              target={{ id: "meta-change-type", label: "Change type" }}
+            >
+              <InfoItem>
+                <InfoLabel>Change type</InfoLabel>
+                <div>
+                  <ChangeTypeLabel type={displayChangeType} />
+                </div>
+              </InfoItem>
+            </CopilotTargetable>
+            <CopilotTargetable target={{ id: "meta-risk", label: "Risk" }}>
+              <InfoItem>
+                <InfoLabel>Risk</InfoLabel>
+                <div>
+                  <RiskPill level={displayRisk} />
+                </div>
+              </InfoItem>
+            </CopilotTargetable>
             <InfoItem>
               <InfoLabel>Linked policy</InfoLabel>
               <PolicyLink href={templateData.policyUrl} isExternal>
