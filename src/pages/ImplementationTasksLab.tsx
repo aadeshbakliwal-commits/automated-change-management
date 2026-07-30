@@ -538,16 +538,11 @@ function StepperVariation({ progress }: { progress: Progress }) {
   const tasks = tasksForProgress(progress);
   const done = tasks.filter((task) => task.completed);
   const open = tasks.filter((task) => !task.completed);
-  // Everything past the three steps the card shows.
+  // Everything past the two steps the card shows.
   const remaining = Math.max(open.length - 2, 0);
 
+  // Matches the card itself: what is being worked on and what follows it.
   const steps = [
-    {
-      key: "previous",
-      stage: "Previous",
-      task: done[done.length - 1],
-      state: "done" as const,
-    },
     { key: "now", stage: "Now", task: open[0], state: "todo" as const },
     { key: "next", stage: "Next", task: open[1], state: "locked" as const },
   ].filter((step) => step.task);
@@ -597,9 +592,7 @@ function StepperVariation({ progress }: { progress: Progress }) {
                   <TaskDescription>{step.task.description}</TaskDescription>
                 </StepTile>
               ) : (
-                <StrikeTitle $done={step.state === "done"}>
-                  {step.task.title}
-                </StrikeTitle>
+                <StrikeTitle>{step.task.title}</StrikeTitle>
               )}
               {step.key === "next" && remaining > 0 && (
                 <StepperMore>

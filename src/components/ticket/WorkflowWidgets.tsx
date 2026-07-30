@@ -932,8 +932,8 @@ export function TasksWidget({
     assignmentCounts[assignmentFilter] === 0
       ? null
       : assignmentFilter;
-  // Tasks carried in from a phase the change has already passed are done, and
-  // they are what gives Review a "Previous" step to sit under.
+  // Tasks carried in from a phase the change has already passed are done, so
+  // they only count towards progress rather than the steps on show.
   const sequenceTasks = [...historicalTasks, ...effectiveTasks];
   const filteredSequence =
     effectiveAssignmentFilter === null
@@ -941,17 +941,11 @@ export function TasksWidget({
       : sequenceTasks.filter(
           (task) => getTaskAssignment(task) === effectiveAssignmentFilter,
         );
-  const doneSequence = filteredSequence.filter((task) => task.completed);
   const openSequence = filteredSequence.filter((task) => !task.completed);
-  // Everything past the three steps the card shows.
+  // Everything past the two steps the card shows.
   const remainingAfterSteps = Math.max(openSequence.length - 2, 0);
+  // The card looks forward only: what is being worked on and what follows it.
   const steps = [
-    {
-      key: "previous",
-      stage: "Previous",
-      task: doneSequence[doneSequence.length - 1],
-      state: "done" as const,
-    },
     {
       key: "now",
       stage: "Now",
@@ -1171,6 +1165,19 @@ export function TasksWidget({
                                     {LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
                                   </SM>
                                 </StepTileNote>
+                                {/* The work is closed out in the linked
+                                    ticket, so the only action here is to go
+                                    and look at it. */}
+                                <StepTileAction>
+                                  <Button
+                                    size="small"
+                                    onClick={(event) =>
+                                      event.stopPropagation()
+                                    }
+                                  >
+                                    View task
+                                  </Button>
+                                </StepTileAction>
                               </>
                             ) : (
                               <>
@@ -1199,9 +1206,7 @@ export function TasksWidget({
                           </StepTile>
                         </StepTileWrap>
                       ) : (
-                        <StepTitle $done={step.state === "done"}>
-                          {step.task.title}
-                        </StepTitle>
+                        <StepTitle>{step.task.title}</StepTitle>
                       )}
                       {step.key === "next" && remainingAfterSteps > 0 && (
                         <StepperMore>
