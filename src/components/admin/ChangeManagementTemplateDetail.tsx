@@ -15,12 +15,10 @@ import {
   Tag,
   Alert,
   Modal,
-  Tooltip,
 } from "@zendesk-ui/react-components";
 import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
 import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react";
 import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-fill.svg?react";
-import AutomationSparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
 import ChangeTypeLabel from "../ChangeTypeLabel";
 import RiskPill from "../RiskPill";
 import { useVisionMode } from "../VisionModeContext";
@@ -30,7 +28,6 @@ import {
   type ApprovalRequestWidgetLayout,
 } from "../ticket/WorkflowWidgets";
 import { DRAFT_TASK_PHASES } from "../ticket/draftTaskPhases";
-import { AUTOMATED_TASK_TOOLTIP } from "../ticket/taskAutomation";
 import {
   RequestFormFieldCards,
   type RequestFormField,
@@ -157,24 +154,8 @@ const MetaText = styled(SM)`
   margin: 0;
 `;
 
-// "Implementation mode" labeled pair shown under the header meta line — a bold
-// label with the mode tag inline to its right.
-const ImplModeBlock = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 0 40px 0;
-`;
-
-const ImplModeLabel = styled(SM)`
-  color: ${PALETTE.grey[700]};
-  font-weight: 700;
-  font-size: 13px;
-  margin: 0;
-`;
-
-// Vision collapses the two lines above into one row: the mode tag, a dot, then
-// the last-updated details.
+// Vision keeps a slightly larger meta line than the standard SM MetaText;
+// implementation mode itself now leads the info strip rather than sitting here.
 const VisionMetaRow = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -232,6 +213,15 @@ const HUE_TINTS: Record<string, { bg: string; fg: string }> = {
   red: { bg: PALETTE.red[100], fg: PALETTE.red[600] },
   yellow: { bg: PALETTE.yellow[100], fg: PALETTE.yellow[700] },
   purple: { bg: PALETTE.purple[100], fg: PALETTE.purple[600] },
+};
+
+// Implementation-mode accents (Option D, v8/non-vision info-strip lead cell).
+// Each mode owns a hue: Manual = blue (human control), Automated = copilot
+// purple (the automation story), Hybrid = kale (a blend of the two).
+const MODE_ACCENTS: Record<string, { accent: string; soft: string }> = {
+  Manual: { accent: PALETTE.blue[600], soft: PALETTE.blue[100] },
+  Automated: { accent: PALETTE.purple[600], soft: PALETTE.purple[100] },
+  Hybrid: { accent: PALETTE.kale[600], soft: PALETTE.kale[100] },
 };
 
 const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
@@ -358,11 +348,48 @@ const InfoItem = styled.div`
   min-width: 0;
 `;
 
+// Option D (v8/non-vision): implementation mode is the standout lead column of
+// the info strip. Negative margins let its tint bleed to the strip's top,
+// bottom, and left edges; an accent bar + soft fill (colored per mode) make it
+// read as a first-class property. Vision keeps its own InfoStripLead treatment.
+const ModeLeadCell = styled(InfoItem)<{ $accent: string; $soft: string }>`
+  position: relative;
+  gap: 6px;
+  margin: -24px 0 -24px -24px;
+  padding: 24px 20px 24px 24px;
+  border-left: 4px solid ${(p) => p.$accent};
+  border-radius: 12px 0 0 12px;
+  background: ${(p) => p.$soft};
+
+  @media (max-width: 900px) {
+    margin: -24px -24px 0 -24px;
+    border-radius: 12px 12px 0 0;
+    border-left: 0;
+    border-top: 4px solid ${(p) => p.$accent};
+    grid-column: 1 / -1;
+  }
+`;
+
 const InfoLabel = styled(SM)`
   color: ${PALETTE.grey[900]};
   font-weight: 700;
   font-size: 14px;
   margin: 0;
+`;
+
+// Mode value for the Option D lead cell: icon tinted to the mode accent + label.
+const ModeValue = styled.span<{ $accent: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  color: ${PALETTE.grey[900]};
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: ${(p) => p.$accent};
+  }
 `;
 
 /* Values sit on a shared 28px baseline row so plain-text values (ID, Category)
@@ -494,7 +521,6 @@ const NumberedItem = styled.div`
 
 // Solid grey circle with a sequential step number inside.
 const TaskCircle = styled.span`
-  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -510,51 +536,8 @@ const TaskCircle = styled.span`
   line-height: 1;
 `;
 
-const TaskAutomationMarker = styled.span`
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  color: ${PALETTE.purple[900]};
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-function PlaybookTaskNumber({
-  number,
-  showAutomationMarker,
-}: {
-  number: number;
-  showAutomationMarker: boolean;
-}) {
-  const taskNumber = (
-    <TaskCircle
-      role={showAutomationMarker ? "img" : undefined}
-      tabIndex={showAutomationMarker ? 0 : undefined}
-    >
-      {number}
-      {showAutomationMarker && (
-        <TaskAutomationMarker aria-hidden="true">
-          <AutomationSparkleIcon />
-        </TaskAutomationMarker>
-      )}
-    </TaskCircle>
-  );
-
-  return showAutomationMarker ? (
-    <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
-      {taskNumber}
-    </Tooltip>
-  ) : (
-    taskNumber
-  );
+function PlaybookTaskNumber({ number }: { number: number }) {
+  return <TaskCircle>{number}</TaskCircle>;
 }
 
 const TaskBody = styled.div`
@@ -636,6 +619,180 @@ const templateData = {
   owner: "Vyankatesh P",
 };
 
+// Production Hotfix (CHG-HOTFIX-001) has its own specific content — a fast-track
+// manual emergency change. Everything here is scoped to that one playbook; all
+// other playbooks continue to use the shared templateData above.
+const HOTFIX_DETAIL = {
+  title: "Production Hotfix Deployment",
+  description:
+    "Fast-track manual change process for urgent production bugs and patch updates.",
+  requestForm: [
+    {
+      name: "Title",
+      value: "Emergency Fix: Auth Service Memory Leak",
+      type: "Textbox",
+    },
+    {
+      name: "Description",
+      value:
+        "Patching memory leak introduced in build v2.4.1 affecting auth tokens",
+      type: "Text area",
+    },
+    {
+      name: "Request date",
+      value: "Auto-populated timestamp",
+      type: "Date picker",
+    },
+    { name: "Impacted assets", value: "", type: "Multi-select" },
+    { name: "Priority", value: "High", type: "Dropdown" },
+    { name: "Risk", value: "High", type: "Dropdown" },
+    {
+      name: "Planned start date",
+      value: "Immediate / Selected date & time",
+      type: "Date picker",
+    },
+    {
+      name: "Planned end date",
+      value: "Selected date & time",
+      type: "Date picker",
+    },
+    {
+      name: "Hotfix commit URL",
+      value: "https://github.com/org/repo/commit/a1b2c3d",
+      type: "URL",
+    },
+  ] satisfies RequestFormField[],
+  approvals: {
+    subject: "Approval requested: Production Hotfix Deployment",
+    description:
+      "Please review and approve this urgent hotfix. Your sign-off is required before deployment can proceed.",
+    steps: [
+      {
+        title: "Step 1",
+        approvers: [
+          {
+            role: "On-call Engineering Lead",
+            hint: "Required for emergency deployments",
+          },
+          {
+            role: "Incident Manager",
+            hint: "Required for production incidents",
+          },
+        ],
+      },
+    ],
+  },
+  postActions: {
+    implementation: [
+      {
+        title: "Deploy Patch Package",
+        description:
+          "Manually apply the hotfix artifact to production servers via the admin portal.",
+      },
+      {
+        title: "Verify System Health",
+        description:
+          "Check error logs and application metrics to confirm service stability post-patch.",
+      },
+    ],
+    review: [
+      {
+        title: "Notify Incident Team",
+        description:
+          "Send an update in the incident Slack channel confirming the fix is deployed.",
+      },
+      {
+        title: "Update Ticket Status",
+        description:
+          "Attach deployment logs and mark the related change ticket as resolved.",
+      },
+    ],
+    rollback: [
+      {
+        title: "Revert to Previous Build",
+        description:
+          "Redeploy the previous stable application build manually from the artifact repository.",
+      },
+      {
+        title: "Confirm Traffic Recovery",
+        description:
+          "Verify that error rates drop and normal traffic flows on the reverted version.",
+      },
+    ],
+  },
+};
+
+// CI/CD Automated Deployment (CHG-MOBILE-001) has its own specific content — a
+// fully automated, GitHub-triggered pipeline with no approvals. Scoped to this
+// one playbook only.
+const MOBILE_DETAIL = {
+  title: "CI/CD Automated Deployment - Github",
+  description:
+    "Automated deployment pipeline triggered via GitHub Pull Requests, using interactive Slack notifications for quick approval and automated execution tracking.",
+  requestForm: [
+    { name: "Title", value: "(Auto-filled from GitHub PR)", type: "Textbox" },
+    {
+      name: "Description",
+      value: "Auto-generated release notes from GitHub PR #142 for v3.1.0",
+      type: "Text area",
+    },
+    { name: "Requestor", value: "@dev_author", type: "Textbox" },
+    {
+      name: "Request date",
+      value: "Auto-populated timestamp",
+      type: "Date picker",
+    },
+    { name: "Impacted assets", value: "Auto-filled", type: "Multi-select" },
+    { name: "Repository", value: "Auto-filled", type: "Dropdown" },
+    { name: "Priority", value: "Low", type: "Dropdown" },
+    { name: "Risk", value: "Low", type: "Dropdown" },
+    {
+      name: "Planned start date",
+      value: "Immediate upon approval",
+      type: "Date picker",
+    },
+  ] satisfies RequestFormField[],
+  // No approvals — CHG-MOBILE-001 already sets approvalsRequired: false, so the
+  // detail page renders the "No approvals required" alert. Kept for the shared
+  // approvalWidgetDraft shape but not shown.
+  approvals: {
+    subject: "Approval requested: CI/CD Automated Deployment - Github",
+    description: "",
+    steps: [] as {
+      title: string;
+      approvers: { role: string; hint: string }[];
+    }[],
+  },
+  // The section reads "Execution Tasks" for this playbook (see isMobile below).
+  // Every task is automated. Note the middle phase is "Closure & Validation".
+  postActions: {
+    implementation: [
+      {
+        title: "Trigger GitHub Deployment Workflow",
+        description:
+          "Dispatch the deployment workflow via GitHub REST API for release tag v3.1.0 immediately following Slack approval.",
+        isAutomated: true,
+      },
+    ],
+    review: [
+      {
+        title: "Post Slack Success & Close Ticket",
+        description:
+          "Post a deployment success message back to the Slack channel and automatically mark the ITSM change ticket as closed.",
+        isAutomated: true,
+      },
+    ],
+    rollback: [
+      {
+        title: "Trigger GitHub Rollback Workflow",
+        description:
+          "Dispatch the rollback workflow in GitHub upon deployment failure to revert to the last stable build and notify the Slack channel.",
+        isAutomated: true,
+      },
+    ],
+  },
+};
+
 interface ChangeManagementTemplateDetailProps {
   copilotMessageHandler?: {
     sendMessage: (message: string) => void;
@@ -664,17 +821,6 @@ function ChangeManagementTemplateDetailContent({
   const taskEdits = useTaskEdits();
   const approvalEdits = useApprovalEdits();
   const metaEdits = usePlaybookMetaEdits();
-  // Whatever the copilot has changed sits on top of the template's own fields.
-  const requestFormFields = useMemo(
-    () => applyFieldEdits(templateData.requestForm, requestFormEdits),
-    [requestFormEdits],
-  );
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
-  const [approvalLayout, setApprovalLayout] =
-    useState<ApprovalRequestWidgetLayout>("single");
-  const agentsCanEditApprovals = true;
 
   // Extract template ID from URL and look up the matching playbook.
   const urlParts = location.pathname.split("/");
@@ -684,13 +830,39 @@ function ChangeManagementTemplateDetailContent({
   // Shared draft store (copilot edits + publish status) for the CHG-DB-001 demo flow.
   const draft = usePlaybookDraft();
   const isDemoPlaybook = urlTemplateId === "CHG-DB-001";
+  // Production Hotfix and CI/CD Automated Deployment each have their own specific
+  // content. Only these playbooks diverge from the shared templateData.
+  const isHotfix = urlTemplateId === "CHG-HOTFIX-001";
+  const isMobile = urlTemplateId === "CHG-MOBILE-001";
+  const detail = isHotfix
+    ? HOTFIX_DETAIL
+    : isMobile
+      ? MOBILE_DETAIL
+      : templateData;
+
+  // Whatever the copilot has changed sits on top of the template's own fields.
+  const requestFormFields = useMemo(
+    () => applyFieldEdits(detail.requestForm, requestFormEdits),
+    [detail, requestFormEdits],
+  );
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [approvalLayout, setApprovalLayout] =
+    useState<ApprovalRequestWidgetLayout>("single");
+  const agentsCanEditApprovals = true;
+
   const hasCopilotChanges =
     isDemoPlaybook &&
     (draft.copilotEditCount > 0 || draft.extraApprovers.length > 0);
 
-  const displayName = matchedPlaybook
-    ? matchedPlaybook.name
-    : templateData.name;
+  const displayName = isHotfix
+    ? HOTFIX_DETAIL.title
+    : isMobile
+      ? MOBILE_DETAIL.title
+      : matchedPlaybook
+        ? matchedPlaybook.name
+        : templateData.name;
   // CHG-DB-001 is the playbook created via the "Create playbook" copilot flow.
   // It presents as a Draft (with Publish/Cancel footer) until published via the store.
   const rawStatus = isDemoPlaybook
@@ -728,22 +900,35 @@ function ChangeManagementTemplateDetailContent({
       : matchedPlaybook
         ? !matchedPlaybook.approvalsRequired
         : false;
-  // Implementation mode varies per playbook: Production Hotfix is automated,
-  // Mobile App Release is hybrid, everything else is manual.
+  // Implementation mode varies per playbook: CI/CD Automated Deployment is fully
+  // automated, Database Schema Update is hybrid, Production Hotfix is a manual
+  // fast-track, everything else is manual.
   const implementationMode =
     isVisionMode && urlTemplateId === "CHG-ACCESS-001"
       ? "Hybrid"
-      : urlTemplateId === "CHG-HOTFIX-001"
+      : urlTemplateId === "CHG-MOBILE-001"
         ? "Automated"
-        : urlTemplateId === "CHG-MOBILE-001"
+        : urlTemplateId === "CHG-DB-001"
           ? "Hybrid"
           : "Manual";
   const showTaskAutomation = implementationMode !== "Manual";
   // Vision folds the "Implementation mode" label into the tag itself.
   const implementationModeLabel = `${implementationMode} implementation`;
+  // Accent + glyph for the Option D info-strip lead cell (v8/non-vision). All
+  // three modes use Flora icons: Manual = person, Automated = gear, Hybrid =
+  // half-filled circle.
+  const modeAccent = MODE_ACCENTS[implementationMode] ?? MODE_ACCENTS.Manual;
+  const ModeIcon =
+    implementationMode === "Automated"
+      ? GearIcon
+      : implementationMode === "Hybrid"
+        ? HybridIcon
+        : UserSoloIcon;
+  // Fully automated CI/CD playbook reframes the post-approval section.
+  const isExecutionTasks = isMobile;
 
   // Merge any copilot-added approvers (from the shared draft store) into the steps.
-  const draftSteps = templateData.approvals.steps.map((step, i) => {
+  const draftSteps = detail.approvals.steps.map((step, i) => {
     if (!isDemoPlaybook) return step;
     const added = draft.extraApprovers
       .filter((a) => a.step === i + 1)
@@ -768,9 +953,9 @@ function ChangeManagementTemplateDetailContent({
         isGroup: false,
       })),
     })),
-    subject: approvalEdits.subject ?? templateData.approvals.subject,
+    subject: approvalEdits.subject ?? detail.approvals.subject,
     description: (
-      approvalEdits.description ?? templateData.approvals.description
+      approvalEdits.description ?? detail.approvals.description
     ).replace(/^Description:\s*/, ""),
   };
 
@@ -883,7 +1068,7 @@ function ChangeManagementTemplateDetailContent({
                   }}
                 >
                   <SparkleIcon style={{ width: 16, height: 16 }} />
-                  Edit with AI
+                  Edit with admin copilot
                 </Button>
               )
             ) : (
@@ -893,10 +1078,14 @@ function ChangeManagementTemplateDetailContent({
             )}
           </PageTitleRow>
           <PageDescription>
-            Select this playbook to request standard user access provisioning.
-            It includes predefined access details, blast radius tracking, and
-            required lead times.
+            {isHotfix
+              ? HOTFIX_DETAIL.description
+              : isMobile
+                ? MOBILE_DETAIL.description
+                : "Select this playbook to request standard user access provisioning. It includes predefined access details, blast radius tracking, and required lead times."}
           </PageDescription>
+          {/* Implementation mode leads the info strip below. The meta line
+              carries only the last-updated details (both vision and v8). */}
           {isVisionMode ? (
             <VisionMetaRow>
               <VisionMetaText>
@@ -905,32 +1094,16 @@ function ChangeManagementTemplateDetailContent({
               </VisionMetaText>
             </VisionMetaRow>
           ) : (
-            <>
-              <MetaText>
-                Last updated at {displayLastUpdated} · Modified by{" "}
-                {templateData.owner}
-              </MetaText>
-              <ImplModeBlock>
-                <ImplModeLabel>Implementation mode</ImplModeLabel>
-                <Tag size="medium" hue="grey">
-                  <ImplModeTagContent>
-                    {implementationMode === "Automated" ? (
-                      <GearIcon />
-                    ) : implementationMode === "Hybrid" ? (
-                      <HybridIcon />
-                    ) : (
-                      <UserSoloIcon />
-                    )}
-                    {implementationMode}
-                  </ImplModeTagContent>
-                </Tag>
-              </ImplModeBlock>
-            </>
+            <MetaText style={{ marginBottom: 24 }}>
+              Last updated at {displayLastUpdated} · Modified by{" "}
+              {templateData.owner}
+            </MetaText>
           )}
 
-          {/* Info strip */}
-          <InfoStrip $hasLead={isVisionMode}>
-            {isVisionMode && (
+          {/* Info strip. Vision leads with tkancelista's InfoStripLead pill; v8
+              leads with the Option D accent-barred mode cell. */}
+          <InfoStrip $hasLead>
+            {isVisionMode ? (
               <InfoStripLead>
                 <Tag size="medium">
                   <ImplModeTagContent>
@@ -945,6 +1118,16 @@ function ChangeManagementTemplateDetailContent({
                   </ImplModeTagContent>
                 </Tag>
               </InfoStripLead>
+            ) : (
+              <ModeLeadCell $accent={modeAccent.accent} $soft={modeAccent.soft}>
+                <InfoLabel>Implementation mode</InfoLabel>
+                <InfoValue>
+                  <ModeValue $accent={modeAccent.accent}>
+                    <ModeIcon aria-hidden="true" />
+                    {implementationMode}
+                  </ModeValue>
+                </InfoValue>
+              </ModeLeadCell>
             )}
             <InfoItem>
               <InfoLabel>ID</InfoLabel>
@@ -1069,9 +1252,11 @@ function ChangeManagementTemplateDetailContent({
           <SectionHeader>
             <SectionHeaderCopy>
               <SectionTitle>
-                {noApprovalsRequired
-                  ? "Implementation"
-                  : "Post-approval actions"}
+                {isExecutionTasks
+                  ? "Execution Tasks"
+                  : noApprovalsRequired
+                    ? "Implementation"
+                    : "Post-approval actions"}
               </SectionTitle>
               <SectionDesc>
                 {showTaskAutomation
@@ -1093,18 +1278,22 @@ function ChangeManagementTemplateDetailContent({
               {[
                 {
                   label: "Implementation",
+                  displayLabel: "Implementation",
                   statusKey: "Implementation",
-                  tasks: templateData.postActions.implementation,
+                  tasks: detail.postActions.implementation,
                 },
                 {
                   label: "Review",
+                  // The fully automated CI/CD playbook reframes this phase.
+                  displayLabel: isMobile ? "Closure & Validation" : "Review",
                   statusKey: "Review",
-                  tasks: templateData.postActions.review,
+                  tasks: detail.postActions.review,
                 },
                 {
                   label: "Rollback",
+                  displayLabel: "Rollback",
                   statusKey: "Rolled back",
-                  tasks: templateData.postActions.rollback,
+                  tasks: detail.postActions.rollback,
                 },
               ].map((phase) => {
                 const colors = getStageTagColors(phase.statusKey);
@@ -1124,7 +1313,7 @@ function ChangeManagementTemplateDetailContent({
                     <PostCol>
                     <PostColHeader>
                       <PhaseBadge $bg={colors.background} $fg={colors.color}>
-                        {phase.label}
+                        {phase.displayLabel}
                       </PhaseBadge>
                       <PhaseCount>
                         {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
@@ -1153,14 +1342,7 @@ function ChangeManagementTemplateDetailContent({
                         }}
                       >
                         <NumberedItem>
-                          <PlaybookTaskNumber
-                            number={index + 1}
-                            showAutomationMarker={
-                              showTaskAutomation &&
-                              (implementationMode === "Automated" ||
-                                task.isAutomated === true)
-                            }
-                          />
+                          <PlaybookTaskNumber number={index + 1} />
                           <TaskBody>
                             <ItemText>{task.title}</ItemText>
                             <ItemDescription>
