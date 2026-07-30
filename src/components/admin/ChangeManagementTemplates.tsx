@@ -823,7 +823,7 @@ export const defaultPlaybooks: Playbook[] = [
   },
   {
     id: 'CHG-MOBILE-001',
-    name: 'Mobile App Release',
+    name: 'CI/CD Automated Deployment - Github',
     changeType: 'Normal',
     category: 'Application',
     riskLevel: 'Medium',
@@ -848,7 +848,7 @@ export const defaultPlaybooks: Playbook[] = [
   },
   {
     id: 'CHG-CICD-001',
-    name: 'CI/CD Automated Change',
+    name: 'Mobile App Release',
     changeType: 'Standard',
     category: 'DevOps',
     riskLevel: 'Low',
