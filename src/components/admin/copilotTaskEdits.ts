@@ -3,6 +3,8 @@
  * as the request form edits: a proposal is checked against the phase it will
  * be applied to before it reaches the store.
  */
+import { targetId, type CopilotTargetId } from "./copilotEdits";
+
 export type CopilotTaskEdit =
   | { op: "rename_task"; phase: string; key: string; title: string }
   | { op: "describe_task"; phase: string; key: string; description: string }
@@ -11,17 +13,17 @@ export type CopilotTaskEdit =
 
 /** Phase columns and tasks register themselves under these prefixes. */
 export function phaseFromTarget(
-  target: { id: string } | null | undefined,
+  target: CopilotTargetId | null | undefined,
 ): string | null {
-  const match = target?.id.match(/^phase-(.+)$/);
+  const match = targetId(target)?.match(/^phase-(.+)$/);
 
   return match ? match[1] : null;
 }
 
 export function taskFromTarget(
-  target: { id: string } | null | undefined,
+  target: CopilotTargetId | null | undefined,
 ): { phase: string; key: string } | null {
-  const match = target?.id.match(/^task-([^|]+)\|(.+)$/);
+  const match = targetId(target)?.match(/^task-([^|]+)\|(.+)$/);
 
   return match ? { phase: match[1], key: match[2] } : null;
 }

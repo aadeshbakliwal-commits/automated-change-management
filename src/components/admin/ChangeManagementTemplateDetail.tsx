@@ -45,6 +45,8 @@ import {
   useRequestFormEdits,
 } from "./requestFormEditStore";
 import { applyTaskEdits, useTaskEdits } from "./taskEditStore";
+import { applyApprovalEdits, useApprovalEdits } from "./approvalEditStore";
+import { PLAYBOOK_APPROVALS } from "./playbookApprovals";
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
@@ -462,6 +464,12 @@ const PhaseBadge = styled.span<{ $bg: string; $fg: string }>`
   color: ${(p) => p.$fg};
 `;
 
+/* Gives the picker one box to attach the approvers by. The page wrapper is a
+   plain block, so this adds no layout of its own. */
+const ApprovalsRegion = styled.div`
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+`;
+
 const PhaseCount = styled(SM).attrs({ tag: "span" })`
   color: ${PALETTE.grey[700]};
 `;
@@ -611,34 +619,7 @@ const templateData = {
     { name: "Planned start date", value: "", type: "Date picker" },
     { name: "Planned end date", value: "", type: "Date picker" },
   ] satisfies RequestFormField[],
-  approvals: {
-    subject: "Approval requested: User Access Provisioning",
-    description:
-      "Description:\nPlease review and approve this access request. Your sign-off is required before provisioning can proceed.",
-    steps: [
-      {
-        title: "Step 1",
-        approvers: [{ role: "Line manager 1", hint: "Always required" }],
-      },
-      {
-        title: "Step 2",
-        approvers: [
-          { role: "System owner 1", hint: "Required for privileged roles" },
-          { role: "Line manager 2", hint: "Required for cross-team access" },
-          { role: "System owner 2", hint: "Required for production systems" },
-          {
-            role: "Security reviewer",
-            hint: "Required for elevated permissions",
-          },
-          {
-            role: "IT operations",
-            hint: "Required for infrastructure changes",
-          },
-        ],
-      },
-    ],
-    cabRequirement: "Not required – pre-approved standard change",
-  },
+  approvals: PLAYBOOK_APPROVALS,
   postActions: {
     implementation: DRAFT_TASK_PHASES.Implementation,
     review: DRAFT_TASK_PHASES.Review,
@@ -674,6 +655,7 @@ function ChangeManagementTemplateDetailContent({
   const location = useLocation();
   const requestFormEdits = useRequestFormEdits();
   const taskEdits = useTaskEdits();
+  const approvalEdits = useApprovalEdits();
   // Whatever the copilot has changed sits on top of the template's own fields.
   const requestFormFields = useMemo(
     () => applyFieldEdits(templateData.requestForm, requestFormEdits),
@@ -730,9 +712,13 @@ function ChangeManagementTemplateDetailContent({
   const displayLastUpdated = matchedPlaybook
     ? matchedPlaybook.lastUpdated
     : templateData.updatedDate;
-  const noApprovalsRequired = matchedPlaybook
-    ? !matchedPlaybook.approvalsRequired
-    : false;
+  // The copilot can turn sign-off on or off; otherwise the playbook decides.
+  const noApprovalsRequired =
+    approvalEdits.isRequired !== undefined
+      ? !approvalEdits.isRequired
+      : matchedPlaybook
+        ? !matchedPlaybook.approvalsRequired
+        : false;
   // Implementation mode varies per playbook: Production Hotfix is automated,
   // Mobile App Release is hybrid, everything else is manual.
   const implementationMode =
@@ -748,7 +734,7 @@ function ChangeManagementTemplateDetailContent({
   const implementationModeLabel = `${implementationMode} implementation`;
 
   // Merge any copilot-added approvers (from the shared draft store) into the steps.
-  const approvalSteps = templateData.approvals.steps.map((step, i) => {
+  const draftSteps = templateData.approvals.steps.map((step, i) => {
     if (!isDemoPlaybook) return step;
     const added = draft.extraApprovers
       .filter((a) => a.step === i + 1)
@@ -757,6 +743,8 @@ function ChangeManagementTemplateDetailContent({
       ? { ...step, approvers: [...step.approvers, ...added] }
       : step;
   });
+  // Then the copilot's own approver changes, which apply to any playbook.
+  const approvalSteps = applyApprovalEdits(draftSteps, approvalEdits);
   const approvalWidgetDraft: ApprovalDraft = {
     approvers: approvalSteps.flatMap((step) =>
       step.approvers.map((approver) => ({
@@ -771,11 +759,10 @@ function ChangeManagementTemplateDetailContent({
         isGroup: false,
       })),
     })),
-    subject: templateData.approvals.subject,
-    description: templateData.approvals.description.replace(
-      /^Description:\s*/,
-      "",
-    ),
+    subject: approvalEdits.subject ?? templateData.approvals.subject,
+    description: (
+      approvalEdits.description ?? templateData.approvals.description
+    ).replace(/^Description:\s*/, ""),
   };
 
   const handleBack = () => {
@@ -1033,22 +1020,28 @@ function ChangeManagementTemplateDetailContent({
               )}
             </SectionHeader>
           </CopilotTargetable>
-          {noApprovalsRequired ? (
-            <Alert type="info">
-              <Alert.Title>No approvals required</Alert.Title>
-              This playbook is pre-approved. Changes submitted using this
-              template do not require sign-off from any approver and will move
-              directly to the implementation stage.
-            </Alert>
-          ) : (
-            <ApprovalRequestWidget
-              approvalDraft={approvalWidgetDraft}
-              layout={approvalLayout}
-              onLayoutChange={setApprovalLayout}
-              hideHeader
-              agentsCanEdit={agentsCanEditApprovals}
-            />
-          )}
+          {/* The approvers themselves are the obvious thing to point at, so
+              they carry the same target as the section heading above. */}
+          <CopilotTargetable target={{ id: "approvals", label: "Approvals" }}>
+            <ApprovalsRegion>
+              {noApprovalsRequired ? (
+                <Alert type="info">
+                  <Alert.Title>No approvals required</Alert.Title>
+                  This playbook is pre-approved. Changes submitted using this
+                  template do not require sign-off from any approver and will
+                  move directly to the implementation stage.
+                </Alert>
+              ) : (
+                <ApprovalRequestWidget
+                  approvalDraft={approvalWidgetDraft}
+                  layout={approvalLayout}
+                  onLayoutChange={setApprovalLayout}
+                  hideHeader
+                  agentsCanEdit={agentsCanEditApprovals}
+                />
+              )}
+            </ApprovalsRegion>
+          </CopilotTargetable>
 
           {/* Post-approval actions */}
           <SectionHeader>

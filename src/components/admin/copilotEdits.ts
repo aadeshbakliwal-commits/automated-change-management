@@ -19,11 +19,23 @@ const STEP_IDS = REQUEST_FORM_STEPS.map((step) => step.id);
  * the copilot can turn into an edit. Anything else is answered in prose.
  */
 export function fieldNameFromTarget(
-  target: { id: string } | null | undefined,
+  target: CopilotTargetId | null | undefined,
 ): string | null {
-  const match = target?.id.match(/^field-(.+)$/);
+  const match = targetId(target)?.match(/^field-(.+)$/);
 
   return match ? match[1] : null;
+}
+
+export interface CopilotTargetId {
+  id: string;
+  scopeId?: string;
+}
+
+/** The named region an edit should act on, which may be an ancestor. */
+export function targetId(
+  target: CopilotTargetId | null | undefined,
+): string | null {
+  return target ? (target.scopeId ?? target.id) : null;
 }
 
 function stepLabel(step: RequestStepId) {

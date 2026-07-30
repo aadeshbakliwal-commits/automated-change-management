@@ -3,7 +3,81 @@ import {
   parseCopilotTaskEdit,
   type CopilotTaskEdit,
 } from "./copilotTaskEdits";
+import {
+  parseCopilotApprovalEdit,
+  type CopilotApprovalEdit,
+} from "./copilotApprovalEdits";
 import { REQUEST_FORM_STEPS } from "./requestFormSteps";
+
+export interface ApprovalProposalContext {
+  instruction: string;
+  /** Every approver currently on the playbook, so a removal can be checked. */
+  knownRoles: string[];
+}
+
+/** Reads an instruction as a change to the playbook's approvals. */
+export async function proposeApprovalEdit(
+  context: ApprovalProposalContext,
+): Promise<CopilotApprovalEdit | null> {
+  return parseCopilotApprovalEdit(
+    readApprovalInstruction(context),
+    context.knownRoles,
+  );
+}
+
+function readApprovalInstruction({
+  instruction,
+  knownRoles,
+}: ApprovalProposalContext): Record<string, unknown> | null {
+  const text = instruction.toLowerCase();
+
+  // Whether sign-off is needed at all, before anything about individuals.
+  if (/\bapprovals?\b/.test(text) || /\bsign-?off\b/.test(text)) {
+    if (/\b(not|no longer|aren'?t|isn'?t|without|skip|optional|remove)\b/.test(text)) {
+      return { op: "set_approvals_required", isRequired: false };
+    }
+    if (/\b(require|required|mandatory|needed|must)\b/.test(text)) {
+      return { op: "set_approvals_required", isRequired: true };
+    }
+  }
+
+  if (/\bsubject\b/.test(text)) {
+    const subject = trailingValue(instruction);
+
+    return subject ? { op: "set_subject", subject } : null;
+  }
+
+  if (/\b(?:description|body|message|wording)\b/.test(text)) {
+    const description = trailingValue(instruction);
+
+    return description ? { op: "set_description", description } : null;
+  }
+
+  // An approver named in the instruction wins over any generic phrasing.
+  const named = knownRoles.find((role) => text.includes(role.toLowerCase()));
+  if (named && /\b(remove|delete|drop|take off|without)\b/.test(text)) {
+    return { op: "remove_approver", role: named };
+  }
+
+  if (/\b(?:add|include|also need)\b/.test(text) && /\bapprover\b/.test(text)) {
+    // Taken from after "approver" rather than after a connector, because
+    // "... to step 2" would otherwise read as the name.
+    const role = instruction.match(
+      /\bapprovers?\s+(?:called\s+|named\s+)?"?(.+?)"?(?:\s+(?:to|on|in)\s+step\s*\d+)?\s*$/i,
+    );
+    const step = instruction.match(/\bstep\s*(\d+)/i);
+
+    return role
+      ? {
+          op: "add_approver",
+          role: role[1].trim(),
+          step: step ? Number(step[1]) : 1,
+        }
+      : null;
+  }
+
+  return null;
+}
 
 export interface TaskProposalContext {
   instruction: string;

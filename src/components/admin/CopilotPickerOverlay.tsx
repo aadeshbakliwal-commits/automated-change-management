@@ -137,10 +137,13 @@ export default function CopilotPickerOverlay({
       event.stopPropagation();
 
       const label = labelFor(element);
+      const owner = element.closest("[data-copilot-id]");
       onPick({
         id: element.getAttribute("data-copilot-id") ?? `element-${Date.now()}`,
         label,
         scope: `“${label}”`,
+        // Pointing anywhere inside a named region still edits that region.
+        scopeId: owner?.getAttribute("data-copilot-id") ?? undefined,
         element,
       });
     };

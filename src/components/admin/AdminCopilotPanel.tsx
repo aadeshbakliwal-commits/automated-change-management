@@ -17,7 +17,11 @@ import {
   editToPatch,
   fieldNameFromTarget,
 } from './copilotEdits';
-import { proposeEdit, proposeTaskEdit } from './copilotEditModel';
+import {
+  proposeApprovalEdit,
+  proposeEdit,
+  proposeTaskEdit,
+} from './copilotEditModel';
 import {
   describeCopilotTaskEdit,
   describeTaskActions,
@@ -26,6 +30,21 @@ import {
 } from './copilotTaskEdits';
 import { editField } from './requestFormEditStore';
 import { addTask, editTask } from './taskEditStore';
+import {
+  describeApprovalActions,
+  describeCopilotApprovalEdit,
+  isApprovalsTarget,
+  type CopilotApprovalEdit,
+} from './copilotApprovalEdits';
+import {
+  addApprovalApprover,
+  approverRoles,
+  removeApprovalApprover,
+  setApprovalDescription,
+  setApprovalSubject,
+  setApprovalsRequired,
+} from './approvalEditStore';
+import { PLAYBOOK_APPROVALS } from './playbookApprovals';
 import CopilotUserMessage from './CopilotUserMessage';
 import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
@@ -300,6 +319,21 @@ interface PreviewCard {
     label: string;
     onClick: (messageId: string) => void;
   }>;
+}
+
+function applyApprovalEdit(edit: CopilotApprovalEdit) {
+  switch (edit.op) {
+    case 'add_approver':
+      return addApprovalApprover(edit.step, edit.role);
+    case 'remove_approver':
+      return removeApprovalApprover(edit.role);
+    case 'set_subject':
+      return setApprovalSubject(edit.subject);
+    case 'set_description':
+      return setApprovalDescription(edit.description);
+    case 'set_approvals_required':
+      return setApprovalsRequired(edit.isRequired);
+  }
 }
 
 /** What the panel needs in order to render one assistant turn. */
@@ -845,6 +879,16 @@ export default function AdminCopilotPanel({
       editField(edit.field, editToPatch(edit));
 
       return { text: describeCopilotEdit(edit) };
+    }
+
+    if (isApprovalsTarget(selectedTarget)) {
+      const knownRoles = approverRoles(PLAYBOOK_APPROVALS.steps);
+      const edit = await proposeApprovalEdit({ instruction, knownRoles });
+      if (!edit) return { text: describeApprovalActions() };
+
+      applyApprovalEdit(edit);
+
+      return { text: describeCopilotApprovalEdit(edit) };
     }
 
     const task = taskFromTarget(selectedTarget);

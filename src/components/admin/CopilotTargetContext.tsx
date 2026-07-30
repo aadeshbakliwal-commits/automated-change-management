@@ -7,6 +7,12 @@ export interface CopilotTarget {
   label: string;
   /** Names the part inside the copilot's reply, e.g. "the Title field". */
   scope: string;
+  /**
+   * The nearest named region the picked element sits in. Pointing at the text
+   * inside a task should still route an edit to that task, so edits dispatch
+   * on this while the chip shows the granular label.
+   */
+  scopeId?: string;
   /** The node the attached outline is drawn over. */
   element?: HTMLElement | null;
 }
