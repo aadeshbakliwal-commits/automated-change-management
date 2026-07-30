@@ -404,6 +404,11 @@ function TicketViewBody({
   const [selectedTab, setSelectedTab] = useState("details");
   const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
+  // The task the tasks panel should open on, set by "View task" on a step.
+  // Held as an object so asking for the same task twice is a fresh request.
+  const [highlightedTask, setHighlightedTask] = useState<{
+    id: number;
+  } | null>(null);
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
   const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
@@ -903,8 +908,21 @@ function TicketViewBody({
 
   // The card actions ("View all" / "Hide all") open their panel, or close it
   // again when it's the one already showing.
-  const handleToggleTasksPanel = () =>
-    isTasksPanelOpen ? setIsTasksPanelOpen(false) : handleOpenTasksPanel();
+  const handleToggleTasksPanel = () => {
+    if (isTasksPanelOpen) {
+      setIsTasksPanelOpen(false);
+    } else {
+      handleOpenTasksPanel();
+    }
+    setHighlightedTask(null);
+  };
+
+  // "View task" on a single step opens the same panel, but pointed at that
+  // task. The panel stays open if it already was, so the highlight just moves.
+  const handleViewTask = (taskId: number) => {
+    handleOpenTasksPanel();
+    setHighlightedTask({ id: taskId });
+  };
 
   const handleToggleApprovalsPanel = () =>
     isApprovalsPanelOpen
@@ -1003,6 +1021,7 @@ function TicketViewBody({
                 }}
                 onOpenTasksPanel={handleToggleTasksPanel}
                 onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
+                onViewTask={handleViewTask}
                 onSelectApproval={(approvalId) => {
                   if (currentStatus === "Approvals") {
                     setApprovalUpdateRead(true);
@@ -1090,11 +1109,12 @@ function TicketViewBody({
                     ? setDraftTasks
                     : setTasks
                 }
-                readOnly={isCanceled}
-                startAddingTask={shouldStartAddTask}
-                onAddTaskStarted={() => setShouldStartAddTask(false)}
-              />
-            )}
+            readOnly={isCanceled}
+            startAddingTask={shouldStartAddTask}
+            onAddTaskStarted={() => setShouldStartAddTask(false)}
+            highlightedTask={highlightedTask}
+          />
+        )}
 
             {/* Approvals Panel */}
             {isApprovalsPanelOpen &&

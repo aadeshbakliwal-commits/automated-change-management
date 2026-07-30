@@ -808,6 +808,7 @@ export function TasksWidget({
   onViewAll,
   isPanelOpen = false,
   onTaskToggle,
+  onViewTask,
   assignmentFilter = null,
   assignmentCounts,
   onAssignmentFilterChange,
@@ -823,6 +824,8 @@ export function TasksWidget({
   // Drives the header action label: the tasks side panel is already showing.
   isPanelOpen?: boolean;
   onTaskToggle?: (taskId: number) => void;
+  // Opens the tasks side panel on one task rather than on the whole list.
+  onViewTask?: (taskId: number) => void;
   assignmentFilter?: TaskAssignmentFilter;
   assignmentCounts?: TaskAssignmentCounts;
   onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
@@ -1090,7 +1093,7 @@ export function TasksWidget({
                             shouldShowAutomationMarkers &&
                             isAutomatedTask(step.task)
                           }
-                          onToggle={onTaskToggle}
+                          onToggle={() => handleMarkComplete(step.task)}
                         />
                       }
                     >
@@ -1110,9 +1113,7 @@ export function TasksWidget({
                             {/* A task tracked in its own ticket keeps the
                                 ticket, owner, and description together the way
                                 the task list shows them, and closes out with
-                                that ticket rather than offering an action the
-                                card cannot honour. An automated task completes
-                                itself, so it offers no action either. */}
+                                that ticket rather than here. */}
                             {step.task.linkedTicket ? (
                               <>
                                 <StepDescription>
@@ -1165,44 +1166,27 @@ export function TasksWidget({
                                     {LINKED_TICKET_TASK_COMPLETION_TOOLTIP}
                                   </SM>
                                 </StepTileNote>
-                                {/* The work is closed out in the linked
-                                    ticket, so the only action here is to go
-                                    and look at it. */}
-                                <StepTileAction>
-                                  <Button
-                                    size="small"
-                                    onClick={(event) =>
-                                      event.stopPropagation()
-                                    }
-                                  >
-                                    View task
-                                  </Button>
-                                </StepTileAction>
                               </>
                             ) : (
-                              <>
-                                <StepDescription>
-                                  {step.task.description}
-                                </StepDescription>
-                                {!(
-                                  shouldShowAutomationMarkers &&
-                                  isAutomatedTask(step.task)
-                                ) && (
-                                  <StepTileAction>
-                                    <Button
-                                      size="small"
-                                      disabled={completingTaskId !== null}
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        handleMarkComplete(step.task);
-                                      }}
-                                    >
-                                      Mark as completed
-                                    </Button>
-                                  </StepTileAction>
-                                )}
-                              </>
+                              <StepDescription>
+                                {step.task.description}
+                              </StepDescription>
                             )}
+                            {/* Every task closes out somewhere the card
+                                cannot reach — its own ticket, an automation,
+                                or the task list — so the card sends the agent
+                                to the task instead of acting on it. */}
+                            <StepTileAction>
+                              <Button
+                                size="small"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  onViewTask?.(step.task.id);
+                                }}
+                              >
+                                View task
+                              </Button>
+                            </StepTileAction>
                           </StepTile>
                         </StepTileWrap>
                       ) : (

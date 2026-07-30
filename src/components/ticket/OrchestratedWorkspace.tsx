@@ -1028,6 +1028,8 @@ interface OrchestratedWorkspaceProps {
   onTaskToggle: (taskId: number) => void;
   onOpenTasksPanel: () => void;
   onOpenTasksPanelWithAdd?: () => void;
+  // Opens the tasks panel pointed at one task, from the Tasks card.
+  onViewTask?: (taskId: number) => void;
   onSelectApproval: (approvalId: string) => void;
   onViewApprovalFromComment?: (approvalId: string) => void;
   onOpenApprovals?: () => void;
@@ -1086,6 +1088,7 @@ export default function OrchestratedWorkspace({
   onTaskToggle,
   onOpenTasksPanel,
   onOpenTasksPanelWithAdd,
+  onViewTask,
   onSelectApproval,
   onViewApprovalFromComment,
   onOpenApprovals,
@@ -1638,6 +1641,7 @@ export default function OrchestratedWorkspace({
           onViewAll={onOpenTasksPanel}
           isPanelOpen={isTasksPanelOpen}
           onTaskToggle={onTaskToggle}
+          onViewTask={onViewTask}
         />
       </CardSection>
     );

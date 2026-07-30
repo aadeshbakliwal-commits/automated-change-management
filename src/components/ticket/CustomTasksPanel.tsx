@@ -435,6 +435,10 @@ interface CustomTasksPanelProps {
   onEditLink?: (taskId: number) => void;
   groupByExecutionMode?: boolean;
   showAutomationMarkers?: boolean;
+  // Set when the panel is opened from a single task on the Tasks card, so it
+  // arrives pointed at that task rather than at the top of the list. A new
+  // object means a new request, so asking twice for one task still lands.
+  highlightedTask?: { id: number } | null;
 }
 
 export default function CustomTasksPanel({
@@ -451,6 +455,7 @@ export default function CustomTasksPanel({
   onEditLink,
   groupByExecutionMode = false,
   showAutomationMarkers = false,
+  highlightedTask = null,
 }: CustomTasksPanelProps) {
   const isVisionMode = useVisionMode();
   const shouldShowAutomationMarkers =
@@ -737,6 +742,34 @@ export default function CustomTasksPanel({
     });
     setHoveredTask(null);
   };
+
+  // Arriving from a single task's "View task": scroll that row into view and
+  // pick it out the way a pointer would. Reusing the hover state means the
+  // highlight gives way the moment the reviewer hovers another task.
+  useEffect(() => {
+    if (!highlightedTask) return;
+
+    const { id } = highlightedTask;
+    const timer = setTimeout(() => {
+      const element = taskRefs.current[id];
+      const scrollContainer = contentRef.current;
+
+      if (element && scrollContainer) {
+        const rect = element.getBoundingClientRect();
+        const containerRect = scrollContainer.getBoundingClientRect();
+        scrollContainer.scrollTo({
+          top: scrollContainer.scrollTop + rect.top - containerRect.top - 20,
+          behavior: "smooth",
+        });
+      }
+
+      handleMouseEnter(id);
+    }, 100);
+
+    return () => clearTimeout(timer);
+    // handleMouseEnter reads the current tasks and refs when the timer fires.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightedTask]);
 
   const renderDescription = (text: string) => {
     const parts = text.split("required documents");
