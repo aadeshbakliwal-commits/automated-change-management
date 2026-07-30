@@ -189,15 +189,6 @@ const VisionMetaText = styled(MD)`
   margin: 0;
 `;
 
-const ImplModeSeparator = styled(MD).attrs({
-  tag: "span",
-  "aria-hidden": "true",
-})`
-  color: ${PALETTE.grey[700]};
-  line-height: 20px;
-  margin: 0;
-`;
-
 // Icon + label content for a Flora Tag (Tag.Avatar isn't exposed, so the icon
 // is laid out inline with a small gap). The glyphs share a 13px box; the
 // feather is taller than it is wide, so it scales within that box.
@@ -326,13 +317,17 @@ const CardDescription = styled(SM)`
 
 /* ── Info strip ────────────────────────────────────────────── */
 
-const InfoStrip = styled.div`
+const InfoStrip = styled.div<{ $hasLead?: boolean }>`
   display: grid;
   /* 5 items, weighted so short values (ID, Risk) don't hog width and the
-     longer text values (Category, Linked policy) get room to breathe. */
-  grid-template-columns: 0.8fr 1.4fr 1fr 0.9fr 1.5fr;
+     longer text values (Category, Linked policy) get room to breathe. The
+     implementation mode leads with a column sized to its own content. */
+  grid-template-columns: ${(p) =>
+    p.$hasLead
+      ? "auto 0.8fr 1.4fr 1fr 0.9fr 1.5fr"
+      : "0.8fr 1.4fr 1fr 0.9fr 1.5fr"};
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
   background: ${PALETTE.white};
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
@@ -343,6 +338,17 @@ const InfoStrip = styled.div`
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 20px;
   }
+`;
+
+/* How the change gets carried out frames everything else in the strip, so it
+   sits in its own surface ahead of the facts rather than reading as one. */
+const InfoStripLead = styled.div`
+  display: flex;
+  align-items: center;
+  margin: -8px 0;
+  border-radius: ${DEFAULT_THEME.borderRadii.md};
+  background: ${PALETTE.grey[100]};
+  padding: 8px 16px;
 `;
 
 const InfoItem = styled.div`
@@ -893,19 +899,6 @@ function ChangeManagementTemplateDetailContent({
           </PageDescription>
           {isVisionMode ? (
             <VisionMetaRow>
-              <Tag size="medium">
-                <ImplModeTagContent>
-                  {implementationMode === "Automated" ? (
-                    <SparkleSingleIcon aria-hidden="true" />
-                  ) : implementationMode === "Hybrid" ? (
-                    <SparkleSingleStrokeIcon aria-hidden="true" />
-                  ) : (
-                    <FeatherWritingIcon aria-hidden="true" />
-                  )}
-                  {implementationModeLabel}
-                </ImplModeTagContent>
-              </Tag>
-              <ImplModeSeparator>·</ImplModeSeparator>
               <VisionMetaText>
                 Last updated at {displayLastUpdated} · Modified by{" "}
                 {templateData.owner}
@@ -936,7 +929,23 @@ function ChangeManagementTemplateDetailContent({
           )}
 
           {/* Info strip */}
-          <InfoStrip>
+          <InfoStrip $hasLead={isVisionMode}>
+            {isVisionMode && (
+              <InfoStripLead>
+                <Tag size="medium">
+                  <ImplModeTagContent>
+                    {implementationMode === "Automated" ? (
+                      <SparkleSingleIcon aria-hidden="true" />
+                    ) : implementationMode === "Hybrid" ? (
+                      <SparkleSingleStrokeIcon aria-hidden="true" />
+                    ) : (
+                      <FeatherWritingIcon aria-hidden="true" />
+                    )}
+                    {implementationModeLabel}
+                  </ImplModeTagContent>
+                </Tag>
+              </InfoStripLead>
+            )}
             <InfoItem>
               <InfoLabel>ID</InfoLabel>
               <InfoValue>{templateData.id}</InfoValue>
