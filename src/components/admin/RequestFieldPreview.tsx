@@ -37,7 +37,9 @@ const HEADING_ROW = 32;
    side, and the rule turns with them. */
 const PreviewSide = styled.div`
   height: 100%;
-  padding-left: ${DEFAULT_THEME.space.md};
+  /* Matches the tile's column gap, so the rule sits evenly between the two
+     halves rather than closer to the preview. */
+  padding-left: ${DEFAULT_THEME.space.lg};
   border-left: 1px solid ${PALETTE.grey[300]};
 
   @container (max-width: 700px) {
