@@ -311,7 +311,7 @@ const InfoStrip = styled.div<{ $hasLead?: boolean }>`
   display: grid;
   /* 5 items, weighted so short values (ID, Risk) don't hog width and the
      longer text values (Category, Linked policy) get room to breathe. The
-     implementation mode leads with a column sized to its own content. */
+     implementation field leads with a column sized to its own content. */
   grid-template-columns: ${(p) =>
     p.$hasLead
       ? "auto 0.8fr 1.4fr 1fr 0.9fr 1.5fr"
@@ -330,17 +330,6 @@ const InfoStrip = styled.div<{ $hasLead?: boolean }>`
   }
 `;
 
-/* How the change gets carried out frames everything else in the strip, so it
-   sits in its own surface ahead of the facts rather than reading as one. */
-const InfoStripLead = styled.div`
-  display: flex;
-  align-items: center;
-  margin: -8px 0;
-  border-radius: ${DEFAULT_THEME.borderRadii.md};
-  background: ${PALETTE.grey[100]};
-  padding: 8px 16px;
-`;
-
 const InfoItem = styled.div`
   display: flex;
   flex-direction: column;
@@ -351,7 +340,7 @@ const InfoItem = styled.div`
 // Option D (v8/non-vision): implementation mode is the standout lead column of
 // the info strip. Negative margins let its tint bleed to the strip's top,
 // bottom, and left edges; an accent bar + soft fill (colored per mode) make it
-// read as a first-class property. Vision keeps its own InfoStripLead treatment.
+// read as a first-class property. Vision states the mode plainly instead.
 const ModeLeadCell = styled(InfoItem)<{ $accent: string; $soft: string }>`
   position: relative;
   gap: 6px;
@@ -912,8 +901,6 @@ function ChangeManagementTemplateDetailContent({
           ? "Hybrid"
           : "Manual";
   const showTaskAutomation = implementationMode !== "Manual";
-  // Vision folds the "Implementation mode" label into the tag itself.
-  const implementationModeLabel = `${implementationMode} implementation`;
   // Accent + glyph for the Option D info-strip lead cell (v8/non-vision). All
   // three modes use Flora icons: Manual = person, Automated = gear, Hybrid =
   // half-filled circle.
@@ -1100,24 +1087,28 @@ function ChangeManagementTemplateDetailContent({
             </MetaText>
           )}
 
-          {/* Info strip. Vision leads with tkancelista's InfoStripLead pill; v8
-              leads with the Option D accent-barred mode cell. */}
+          {/* Info strip. Vision states the implementation the same way the
+              facts beside it are stated; v8 leads with the Option D
+              accent-barred mode cell. */}
           <InfoStrip $hasLead>
             {isVisionMode ? (
-              <InfoStripLead>
-                <Tag size="medium">
-                  <ImplModeTagContent>
-                    {implementationMode === "Automated" ? (
-                      <SparkleSingleIcon aria-hidden="true" />
-                    ) : implementationMode === "Hybrid" ? (
-                      <SparkleSingleStrokeIcon aria-hidden="true" />
-                    ) : (
-                      <FeatherWritingIcon aria-hidden="true" />
-                    )}
-                    {implementationModeLabel}
-                  </ImplModeTagContent>
-                </Tag>
-              </InfoStripLead>
+              <InfoItem>
+                <InfoLabel>Implementation</InfoLabel>
+                <div>
+                  <Tag size="medium" hue="grey">
+                    <ImplModeTagContent>
+                      {implementationMode === "Automated" ? (
+                        <SparkleSingleIcon aria-hidden="true" />
+                      ) : implementationMode === "Hybrid" ? (
+                        <SparkleSingleStrokeIcon aria-hidden="true" />
+                      ) : (
+                        <FeatherWritingIcon aria-hidden="true" />
+                      )}
+                      {implementationMode}
+                    </ImplModeTagContent>
+                  </Tag>
+                </div>
+              </InfoItem>
             ) : (
               <ModeLeadCell $accent={modeAccent.accent} $soft={modeAccent.soft}>
                 <InfoLabel>Implementation mode</InfoLabel>
