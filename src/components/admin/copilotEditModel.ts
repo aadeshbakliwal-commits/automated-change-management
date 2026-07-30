@@ -1,5 +1,65 @@
 import { parseCopilotEdit, type CopilotEdit } from "./copilotEdits";
+import {
+  parseCopilotTaskEdit,
+  type CopilotTaskEdit,
+} from "./copilotTaskEdits";
 import { REQUEST_FORM_STEPS } from "./requestFormSteps";
+
+export interface TaskProposalContext {
+  instruction: string;
+  phase: string;
+  /** Present when a single task is attached rather than the whole phase. */
+  key?: string;
+}
+
+/**
+ * Reads an instruction as a change to a phase's tasks. Shares the shape and
+ * the validate-before-returning contract of `proposeEdit`, so the same swap to
+ * a hosted model covers both.
+ */
+export async function proposeTaskEdit(
+  context: TaskProposalContext,
+): Promise<CopilotTaskEdit | null> {
+  return parseCopilotTaskEdit(readTaskInstruction(context), {
+    phase: context.phase,
+    key: context.key,
+  });
+}
+
+function readTaskInstruction({
+  instruction,
+  phase,
+  key,
+}: TaskProposalContext): Record<string, unknown> | null {
+  const text = instruction.toLowerCase();
+
+  if (/\b(add|create|append|new)\b/.test(text) && /\btask\b/.test(text)) {
+    const title = trailingValue(instruction);
+
+    return title ? { op: "add_task", phase, title, description: "" } : null;
+  }
+
+  // The rest all act on a task, so they need one attached.
+  if (!key) return null;
+
+  if (/\b(remove|delete|drop|get rid of)\b/.test(text)) {
+    return { op: "remove_task", phase, key };
+  }
+
+  if (/\b(?:description|describe|wording|explain)\b/.test(text)) {
+    const description = trailingValue(instruction);
+
+    return description ? { op: "describe_task", phase, key, description } : null;
+  }
+
+  if (RENAME_INTENT.test(instruction) || /\btitle\b/i.test(instruction)) {
+    const title = trailingValue(instruction);
+
+    return title ? { op: "rename_task", phase, key, title } : null;
+  }
+
+  return null;
+}
 
 export interface EditProposalContext {
   /** What the admin typed, e.g. "make it optional". */
@@ -76,7 +136,9 @@ function trailingValue(instruction: string): string | null {
   const quoted = instruction.match(/"([^"]+)"/);
   if (quoted) return quoted[1].trim();
 
-  const afterConnector = instruction.match(/\b(?:to|as|into|tu)\s+(.+)$/i);
+  const afterConnector = instruction.match(
+    /\b(?:to|as|into|tu|called|named|titled|saying)\s+(.+)$/i,
+  );
   if (afterConnector) return afterConnector[1].trim();
 
   const afterVerb = instruction.match(/\b(?:it|name)\s+(\S+)\s*$/i);

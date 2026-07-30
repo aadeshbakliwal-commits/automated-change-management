@@ -17,8 +17,15 @@ import {
   editToPatch,
   fieldNameFromTarget,
 } from './copilotEdits';
-import { proposeEdit } from './copilotEditModel';
+import { proposeEdit, proposeTaskEdit } from './copilotEditModel';
+import {
+  describeCopilotTaskEdit,
+  describeTaskActions,
+  phaseFromTarget,
+  taskFromTarget,
+} from './copilotTaskEdits';
 import { editField } from './requestFormEditStore';
+import { addTask, editTask } from './taskEditStore';
 import CopilotUserMessage from './CopilotUserMessage';
 import CopilotAssistantMessage from './CopilotAssistantMessage';
 import CopilotLoadingMessage from './CopilotLoadingMessage';
@@ -816,27 +823,58 @@ export default function AdminCopilotPanel({
    * field. Only when it isn't one does it fall through to the scripted
    * answers, so "make it optional" changes the form instead of describing it.
    */
-  const tryFieldEdit = async (
+  /**
+   * Reads the question as a change to whatever is attached. Each branch keeps
+   * its answer about that part rather than falling back to a whole-playbook
+   * reply, so a request that cannot be met says why.
+   */
+  const tryTargetEdit = async (
     instruction: string,
   ): Promise<CopilotResponse | null> => {
     const field = fieldNameFromTarget(selectedTarget);
-    if (!field) return null;
+    if (field) {
+      const edit = await proposeEdit({
+        instruction,
+        field,
+        // Only the attached field is in scope, so an edit can never reach a
+        // field the admin did not point at.
+        knownFields: [field],
+      });
+      if (!edit) return { text: describeEditableActions(field) };
 
-    const edit = await proposeEdit({
+      editField(edit.field, editToPatch(edit));
+
+      return { text: describeCopilotEdit(edit) };
+    }
+
+    const task = taskFromTarget(selectedTarget);
+    const phase = task?.phase ?? phaseFromTarget(selectedTarget);
+    if (!phase) return null;
+
+    const edit = await proposeTaskEdit({
       instruction,
-      field,
-      // Only the attached field is in scope, so an edit can never reach a
-      // field the admin did not point at.
-      knownFields: [field],
+      phase,
+      key: task?.key,
     });
+    if (!edit) {
+      return {
+        text: describeTaskActions(
+          task ? "that task" : `the ${phase} phase`,
+        ),
+      };
+    }
 
-    // A field is attached either way, so the answer stays about that field
-    // rather than falling back to a whole-playbook reply.
-    if (!edit) return { text: describeEditableActions(field) };
+    if (edit.op === "add_task") {
+      addTask(edit.phase, { title: edit.title, description: edit.description });
+    } else if (edit.op === "remove_task") {
+      editTask(edit.phase, edit.key, { isRemoved: true });
+    } else if (edit.op === "rename_task") {
+      editTask(edit.phase, edit.key, { title: edit.title });
+    } else {
+      editTask(edit.phase, edit.key, { description: edit.description });
+    }
 
-    editField(edit.field, editToPatch(edit));
-
-    return { text: describeCopilotEdit(edit) };
+    return { text: describeCopilotTaskEdit(edit) };
   };
 
   const handleSendMessage = () => {
@@ -867,7 +905,7 @@ export default function AdminCopilotPanel({
 
     // Route through the scripted responses so the guided flows work from the input box too
     setTimeout(async () => {
-      const applied = await tryFieldEdit(messageText);
+      const applied = await tryTargetEdit(messageText);
       const response: CopilotResponse =
         applied ?? getResponseForMessage(messageText, selectedTarget?.scope);
       const assistantMessage: Message = {

@@ -44,6 +44,7 @@ import {
   applyFieldEdits,
   useRequestFormEdits,
 } from "./requestFormEditStore";
+import { applyTaskEdits, useTaskEdits } from "./taskEditStore";
 import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
@@ -672,6 +673,7 @@ function ChangeManagementTemplateDetailContent({
   const navigate = useNavigate();
   const location = useLocation();
   const requestFormEdits = useRequestFormEdits();
+  const taskEdits = useTaskEdits();
   // Whatever the copilot has changed sits on top of the template's own fields.
   const requestFormFields = useMemo(
     () => applyFieldEdits(templateData.requestForm, requestFormEdits),
@@ -1091,6 +1093,11 @@ function ChangeManagementTemplateDetailContent({
                 },
               ].map((phase) => {
                 const colors = getStageTagColors(phase.statusKey);
+                const tasks = applyTaskEdits(
+                  phase.label,
+                  phase.tasks,
+                  taskEdits,
+                );
                 return (
                   <CopilotTargetable
                     key={phase.label}
@@ -1105,8 +1112,7 @@ function ChangeManagementTemplateDetailContent({
                         {phase.label}
                       </PhaseBadge>
                       <PhaseCount>
-                        {phase.tasks.length}{" "}
-                        {phase.tasks.length === 1 ? "task" : "tasks"}
+                        {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
                       </PhaseCount>
                       {isVisionMode && (
                         <PostColCopilotAction>
@@ -1123,21 +1129,31 @@ function ChangeManagementTemplateDetailContent({
                         </PostColCopilotAction>
                       )}
                     </PostColHeader>
-                    {phase.tasks.map((task, index) => (
-                      <NumberedItem key={index}>
-                        <PlaybookTaskNumber
-                          number={index + 1}
-                          showAutomationMarker={
-                            showTaskAutomation &&
-                            (implementationMode === "Automated" ||
-                              task.isAutomated === true)
-                          }
-                        />
-                        <TaskBody>
-                          <ItemText>{task.title}</ItemText>
-                          <ItemDescription>{task.description}</ItemDescription>
-                        </TaskBody>
-                      </NumberedItem>
+                    {tasks.map((task, index) => (
+                      <CopilotTargetable
+                        key={task.key}
+                        target={{
+                          id: `task-${phase.label}|${task.key}`,
+                          label: `“${task.title}” task`,
+                        }}
+                      >
+                        <NumberedItem>
+                          <PlaybookTaskNumber
+                            number={index + 1}
+                            showAutomationMarker={
+                              showTaskAutomation &&
+                              (implementationMode === "Automated" ||
+                                task.isAutomated === true)
+                            }
+                          />
+                          <TaskBody>
+                            <ItemText>{task.title}</ItemText>
+                            <ItemDescription>
+                              {task.description}
+                            </ItemDescription>
+                          </TaskBody>
+                        </NumberedItem>
+                      </CopilotTargetable>
                     ))}
                     </PostCol>
                   </CopilotTargetable>
