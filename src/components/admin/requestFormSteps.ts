@@ -23,7 +23,7 @@ export const REQUEST_FORM_STEPS: RequestFormStep[] = [
   { id: "schedule", label: "Schedule", flow: "Create request" },
   // Requester, Request date and Change ID are set when the draft is created,
   // so they sit outside the wizard.
-  { id: "auto", label: "Draft request" },
+  { id: "auto", label: "Draft", flow: "Change request" },
 ];
 
 /**
