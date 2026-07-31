@@ -38,7 +38,7 @@ const FIELD_STEPS: Record<string, { step: RequestStepId; order: number }> = {
   "Affected systems": { step: "basics", order: 4 },
   "Blast radius": { step: "basics", order: 5 },
   "Rollback plan": { step: "basics", order: 6 },
-  "Test Plan": { step: "basics", order: 7 },
+  "Test plan": { step: "basics", order: 7 },
   "Customer comms draft": { step: "basics", order: 8 },
   "Hotfix artifact": { step: "basics", order: 9 },
   "Lead time": { step: "schedule", order: 0 },

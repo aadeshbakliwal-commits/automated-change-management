@@ -618,7 +618,7 @@ const templateData = {
         "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.",
       type: "Text area",
     },
-    { name: "Test Plan", value: "", type: "Text area" },
+    { name: "Test plan", value: "", type: "Text area" },
     { name: "Lead time", value: "72 hours", type: "Text area" },
     { name: "Planned start date", value: "", type: "Date picker" },
     { name: "Planned end date", value: "", type: "Date picker" },
@@ -662,12 +662,12 @@ const HOTFIX_DETAIL = {
     { name: "Risk", value: "High", type: "Dropdown" },
     {
       name: "Planned start date",
-      value: "Immediate / Selected date & time",
+      value: "Immediate or selected date and time",
       type: "Date picker",
     },
     {
       name: "Planned end date",
-      value: "Selected date & time",
+      value: "Selected date and time",
       type: "Date picker",
     },
     {
@@ -679,7 +679,7 @@ const HOTFIX_DETAIL = {
   approvals: {
     subject: "Approval requested: Production Hotfix Deployment",
     description:
-      "Please review and approve this urgent hotfix. Your sign-off is required before deployment can proceed.",
+      "Review and approve this urgent hotfix. Your sign-off is required before deployment can proceed.",
     steps: [
       {
         title: "Step 1",
@@ -750,7 +750,7 @@ const MOBILE_DETAIL = {
       value: "Auto-generated release notes from GitHub PR #142 for v3.1.0",
       type: "Text area",
     },
-    { name: "Requestor", value: "@dev_author", type: "Textbox" },
+    { name: "Requester", value: "@dev_author", type: "Textbox" },
     {
       name: "Request date",
       value: "Auto-populated timestamp",
@@ -790,7 +790,7 @@ const MOBILE_DETAIL = {
     ],
     review: [
       {
-        title: "Post Slack Success & Close Ticket",
+        title: "Post Slack success and close ticket",
         description:
           "Post a deployment success message back to the Slack channel and automatically mark the ITSM change ticket as closed.",
         isAutomated: true,
@@ -1012,7 +1012,7 @@ function ChangeManagementTemplateDetailContent({
     if (copilotMessageHandler) {
       copilotMessageHandler.openCopilot();
       copilotMessageHandler.sendMessage(
-        `Clone the "${templateData.name}" playbook`,
+        `Create a copy of the "${templateData.name}" playbook`,
       );
     }
   };
@@ -1087,7 +1087,7 @@ function ChangeManagementTemplateDetailContent({
               )
             ) : (
               <Button onClick={handleClone} style={{ marginLeft: "auto" }}>
-                Clone
+                Create copy
               </Button>
             )}
           </PageTitleRow>
@@ -1271,7 +1271,7 @@ function ChangeManagementTemplateDetailContent({
             <SectionHeaderCopy>
               <SectionTitle>
                 {isExecutionTasks
-                  ? "Execution Tasks"
+                  ? "Execution tasks"
                   : noApprovalsRequired
                     ? "Implementation"
                     : "Post-approval actions"}
@@ -1303,7 +1303,7 @@ function ChangeManagementTemplateDetailContent({
                 {
                   label: "Review",
                   // The fully automated CI/CD playbook reframes this phase.
-                  displayLabel: isMobile ? "Closure & Validation" : "Review",
+                  displayLabel: isMobile ? "Closure and validation" : "Review",
                   statusKey: "Review",
                   tasks: detail.postActions.review,
                 },
@@ -1417,7 +1417,7 @@ function ChangeManagementTemplateDetailContent({
         <Modal onClose={() => setIsPublishModalOpen(false)}>
           <Modal.Header>Publish</Modal.Header>
           <Modal.Body>
-            Once you submit this change for Publish, you can't edit it.
+            Once you publish this playbook, you can't edit it.
           </Modal.Body>
           <Modal.Footer>
             <Modal.FooterItem>

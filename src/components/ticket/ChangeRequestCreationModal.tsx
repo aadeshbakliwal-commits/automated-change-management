@@ -178,7 +178,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
             <Stepper activeIndex={currentStep}>
               {/* Section 1: Basics & Classification */}
               <Stepper.Step>
-                <Stepper.Label>Basics & classification</Stepper.Label>
+                <Stepper.Label>Basics and classification</Stepper.Label>
                 <Stepper.Content>
                   <FormSection>
                     <Field>
@@ -266,7 +266,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Textarea
                         value={formData.implementationPlan}
                         onChange={(e) => setFormData({ ...formData, implementationPlan: e.target.value })}
-                        placeholder="Step-by-step instructions for executing this change..."
+                        placeholder="Step-by-step instructions for executing this change"
                         rows={6}
                       />
                       <Hint>Provide detailed steps for implementation</Hint>
@@ -279,7 +279,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Textarea
                         value={formData.testPlan}
                         onChange={(e) => setFormData({ ...formData, testPlan: e.target.value })}
-                        placeholder="How will you verify the change worked correctly..."
+                        placeholder="How you'll verify the change worked correctly"
                         rows={4}
                       />
                       <Hint>Define how to verify success</Hint>
@@ -292,11 +292,11 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Textarea
                         value={formData.backoutPlan}
                         onChange={(e) => setFormData({ ...formData, backoutPlan: e.target.value })}
-                        placeholder="Critical rollback instructions if something goes wrong..."
+                        placeholder="Rollback instructions to follow if this change fails"
                         rows={4}
                       />
                       <Hint>
-                        <strong>Required:</strong> Provide detailed rollback procedures
+                        <strong>Required</strong> Provide detailed rollback procedures
                       </Hint>
                     </Field>
                   </FormSection>
@@ -310,7 +310,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
 
               {/* Section 3: Scope, Schedule & Systems */}
               <Stepper.Step>
-                <Stepper.Label>Scope, schedule & systems</Stepper.Label>
+                <Stepper.Label>Scope, schedule, and systems</Stepper.Label>
                 <Stepper.Content>
                   {changeType !== 'emergency' && (
                     <>
@@ -344,7 +344,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Input
                         value={formData.expectedDowntime}
                         onChange={(e) => setFormData({ ...formData, expectedDowntime: e.target.value })}
-                        placeholder="e.g., None (rolling deployment), 15 minutes"
+                        placeholder="For example: None (rolling deployment), 15 minutes"
                       />
                     </Field>
                   </FormSection>
@@ -355,7 +355,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Textarea
                         value={formData.userImpact}
                         onChange={(e) => setFormData({ ...formData, userImpact: e.target.value })}
-                        placeholder="Describe how users will be affected during and after this change..."
+                        placeholder="Describe how people will be affected during and after this change"
                         rows={3}
                       />
                     </Field>
@@ -367,7 +367,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                       <Input
                         value={formData.affectedSystems}
                         onChange={(e) => setFormData({ ...formData, affectedSystems: e.target.value })}
-                        placeholder="e.g., Auth Service, API Gateway, User Database"
+                        placeholder="For example: Auth Service, API Gateway, User Database"
                       />
                       <Hint>Enter system names separated by commas</Hint>
                     </Field>
@@ -427,7 +427,7 @@ export default function ChangeRequestCreationModal({ isOpen, onClose }: ChangeRe
                   <SM isBold style={{ margin: 0 }}>Backout plan detected</SM>
                 </SuggestionHeader>
                 <SM style={{ color: PALETTE.grey[600] }}>
-                  Good! A comprehensive backout plan reduces deployment risk by 34% based on historical data.
+                  A comprehensive backout plan reduces deployment risk by 34% based on historical data.
                 </SM>
               </CopilotSuggestion>
             )}

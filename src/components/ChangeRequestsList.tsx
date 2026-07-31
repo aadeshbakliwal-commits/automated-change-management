@@ -1334,7 +1334,7 @@ export function ChangeRequestsListContent({
                 ))}
                 {appliedRequestors.map((r) => (
                   <FilterTag key={`requestor-${r}`} size="large" isRegular>
-                    <FilterLabel>Requestor</FilterLabel> {r}
+                    <FilterLabel>Requester</FilterLabel> {r}
                     <Tag.Close
                       onClick={() => {
                         const next = appliedRequestors.filter((x) => x !== r);
@@ -1542,7 +1542,7 @@ export function ChangeRequestsListContent({
                         }
                         onClick={() => handleSort("owner")}
                       >
-                        Requestor
+                        Requester
                       </Table.SortableCell>
                     </StyledHeaderCell>
                   </Table.HeaderRow>
@@ -1809,7 +1809,7 @@ export function ChangeRequestsListContent({
           )}
 
           <Field style={{ marginBottom: DEFAULT_THEME.space.base * 6 }}>
-            <Label>Requestor</Label>
+            <Label>Requester</Label>
             <FitTagContainer labels={selectedRequestors}>
               {(maxTags) => (
                 <Combobox

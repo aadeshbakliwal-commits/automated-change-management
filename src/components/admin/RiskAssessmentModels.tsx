@@ -257,7 +257,7 @@ function RiskModelContent({ model }: { model: RiskModelId }) {
     return (
       <RuleGroups>
         <RuleGroup>
-          <RuleGroupTitle>Meet ANY of the following conditions</RuleGroupTitle>
+          <RuleGroupTitle>Meet any of the following conditions</RuleGroupTitle>
           <RuleCards>
             {RISK_CONDITIONS.map(({ category, operator, value }) => (
               <RuleCard key={category}>

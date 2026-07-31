@@ -12,7 +12,7 @@ export const PLAYBOOK_APPROVALS: {
 } = {
   subject: "Approval requested: User Access Provisioning",
   description:
-    "Description:\nPlease review and approve this access request. Your sign-off is required before provisioning can proceed.",
+    "Review and approve this access request. Your sign-off is required before provisioning can proceed.",
   steps: [
     {
       title: "Step 1",

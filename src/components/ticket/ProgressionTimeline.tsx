@@ -296,7 +296,7 @@ export default function ProgressionTimeline({
       type: "stage",
       stage: "Complete",
       timestamp: new Date("2026-05-18T00:00:00"),
-      description: "Change successfully deployed and verified",
+      description: "Change deployed and verified",
     },
   ];
 

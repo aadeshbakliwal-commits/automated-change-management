@@ -1982,7 +1982,7 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
                   </Tag>
                 </FieldValue>
 
-                <FieldLabel>Date / Time</FieldLabel>
+                <FieldLabel>Date and time</FieldLabel>
                 <FieldValue>{formatDateTime(selectedChange.scheduled)}</FieldValue>
 
                 <FieldLabel>Owner</FieldLabel>
@@ -1990,13 +1990,13 @@ function ChangeRequestCalendarViewContent({ data: rawData, onSelectRequest }: Ch
                   <Anchor href="#">{selectedChange.owner}</Anchor>
                 </FieldValue>
 
-                <FieldLabel>Scheduled Date</FieldLabel>
+                <FieldLabel>Scheduled date</FieldLabel>
                 <FieldValue>
                   {formatDateOnly(selectedChange.scheduled)}
                   {selectedChange.scheduledEnd ? ` – ${formatDateOnly(selectedChange.scheduledEnd)}` : ''}
                 </FieldValue>
 
-                <FieldLabel>Risk Level</FieldLabel>
+                <FieldLabel>Risk level</FieldLabel>
                 <FieldValue>
                   <RiskPill level={getRiskLevel(selectedChange.risk).level} />
                 </FieldValue>

@@ -234,7 +234,7 @@ const CONFIG_CARDS = [
   {
     title: 'Policy published',
     description: 'Your change management policy is live and enforced.',
-    link: 'Add new policy',
+    link: 'Add policy',
     action: false,
   },
   {

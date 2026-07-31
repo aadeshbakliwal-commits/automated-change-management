@@ -242,7 +242,7 @@ export default function RoleDetail() {
               <PageDescription>This system role can't be edited or deleted.</PageDescription>
               <LearnLink href="#" isExternal>Learn about role permissions</LearnLink>
             </div>
-            <Button isBasic>Actions ▾</Button>
+            <Button isBasic>Actions</Button>
           </div>
 
           {/* ── IT asset permissions ── */}
@@ -338,11 +338,11 @@ export default function RoleDetail() {
           {/* ── People ── */}
           <Section>
             <SectionTitle>People</SectionTitle>
-            <SectionDescription>Choose the people permissions for this role.</SectionDescription>
+            <SectionDescription>Select the people permissions for this role.</SectionDescription>
 
             <PermissionGroup>
               <GroupTitle>Edit own profile details</GroupTitle>
-              <GroupDescription>Choose whether this role can update specific profile and contact details.</GroupDescription>
+              <GroupDescription>Select whether this role can update specific profile and contact details.</GroupDescription>
               <CheckRow>
                 <Checkbox checked={profileFields.profileName} onChange={() => toggleProfile('profileName')}>
                   <RadioLabel>Profile name</RadioLabel>

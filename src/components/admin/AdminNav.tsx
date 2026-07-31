@@ -227,7 +227,7 @@ export default function AdminNav({
   };
   const adminProduct = {
     value: 'admin-center',
-    label: 'Admin center',
+    label: 'Admin Center',
     href: '/admin',
     icon: <ProductAdminCenterIcon />,
     isSelected: true,

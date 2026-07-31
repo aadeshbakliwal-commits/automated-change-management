@@ -562,7 +562,7 @@ function ChangeManagementWorkspaceContent() {
   const renderUploadModal = () => (
     <Modal onClose={handleCloseUploadModal}>
       <Header>
-        {phase === 'active' ? 'Add new policy document' : 'Add policy document'}
+        Add policy document
         <ModalClose aria-label="Close modal" />
       </Header>
       <Body>
@@ -699,7 +699,7 @@ function ChangeManagementWorkspaceContent() {
         <PageHeaderSection>
           <PageTitle>Change policy</PageTitle>
           <PageDescription>
-            Processing your policy document...
+            Processing your policy document…
           </PageDescription>
         </PageHeaderSection>
 
@@ -739,7 +739,7 @@ function ChangeManagementWorkspaceContent() {
           </PageDescription>
         </PageTitleSection>
         <Button isPrimary onClick={() => setIsUploadModalOpen(true)}>
-          Add new policy
+          Add policy
         </Button>
       </PageHeaderWithActions>
 
@@ -806,7 +806,7 @@ function ChangeManagementWorkspaceContent() {
           <SummaryHeader>
             <SummaryHeaderLeft>
               <Tag hue={PALETTE.grey[200]}>
-                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>AI GENERATED</span>
+                <span style={{ color: PALETTE.grey[700], fontWeight: 600 }}>AI generated</span>
               </Tag>
             </SummaryHeaderLeft>
           </SummaryHeader>

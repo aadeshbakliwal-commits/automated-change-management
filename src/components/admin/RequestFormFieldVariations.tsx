@@ -90,7 +90,7 @@ const REQUEST_FIELDS: RequestFormField[] = [
       "We're investigating an issue impacting outbound email delivery for a subset of Gmail and Outlook recipients. A fix is being rolled out and we expect full recovery within the next 15 minutes. No customer action is required. We'll post the next update on status.acme.com within 10 minutes.",
     type: "Text area",
   },
-  { name: "Test Plan", value: "", type: "Text area" },
+  { name: "Test plan", value: "", type: "Text area" },
   { name: "Lead time", value: "72 hours", type: "Text area" },
   { name: "Planned start date", value: "", type: "Date picker" },
   { name: "Planned end date", value: "", type: "Date picker" },

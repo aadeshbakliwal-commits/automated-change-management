@@ -137,7 +137,7 @@ export default function GlobalNav({
   };
   const adminProduct = {
     value: 'admin-center',
-    label: 'Admin center',
+    label: 'Admin Center',
     icon: <ProductAdminCenterIcon />,
     onClick: () => handleProductChange('admin-center'),
   };

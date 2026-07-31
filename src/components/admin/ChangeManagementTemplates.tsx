@@ -1141,7 +1141,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         navigate(`${adminBasePath}/change-process/templates/${playbook.id}`);
         if (copilotMessageHandler) {
           copilotMessageHandler.openCopilot();
-          copilotMessageHandler.sendMessage(`Clone the "${playbook.name}" playbook`);
+          copilotMessageHandler.sendMessage(`Create a copy of the "${playbook.name}" playbook`);
         }
         break;
       case 'deactivate':
@@ -1217,7 +1217,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
         <Breadcrumb>
           <span>IT Service Management</span>
           <span>Change management</span>
-          <span>Change Playbooks</span>
+          <span>Change playbooks</span>
         </Breadcrumb>
       </BreadcrumbSection>
 
@@ -1268,7 +1268,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
             Connect a playbook to a policy to define how a change request is implemented, approved, and verified.
           </PageDescription>
           <LearnMoreLink href="#" isExternal>
-            Learn about Change playbooks
+            Learn about change playbooks
           </LearnMoreLink>
         </PageTitleSection>
         <NewPlaybookButton isPrimary onClick={handleOpenChooser}>
@@ -1367,7 +1367,9 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                         <EmptyDescription>
                           {hasSearch
                             ? <>No playbooks match “{searchQuery}”. Try a different search{selectedTab !== 'all' ? ' or switch tabs' : ''}.</>
-                            : `There are no ${selectedTab === 'all' ? '' : `${selectedTab} `}playbooks yet. Create a new playbook to get started.`}
+                            : selectedTab === 'all'
+                              ? 'There are no playbooks yet. Create a playbook to get started.'
+                              : `There are no ${selectedTab} playbooks yet. Create a playbook to get started.`}
                         </EmptyDescription>
                         {hasSearch && (
                           <Button isBasic onClick={() => setSearchQuery('')}>
@@ -1425,7 +1427,7 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                             }}
                           >
                             <Item value="view">View</Item>
-                            {playbook.status === 'active' && <Item value="clone">Clone</Item>}
+                            {playbook.status === 'active' && <Item value="clone">Create copy</Item>}
                             {playbook.status === 'draft' && <Item value="edit">Edit</Item>}
                             {playbook.status === 'active' && <Item value="deactivate">Deactivate</Item>}
                             {playbook.status === 'inactive' && <Item value="activate">Activate</Item>}

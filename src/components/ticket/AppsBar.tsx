@@ -104,7 +104,7 @@ export default function AppsBar({
     <Container>
       <AppButton>
         <ToggleIconButton
-          aria-label="Change Management"
+          aria-label="Change management"
           isPill={false}
           size="small"
           isBasic

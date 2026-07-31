@@ -205,7 +205,7 @@ export default function StateTransitionControls({
       case "Rollback":
         return (
           <Button isPrimary onClick={() => onTransition?.("close")}>
-            Submit to cancel
+            Cancel change request
           </Button>
         );
       case "Closed":

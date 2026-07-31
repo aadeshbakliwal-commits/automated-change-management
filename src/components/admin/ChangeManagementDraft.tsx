@@ -768,7 +768,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
             {isProcessingPolicy ? (
               <SM style={{ color: PALETTE.blue[600], margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Skeleton height="20px" width="260px" />
-                <span>AI is reading your policy and updating templates...</span>
+                <span>AI is reading your policy and updating templates…</span>
               </SM>
             ) : uploadedPolicyName ? (
               <MD style={{ color: PALETTE.grey[900], fontWeight: 600, margin: 0 }}>
@@ -875,7 +875,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
               <Table.Head>
                 <Table.HeaderRow>
                   <Table.HeaderCell width="30%">Change type</Table.HeaderCell>
-                  <Table.HeaderCell width="70%">Approver groups/users</Table.HeaderCell>
+                  <Table.HeaderCell width="70%">Approver groups and users</Table.HeaderCell>
                 </Table.HeaderRow>
               </Table.Head>
               <Table.Body>
@@ -1358,7 +1358,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
             </Button>
             {isRestoreMode ? (
               <Button isPrimary onClick={handleActivateClick} style={{ height: '40px', padding: '8px 16px' }}>
-                Publish this as new version
+                Publish as a new version
               </Button>
             ) : (
               <Button
