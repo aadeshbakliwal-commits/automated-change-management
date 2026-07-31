@@ -13,6 +13,7 @@ import {
   Menu,
   Notification,
   PALETTE,
+  Progress,
   SM,
   Tag,
   Tooltip,
@@ -121,6 +122,21 @@ const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
 
 const HeaderActions = styled.div`
   display: flex;
+  gap: 8px;
+`;
+
+// Title and progress sit together in the pinned card, the way the approvals
+// card pairs them. The side panel has no room for it beside the title.
+const HeaderTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+`;
+
+const HeaderProgress = styled.div`
+  display: flex;
+  align-items: center;
   gap: 8px;
 `;
 
@@ -853,6 +869,12 @@ export default function CustomTasksPanel({
     historicalTasks.map((task) => task.title),
   );
   const currentTasks = [...plannedTasks, ...activeCustomTasks];
+  // Progress covers the work this stage asks for, so tasks carried over from
+  // earlier phases don't pad the total with rows that were never in question.
+  const doneCount = currentTasks.filter((task) => task.completed).length;
+  const totalCount = currentTasks.length;
+  const donePercent =
+    totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
   const allVisibleTasks: Task[] = [
     ...currentTasks.filter((task) => task.completed),
     ...historicalTasks,
@@ -952,7 +974,23 @@ export default function CustomTasksPanel({
       <StickyHeader $showDivider={showHeaderDivider} $inline={inline}>
         <HeaderContent $inline={inline}>
           {inline ? (
-            <LG style={{ margin: 0 }}>Tasks</LG>
+            <HeaderTitleRow>
+              <LG style={{ margin: 0 }}>Tasks</LG>
+              {totalCount > 0 && (
+                <HeaderProgress>
+                  <div style={{ width: "40px" }}>
+                    <Progress
+                      value={donePercent}
+                      size="medium"
+                      aria-label={`${doneCount} of ${totalCount} done`}
+                    />
+                  </div>
+                  <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
+                    {doneCount} of {totalCount} done
+                  </SM>
+                </HeaderProgress>
+              )}
+            </HeaderTitleRow>
           ) : (
             <HeaderTitle>Tasks</HeaderTitle>
           )}
