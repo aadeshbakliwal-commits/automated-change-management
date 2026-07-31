@@ -25,13 +25,15 @@ import InfoIcon from "@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
 import ApproverTag from "../ApproverTag";
 import ApprovalSummary from "./ApprovalSummary";
-import { MOCK_APPROVALS } from "./approvalsData";
+import ApprovalRequestPanel from "./ApprovalRequestPanel";
+import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
 import type { Task } from "./CustomTasksPanel";
@@ -57,6 +59,12 @@ const WidgetWell = styled(Well)`
 
 const ClickableWidget = styled(WidgetWell)`
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+`;
+
+// The pinned widget rendered without the prototype's click-to-cycle affordance.
+export const StaticWidget = styled(WidgetWell)`
   display: flex;
   flex-direction: column;
 `;
@@ -428,14 +436,15 @@ export function ApprovalRequestWidget({
   approvalDraft,
   layout,
   onLayoutChange,
-  onEdit,
+  onUnpin,
   hideHeader = false,
   agentsCanEdit,
 }: {
   approvalDraft: ApprovalDraft;
   layout: ApprovalRequestWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestWidgetLayout) => void;
-  onEdit?: () => void;
+  // Releases the form into its side panel, which is where a draft is edited.
+  onUnpin?: () => void;
   hideHeader?: boolean;
   agentsCanEdit?: boolean;
 }) {
@@ -487,16 +496,19 @@ export function ApprovalRequestWidget({
       {!hideHeader && (
         <SummaryHeader>
           <LG style={{ margin: 0 }}>Approval request</LG>
-          {onEdit && (
-            <Button
+          {onUnpin && (
+            <IconButton
               isBasic
+              isPill={false}
+              size="small"
+              aria-label="Unpin approval request"
               onClick={(event) => {
                 event.stopPropagation();
-                onEdit();
+                onUnpin();
               }}
             >
-              Edit
-            </Button>
+              <UnpinIcon />
+            </IconButton>
           )}
         </SummaryHeader>
       )}
@@ -557,23 +569,46 @@ export type ApprovalRequestsWidgetLayout = "stepped" | "single";
 export function ApprovalRequestsWidget({
   layout,
   onLayoutChange,
-  onViewAll,
-  isPanelOpen = false,
+  onUnpin,
   onSelectApproval,
+  selectedApprovalId,
+  onCloseApproval,
+  forceApproved = false,
+  canWithdraw = false,
   subject,
   description,
+  approvals,
   stepApproverNames,
 }: {
   layout: ApprovalRequestsWidgetLayout;
   onLayoutChange?: (layout: ApprovalRequestsWidgetLayout) => void;
-  onViewAll?: () => void;
-  // Drives the header action label: the approvals side panel is already showing.
-  isPanelOpen?: boolean;
+  // Moves the section back out of the Details tab and into its side panel.
+  onUnpin?: () => void;
   onSelectApproval?: (approvalId: string) => void;
+  // Drilling into an approver swaps the widget body for the approval detail,
+  // the same way the side panel replaces its list.
+  selectedApprovalId?: string | null;
+  onCloseApproval?: () => void;
+  forceApproved?: boolean;
+  canWithdraw?: boolean;
   subject?: string;
   description?: string;
+  approvals?: ApprovalRequest[];
   stepApproverNames?: string[][];
 }) {
+  if (selectedApprovalId && onCloseApproval) {
+    return (
+      <StaticWidget>
+        <ApprovalRequestPanel
+          inline
+          approvalId={selectedApprovalId}
+          onClose={onCloseApproval}
+          forceApproved={forceApproved}
+        />
+      </StaticWidget>
+    );
+  }
+
   return (
     <ClickableWidget
       role={onLayoutChange ? "button" : undefined}
@@ -592,9 +627,10 @@ export function ApprovalRequestsWidget({
       <ApprovalSummary
         subject={subject}
         description={description}
-        onViewAll={onViewAll}
-        isPanelOpen={isPanelOpen}
+        approvals={approvals}
+        onUnpin={onUnpin}
         onSelectApproval={onSelectApproval}
+        canWithdraw={canWithdraw}
         layout={layout}
         stepApproverNames={stepApproverNames}
       />
@@ -808,7 +844,6 @@ export function TasksWidget({
   onViewAll,
   isPanelOpen = false,
   onTaskToggle,
-  onViewTask,
   assignmentFilter = null,
   assignmentCounts,
   onAssignmentFilterChange,
@@ -824,8 +859,6 @@ export function TasksWidget({
   // Drives the header action label: the tasks side panel is already showing.
   isPanelOpen?: boolean;
   onTaskToggle?: (taskId: number) => void;
-  // Opens the tasks side panel on one task rather than on the whole list.
-  onViewTask?: (taskId: number) => void;
   assignmentFilter?: TaskAssignmentFilter;
   assignmentCounts?: TaskAssignmentCounts;
   onAssignmentFilterChange?: (filter: TaskAssignmentFilter) => void;
@@ -1113,7 +1146,9 @@ export function TasksWidget({
                             {/* A task tracked in its own ticket keeps the
                                 ticket, owner, and description together the way
                                 the task list shows them, and closes out with
-                                that ticket rather than here. */}
+                                that ticket rather than offering an action the
+                                card cannot honour. An automated task completes
+                                itself, so it offers no action either. */}
                             {step.task.linkedTicket ? (
                               <>
                                 <StepDescription>
@@ -1168,25 +1203,29 @@ export function TasksWidget({
                                 </StepTileNote>
                               </>
                             ) : (
-                              <StepDescription>
-                                {step.task.description}
-                              </StepDescription>
+                              <>
+                                <StepDescription>
+                                  {step.task.description}
+                                </StepDescription>
+                                {!(
+                                  shouldShowAutomationMarkers &&
+                                  isAutomatedTask(step.task)
+                                ) && (
+                                  <StepTileAction>
+                                    <Button
+                                      size="small"
+                                      disabled={completingTaskId !== null}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        handleMarkComplete(step.task);
+                                      }}
+                                    >
+                                      Mark as completed
+                                    </Button>
+                                  </StepTileAction>
+                                )}
+                              </>
                             )}
-                            {/* Every task closes out somewhere the card
-                                cannot reach — its own ticket, an automation,
-                                or the task list — so the card sends the agent
-                                to the task instead of acting on it. */}
-                            <StepTileAction>
-                              <Button
-                                size="small"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  onViewTask?.(step.task.id);
-                                }}
-                              >
-                                View task
-                              </Button>
-                            </StepTileAction>
                           </StepTile>
                         </StepTileWrap>
                       ) : (

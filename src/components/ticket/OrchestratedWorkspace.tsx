@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import styled, { keyframes, type DefaultTheme } from "styled-components";
 
 import {
   Accordion,
@@ -16,7 +16,6 @@ import {
   LG,
   MD,
   PALETTE,
-  Progress,
   SM,
   Stepper,
   Tabs,
@@ -27,7 +26,6 @@ import {
   getColor,
 } from "@zendesk-ui/react-components";
 
-import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
 // No Flora equivalent yet — Garden fallbacks (per flora-check). Flora only ships
 // nav-style 20px fills (cloud-arrow-down-fill, magnifying-glass-fill); these are
 // 16px content-area affordances, so Garden stroke icons are correct here.
@@ -37,8 +35,6 @@ import ArrowLeftIcon from "@zendeskgarden/svg-icons/src/16/arrow-left-stroke.svg
 import FileDocumentIcon from "@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react";
 import ReloadIcon from "@zendeskgarden/svg-icons/src/16/reload-stroke.svg?react";
 import CommentBubbleIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-conversation-stroke.svg?react";
-import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
-import CheckCircleIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
 import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
@@ -61,45 +57,38 @@ const AISummaryIcon = () => (
   </svg>
 );
 
-const TicketLinkIcon = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 16 16"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M11.3069 2.61506C11.4544 2.79082 11.4634 3.04472 11.3286 3.23042C11.2035 3.40306 11.0958 3.72372 11.0993 4.10108C11.1027 4.47071 11.2122 4.83572 11.4434 5.11133C11.6747 5.38695 12.0152 5.55815 12.3786 5.62569C12.7496 5.69459 13.0841 5.64429 13.2758 5.551C13.4821 5.45055 13.7306 5.50348 13.8781 5.67924L15.1636 7.21133C15.3411 7.42287 15.3136 7.73824 15.102 7.91574L6.67553 14.9864C6.46399 15.1639 6.14861 15.1363 5.97111 14.9248L4.68554 13.3927C4.53806 13.2169 4.52908 12.963 4.66382 12.7773C4.78899 12.6047 4.89661 12.284 4.89318 11.9067C4.88978 11.537 4.7803 11.172 4.54903 10.8964C4.31776 10.6208 3.9773 10.4496 3.61388 10.3821C3.24285 10.3132 2.90838 10.3635 2.71662 10.4568C2.51035 10.5572 2.26186 10.5043 2.11439 10.3285L0.828812 8.79643C0.651311 8.58489 0.678903 8.26951 0.89044 8.09201L9.31693 1.02134C9.52847 0.843844 9.84384 0.871436 10.0213 1.08297L11.3069 2.61506ZM4.60264 6.28251L5.2492 7.05304C5.42627 7.26447 5.39869 7.58001 5.18757 7.75746C4.97615 7.93485 4.66071 7.90703 4.48315 7.69583L3.84036 6.92978C3.83921 6.92841 3.83848 6.92606 3.83735 6.92467L1.91625 8.53666L2.6601 9.42315C3.01323 9.3358 3.41283 9.32854 3.79686 9.39991C4.33554 9.50006 4.90361 9.76327 5.31507 10.2536C5.72654 10.744 5.88711 11.3491 5.89219 11.897C5.89579 12.2876 5.81925 12.6799 5.67191 13.0125L6.41576 13.899L8.33611 12.2876L7.69709 11.5261C7.51959 11.3145 7.54718 10.9991 7.75872 10.8216C7.97025 10.6444 8.28572 10.6718 8.46313 10.8833L9.10216 11.6448L14.0762 7.47109L13.3324 6.58461C12.9792 6.67196 12.5796 6.67921 12.1956 6.60785C11.6569 6.5077 11.0888 6.24448 10.6774 5.75412C10.2659 5.26376 10.1054 4.65861 10.1003 4.11072C10.0967 3.72014 10.1732 3.32786 10.3205 2.99527L9.57669 2.10878L4.60264 6.28251ZM7.49895 9.7342C7.67602 9.94563 7.64845 10.2612 7.43732 10.4386C7.22591 10.616 6.91047 10.5882 6.73291 10.377L5.44733 8.8449C5.26983 8.63336 5.29742 8.31798 5.50896 8.14048C5.7205 7.96328 6.03597 7.99068 6.21338 8.20211L7.49895 9.7342ZM10.8229 8.25049C11 8.46191 10.9724 8.77745 10.7613 8.9549C10.5499 9.1323 10.2344 9.10447 10.0569 8.89327L7.4857 5.82909C7.3082 5.61756 7.33579 5.30218 7.54733 5.12468C7.75886 4.94748 8.07433 4.97488 8.25175 5.18631L10.8229 8.25049Z"
-      fill="currentColor"
-    />
-  </svg>
-);
-
 import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
-import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
-import type { Task, Comment, Stage } from "./TicketView";
+import type { Comment, Stage } from "./TicketView";
 import { STAGE_LABELS } from "./TicketView";
 import ApprovalSummary from "./ApprovalSummary";
 import LinkedResourcesPanel, { LINKED_ITEMS } from "./LinkedResourcesPanel";
 import AttachmentTileGrid from "./AttachmentTileGrid";
 import { DEFAULT_ATTACHMENT_TILES } from "./attachmentTileData";
 import {
-  ApprovalRequestWidget,
   ApprovalRequestsWidget,
   ScheduleWidget,
-  TasksWidget,
-  type TasksWidgetState,
+  StaticWidget,
 } from "./WorkflowWidgets";
 import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
+import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import { MOCK_APPROVALS } from "./approvalsData";
-import type { ApprovalDraft } from "./ApprovalRequestsList";
+import {
+  ApprovalDraftEditor,
+  type ApprovalDraft,
+} from "./ApprovalRequestsList";
 import ApproverTag from "../ApproverTag";
 import { formatPlanned } from "../scheduleConflicts";
+
+// Once the change is scheduled or later, every approver has signed off.
+const APPROVED_APPROVALS = MOCK_APPROVALS.map((approval) => ({
+  ...approval,
+  status: "approved" as const,
+}));
+
 // The set of file icons Flora's <File> knows how to render.
 type AttachmentType =
   | "image"
@@ -563,6 +552,148 @@ const DraftOverviewStack = styled.div`
   }
 `;
 
+const highlightPulse = keyframes`
+  0% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+  10%, 55% {
+    box-shadow: 0 0 0 3px ${PALETTE.blue[400]};
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+`;
+
+// Borrows the focus ring used on inputs so a pinned widget answers its dock icon
+// the way a focused field does.
+const FLASH_CLASS = "is-flashing";
+
+const HighlightFrame = styled.div`
+  position: relative;
+
+  &.${FLASH_CLASS}::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    pointer-events: none;
+    animation: ${highlightPulse} 1.4s ease-out forwards;
+  }
+`;
+
+// The one shade the drop area darkens to on hover.
+const pinPlaceholderHoverColor = (theme: DefaultTheme) =>
+  getColor({
+    theme,
+    variable: "border.primaryEmphasis",
+    light: { offset: 100 },
+    dark: { offset: -100 },
+  });
+
+// Holds the place of a section that's pinned by default while it's unpinned, so
+// the Details tab doesn't silently lose a card. Mirrors the file upload drop
+// area down to its tokens, but as a real button so it takes keyboard focus.
+const PinPlaceholder = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(${(p) => p.theme.space.base * 5}px - ${(p) => p.theme.borderWidths.sm})
+    ${(p) => p.theme.space.base * 14}px;
+  border: ${(p) => p.theme.borderWidths.sm} dashed
+    ${(p) => getColor({ theme: p.theme, variable: "border.emphasis" })};
+  border-radius: ${(p) => p.theme.borderRadii.md};
+  background-color: transparent;
+  color: ${(p) =>
+    getColor({ theme: p.theme, variable: "foreground.primary" })};
+  font-family: inherit;
+  font-size: ${(p) => p.theme.fontSizes.md};
+  line-height: ${(p) => p.theme.lineHeights.md};
+  text-align: center;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease-in-out,
+    box-shadow 0.1s ease-in-out,
+    background-color 0.25s ease-in-out,
+    color 0.25s ease-in-out;
+
+  &:hover {
+    border-color: ${(p) => pinPlaceholderHoverColor(p.theme)};
+    background-color: ${(p) =>
+      getColor({
+        theme: p.theme,
+        variable: "background.primaryEmphasis",
+        transparency: p.theme.opacity[100],
+      })};
+    color: ${(p) => pinPlaceholderHoverColor(p.theme)};
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: ${(p) => pinPlaceholderHoverColor(p.theme)};
+    box-shadow: 0 0 0 3px ${PALETTE.blue[400]};
+  }
+`;
+
+// Garden's Combobox scrolls its input into view whenever the selection changes,
+// mount included. In the side panel that's a no-op, but in the Details tab it
+// drags the whole tab down to the approver field — on open, and again on every
+// approver added. The field is already in view here; it's the page around it
+// that shouldn't move.
+function StillOnSelect({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const input = ref.current?.querySelector("input");
+    if (!input) return;
+
+    const original = input.scrollIntoView;
+    input.scrollIntoView = () => {};
+    return () => {
+      input.scrollIntoView = original;
+    };
+  }, []);
+
+  return <div ref={ref}>{children}</div>;
+}
+
+// A highlight only belongs to the click that asked for it. Changing stage moves
+// a pinned widget between slots, which remounts it — without this window that
+// remount would look like a fresh request and replay the flash.
+const HIGHLIGHT_WINDOW_MS = 500;
+
+// Scrolls a pinned widget into view and flashes it, but only when `requestedAt`
+// is a highlight that was just asked for.
+function PinnedSection({
+  requestedAt = 0,
+  children,
+}: {
+  requestedAt?: number;
+  children: React.ReactNode;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || Date.now() - requestedAt > HIGHLIGHT_WINDOW_MS) return;
+
+    frame.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Re-adding the class after a reflow restarts the animation, so a repeat
+    // click on the dock icon flashes again rather than sitting there finished.
+    frame.classList.remove(FLASH_CLASS);
+    void frame.offsetWidth;
+    frame.classList.add(FLASH_CLASS);
+
+    const clear = () => frame.classList.remove(FLASH_CLASS);
+    frame.addEventListener("animationend", clear, { once: true });
+    return () => frame.removeEventListener("animationend", clear);
+  }, [requestedAt]);
+
+  return <HighlightFrame ref={frameRef}>{children}</HighlightFrame>;
+}
+
 // Linked resources (2/3) + Schedule (1/3) share this row, below the full-width
 // Tasks card; the flex-basis lets them stack when the row gets too narrow.
 const TaskScheduleRow = styled.div`
@@ -1003,17 +1134,6 @@ const ApproverList = styled.div`
   gap: 8px;
 `;
 
-const LinkedTicketBadge = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 8px 8px 8px 12px;
-  gap: 12px;
-  background: #ffffff;
-  border: 1px solid #e9ebed;
-  border-radius: 4px;
-  margin-top: 8px;
-`;
-
 const TaskSummary = styled.div`
   padding: 12px;
   background: ${PALETTE.grey[100]};
@@ -1022,22 +1142,38 @@ const TaskSummary = styled.div`
 `;
 
 interface OrchestratedWorkspaceProps {
-  tasks: Task[];
-  completedTaskPhases?: string[];
   comments: Comment[];
-  onTaskToggle: (taskId: number) => void;
-  onOpenTasksPanel: () => void;
-  onOpenTasksPanelWithAdd?: () => void;
-  // Opens the tasks panel pointed at one task, from the Tasks card.
-  onViewTask?: (taskId: number) => void;
   onSelectApproval: (approvalId: string) => void;
   onViewApprovalFromComment?: (approvalId: string) => void;
-  onOpenApprovals?: () => void;
+  // Approvals and tasks are pinned into the Details tab, or live in their side
+  // panel — never both. The pinned widget owns the unpin control.
+  isApprovalsPinned?: boolean;
+  onUnpinApprovals?: () => void;
+  // Re-pins from the placeholder the unpinned section leaves behind.
+  onPinApprovals?: () => void;
+  isTasksPinned?: boolean;
+  onPinTasks?: () => void;
+  // Each section belongs to the flow at one stage and is pinned there out of the
+  // box. Pinned anywhere else it's an addition, so it lands in the ad-hoc slot
+  // under the divider rather than taking the designed slot's place.
+  approvalsPinByDefault?: boolean;
+  tasksPinByDefault?: boolean;
+  // Bumped when the dock icon is clicked while the section is pinned, which
+  // scrolls its widget into view and flashes it.
+  approvalsHighlightAt?: number;
+  tasksHighlightAt?: number;
+  // The pinned tasks widget is the tasks panel itself, supplied by TicketView so
+  // the task list state stays in one place.
+  pinnedTasksSlot?: React.ReactNode;
+  // Approval the pinned widget has drilled into, if any.
+  selectedApprovalId?: string | null;
+  onCloseApproval?: () => void;
   onOpenRisk?: () => void;
   onOpenSchedule?: () => void;
   onOpenLinkedResources?: () => void;
   onStageSelect?: (stage: Stage) => void;
   approvalDraft?: ApprovalDraft | null;
+  onSaveApprovalDraft?: (draft: ApprovalDraft) => void;
   plannedStart?: string;
   plannedEnd?: string;
   hasScheduleConflict?: boolean;
@@ -1073,30 +1209,33 @@ interface OrchestratedWorkspaceProps {
   showSummary?: boolean;
   onToggleSummary?: () => void;
   isCommentsOpen?: boolean;
-  // Side panels the card actions toggle: when one is open its card action
-  // reads "Hide all" instead of "View all".
-  isTasksPanelOpen?: boolean;
-  isApprovalsPanelOpen?: boolean;
+  // The linked resources card action reads "Hide all" while its panel is open.
   isLinkedPanelOpen?: boolean;
   showUnreadCommentMarker?: boolean;
 }
 
 export default function OrchestratedWorkspace({
-  tasks,
-  completedTaskPhases = [],
   comments,
-  onTaskToggle,
-  onOpenTasksPanel,
-  onOpenTasksPanelWithAdd,
-  onViewTask,
   onSelectApproval,
   onViewApprovalFromComment,
-  onOpenApprovals,
+  isApprovalsPinned = false,
+  onUnpinApprovals,
+  onPinApprovals,
+  isTasksPinned = false,
+  onPinTasks,
+  approvalsPinByDefault = false,
+  tasksPinByDefault = false,
+  approvalsHighlightAt = 0,
+  tasksHighlightAt = 0,
+  pinnedTasksSlot,
+  selectedApprovalId = null,
+  onCloseApproval,
   onOpenRisk,
   onOpenSchedule,
   onOpenLinkedResources,
   onStageSelect,
   approvalDraft,
+  onSaveApprovalDraft,
   plannedStart,
   plannedEnd,
   hasScheduleConflict = false,
@@ -1122,8 +1261,6 @@ export default function OrchestratedWorkspace({
   showSummary = false,
   onToggleSummary,
   isCommentsOpen = false,
-  isTasksPanelOpen = false,
-  isApprovalsPanelOpen = false,
   isLinkedPanelOpen = false,
   showUnreadCommentMarker = false,
 }: OrchestratedWorkspaceProps) {
@@ -1148,12 +1285,6 @@ export default function OrchestratedWorkspace({
         ? currentStageIndex + 1
         : currentStageIndex;
 
-  // Prototype-only preview toggles so each state can be demoed. The Tasks card
-  // cycles through the agent's position in the phase (first → middle → last →
-  // all done → no tasks); Linked resources keeps its simple full/empty toggle.
-  const [tasksPreview, setTasksPreview] = useState<TasksWidgetState>(() =>
-    tasks.length > 0 && tasks.every((t) => t.completed) ? "complete" : "first",
-  );
   // Approval card layout preview — click the card to switch between the
   // sequential stepper and the original flat "single" grid.
   const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
@@ -1177,7 +1308,6 @@ export default function OrchestratedWorkspace({
   );
   // Draft approval card toggles between sequential steps (Step 1 / Step 2) and a
   // single flat list of approvers, like the Tasks card's state toggle.
-  const [draftApprovalStepped, setDraftApprovalStepped] = useState(false);
   // Draft-only Tasks preview: switch the card between "this status" (empty) and a
   // read-only preview of the tasks planned for each later phase.
   // The Schedule tile opens on the scheduling-conflict variation by default (like
@@ -1624,321 +1754,109 @@ export default function OrchestratedWorkspace({
     );
   };
 
-  const renderTasksSection = () => {
-    const phase = isRolledBack
-      ? "Rolled back"
-      : currentStage === "Review"
-        ? "Review"
-        : "Implementation";
-    return (
+  // The pinned tasks widget is the full task list, supplied by TicketView.
+  const renderTasksCard = () =>
+    pinnedTasksSlot && (
       <CardSection>
-        <TasksWidget
-          tasks={tasks}
-          phase={phase}
-          state={tasksPreview}
-          completedTaskPhases={completedTaskPhases}
-          onStateChange={setTasksPreview}
-          onViewAll={onOpenTasksPanel}
-          isPanelOpen={isTasksPanelOpen}
-          onTaskToggle={onTaskToggle}
-          onViewTask={onViewTask}
-        />
+        <PinnedSection requestedAt={tasksHighlightAt}>
+          <StaticWidget>{pinnedTasksSlot}</StaticWidget>
+        </PinnedSection>
       </CardSection>
     );
 
-    // Legacy implementation retained below temporarily for snapshot comparison.
-    // The rendered prototype and component lab both use TasksWidget above.
-    const taskPhase = isRolledBack ? "Rolled back" : currentStage;
-    const plannedTasks = DRAFT_TASK_PHASES[taskPhase] ?? [];
-    const stageDisplayTasks: Task[] = plannedTasks.map(
-      (plannedTask, index) =>
-        tasks.find((task) => task.title === plannedTask.title) ?? {
-          id: 20000 + index,
-          title: plannedTask.title,
-          description: plannedTask.description,
-          completed: false,
-          isAdHoc: false,
-        },
-    );
-
-    return (
-      <CardSection>
-        <ToggleableWell
-          role="button"
-          tabIndex={0}
-          aria-label={
-            tasksPreview === "first"
-              ? "Show all tasks done state"
-              : tasksPreview === "complete"
-                ? "Show empty tasks state"
-                : "Show tasks to do state"
+  const renderApprovalsCard = (canWithdraw: boolean) => (
+    <CardSection>
+      <PinnedSection requestedAt={approvalsHighlightAt}>
+        <ApprovalRequestsWidget
+          subject={
+            approvalDraft?.subject ?? "Approval to proceed with this change"
           }
-          onClick={() =>
-            setTasksPreview((v) =>
-              v === "first" ? "complete" : v === "complete" ? "empty" : "first",
-            )
+          description={
+            approvalDraft?.description ??
+            "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
           }
-        >
-          {tasksPreview === "empty" ? (
-            <>
-              <WellHeader>
-                <LG style={{ margin: 0 }}>Tasks</LG>
-                <Button
-                  isBasic
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenTasksPanel();
-                  }}
-                >
-                  View all
-                </Button>
-              </WellHeader>
-              <WellEmpty>
-                <WellEmptyIcon>
-                  <ClipboardListIcon />
-                </WellEmptyIcon>
-                <WellEmptyTitle>No tasks yet</WellEmptyTitle>
-                <WellEmptyText>
-                  Add tasks to prepare and carry out this change. All tasks must
-                  be done before submitting to the next step.
-                </WellEmptyText>
-              </WellEmpty>
-            </>
-          ) : (
-            (() => {
-              // Preview override: "done" forces the all-complete state regardless of
-              // the underlying task data, so the empty/done/to-do cases can all be
-              // demoed from the same card.
-              const showDone = tasksPreview === "complete";
-              const showTodo = tasksPreview === "first";
-              const openTasks = stageDisplayTasks.filter((t) => !t.completed);
-              // For the "to do" preview, if the current stage has marked every task
-              // complete, still surface them as to-do items so the state is
-              // always demoable.
-              const todoTasks =
-                openTasks.length > 0 ? openTasks : stageDisplayTasks;
-              const displayTasks = showTodo ? todoTasks : openTasks;
-              const openCount = showDone ? 0 : displayTasks.length;
-              const inProgressTasks = displayTasks.slice(0, 3);
-              const totalCount = stageDisplayTasks.length;
-              const completedCount = showDone
-                ? totalCount
-                : Math.max(totalCount - displayTasks.length, 0);
-              const percentage =
-                totalCount > 0
-                  ? Math.round((completedCount / totalCount) * 100)
-                  : 0;
-
-              return (
-                <>
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: "16px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "16px",
-                        flex: 1,
-                      }}
-                    >
-                      <LG style={{ margin: 0 }}>Tasks</LG>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
-                        <div style={{ width: "40px" }}>
-                          <Progress value={percentage} size="medium" />
-                        </div>
-                        <SM style={{ margin: 0, color: PALETTE.grey[700] }}>
-                          {completedCount} of {totalCount} done
-                        </SM>
-                      </div>
-                    </div>
-                    <Button
-                      isBasic
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenTasksPanel();
-                      }}
-                    >
-                      View all
-                    </Button>
-                  </div>
-
-                  {openCount === 0 ? (
-                    <WellEmpty>
-                      <WellEmptyIcon
-                        style={{
-                          background: PALETTE.green[100],
-                          color: PALETTE.green[700],
-                        }}
-                      >
-                        <CheckCircleIcon />
-                      </WellEmptyIcon>
-                      <WellEmptyTitle>All tasks done</WellEmptyTitle>
-                      <WellEmptyText>
-                        Every task for this status is complete.
-                      </WellEmptyText>
-                    </WellEmpty>
-                  ) : (
-                    <>
-                      <MD
-                        isBold
-                        style={{
-                          marginBottom: "8px",
-                          color: PALETTE.grey[900],
-                        }}
-                      >
-                        Up next
-                      </MD>
-
-                      {inProgressTasks.map((task, index) => (
-                        <div
-                          key={task.id}
-                          style={{
-                            display: "flex",
-                            alignItems: "flex-start",
-                            gap: "8px",
-                            marginBottom:
-                              index < inProgressTasks.length - 1 ? "12px" : "0",
-                          }}
-                        >
-                          <div
-                            style={{
-                              height: "20px",
-                              display: "flex",
-                              alignItems: "center",
-                              flexShrink: 0,
-                            }}
-                          >
-                            <IconButton
-                              isBasic
-                              size="small"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onTaskToggle(task.id);
-                              }}
-                              aria-label={`Mark ${task.title} as complete`}
-                            >
-                              <CircleIcon />
-                            </IconButton>
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <MD
-                              style={{
-                                color: PALETTE.grey[900],
-                                margin: 0,
-                                marginBottom: "2px",
-                              }}
-                            >
-                              {task.title}
-                            </MD>
-                            {task.linkedTicket ? (
-                              <LinkedTicketBadge style={{ marginLeft: 0 }}>
-                                <div
-                                  style={{
-                                    width: "16px",
-                                    height: "16px",
-                                    color: PALETTE.grey[700],
-                                    flexShrink: 0,
-                                    display: "flex",
-                                    alignItems: "center",
-                                  }}
-                                >
-                                  <TicketLinkIcon />
-                                </div>
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: "8px",
-                                  }}
-                                >
-                                  <Tag
-                                    size="small"
-                                    hue={
-                                      task.linkedTicket.status === "Open"
-                                        ? undefined
-                                        : task.linkedTicket.status === "Pending"
-                                          ? "blue"
-                                          : "green"
-                                    }
-                                  >
-                                    {task.linkedTicket.status}
-                                  </Tag>
-                                  <Anchor
-                                    href="#"
-                                    onClick={(e) => e.stopPropagation()}
-                                    style={{
-                                      fontSize: "12px",
-                                      fontWeight: 400,
-                                      textDecoration: "underline",
-                                    }}
-                                  >
-                                    {task.linkedTicket.ticketNumber}
-                                  </Anchor>
-                                </div>
-                                <Tag size="medium" isPill>
-                                  <Tag.Avatar>
-                                    <Avatar
-                                      size="extraextrasmall"
-                                      backgroundColor="grey"
-                                    >
-                                      <UserIcon aria-hidden="true" />
-                                    </Avatar>
-                                  </Tag.Avatar>
-                                  <span>{task.linkedTicket.assignee.name}</span>
-                                </Tag>
-                                <span
-                                  style={{
-                                    fontSize: "12px",
-                                    color: PALETTE.grey[700],
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
-                                    whiteSpace: "nowrap",
-                                    flex: 1,
-                                    minWidth: 0,
-                                  }}
-                                >
-                                  {task.description}
-                                </span>
-                              </LinkedTicketBadge>
-                            ) : (
-                              <SM
-                                style={{
-                                  color: PALETTE.grey[700],
-                                  margin: 0,
-                                  display: "-webkit-box",
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: "vertical",
-                                  overflow: "hidden",
-                                }}
-                              >
-                                {task.description}
-                              </SM>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </>
-              );
-            })()
+          approvals={
+            currentStage === "Draft" || currentStage === "Approvals"
+              ? MOCK_APPROVALS
+              : APPROVED_APPROVALS
+          }
+          stepApproverNames={approvalDraft?.steps?.map((step) =>
+            step.approvers.map((approver) => approver.name),
           )}
-        </ToggleableWell>
-      </CardSection>
+          layout={approvalLayout}
+          onLayoutChange={setApprovalLayout}
+          onUnpin={onUnpinApprovals}
+          onSelectApproval={onSelectApproval}
+          selectedApprovalId={selectedApprovalId}
+          onCloseApproval={onCloseApproval}
+          canWithdraw={canWithdraw}
+        />
+      </PinnedSection>
+    </CardSection>
+  );
+
+  // The tasks slot in the stages that own it: the card when pinned, and the
+  // place it left behind when the user unpins it.
+  const renderTasksSection = () => {
+    if (isTasksPinned) {
+      return renderTasksCard();
+    }
+    return (
+      onPinTasks && (
+        <CardSection>
+          <PinPlaceholder type="button" onClick={onPinTasks}>
+            Pin tasks
+          </PinPlaceholder>
+        </CardSection>
+      )
     );
   };
+
+  const renderApprovalsSection = () => renderApprovalsCard(true);
+
+  // In Draft the request hasn't been sent, so the card is the form itself —
+  // the same fields the side panel and the creation wizard use.
+  const renderDraftApprovalCard = () => (
+    <PinnedSection requestedAt={approvalsHighlightAt}>
+      <StaticWidget>
+        <SummaryHeader>
+          <LG style={{ margin: 0 }}>Approval request</LG>
+          {onUnpinApprovals && (
+            <IconButton
+              isBasic
+              isPill={false}
+              size="small"
+              aria-label="Unpin approval request"
+              onClick={onUnpinApprovals}
+            >
+              <UnpinIcon />
+            </IconButton>
+          )}
+        </SummaryHeader>
+        <StillOnSelect>
+          <ApprovalDraftEditor
+            savedDraft={approvalDraft}
+            onSaveDraft={onSaveApprovalDraft}
+          />
+        </StillOnSelect>
+      </StaticWidget>
+    </PinnedSection>
+  );
+
+  // A section pinned at a stage that doesn't own it is an addition rather than
+  // part of the flow, so it sits under the divider instead of in the slot the
+  // owning stage designed for it. No placeholder here — there's nothing to hold
+  // a place for.
+  const hasAdHocPinnedSections =
+    (isApprovalsPinned && !approvalsPinByDefault) ||
+    (isTasksPinned && !tasksPinByDefault);
+
+  const renderAdHocPinnedSections = () => (
+    <>
+      {isApprovalsPinned && !approvalsPinByDefault && renderApprovalsCard(false)}
+      {isTasksPinned && !tasksPinByDefault && renderTasksCard()}
+    </>
+  );
 
   return (
     <FullHeightTabs>
@@ -2071,14 +1989,18 @@ export default function OrchestratedWorkspace({
                     {isEditableDraft && approvalDraft && (
                       <CardSection>
                         <DraftOverviewStack>
-                          <ApprovalRequestWidget
-                            approvalDraft={approvalDraft}
-                            layout={draftApprovalStepped ? "stepped" : "single"}
-                            onLayoutChange={(layout) =>
-                              setDraftApprovalStepped(layout === "stepped")
-                            }
-                            onEdit={onOpenApprovals}
-                          />
+                          {isApprovalsPinned ? (
+                            renderDraftApprovalCard()
+                          ) : (
+                            onPinApprovals && (
+                              <PinPlaceholder
+                                type="button"
+                                onClick={onPinApprovals}
+                              >
+                                Pin approval requests
+                              </PinPlaceholder>
+                            )
+                          )}
                           <DraftTaskPlanWidget />
                         </DraftOverviewStack>
                       </CardSection>
@@ -2120,28 +2042,20 @@ export default function OrchestratedWorkspace({
 
                     {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
                     shown while the change is in approvals (not once canceled). */}
-                    {currentStage === "Approvals" && !isCanceled && (
-                      <CardSection>
-                        <ApprovalRequestsWidget
-                          subject={
-                            approvalDraft?.subject ??
-                            "Approval to proceed with this change"
-                          }
-                          description={
-                            approvalDraft?.description ??
-                            "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
-                          }
-                          stepApproverNames={approvalDraft?.steps?.map((step) =>
-                            step.approvers.map((approver) => approver.name),
-                          )}
-                          layout={approvalLayout}
-                          onLayoutChange={setApprovalLayout}
-                          onViewAll={onOpenApprovals}
-                          isPanelOpen={isApprovalsPanelOpen}
-                          onSelectApproval={onSelectApproval}
-                        />
-                      </CardSection>
-                    )}
+                    {approvalsPinByDefault &&
+                      currentStage === "Approvals" &&
+                      (isApprovalsPinned
+                        ? renderApprovalsSection()
+                        : onPinApprovals && (
+                            <CardSection>
+                              <PinPlaceholder
+                                type="button"
+                                onClick={onPinApprovals}
+                              >
+                                Pin approval requests
+                              </PinPlaceholder>
+                            </CardSection>
+                          ))}
 
                     {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
                     request box. Terminal states don't show a divider. */}
@@ -2150,6 +2064,7 @@ export default function OrchestratedWorkspace({
                         {currentStage !== "Closed" && !stepperTruncated && (
                           <SectionDivider />
                         )}
+                        {renderAdHocPinnedSections()}
                         {renderDescriptionSection()}
                       </>
                     )}
@@ -2230,6 +2145,16 @@ export default function OrchestratedWorkspace({
                     </CardSection>
 
                     {renderAttachmentsSection()}
+
+                    {/* Draft keeps its own planned work where it is, so a
+                    section pinned here goes to the foot of the tab. Draft has no
+                    divider of its own, so the pinned section brings one. */}
+                    {currentStage === "Draft" && hasAdHocPinnedSections && (
+                      <>
+                        <SectionDivider />
+                        {renderAdHocPinnedSections()}
+                      </>
+                    )}
                   </TabsContainer>
                 </TabContent>
               </Tabs.TabPanel>

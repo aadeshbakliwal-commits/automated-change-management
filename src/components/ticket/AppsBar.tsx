@@ -1,9 +1,10 @@
-import { ToggleIconButton, PALETTE } from "@zendesk-ui/react-components";
+import { ToggleIconButton, PALETTE, getColor } from "@zendesk-ui/react-components";
 import styled, { css } from "styled-components";
 import DocumentSearchIcon from "@zendeskgarden/svg-icons/src/16/document-search-stroke.svg?react";
 import MessageIcon from "@zendeskgarden/svg-icons/src/16/speech-bubble-plain-stroke.svg?react";
 import StampIcon from "@zendeskgarden/svg-icons/src/16/stamp-stroke.svg?react";
 import CheckIcon from "@zendeskgarden/svg-icons/src/16/check-circle-stroke.svg?react";
+import PinFillIcon from "../../icons/central-icon-system/pin-fill.svg?react";
 
 const Container = styled.div`
   width: 48px;
@@ -43,6 +44,28 @@ const AppButton = styled.div<{ $hasUpdate?: boolean }>`
     `}
 `;
 
+// Marks a section that lives in the Details tab rather than in its side panel.
+const PinBadge = styled.span`
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: ${PALETTE.white};
+  color: ${(p) =>
+    getColor({ theme: p.theme, variable: "foreground.primary" })};
+  pointer-events: none;
+
+  svg {
+    width: 9px;
+    height: 9px;
+  }
+`;
+
 interface AppsBarProps {
   isChangeManagementOpen: boolean;
   onToggleChangeManagement: () => void;
@@ -55,6 +78,10 @@ interface AppsBarProps {
   // Show a red notification dot when there are unread comments / pending approvals.
   hasCommentsUpdate?: boolean;
   hasApprovalsUpdate?: boolean;
+  // Section is pinned into the Details tab, so its side panel is unavailable
+  // until the icon (or the widget's unpin button) releases it.
+  isApprovalsPinned?: boolean;
+  isTasksPinned?: boolean;
 }
 
 export default function AppsBar({
@@ -68,6 +95,8 @@ export default function AppsBar({
   onToggleApprovals,
   hasCommentsUpdate = false,
   hasApprovalsUpdate = false,
+  isApprovalsPinned = false,
+  isTasksPinned = false,
 }: AppsBarProps) {
   return (
     <Container>
@@ -103,7 +132,7 @@ export default function AppsBar({
       </AppButton>
       <AppButton $hasUpdate={hasApprovalsUpdate}>
         <ToggleIconButton
-          aria-label="Approvals"
+          aria-label={isApprovalsPinned ? "Approvals, pinned" : "Approvals"}
           isBasic
           isPill={false}
           size="small"
@@ -115,10 +144,15 @@ export default function AppsBar({
         >
           <StampIcon />
         </ToggleIconButton>
+        {isApprovalsPinned && (
+          <PinBadge aria-hidden="true">
+            <PinFillIcon />
+          </PinBadge>
+        )}
       </AppButton>
       <AppButton>
         <ToggleIconButton
-          aria-label="Tasks"
+          aria-label={isTasksPinned ? "Tasks, pinned" : "Tasks"}
           isBasic
           isPill={false}
           size="small"
@@ -130,6 +164,11 @@ export default function AppsBar({
         >
           <CheckIcon />
         </ToggleIconButton>
+        {isTasksPinned && (
+          <PinBadge aria-hidden="true">
+            <PinFillIcon />
+          </PinBadge>
+        )}
       </AppButton>
     </Container>
   );

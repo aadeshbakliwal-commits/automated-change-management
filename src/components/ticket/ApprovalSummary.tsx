@@ -2,6 +2,7 @@ import { useState } from "react";
 import styled from "styled-components";
 import {
   Button,
+  IconButton,
   LG,
   MD,
   PALETTE,
@@ -15,6 +16,7 @@ import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react";
 import CommentIcon from "../../icons/bubbles-stroke.svg?react";
+import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
@@ -66,6 +68,31 @@ const MetaLabel = styled.div`
 
 const MetaValue = styled.div`
   color: ${PALETTE.grey[900]};
+`;
+
+// Sent by / Sent on / Status laid out across the top of the wide Details card.
+// The side panel stacks the same rows in its info column instead.
+const CardMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 32px;
+  margin-bottom: 16px;
+
+  ${MetaRow} {
+    padding: 0;
+    gap: 8px;
+  }
+
+  ${MetaLabel} {
+    width: auto;
+  }
+`;
+
+const WithdrawRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
 `;
 
 const Body = styled.div<{ $stacked?: boolean }>`
@@ -379,10 +406,11 @@ interface ApprovalSummaryProps {
   sentBy?: string;
   sentOn?: string;
   approvals?: ApprovalRequest[];
-  onViewAll?: () => void;
-  // Drives the header action label: the approvals side panel is already showing.
-  isPanelOpen?: boolean;
+  // Releases the section from the Details tab back into its side panel.
+  onUnpin?: () => void;
   onSelectApproval?: (id: string) => void;
+  // Withdrawing is only possible while approvals are pending.
+  canWithdraw?: boolean;
   // Single-column layout for narrow contexts (e.g. the side panel).
   stacked?: boolean;
   // Hide the built-in header when the surrounding container already has one.
@@ -401,9 +429,9 @@ export default function ApprovalSummary({
   sentBy = "Riley Green",
   sentOn = "May 10, 2026 11:30",
   approvals = MOCK_APPROVALS,
-  onViewAll,
-  isPanelOpen = false,
+  onUnpin,
   onSelectApproval,
+  canWithdraw = false,
   stacked = false,
   hideHeader = false,
   layout = "single",
@@ -582,22 +610,50 @@ export default function ApprovalSummary({
               </SM>
             </HeaderProgress>
           </HeaderTitleRow>
-          {onViewAll && (
-            <Button
+          {onUnpin && (
+            <IconButton
               isBasic
+              isPill={false}
+              size="small"
+              aria-label="Unpin approval requests"
               onClick={(e) => {
                 e.stopPropagation();
-                onViewAll();
+                onUnpin();
               }}
             >
-              {isPanelOpen ? "Hide all" : "View all"}
-            </Button>
+              <UnpinIcon />
+            </IconButton>
           )}
         </Header>
       )}
 
-      {stacked && subject && <Subject>{subject}</Subject>}
-      {stacked && description && <Description>{description}</Description>}
+      {subject && <Subject>{subject}</Subject>}
+      {description && <Description>{description}</Description>}
+
+      {!stacked && (
+        <CardMeta>
+          <MetaRow>
+            <MetaLabel>Sent by</MetaLabel>
+            <MetaValue>{sentBy}</MetaValue>
+          </MetaRow>
+          <MetaRow>
+            <MetaLabel>Sent on</MetaLabel>
+            <MetaValue>{sentOn}</MetaValue>
+          </MetaRow>
+          <MetaRow>
+            <MetaLabel>Status</MetaLabel>
+            <MetaValue>
+              <Tag hue={progressValue === progressTotal ? "green" : "blue"}>
+                <span>
+                  {progressValue === progressTotal
+                    ? "Approved"
+                    : "Decision pending"}
+                </span>
+              </Tag>
+            </MetaValue>
+          </MetaRow>
+        </CardMeta>
+      )}
 
       {stacked ? (
         <Body $stacked={stacked}>
@@ -649,6 +705,14 @@ export default function ApprovalSummary({
         <ApproverTiles>
           {visibleApprovals.map((approval) => renderTile(approval, true))}
         </ApproverTiles>
+      )}
+
+      {canWithdraw && (
+        <WithdrawRow>
+          <Button onClick={(event) => event.stopPropagation()}>
+            Withdraw request
+          </Button>
+        </WithdrawRow>
       )}
     </>
   );

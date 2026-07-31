@@ -16,20 +16,25 @@ import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 
-const Container = styled.div`
-  width: 360px;
-  flex-shrink: 0;
+const Container = styled.div<{ $inline?: boolean }>`
   display: flex;
   flex-direction: column;
-  background: white;
-  border-left: 1px solid #d8dcde;
-  height: 100%;
+  ${(p) =>
+    p.$inline
+      ? ""
+      : `
+    width: 360px;
+    flex-shrink: 0;
+    background: white;
+    border-left: 1px solid #d8dcde;
+    height: 100%;
+  `}
 `;
 
-const Content = styled.div`
+const Content = styled.div<{ $inline?: boolean }>`
   flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
+  overflow-y: ${(p) => (p.$inline ? "visible" : "auto")};
+  padding: ${(p) => (p.$inline ? "0" : "16px 20px")};
 `;
 
 const Header = styled.div`
@@ -163,6 +168,8 @@ interface ApprovalRequestPanelProps {
   // comment). Defaults to "Approval request".
   backLabel?: string;
   forceApproved?: boolean;
+  // Rendered inside the pinned Details widget rather than as a side panel.
+  inline?: boolean;
 }
 
 const APPROVAL_DATA: Record<
@@ -223,6 +230,7 @@ export default function ApprovalRequestPanel({
   approvalId,
   backLabel,
   forceApproved = false,
+  inline = false,
 }: ApprovalRequestPanelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [comment, setComment] = useState("");
@@ -250,15 +258,20 @@ export default function ApprovalRequestPanel({
   ];
 
   return (
-    <Container>
-      <Content>
+    <Container $inline={inline}>
+      <Content $inline={inline}>
         <Header>
-          <IconButton isBasic size="small" onClick={onClose}>
+          <IconButton
+            isBasic
+            size="small"
+            aria-label={`Back to ${backLabel ?? "approval requests"}`}
+            onClick={onClose}
+          >
             <ChevronLeftIcon />
           </IconButton>
           <Title>{backLabel ?? "Approval request"}</Title>
           {!inComments && (
-            <IconButton isBasic size="small">
+            <IconButton isBasic size="small" aria-label="Copy link">
               <LinkIcon />
             </IconButton>
           )}

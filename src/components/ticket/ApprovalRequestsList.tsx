@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import styled from "styled-components";
-import { Button, MD, getColor } from "@zendesk-ui/react-components";
+import { Button, IconButton, MD, getColor } from "@zendesk-ui/react-components";
+import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import {
@@ -66,26 +67,17 @@ export interface ApprovalDraft {
   description: string;
 }
 
-interface ApprovalRequestsListProps {
-  onSelectApproval: (id: string) => void;
-  isDraft?: boolean;
+// Translates between the saved approval draft and the editor's own shape. Both
+// the side panel and the pinned card in Draft use it, so wherever the requester
+// edits the request they're editing the same draft.
+export function ApprovalDraftEditor({
+  savedDraft,
+  onSaveDraft,
+}: {
   savedDraft?: ApprovalDraft | null;
   onSaveDraft?: (draft: ApprovalDraft) => void;
-  approvals?: ApprovalRequest[];
-  // Withdrawing is only possible while approvals are pending. Once the change is
-  // scheduled or later, the request can no longer be withdrawn.
-  canWithdraw?: boolean;
-}
-
-export default function ApprovalRequestsList({
-  onSelectApproval,
-  isDraft = false,
-  savedDraft = null,
-  onSaveDraft,
-  approvals = MOCK_APPROVALS,
-  canWithdraw = true,
-}: ApprovalRequestsListProps) {
-  const initialEditorDraft: ParallelApprovalEditorInitialDraft | undefined =
+}) {
+  const initialDraft: ParallelApprovalEditorInitialDraft | undefined =
     savedDraft
       ? {
           steps:
@@ -106,7 +98,7 @@ export default function ApprovalRequestsList({
       : undefined;
 
   // The editor auto-persists its approvers and message fields with the draft.
-  const handleEditorChange = useCallback(
+  const handleChange = useCallback(
     (draft: ParallelApprovalEditorDraft) => {
       const steps = draft.steps.map((step) => ({
         id: step.id,
@@ -126,6 +118,50 @@ export default function ApprovalRequestsList({
     [onSaveDraft],
   );
 
+  return (
+    <ParallelApprovalEditor
+      initialDraft={initialDraft}
+      onChange={handleChange}
+    />
+  );
+}
+
+interface ApprovalRequestsListProps {
+  onSelectApproval: (id: string) => void;
+  isDraft?: boolean;
+  savedDraft?: ApprovalDraft | null;
+  onSaveDraft?: (draft: ApprovalDraft) => void;
+  approvals?: ApprovalRequest[];
+  // Withdrawing is only possible while approvals are pending. Once the change is
+  // scheduled or later, the request can no longer be withdrawn.
+  canWithdraw?: boolean;
+  // The Details tab only has a home for the pinned widget at some stages.
+  canPin?: boolean;
+  onPin?: () => void;
+}
+
+export default function ApprovalRequestsList({
+  onSelectApproval,
+  isDraft = false,
+  savedDraft = null,
+  onSaveDraft,
+  approvals = MOCK_APPROVALS,
+  canWithdraw = true,
+  canPin = false,
+  onPin,
+}: ApprovalRequestsListProps) {
+  const pinAction = canPin && onPin && (
+    <IconButton
+      isBasic
+      isPill={false}
+      size="small"
+      aria-label="Pin approval requests to the change"
+      onClick={onPin}
+    >
+      <PinIcon />
+    </IconButton>
+  );
+
   // In a draft there are no pending approvals yet — show the create form instead
   // of the list, using the same input fields as the create-request wizard.
   if (isDraft) {
@@ -133,11 +169,12 @@ export default function ApprovalRequestsList({
       <Container>
         <Header>
           <Title>Approval requests</Title>
+          {pinAction}
         </Header>
         <FormBody>
-          <ParallelApprovalEditor
-            initialDraft={initialEditorDraft}
-            onChange={handleEditorChange}
+          <ApprovalDraftEditor
+            savedDraft={savedDraft}
+            onSaveDraft={onSaveDraft}
           />
         </FormBody>
       </Container>
@@ -154,6 +191,7 @@ export default function ApprovalRequestsList({
     <Container>
       <Header>
         <Title>Approval requests</Title>
+        {pinAction}
       </Header>
       <Content>
         <>

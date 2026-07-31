@@ -853,16 +853,14 @@ function ApprovalRequestsPreview({
   layout: ApprovalRequestsWidgetLayout;
   onLayoutChange: (layout: ApprovalRequestsWidgetLayout) => void;
 }) {
-  const [isPanelOpen, setPanelOpen] = useState(false);
-
   return (
     <ApprovalRequestsWidget
       layout={layout}
       onLayoutChange={onLayoutChange}
       subject={DEFAULT_APPROVAL_DRAFT.subject}
       description={DEFAULT_APPROVAL_DRAFT.description}
-      onViewAll={() => setPanelOpen((open) => !open)}
-      isPanelOpen={isPanelOpen}
+      onUnpin={() => {}}
+      canWithdraw
     />
   );
 }
@@ -1355,7 +1353,7 @@ export default function ComponentShowcaseLab() {
                   approvalDraft={DEFAULT_APPROVAL_DRAFT}
                   layout={draftApprovalLayout}
                   onLayoutChange={setDraftApprovalLayout}
-                  onEdit={() => undefined}
+                  onUnpin={() => undefined}
                 />
               </Preview>
             </Section>

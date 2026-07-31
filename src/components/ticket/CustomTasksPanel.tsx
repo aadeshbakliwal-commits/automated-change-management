@@ -8,6 +8,7 @@ import {
   IconButton,
   Item,
   ItemGroup,
+  LG,
   MD,
   Menu,
   Notification,
@@ -24,6 +25,8 @@ import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-verti
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
+import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
+import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
 import {
@@ -59,39 +62,54 @@ const TicketLinkIcon = () => (
 import TaskForm from "./TaskForm";
 import { TASK_LIMITS, TIMING, MESSAGES } from "./taskConstants";
 
-const Container = styled.div`
-  width: 360px;
-  flex-shrink: 0;
+// Two homes for the same list: the 360px side panel, and the pinned widget in
+// the Details tab, which lets the surrounding Well supply the frame.
+const Container = styled.div<{ $inline?: boolean }>`
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
   overflow-x: visible;
-  background: white;
-  border-left: 1px solid #d8dcde;
-  padding: 20px;
   position: relative;
+
+  ${(props) =>
+    props.$inline
+      ? ""
+      : `
+    width: 360px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    background: white;
+    border-left: 1px solid #d8dcde;
+    padding: 20px;
+  `}
 `;
 
-const StickyHeader = styled.div<{ $showDivider: boolean }>`
-  position: sticky;
-  top: -20px;
-  background-color: #fff;
-  z-index: 10;
-  margin-top: -20px;
-  margin-left: -20px;
-  margin-right: -20px;
-  padding-top: 24px;
-  padding-left: 20px;
-  padding-right: 20px;
+const StickyHeader = styled.div<{ $showDivider: boolean; $inline?: boolean }>`
+  background-color: transparent;
   border-bottom: ${(props) =>
-    props.$showDivider ? "1px solid #d8dcde" : "none"};
+    props.$showDivider && !props.$inline ? "1px solid #d8dcde" : "none"};
+
+  ${(props) =>
+    props.$inline
+      ? ""
+      : `
+    position: sticky;
+    top: -20px;
+    background-color: #fff;
+    z-index: 10;
+    margin-top: -20px;
+    margin-left: -20px;
+    margin-right: -20px;
+    padding-top: 24px;
+    padding-left: 20px;
+    padding-right: 20px;
+  `}
 `;
 
-const HeaderContent = styled.div`
+const HeaderContent = styled.div<{ $inline?: boolean }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 0 20px 0;
+  padding: ${(props) => (props.$inline ? "0 0 16px 0" : "0 0 20px 0")};
 `;
 
 const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
@@ -435,10 +453,13 @@ interface CustomTasksPanelProps {
   onEditLink?: (taskId: number) => void;
   groupByExecutionMode?: boolean;
   showAutomationMarkers?: boolean;
-  // Set when the panel is opened from a single task on the Tasks card, so it
-  // arrives pointed at that task rather than at the top of the list. A new
-  // object means a new request, so asking twice for one task still lands.
-  highlightedTask?: { id: number } | null;
+  // Rendered inside the pinned Details widget rather than as a side panel.
+  inline?: boolean;
+  // Pins the list into the Details tab (side panel) or releases it back into the
+  // side panel (pinned widget). Only one of the two is ever available.
+  canPin?: boolean;
+  onPin?: () => void;
+  onUnpin?: () => void;
 }
 
 export default function CustomTasksPanel({
@@ -455,7 +476,10 @@ export default function CustomTasksPanel({
   onEditLink,
   groupByExecutionMode = false,
   showAutomationMarkers = false,
-  highlightedTask = null,
+  inline = false,
+  canPin = false,
+  onPin,
+  onUnpin,
 }: CustomTasksPanelProps) {
   const isVisionMode = useVisionMode();
   const shouldShowAutomationMarkers =
@@ -742,35 +766,6 @@ export default function CustomTasksPanel({
     });
     setHoveredTask(null);
   };
-
-  // Arriving from a single task's "View task": scroll that row into view and
-  // pick it out the way a pointer would. Reusing the hover state means the
-  // highlight gives way the moment the reviewer hovers another task.
-  useEffect(() => {
-    if (!highlightedTask) return;
-
-    const { id } = highlightedTask;
-    const timer = setTimeout(() => {
-      const element = taskRefs.current[id];
-      const scrollContainer = contentRef.current;
-
-      if (element && scrollContainer) {
-        const rect = element.getBoundingClientRect();
-        const containerRect = scrollContainer.getBoundingClientRect();
-        scrollContainer.scrollTo({
-          top: scrollContainer.scrollTop + rect.top - containerRect.top - 20,
-          behavior: "smooth",
-        });
-      }
-
-      handleMouseEnter(id);
-    }, 100);
-
-    return () => clearTimeout(timer);
-    // handleMouseEnter reads the current tasks and refs when the timer fires.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightedTask]);
-
   const renderDescription = (text: string) => {
     const parts = text.split("required documents");
     if (parts.length > 1) {
@@ -912,7 +907,7 @@ export default function CustomTasksPanel({
         },
       ];
   return (
-    <Container ref={contentRef}>
+    <Container ref={contentRef} $inline={inline}>
       {/* Error Notification */}
       {errorNotification && (
         <NotificationContainer>
@@ -954,9 +949,13 @@ export default function CustomTasksPanel({
         </NotificationContainer>
       )}
       {/* Sticky Header */}
-      <StickyHeader $showDivider={showHeaderDivider}>
-        <HeaderContent>
-          <HeaderTitle>Tasks</HeaderTitle>
+      <StickyHeader $showDivider={showHeaderDivider} $inline={inline}>
+        <HeaderContent $inline={inline}>
+          {inline ? (
+            <LG style={{ margin: 0 }}>Tasks</LG>
+          ) : (
+            <HeaderTitle>Tasks</HeaderTitle>
+          )}
           <HeaderActions>
             {!readOnly &&
               (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
@@ -973,6 +972,36 @@ export default function CustomTasksPanel({
                   <PlusIcon />
                 </IconButton>
               )}
+            {inline
+              ? onUnpin && (
+                  <IconButton
+                    isPill={false}
+                    isBasic
+                    size="small"
+                    aria-label="Unpin tasks"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUnpin();
+                    }}
+                  >
+                    <UnpinIcon />
+                  </IconButton>
+                )
+              : canPin &&
+                onPin && (
+                  <IconButton
+                    isPill={false}
+                    isBasic
+                    size="small"
+                    aria-label="Pin tasks to the change"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPin();
+                    }}
+                  >
+                    <PinIcon />
+                  </IconButton>
+                )}
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>

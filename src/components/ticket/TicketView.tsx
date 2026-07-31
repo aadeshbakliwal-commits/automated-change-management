@@ -404,14 +404,24 @@ function TicketViewBody({
   const [selectedTab, setSelectedTab] = useState("details");
   const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
   const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
-  // The task the tasks panel should open on, set by "View task" on a step.
-  // Held as an object so asking for the same task twice is a fresh request.
-  const [highlightedTask, setHighlightedTask] = useState<{
-    id: number;
-  } | null>(null);
   const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
   const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
+  // Approvals and tasks live in one of two places, never both: pinned into the
+  // Details tab, or in their side panel. Pinning is a per-stage choice — a stage
+  // with no entry sits wherever it puts the section by default, so unpinning in
+  // Draft doesn't follow the change into the stages after it.
+  const [approvalsPinByStage, setApprovalsPinByStage] = useState<
+    Record<string, boolean>
+  >({});
+  const [tasksPinByStage, setTasksPinByStage] = useState<
+    Record<string, boolean>
+  >({});
+  // When a pinned widget was last asked to announce itself. The widget only
+  // reacts to a request that just came in, so remounting it later — moving
+  // between stages, say — doesn't replay the flash.
+  const [approvalsHighlightAt, setApprovalsHighlightAt] = useState(0);
+  const [tasksHighlightAt, setTasksHighlightAt] = useState(0);
   // True when an approval was opened by drilling in from a comment — keeps the
   // Comments dock active and makes the approval panel's back return to comments.
   const [approvalFromComments, setApprovalFromComments] = useState(false);
@@ -524,32 +534,46 @@ function TicketViewBody({
     setIsCommentsPanelOpen(!isCommentsPanelOpen);
   };
 
+  // While a section is pinned into the Details tab its dock icon can't open a
+  // panel, so it scrolls to the pinned widget and flashes it instead. Bumping
+  // the counter is what the widget watches, so repeat clicks replay the flash.
   const handleToggleTasks = () => {
     setApprovalFromComments(false);
+    if (tasksArePinned) {
+      setTasksHighlightAt(Date.now());
+      return;
+    }
     if (!isTasksPanelOpen) {
       setIsChangeManagementOpen(false);
       setIsApprovalsPanelOpen(false);
       setIsCommentsPanelOpen(false);
       setIsLinkedPanelOpen(false);
+      setIsTasksPanelOpen(true);
+      return;
     }
-    setIsTasksPanelOpen(!isTasksPanelOpen);
+    setIsTasksPanelOpen(false);
   };
 
   const handleToggleApprovals = () => {
     setApprovalFromComments(false);
+    if (currentStatus === "Approvals") {
+      setApprovalUpdateRead(true);
+    }
+    if (approvalsArePinned) {
+      setApprovalsHighlightAt(Date.now());
+      return;
+    }
     if (!isApprovalsPanelOpen) {
-      if (currentStatus === "Approvals") {
-        setApprovalUpdateRead(true);
-      }
       setIsChangeManagementOpen(false);
       setIsTasksPanelOpen(false);
       setIsCommentsPanelOpen(false);
       setIsLinkedPanelOpen(false);
+      setIsApprovalsPanelOpen(true);
+      return;
     }
-    setIsApprovalsPanelOpen(!isApprovalsPanelOpen);
+    setIsApprovalsPanelOpen(false);
   };
 
-  const [shouldStartAddTask, setShouldStartAddTask] = useState(false);
   const [startRiskEdit, setStartRiskEdit] = useState(false);
   // Change description is shown (and editable in Draft) both in the details tab
   // and the Change information panel, so it's lifted here to stay in sync.
@@ -630,6 +654,30 @@ function TicketViewBody({
       : !readCommentStages.has(headerStatusLabel));
   const hasUnreadApprovalUpdate =
     currentStatus === "Approvals" && !isCanceled && !approvalUpdateRead;
+
+  // Either section can be pinned at any stage — the stage only decides whether
+  // it lands in the slot designed for it or in the ad-hoc slot under the
+  // divider. A terminal change has no Details cards to pin into.
+  const canPinSections = !isCanceled && !(closedAfterRollback && isRolledBack);
+  const approvalsPinByDefault =
+    canPinSections &&
+    (currentStatus === "Approvals" ||
+      (currentStatus === "Draft" && approvalDraft != null));
+  const tasksPinByDefault =
+    canPinSections &&
+    currentStatus !== "Scheduled" &&
+    (currentStatus === "Implementation" ||
+      currentStatus === "Review" ||
+      isRolledBack);
+  const approvalsArePinned =
+    canPinSections &&
+    (approvalsPinByStage[currentStatus] ?? approvalsPinByDefault);
+  const tasksArePinned =
+    canPinSections && (tasksPinByStage[currentStatus] ?? tasksPinByDefault);
+  // Draft and Pending approval work from the requester's own task list; later
+  // stages work the playbook's tasks for the current phase.
+  const usesDraftTasks =
+    currentStatus === "Draft" || currentStatus === "Approvals";
 
   const handleConfirmCancel = () => {
     const reason = cancelReasonInput.trim();
@@ -881,11 +929,6 @@ function TicketViewBody({
     setIsTasksPanelOpen(true);
   };
 
-  const handleOpenTasksPanelWithAdd = () => {
-    handleOpenTasksPanel();
-    setShouldStartAddTask(true);
-  };
-
   const handleOpenApprovalsPanel = () => {
     if (currentStatus === "Approvals") {
       setApprovalUpdateRead(true);
@@ -906,28 +949,39 @@ function TicketViewBody({
     setIsLinkedPanelOpen(true);
   };
 
-  // The card actions ("View all" / "Hide all") open their panel, or close it
-  // again when it's the one already showing.
-  const handleToggleTasksPanel = () => {
-    if (isTasksPanelOpen) {
-      setIsTasksPanelOpen(false);
-    } else {
-      handleOpenTasksPanel();
-    }
-    setHighlightedTask(null);
-  };
+  // Pinning moves a section into the Details tab and closes its side panel;
+  // unpinning does the reverse, so only one of the two is ever on screen.
+  const setTasksPin = (pinned: boolean) =>
+    setTasksPinByStage((byStage) => ({ ...byStage, [currentStatus]: pinned }));
 
-  // "View task" on a single step opens the same panel, but pointed at that
-  // task. The panel stays open if it already was, so the highlight just moves.
-  const handleViewTask = (taskId: number) => {
+  const setApprovalsPin = (pinned: boolean) =>
+    setApprovalsPinByStage((byStage) => ({
+      ...byStage,
+      [currentStatus]: pinned,
+    }));
+
+  const handleUnpinTasks = () => {
+    setTasksPin(false);
     handleOpenTasksPanel();
-    setHighlightedTask({ id: taskId });
   };
 
-  const handleToggleApprovalsPanel = () =>
-    isApprovalsPanelOpen
-      ? setIsApprovalsPanelOpen(false)
-      : handleOpenApprovalsPanel();
+  // Pinning can drop the card below the fold, so point at where it landed.
+  const handlePinTasks = () => {
+    setTasksPin(true);
+    setIsTasksPanelOpen(false);
+    setTasksHighlightAt(Date.now());
+  };
+
+  const handleUnpinApprovals = () => {
+    setApprovalsPin(false);
+    handleOpenApprovalsPanel();
+  };
+
+  const handlePinApprovals = () => {
+    setApprovalsPin(true);
+    setIsApprovalsPanelOpen(false);
+    setApprovalsHighlightAt(Date.now());
+  };
 
   const handleToggleLinkedPanel = () =>
     isLinkedPanelOpen ? setIsLinkedPanelOpen(false) : handleOpenLinkedPanel();
@@ -1003,28 +1057,20 @@ function TicketViewBody({
                 cancelReason={cancelReason}
                 rollbackReason={rollbackReason}
                 closedAfterRollback={closedAfterRollback}
-                tasks={stageTasks}
-                completedTaskPhases={completedTaskPhases}
                 comments={comments}
                 selectedTab={selectedTab}
                 setSelectedTab={setSelectedTab}
                 showSummary={showSummary}
                 onToggleSummary={() => setShowSummary(!showSummary)}
-                onTaskToggle={(taskId) => {
-                  setTasks(
-                    tasks.map((task) =>
-                      task.id === taskId
-                        ? { ...task, completed: !task.completed }
-                        : task,
-                    ),
-                  );
-                }}
-                onOpenTasksPanel={handleToggleTasksPanel}
-                onOpenTasksPanelWithAdd={handleOpenTasksPanelWithAdd}
-                onViewTask={handleViewTask}
                 onSelectApproval={(approvalId) => {
                   if (currentStatus === "Approvals") {
                     setApprovalUpdateRead(true);
+                  }
+                  setSelectedApprovalId(approvalId);
+                  // While pinned the approval drills in inside the Details
+                  // widget, so no side panel is involved.
+                  if (approvalsArePinned) {
+                    return;
                   }
                   if (isChangeManagementOpen) {
                     setIsChangeManagementOpen(false);
@@ -1040,7 +1086,6 @@ function TicketViewBody({
                   if (isCommentsPanelOpen) {
                     setIsCommentsPanelOpen(false);
                   }
-                  setSelectedApprovalId(approvalId);
                   setIsApprovalsPanelOpen(true);
                 }}
                 onViewApprovalFromComment={(approvalId) => {
@@ -1055,12 +1100,35 @@ function TicketViewBody({
                   setApprovalFromComments(true);
                   setIsApprovalsPanelOpen(true);
                 }}
-                onOpenApprovals={handleToggleApprovalsPanel}
+                isApprovalsPinned={approvalsArePinned}
+                onUnpinApprovals={handleUnpinApprovals}
+                onPinApprovals={handlePinApprovals}
+                onPinTasks={handlePinTasks}
+                approvalsPinByDefault={approvalsPinByDefault}
+                tasksPinByDefault={tasksPinByDefault}
+                approvalsHighlightAt={approvalsHighlightAt}
+                tasksHighlightAt={tasksHighlightAt}
+                selectedApprovalId={selectedApprovalId}
+                onCloseApproval={() => setSelectedApprovalId(null)}
+                isTasksPinned={tasksArePinned}
+                pinnedTasksSlot={
+                  tasksArePinned ? (
+                    <CustomTasksPanel
+                      inline
+                      currentStage={
+                        isRolledBack ? "Rolled back" : currentStatus
+                      }
+                      completedTaskPhases={completedTaskPhases}
+                      tasks={usesDraftTasks ? draftTasks : stageTasks}
+                      setTasks={usesDraftTasks ? setDraftTasks : setTasks}
+                      readOnly={isCanceled}
+                      onUnpin={handleUnpinTasks}
+                    />
+                  ) : null
+                }
                 onOpenRisk={handleOpenRisk}
                 onOpenSchedule={handleOpenSchedule}
                 onOpenLinkedResources={handleToggleLinkedPanel}
-                isTasksPanelOpen={isTasksPanelOpen}
-                isApprovalsPanelOpen={isApprovalsPanelOpen}
                 isLinkedPanelOpen={isLinkedPanelOpen}
                 onStageSelect={(stage) => {
                   if (
@@ -1073,6 +1141,7 @@ function TicketViewBody({
                   showChangeManagementPanel();
                 }}
                 approvalDraft={approvalDraft}
+                onSaveApprovalDraft={setApprovalDraft}
                 plannedStart={scheduleData.plannedStart}
                 plannedEnd={scheduleData.plannedEnd}
                 hasScheduleConflict={!!scheduleConflict}
@@ -1094,30 +1163,22 @@ function TicketViewBody({
               />
             </CenterArea>
 
-            {/* Tasks Panel */}
-            {isTasksPanelOpen && (
+            {/* Tasks Panel — hidden while the section is pinned into Details */}
+            {!tasksArePinned && isTasksPanelOpen && (
               <CustomTasksPanel
                 currentStage={isRolledBack ? "Rolled back" : currentStatus}
                 completedTaskPhases={completedTaskPhases}
-                tasks={
-                  currentStatus === "Draft" || currentStatus === "Approvals"
-                    ? draftTasks
-                    : stageTasks
-                }
-                setTasks={
-                  currentStatus === "Draft" || currentStatus === "Approvals"
-                    ? setDraftTasks
-                    : setTasks
-                }
-            readOnly={isCanceled}
-            startAddingTask={shouldStartAddTask}
-            onAddTaskStarted={() => setShouldStartAddTask(false)}
-            highlightedTask={highlightedTask}
-          />
-        )}
+                tasks={usesDraftTasks ? draftTasks : stageTasks}
+                setTasks={usesDraftTasks ? setDraftTasks : setTasks}
+                readOnly={isCanceled}
+                canPin={canPinSections}
+                onPin={handlePinTasks}
+              />
+            )}
 
-            {/* Approvals Panel */}
-            {isApprovalsPanelOpen &&
+            {/* Approvals Panel — hidden while the section is pinned into Details */}
+            {!approvalsArePinned &&
+              isApprovalsPanelOpen &&
               (selectedApprovalId ? (
                 <ApprovalRequestPanel
                   onClose={() => {
@@ -1144,6 +1205,8 @@ function TicketViewBody({
                   onSaveDraft={setApprovalDraft}
                   approvals={stageApprovals}
                   canWithdraw={!isCanceled && currentStatus === "Approvals"}
+                  canPin={canPinSections}
+                  onPin={handlePinApprovals}
                 />
               ))}
 
@@ -1203,6 +1266,8 @@ function TicketViewBody({
           onToggleApprovals={handleToggleApprovals}
           hasCommentsUpdate={hasUnreadComments}
           hasApprovalsUpdate={hasUnreadApprovalUpdate}
+          isApprovalsPinned={approvalsArePinned}
+          isTasksPinned={tasksArePinned}
         />
       </ContentRow>
 
