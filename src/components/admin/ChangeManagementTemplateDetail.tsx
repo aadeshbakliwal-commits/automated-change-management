@@ -224,6 +224,16 @@ const MODE_ACCENTS: Record<string, { accent: string; soft: string }> = {
   Hybrid: { accent: PALETTE.kale[600], soft: PALETTE.kale[100] },
 };
 
+// Vision reads the implementation mode as a question of how much AI is in play,
+// so the two modes that hand work to the copilot carry the AI violet and Manual
+// stays neutral. The tag takes the full hue; the cell behind it takes a tint of
+// the same. purple[700] on white clears AA at 5.0:1.
+const VISION_MODE_TINTS: Record<string, { surface: string; tag: string }> = {
+  Manual: { surface: PALETTE.grey[100], tag: "grey" },
+  Automated: { surface: PALETTE.purple[200], tag: PALETTE.purple[700] },
+  Hybrid: { surface: PALETTE.purple[200], tag: PALETTE.purple[700] },
+};
+
 const IconChip = styled.div<{ $hue?: keyof typeof HUE_TINTS }>`
   flex-shrink: 0;
   width: 40px;
@@ -335,6 +345,21 @@ const InfoItem = styled.div`
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+`;
+
+// Vision: the implementation field sits on a tint of its own mode's hue.
+// Negative margins cancel the strip's own padding so the tint runs flush to its
+// top, bottom, and left edges rather than floating inside them.
+const ModeTintCell = styled(InfoItem)<{ $surface: string }>`
+  margin: -24px 0 -24px -24px;
+  padding: 24px;
+  border-radius: 12px;
+  background: ${(p) => p.$surface};
+
+  @media (max-width: 900px) {
+    margin: -24px -24px 0 -24px;
+    grid-column: 1 / -1;
+  }
 `;
 
 // Option D (v8/non-vision): implementation mode is the standout lead column of
@@ -905,6 +930,8 @@ function ChangeManagementTemplateDetailContent({
   // three modes use Flora icons: Manual = person, Automated = gear, Hybrid =
   // half-filled circle.
   const modeAccent = MODE_ACCENTS[implementationMode] ?? MODE_ACCENTS.Manual;
+  const modeTint =
+    VISION_MODE_TINTS[implementationMode] ?? VISION_MODE_TINTS.Manual;
   const ModeIcon =
     implementationMode === "Automated"
       ? GearIcon
@@ -1088,14 +1115,14 @@ function ChangeManagementTemplateDetailContent({
           )}
 
           {/* Info strip. Vision states the implementation the same way the
-              facts beside it are stated; v8 leads with the Option D
-              accent-barred mode cell. */}
+              facts beside it are stated, on a tint of its own mode's hue; v8
+              leads with the Option D accent-barred mode cell. */}
           <InfoStrip $hasLead>
             {isVisionMode ? (
-              <InfoItem>
-                <InfoLabel>Implementation</InfoLabel>
+              <ModeTintCell $surface={modeTint.surface}>
+                <InfoLabel>Implementation mode</InfoLabel>
                 <div>
-                  <Tag size="medium" hue="grey">
+                  <Tag size="medium" hue={modeTint.tag}>
                     <ImplModeTagContent>
                       {implementationMode === "Automated" ? (
                         <SparkleSingleIcon aria-hidden="true" />
@@ -1108,7 +1135,7 @@ function ChangeManagementTemplateDetailContent({
                     </ImplModeTagContent>
                   </Tag>
                 </div>
-              </InfoItem>
+              </ModeTintCell>
             ) : (
               <ModeLeadCell $accent={modeAccent.accent} $soft={modeAccent.soft}>
                 <InfoLabel>Implementation mode</InfoLabel>
