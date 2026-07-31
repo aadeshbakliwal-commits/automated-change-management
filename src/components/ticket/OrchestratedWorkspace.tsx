@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import styled, { keyframes, type DefaultTheme } from "styled-components";
 
 import {
@@ -348,6 +354,19 @@ const CommentsDrawerHeader = styled.div`
   z-index: 5;
 `;
 
+// In the drawer the whole column scrolls, so the composer sticks to the bottom
+// of it. The pinned card scrolls the thread instead, so the composer is simply
+// the last row of a fixed-height column.
+const CommentComposer = styled.div`
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-top: 1px solid #d8dcde;
+  padding: 16px 24px;
+  z-index: 10;
+`;
+
 // Caps the pinned conversation so a long thread scrolls in place instead of
 // running the length of the tab. The body inside is already a flex column with
 // its own scroll area, so it shrinks to fit.
@@ -357,10 +376,14 @@ const PinnedCommentsBody = styled.div`
   min-height: 0;
   max-height: 480px;
 
-  /* The drawer's composer spans the full 360px column; inside the card it can
-     sit flush with the card's own padding. */
   & > * {
     min-height: 0;
+  }
+
+  /* Sticky would track the page's scroll here, leaving the composer to drift up
+     the card as the reader scrolls past it. */
+  ${CommentComposer} {
+    position: static;
   }
 `;
 
@@ -1319,17 +1342,29 @@ export default function OrchestratedWorkspace({
     "single",
   );
 
-  // When the comments pane opens, jump to the bottom so the newest comment is
-  // in view.
-  const commentsScrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!isCommentsOpen) return;
+  // However the conversation is shown — the drawer or the pinned card — open it
+  // on the newest comment rather than the oldest. Attaching this on the ref
+  // covers both, including moving between them, where a flag watching "comments
+  // are visible" would stay true throughout and never fire.
+  const commentsScrollEl = useRef<HTMLDivElement | null>(null);
+  const scrollCommentsToNewest = () =>
     // Wait for layout (and content) before scrolling to the bottom.
     requestAnimationFrame(() => {
-      const el = commentsScrollRef.current;
+      const el = commentsScrollEl.current;
       if (el) el.scrollTop = el.scrollHeight;
     });
-  }, [isCommentsOpen]);
+  const commentsScrollRef = useCallback((el: HTMLDivElement | null) => {
+    commentsScrollEl.current = el;
+    if (!el) return;
+    requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight;
+    });
+  }, []);
+  // A stage change swaps the thread without remounting the scroller.
+  useEffect(() => {
+    scrollCommentsToNewest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStage]);
   const [resourcesPreviewEmpty, setResourcesPreviewEmpty] = useState(false);
   const [linkedResourceCount, setLinkedResourceCount] = useState(() =>
     currentStage === "Draft" ? 0 : LINKED_ITEMS.length,
@@ -2564,18 +2599,7 @@ export default function OrchestratedWorkspace({
                   )}
                 </div>
 
-                {/* Add comment section - sticky at bottom */}
-                <div
-                  style={{
-                    position: "sticky",
-                    bottom: 0,
-                    flexShrink: 0,
-                    background: "#FFFFFF",
-                    borderTop: "1px solid #D8DCDE",
-                    padding: "16px 24px",
-                    zIndex: 10,
-                  }}
-                >
+                <CommentComposer>
                   <MD isBold style={{ marginBottom: "12px" }}>
                     Write a comment
                   </MD>
@@ -2604,7 +2628,7 @@ export default function OrchestratedWorkspace({
                   >
                     <Button>Comment</Button>
                   </div>
-                </div>
+                </CommentComposer>
               </TabContent>
   );
 
