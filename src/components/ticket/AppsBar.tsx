@@ -117,26 +117,6 @@ export default function AppsBar({
           <DocumentSearchIcon />
         </ToggleIconButton>
       </AppButton>
-      <AppButton $hasUpdate={hasCommentsUpdate}>
-        <ToggleIconButton
-          aria-label={isCommentsPinned ? "Comments, pinned" : "Comments"}
-          isBasic
-          isPill={false}
-          size="small"
-          isPressed={isCommentsOpen}
-          onClick={(e) => {
-            e.preventDefault();
-            onToggleComments();
-          }}
-        >
-          <MessageIcon />
-        </ToggleIconButton>
-        {isCommentsPinned && (
-          <PinBadge aria-hidden="true">
-            <PinFillIcon />
-          </PinBadge>
-        )}
-      </AppButton>
       <AppButton $hasUpdate={hasApprovalsUpdate}>
         <ToggleIconButton
           aria-label={isApprovalsPinned ? "Approvals, pinned" : "Approvals"}
@@ -172,6 +152,28 @@ export default function AppsBar({
           <CheckIcon />
         </ToggleIconButton>
         {isTasksPinned && (
+          <PinBadge aria-hidden="true">
+            <PinFillIcon />
+          </PinBadge>
+        )}
+      </AppButton>
+      {/* Comments sit last: the three above are the change itself, this is the
+          conversation around it. */}
+      <AppButton $hasUpdate={hasCommentsUpdate}>
+        <ToggleIconButton
+          aria-label={isCommentsPinned ? "Comments, pinned" : "Comments"}
+          isBasic
+          isPill={false}
+          size="small"
+          isPressed={isCommentsOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            onToggleComments();
+          }}
+        >
+          <MessageIcon />
+        </ToggleIconButton>
+        {isCommentsPinned && (
           <PinBadge aria-hidden="true">
             <PinFillIcon />
           </PinBadge>
