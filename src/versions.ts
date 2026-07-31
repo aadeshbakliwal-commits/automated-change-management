@@ -13,15 +13,38 @@ const latestMainPushDate = __MAIN_PUSH_DATE__;
 
 export const versions: Version[] = [
   {
-    id: "v8",
-    version: "8.0",
+    id: "v9",
+    version: "9.0",
     date: latestMainPushDate,
     title: "Current iteration",
     description:
-      "Current working iteration starting from the frozen V7 baseline. The date reflects the latest push to main.",
-    changes: ["Starting point: full V7 feature set"],
+      "Current working iteration starting from the frozen V8 baseline. The date reflects the latest push to main.",
+    changes: ["Starting point: full V8 feature set"],
     interactions: [],
     isLatest: true,
+  },
+  {
+    id: "v8",
+    version: "8.0",
+    date: "2026-07-31",
+    title: "Admin copilot editing and task orchestration",
+    description:
+      "Completed iteration turning the admin copilot into a point-and-edit assistant, rebuilding task planning around phases, and isolating every release so each version shows only its own design.",
+    changes: [
+      "Starting point: full V7 feature set",
+      "Made the admin copilot editable in place: point at a section, field, approval, or task and the copilot proposes a change you can preview and apply",
+      "Extended copilot edits to a playbook's category, change type, risk, approvals, and the tasks inside a phase",
+      "Added implementation mode to playbook detail, with content specific to each playbook",
+      "Rebuilt the Tasks card as a position in the phase that links out to a ticket-backed task",
+      "Reworked the request form steps: the step name leads the stepper, auto-filled steps are named after the flow they belong to, and auto-filled fields stay out of reordering",
+      "Restructured the Approvals card as a label/value grid and added approval editing with tag tooltips",
+      "Isolated every frozen release so nav, routing, and browser storage stay within their own version",
+      "Expanded the component lab with request field previews, risk assessment models, and workflow icon alternatives",
+      "Added labs for approver editing, implementation mode, implementation tasks, and the playbook chooser",
+      "Renamed playbook list entries to match their detail titles and refined policy upload error states",
+    ],
+    interactions: [],
+    isLatest: false,
   },
   {
     id: "v7",

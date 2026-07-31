@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, normalize, relative, resolve } from "node:path";
 
 // Every release ships side by side, so a change is only safe once you know which
-// versions it reaches. Snapshots are frozen releases; the live folders are V8 and
+// versions it reaches. Snapshots are frozen releases; the live folders are V9 and
 // Vision at the same time.
 
 const repoRoot = resolve(import.meta.dirname, "..");
@@ -47,7 +47,7 @@ function versionsForFile(path) {
   if (snapshot) return [snapshot[1]];
   if (!path.startsWith("src/")) return [];
   if (path === "src/App.tsx" || path === "src/versions.ts") return ["routing"];
-  // V8 and Vision render the same files, so a live edit always lands on both
+  // V9 and Vision render the same files, so a live edit always lands on both
   // unless it is branched on useVisionMode().
   return ["live"];
 }
@@ -145,7 +145,7 @@ if (affected.size === 0) {
       version === "routing"
         ? "routing/version list (affects every version)"
         : version === "live"
-          ? "v8 + vision (shared live components)"
+          ? "v9 + vision (shared live components)"
           : version;
     console.log(`\n  ${label}`);
     for (const file of list) console.log(`    ${file}`);
@@ -157,7 +157,7 @@ let failed = false;
 
 if (only.length > 0) {
   const allowed = new Set(only);
-  if (allowed.has("v8") || allowed.has("vision")) allowed.add("live");
+  if (allowed.has("v9") || allowed.has("vision")) allowed.add("live");
   const unexpected = [...affected.keys()].filter(
     (version) => !allowed.has(version),
   );

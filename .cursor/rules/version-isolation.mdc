@@ -1,11 +1,11 @@
 ---
-description: Keep prototype changes scoped to the version the user asked for (Vision, V8, or a frozen V1-V7 snapshot)
+description: Keep prototype changes scoped to the version the user asked for (Vision, V9, or a frozen V1-V8 snapshot)
 alwaysApply: true
 ---
 
 # Version isolation
 
-This prototype ships every release side by side at `/v1`…`/v8` and `/vision`. A change
+This prototype ships every release side by side at `/v1`…`/v9` and `/vision`. A change
 must only affect the version the user named.
 
 ## Where each version lives
@@ -13,16 +13,16 @@ must only affect the version the user named.
 | Version | Code |
 | --- | --- |
 | Vision (`/vision`) | live `src/components/`, `src/pages/`, behind `useVisionMode()` |
-| V8 / latest (`/v8`, `/admin`) | live `src/components/`, `src/pages/` |
-| V1–V7 (`/v1`…`/v7`) | `src/components/vN-snapshot/`, `src/pages/vN-snapshot/` |
+| V9 / latest (`/v9`, `/admin`) | live `src/components/`, `src/pages/` |
+| V1–V8 (`/v1`…`/v8`) | `src/components/vN-snapshot/`, `src/pages/vN-snapshot/` |
 
-Vision and V8 render the **same** live components. `/vision` wraps them in
+Vision and V9 render the **same** live components. `/vision` wraps them in
 `VisionModeProvider enabled`; branch on `useVisionMode()` to tell them apart.
 
 ## Rules
 
 1. Identify the target version before editing. If the user didn't say, ask.
-2. Editing a live file changes **both V8 and Vision**. Vision-only work goes behind
+2. Editing a live file changes **both V9 and Vision**. Vision-only work goes behind
    `useVisionMode()`.
 3. `vN-snapshot/` folders are frozen releases. Only edit one when the user names that
    version. A copy pass (renaming, content-design, lint fixes) must skip them.
@@ -41,7 +41,7 @@ Vision and V8 render the **same** live components. `/vision` wraps them in
 A Vision-only copy change to a shared component:
 
 ```tsx
-// BAD — also changes V8
+// BAD — also changes V9
 <Button>Create playbook</Button>
 
 // GOOD — Vision only

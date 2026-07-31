@@ -113,7 +113,9 @@ This project uses a unique **version snapshot system** that lets you maintain mu
 - **V4** → Change templates and versioning (frozen)
 - **V5** → Admin experience — Overview, Change policy, and Playbooks (frozen)
 - **V6** → Flora migration and Change policy refresh (frozen)
-- **V7** → Change Playbooks refinements (current version)
+- **V7** → Task planning and approval workflows (frozen)
+- **V8** → Admin copilot editing and task orchestration (frozen)
+- **V9** → Current working iteration
 
 Each version lives at its own URL:
 
@@ -124,7 +126,8 @@ Each version lives at its own URL:
 - http://localhost:5173/v5
 - http://localhost:5173/v6
 - http://localhost:5173/v7
-- http://localhost:5173/v8 or /latest
+- http://localhost:5173/v8
+- http://localhost:5173/v9 or /latest
 
 ### 🤔 Why Use Versions?
 

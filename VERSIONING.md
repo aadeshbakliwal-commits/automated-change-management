@@ -48,19 +48,23 @@ src/
    cp src/pages/AdminCenter.tsx src/pages/v3-snapshot/
    ```
 
-2. **Update routing in `App.tsx`**:
+2. **Update routing in `App.tsx`** — register the snapshot in the lookup maps and
+   add the new version's routes:
 
    ```tsx
    import AdminCenterV3 from "./pages/v3-snapshot/AdminCenter";
 
+   const SNAPSHOT_ADMINS: Record<string, typeof AdminCenter> = {
+     v2: AdminCenterV2,
+     v3: AdminCenterV3,
+   };
+
    // In AppVersion component:
-   const AdminComponent =
-     versionId === "v2"
-       ? AdminCenterV2
-       : versionId === "v3"
-         ? AdminCenterV3
-         : AdminCenter; // current version
+   const AdminComponent = SNAPSHOT_ADMINS[versionId] ?? AdminCenter;
    ```
+
+   `SNAPSHOT_NAVS` and `SNAPSHOT_CONTENTS` work the same way for the nav shell and
+   the Support experience.
 
 3. **Continue developing V4** in the main folders
 
@@ -95,4 +99,5 @@ git show COMMIT_HASH:src/components/admin/AdminNav.tsx > src/components/v2-snaps
 | V5      | Frozen      | `src/components/v5-snapshot/`  | Admin experience: Overview, Policies, Playbooks |
 | V6      | Frozen      | `src/components/v6-snapshot/`  | Flora migration & Change policy refresh         |
 | V7      | Frozen      | `src/components/v7-snapshot/`  | Task planning and approval workflows            |
-| V8      | **Current** | `src/components/admin/` (main) | Current working iteration                       |
+| V8      | Frozen      | `src/components/v8-snapshot/`  | Admin copilot editing and task orchestration    |
+| V9      | **Current** | `src/components/admin/` (main) | Current working iteration                       |

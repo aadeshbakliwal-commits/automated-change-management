@@ -16,6 +16,7 @@ import GlobalNavV4 from "./components/v4-snapshot/GlobalNav";
 import GlobalNavV5 from "./components/v5-snapshot/GlobalNav";
 import GlobalNavV6 from "./components/v6-snapshot/GlobalNav";
 import GlobalNavV7 from "./components/v7-snapshot/GlobalNav";
+import GlobalNavV8 from "./components/v8-snapshot/GlobalNav";
 import MainContent from "./components/MainContent";
 import MainContentV1 from "./components/v1-snapshot/MainContent";
 import MainContentV2 from "./components/v2-snapshot/MainContent";
@@ -24,6 +25,7 @@ import MainContentV4 from "./components/v4-snapshot/MainContent";
 import MainContentV5 from "./components/v5-snapshot/MainContent";
 import MainContentV6 from "./components/v6-snapshot/MainContent";
 import MainContentV7 from "./components/v7-snapshot/MainContent";
+import MainContentV8 from "./components/v8-snapshot/MainContent";
 import VersionShowcase from "./components/VersionShowcase";
 import VersionIndicator, { VersionButton } from "./components/VersionIndicator";
 import AdminCenter from "./pages/AdminCenter";
@@ -33,6 +35,7 @@ import AdminCenterV4 from "./pages/v4-snapshot/AdminCenter";
 import AdminCenterV5 from "./pages/v5-snapshot/AdminCenter";
 import AdminCenterV6 from "./pages/v6-snapshot/AdminCenter";
 import AdminCenterV7 from "./pages/v7-snapshot/AdminCenter";
+import AdminCenterV8 from "./pages/v8-snapshot/AdminCenter";
 import StatusStepperLab from "./pages/StatusStepperLab";
 import ScheduleTileLab from "./pages/ScheduleTileLab";
 import ScheduleSelectLab from "./pages/ScheduleSelectLab";
@@ -63,6 +66,29 @@ const SNAPSHOT_NAVS: Record<string, typeof GlobalNav> = {
   v5: GlobalNavV5,
   v6: GlobalNavV6,
   v7: GlobalNavV7,
+  v8: GlobalNavV8,
+};
+
+const SNAPSHOT_CONTENTS: Record<string, typeof MainContent> = {
+  v1: MainContentV1,
+  v2: MainContentV2,
+  v3: MainContentV3,
+  v4: MainContentV4,
+  v5: MainContentV5,
+  v6: MainContentV6,
+  v7: MainContentV7,
+  v8: MainContentV8,
+};
+
+// V1 shipped without an admin experience, so it has no entry here.
+const SNAPSHOT_ADMINS: Record<string, typeof AdminCenter> = {
+  v2: AdminCenterV2,
+  v3: AdminCenterV3,
+  v4: AdminCenterV4,
+  v5: AdminCenterV5,
+  v6: AdminCenterV6,
+  v7: AdminCenterV7,
+  v8: AdminCenterV8,
 };
 
 function AppVersion({
@@ -99,36 +125,8 @@ function AppVersion({
   };
 
   // Use snapshots for older versions
-  const AdminComponent =
-    versionId === "v2" && view === "admin"
-      ? AdminCenterV2
-      : versionId === "v3" && view === "admin"
-        ? AdminCenterV3
-        : versionId === "v4" && view === "admin"
-          ? AdminCenterV4
-          : versionId === "v5" && view === "admin"
-            ? AdminCenterV5
-            : versionId === "v6" && view === "admin"
-              ? AdminCenterV6
-              : versionId === "v7" && view === "admin"
-                ? AdminCenterV7
-                : AdminCenter;
-  const ContentComponent =
-    versionId === "v1"
-      ? MainContentV1
-      : versionId === "v2"
-        ? MainContentV2
-        : versionId === "v3"
-          ? MainContentV3
-          : versionId === "v4"
-            ? MainContentV4
-            : versionId === "v5"
-              ? MainContentV5
-              : versionId === "v6"
-                ? MainContentV6
-                : versionId === "v7"
-                  ? MainContentV7
-                  : MainContent;
+  const AdminComponent = SNAPSHOT_ADMINS[versionId] ?? AdminCenter;
+  const ContentComponent = SNAPSHOT_CONTENTS[versionId] ?? MainContent;
   const NavComponent = SNAPSHOT_NAVS[versionId] ?? GlobalNav;
 
   const versionButtonComponent = (
@@ -256,6 +254,14 @@ function App() {
           <Route
             path="/v8/admin/*"
             element={<AppVersion versionId="v8" view="admin" />}
+          />
+          <Route
+            path="/v9"
+            element={<AppVersion versionId="v9" view="support" />}
+          />
+          <Route
+            path="/v9/admin/*"
+            element={<AppVersion versionId="v9" view="admin" />}
           />
           <Route
             path="/vision"
