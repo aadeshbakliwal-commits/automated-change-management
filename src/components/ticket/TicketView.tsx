@@ -52,6 +52,7 @@ import OrchestratedWorkspace from "./OrchestratedWorkspace";
 import type { AttachmentTileFile } from "./AttachmentTileGrid";
 import { getScheduleConflict } from "../scheduleConflicts";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
+import { useVisionMode } from "../VisionModeContext";
 
 // Flora exposes these as compound subcomponents of Modal.
 const ModalHeader = Modal.Header;
@@ -333,6 +334,10 @@ const INITIAL_TASKS: Task[] = [
   })),
 ];
 
+const DEFAULT_APPROVAL_SUBJECT = "Approval to proceed with this change";
+const DEFAULT_APPROVAL_DESCRIPTION =
+  "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.";
+
 // Approvals are preselected by the playbook, so a Draft always starts with a
 // populated approval request (shown on the details tab).
 const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
@@ -341,9 +346,26 @@ const DEFAULT_APPROVAL_DRAFT: ApprovalDraft = {
     { name: "IT Director Approval", isGroup: false },
     { name: "CAB Review", isGroup: false },
   ],
-  subject: "Approval to proceed with this change",
-  description:
-    "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.",
+  subject: DEFAULT_APPROVAL_SUBJECT,
+  description: DEFAULT_APPROVAL_DESCRIPTION,
+};
+
+// The playbook can stage the approvers instead, so the second group is only
+// asked once the first has signed off.
+const DEFAULT_SEQUENTIAL_APPROVAL_DRAFT: ApprovalDraft = {
+  approvers: DEFAULT_APPROVAL_DRAFT.approvers,
+  steps: [
+    { id: "step-1", approvers: DEFAULT_APPROVAL_DRAFT.approvers },
+    {
+      id: "step-2",
+      approvers: [
+        { name: "Infrastructure Team", isGroup: true },
+        { name: "Line Manager", isGroup: false },
+      ],
+    },
+  ],
+  subject: DEFAULT_APPROVAL_SUBJECT,
+  description: DEFAULT_APPROVAL_DESCRIPTION,
 };
 
 interface TicketViewProps {
@@ -389,6 +411,7 @@ function TicketViewBody({
   initialAttachments,
 }: TicketViewProps) {
   const { addToast } = useToast();
+  const isVisionMode = useVisionMode();
   const [currentStatus, setCurrentStatus] = useState<Stage>(
     status ?? "Approvals",
   );
@@ -435,7 +458,10 @@ function TicketViewBody({
     null,
   );
   const [approvalDraft, setApprovalDraft] = useState<ApprovalDraft | null>(
-    initialApprovalDraft ?? DEFAULT_APPROVAL_DRAFT,
+    initialApprovalDraft ??
+      (isVisionMode
+        ? DEFAULT_SEQUENTIAL_APPROVAL_DRAFT
+        : DEFAULT_APPROVAL_DRAFT),
   );
   const [showSummary, setShowSummary] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
@@ -677,7 +703,10 @@ function TicketViewBody({
   const tasksPinByDefault =
     canPinSections &&
     currentStatus !== "Scheduled" &&
-    (currentStatus === "Implementation" ||
+    // In Vision the Draft tasks card carries the plan for the steps ahead, so
+    // it belongs in the review before submitting rather than off in a panel.
+    ((isVisionMode && currentStatus === "Draft") ||
+      currentStatus === "Implementation" ||
       currentStatus === "Review" ||
       isRolledBack);
   const approvalsArePinned =

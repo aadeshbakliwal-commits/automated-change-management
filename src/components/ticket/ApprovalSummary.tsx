@@ -10,6 +10,7 @@ import {
   SM,
   Stepper,
   Tag,
+  Tooltip,
 } from "@zendesk-ui/react-components";
 // No Flora equivalents yet — Garden fallbacks.
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
@@ -70,23 +71,10 @@ const MetaValue = styled.div`
   color: ${PALETTE.grey[900]};
 `;
 
-// Sent by / Sent on / Status laid out across the top of the wide Details card.
-// The side panel stacks the same rows in its info column instead.
+// Sent by / Sent on / Status on the wide Details card, stacked into the same
+// three labelled rows the side panel's info column uses.
 const CardMeta = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 32px;
   margin-bottom: 16px;
-
-  ${MetaRow} {
-    padding: 0;
-    gap: 8px;
-  }
-
-  ${MetaLabel} {
-    width: auto;
-  }
 `;
 
 const WithdrawRow = styled.div`
@@ -611,18 +599,20 @@ export default function ApprovalSummary({
             </HeaderProgress>
           </HeaderTitleRow>
           {onUnpin && (
-            <IconButton
-              isBasic
-              isPill={false}
-              size="small"
-              aria-label="Unpin approval requests"
-              onClick={(e) => {
-                e.stopPropagation();
-                onUnpin();
-              }}
-            >
-              <UnpinIcon />
-            </IconButton>
+            <Tooltip content="Unpin">
+              <IconButton
+                isBasic
+                isPill={false}
+                size="small"
+                aria-label="Unpin approval requests"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUnpin();
+                }}
+              >
+                <UnpinIcon />
+              </IconButton>
+            </Tooltip>
           )}
         </Header>
       )}

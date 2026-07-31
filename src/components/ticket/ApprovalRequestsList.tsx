@@ -1,6 +1,12 @@
 import { useCallback } from "react";
 import styled from "styled-components";
-import { Button, IconButton, MD, getColor } from "@zendesk-ui/react-components";
+import {
+  Button,
+  IconButton,
+  MD,
+  Tooltip,
+  getColor,
+} from "@zendesk-ui/react-components";
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import ApprovalSummary from "./ApprovalSummary";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
@@ -9,6 +15,7 @@ import {
   type ParallelApprovalEditorDraft,
   type ParallelApprovalEditorInitialDraft,
 } from "./ParallelApprovalEditor";
+import { useVisionMode } from "../VisionModeContext";
 
 const APPROVER_GROUPS = ["Security Team Review", "Infrastructure Team"];
 
@@ -150,16 +157,19 @@ export default function ApprovalRequestsList({
   canPin = false,
   onPin,
 }: ApprovalRequestsListProps) {
+  const isVisionMode = useVisionMode();
   const pinAction = canPin && onPin && (
-    <IconButton
-      isBasic
-      isPill={false}
-      size="small"
-      aria-label="Pin approval requests to the change"
-      onClick={onPin}
-    >
-      <PinIcon />
-    </IconButton>
+    <Tooltip content="Pin to details">
+      <IconButton
+        isBasic
+        isPill={false}
+        size="small"
+        aria-label="Pin approval requests to details"
+        onClick={onPin}
+      >
+        <PinIcon />
+      </IconButton>
+    </Tooltip>
   );
 
   // In a draft there are no pending approvals yet — show the create form instead
@@ -204,6 +214,7 @@ export default function ApprovalRequestsList({
             stepApproverNames={savedDraft?.steps?.map((step) =>
               step.approvers.map((approver) => approver.name),
             )}
+            layout={isVisionMode ? "stepped" : "single"}
             onSelectApproval={onSelectApproval}
           />
           {canWithdraw && (

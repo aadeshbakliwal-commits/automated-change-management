@@ -5,6 +5,8 @@ import {
   Anchor,
   Avatar,
   Button,
+  Combobox,
+  ComboboxField,
   IconButton,
   Item,
   ItemGroup,
@@ -12,10 +14,13 @@ import {
   MD,
   Menu,
   Notification,
+  Option,
+  OptGroup,
   PALETTE,
   Progress,
   SM,
   Tag,
+  ToggleButton,
   Tooltip,
 } from "@zendesk-ui/react-components";
 
@@ -28,13 +33,18 @@ import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-st
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
-import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
+import {
+  DRAFT_PREVIEW_PHASES,
+  DRAFT_TASK_PHASES,
+  TASK_PHASE_ORDER,
+} from "./draftTaskPhases";
 import TaskAssignmentToggleGroup from "./TaskAssignmentToggleGroup";
 import {
   AI_TASK_COMPLETION_TOOLTIP,
   getTaskAssignment,
   hasAssignedTasks,
   LINKED_TICKET_TASK_COMPLETION_TOOLTIP,
+  PLANNED_TASK_PREVIEW_TOOLTIP,
   SEQUENTIAL_TASK_LOCKED_TOOLTIP,
   type TaskAssignment,
   type TaskAssignmentCounts,
@@ -142,6 +152,49 @@ const HeaderProgress = styled.div`
 
 const AssignmentFilters = styled.div`
   margin-bottom: 16px;
+`;
+
+// Picks which step's tasks the list shows: the current one, or a step further
+// along whose tasks the playbook has already planned. The wide widget lays the
+// steps out as toggles, matching the audit log's filters; the side panel has
+// room for a combobox only.
+const PhaseToggles = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+`;
+
+const PhaseToggleMeta = styled(SM).attrs({ forwardedAs: "span" })`
+  margin: 0 0 0 6px;
+  color: ${PALETTE.grey[600]};
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+`;
+
+const PhasePicker = styled.div`
+  max-width: 320px;
+  margin-bottom: 16px;
+`;
+
+const PreviewRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 12px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+`;
+
+// Mirrors TaskCheckbox, the slot the real task rows give their completion
+// control, so a planned task and a live one line their markers up the same way.
+const PreviewMarker = styled.div`
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 20px;
 `;
 
 const TaskGroups = styled.div``;
@@ -505,6 +558,7 @@ export default function CustomTasksPanel({
       ? "Pending approval"
       : (currentStage ?? "Draft");
   const activeStageKey = currentStage ?? "Draft";
+  const [previewPhase, setPreviewPhase] = useState(currentPhaseLabel);
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [taskName, setTaskName] = useState("");
@@ -796,6 +850,33 @@ export default function CustomTasksPanel({
     return text;
   };
 
+  const currentPhaseIndex = TASK_PHASE_ORDER.findIndex(
+    (phase) => phase === currentPhaseLabel,
+  );
+  const futurePreviewPhases =
+    currentPhaseIndex >= 0
+      ? TASK_PHASE_ORDER.slice(currentPhaseIndex + 1).filter(
+          (phase) =>
+            DRAFT_PREVIEW_PHASES.includes(
+              phase as (typeof DRAFT_PREVIEW_PHASES)[number],
+            ) && (DRAFT_TASK_PHASES[phase]?.length ?? 0) > 0,
+        )
+      : [];
+  // Whatever step the change is at, the playbook has already planned the work
+  // for the ones after it, so those stay browsable from here.
+  const showPhasePicker =
+    isVisionMode && !readOnly && futurePreviewPhases.length > 0;
+  // Moving to the next step leaves the picker on a step that is no longer ahead
+  // of the change, so fall back to the current one.
+  const isPreviewing =
+    showPhasePicker &&
+    previewPhase !== currentPhaseLabel &&
+    futurePreviewPhases.includes(
+      previewPhase as (typeof TASK_PHASE_ORDER)[number],
+    );
+  const selectedPhase = isPreviewing ? previewPhase : currentPhaseLabel;
+  const previewTasks = DRAFT_TASK_PHASES[previewPhase] ?? [];
+
   const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
   const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
   const plannedTaskTitles = new Set(
@@ -976,7 +1057,9 @@ export default function CustomTasksPanel({
           {inline ? (
             <HeaderTitleRow>
               <LG style={{ margin: 0 }}>Tasks</LG>
-              {totalCount > 0 && (
+              {/* Progress belongs to the current step, so it steps aside while
+              a later one is being previewed. */}
+              {totalCount > 0 && !isPreviewing && (
                 <HeaderProgress>
                   <div style={{ width: "40px" }}>
                     <Progress
@@ -996,6 +1079,7 @@ export default function CustomTasksPanel({
           )}
           <HeaderActions>
             {!readOnly &&
+              !isPreviewing &&
               (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
                 <IconButton
                   isPill={false}
@@ -1012,39 +1096,116 @@ export default function CustomTasksPanel({
               )}
             {inline
               ? onUnpin && (
-                  <IconButton
-                    isPill={false}
-                    isBasic
-                    size="small"
-                    aria-label="Unpin tasks"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onUnpin();
-                    }}
-                  >
-                    <UnpinIcon />
-                  </IconButton>
+                  <Tooltip content="Unpin">
+                    <IconButton
+                      isPill={false}
+                      isBasic
+                      size="small"
+                      aria-label="Unpin tasks"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUnpin();
+                      }}
+                    >
+                      <UnpinIcon />
+                    </IconButton>
+                  </Tooltip>
                 )
               : canPin &&
                 onPin && (
-                  <IconButton
-                    isPill={false}
-                    isBasic
-                    size="small"
-                    aria-label="Pin tasks to the change"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPin();
-                    }}
-                  >
-                    <PinIcon />
-                  </IconButton>
+                  <Tooltip content="Pin to details">
+                    <IconButton
+                      isPill={false}
+                      isBasic
+                      size="small"
+                      aria-label="Pin tasks to details"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onPin();
+                      }}
+                    >
+                      <PinIcon />
+                    </IconButton>
+                  </Tooltip>
                 )}
           </HeaderActions>
         </HeaderContent>
       </StickyHeader>
 
+      {showPhasePicker && !readOnly && inline && (
+        <PhaseToggles>
+          {[currentPhaseLabel, ...futurePreviewPhases].map((phase) => {
+            const isCurrent = phase === currentPhaseLabel;
+            const count = DRAFT_TASK_PHASES[phase]?.length ?? 0;
+            const taskCount = `${count} ${count === 1 ? "task" : "tasks"}`;
+
+            return (
+              <ToggleButton
+                key={phase}
+                size="medium"
+                isPressed={selectedPhase === phase}
+                aria-label={
+                  isCurrent
+                    ? `${phase}, current step`
+                    : `${phase}, ${taskCount} planned`
+                }
+                onClick={() => setPreviewPhase(phase)}
+              >
+                {phase}
+                <PhaseToggleMeta>
+                  {`· ${isCurrent ? "Current step" : taskCount}`}
+                </PhaseToggleMeta>
+              </ToggleButton>
+            );
+          })}
+        </PhaseToggles>
+      )}
+
+      {showPhasePicker && !readOnly && !inline && (
+        <PhasePicker>
+          <ComboboxField>
+            <ComboboxField.Label>View tasks for step</ComboboxField.Label>
+            <Combobox
+              isCompact
+              isEditable={false}
+              selectionValue={selectedPhase}
+              inputValue={selectedPhase}
+              onChange={(changes) => {
+                if (typeof changes.selectionValue === "string") {
+                  setPreviewPhase(changes.selectionValue);
+                }
+              }}
+            >
+              <OptGroup legend="Current step">
+                <Option value={currentPhaseLabel} label={currentPhaseLabel}>
+                  {currentPhaseLabel}
+                  <Option.Meta>
+                    {totalCount} {totalCount === 1 ? "task" : "tasks"}
+                  </Option.Meta>
+                </Option>
+              </OptGroup>
+              {futurePreviewPhases.length > 0 && (
+                <OptGroup legend="Steps with planned tasks">
+                  {futurePreviewPhases.map((phase) => {
+                    const count = DRAFT_TASK_PHASES[phase]?.length ?? 0;
+                    return (
+                      <Option key={phase} value={phase} label={phase}>
+                        {phase}
+                        <Option.Meta>
+                          {count} {count === 1 ? "task" : "tasks"}
+                        </Option.Meta>
+                      </Option>
+                    );
+                  })}
+                </OptGroup>
+              )}
+            </Combobox>
+          </ComboboxField>
+        </PhasePicker>
+      )}
+
       {!readOnly &&
+        !isPreviewing &&
         assignmentCounts &&
         hasAssignedTasks(assignmentCounts) &&
         onAssignmentFilterChange && (
@@ -1068,6 +1229,53 @@ export default function CustomTasksPanel({
             You can’t add or manage tasks after a change is canceled.
           </TasksEmptyText>
         </TasksEmpty>
+      ) : isPreviewing ? (
+        <>
+          <Notification
+            type="info"
+            style={{ marginBottom: "16px", boxShadow: "none" }}
+          >
+            <Notification.Title>Preview only</Notification.Title>
+            These tasks are planned for the selected step.
+          </Notification>
+          <div>
+            {previewTasks.map((task) => (
+              <PreviewRow key={task.title}>
+                <PreviewMarker>
+                  {shouldShowAutomationMarkers && task.isAutomated ? (
+                    <AutomatedTaskCompletionControl completed={false} />
+                  ) : (
+                    <Tooltip content={PLANNED_TASK_PREVIEW_TOOLTIP}>
+                      <IconButton
+                        isBasic
+                        size="small"
+                        onClick={(e) => e.preventDefault()}
+                        aria-label={PLANNED_TASK_PREVIEW_TOOLTIP}
+                        style={{ cursor: "default", opacity: 0.6 }}
+                      >
+                        <CircleStrokeIcon />
+                      </IconButton>
+                    </Tooltip>
+                  )}
+                </PreviewMarker>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <MD
+                    style={{
+                      color: PALETTE.grey[900],
+                      margin: 0,
+                      marginBottom: "2px",
+                    }}
+                  >
+                    {task.title}
+                  </MD>
+                  <SM style={{ color: PALETTE.grey[700], margin: 0 }}>
+                    {task.description}
+                  </SM>
+                </div>
+              </PreviewRow>
+            ))}
+          </div>
+        </>
       ) : visibleTasks.length === 0 && !isAddingTask ? (
         <TasksEmpty>
           <TasksEmptyIcon>
@@ -1079,7 +1287,9 @@ export default function CustomTasksPanel({
           <TasksEmptyText>
             {currentStage === "Closed"
               ? "You can’t add or manage tasks after a change is closed."
-              : "There are no planned tasks for this status."}
+              : isVisionMode
+                ? "There are no planned tasks for this step."
+                : "There are no planned tasks for this status."}
           </TasksEmptyText>
           {currentStage !== "Closed" && (
             <TasksEmptyAction>

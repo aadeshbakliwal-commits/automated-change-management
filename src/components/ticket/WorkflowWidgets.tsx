@@ -467,7 +467,7 @@ export function ApprovalRequestWidget({
     : allApprovers.slice(0, 1);
   const approvalEditingTooltip = approversAreEditable
     ? "Allow editing approvals during change request creation"
-    : "Editing approvals during change request creation is disabled";
+    : "Editing approvals during change request creation is turned off";
   const toggleLayout = () =>
     onLayoutChange?.(layout === "stepped" ? "single" : "stepped");
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -497,18 +497,20 @@ export function ApprovalRequestWidget({
         <SummaryHeader>
           <LG style={{ margin: 0 }}>Approval request</LG>
           {onUnpin && (
-            <IconButton
-              isBasic
-              isPill={false}
-              size="small"
-              aria-label="Unpin approval request"
-              onClick={(event) => {
-                event.stopPropagation();
-                onUnpin();
-              }}
-            >
-              <UnpinIcon />
-            </IconButton>
+            <Tooltip content="Unpin">
+              <IconButton
+                isBasic
+                isPill={false}
+                size="small"
+                aria-label="Unpin approval request"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onUnpin();
+                }}
+              >
+                <UnpinIcon />
+              </IconButton>
+            </Tooltip>
           )}
         </SummaryHeader>
       )}
@@ -542,7 +544,7 @@ export function ApprovalRequestWidget({
             <SM style={{ margin: 0 }}>
               {approversAreEditable
                 ? "Approvers can be edited while creating a change request."
-                : "Approvers cannot be edited while creating a change request."}
+                : "Approvers can't be edited while creating a change request."}
             </SM>
           </AgentAccessHint>
         </InfoRow>
@@ -609,8 +611,12 @@ export function ApprovalRequestsWidget({
     );
   }
 
+  // Without a layout to switch to, the card is just a card — no pointer cursor
+  // or button role promising a click that does nothing.
+  const Frame = onLayoutChange ? ClickableWidget : StaticWidget;
+
   return (
-    <ClickableWidget
+    <Frame
       role={onLayoutChange ? "button" : undefined}
       tabIndex={onLayoutChange ? 0 : undefined}
       aria-label={
@@ -620,8 +626,10 @@ export function ApprovalRequestsWidget({
             : "Show stepped approval layout"
           : undefined
       }
-      onClick={() =>
-        onLayoutChange?.(layout === "stepped" ? "single" : "stepped")
+      onClick={
+        onLayoutChange
+          ? () => onLayoutChange(layout === "stepped" ? "single" : "stepped")
+          : undefined
       }
     >
       <ApprovalSummary
@@ -634,7 +642,7 @@ export function ApprovalRequestsWidget({
         layout={layout}
         stepApproverNames={stepApproverNames}
       />
-    </ClickableWidget>
+    </Frame>
   );
 }
 
@@ -1039,7 +1047,7 @@ export function TasksWidget({
                   onViewAll(phase);
                 }}
               >
-                {isPanelOpen ? "Hide all" : "View all"}
+                {isPanelOpen ? "Hide all" : "Show all"}
               </Button>
             )}
           </WidgetHeader>
@@ -1073,7 +1081,7 @@ export function TasksWidget({
                   onViewAll(phase);
                 }}
               >
-                {isPanelOpen ? "Hide all" : "View all"}
+                {isPanelOpen ? "Hide all" : "Show all"}
               </Button>
             )}
           </WidgetHeader>
@@ -1220,7 +1228,7 @@ export function TasksWidget({
                                         handleMarkComplete(step.task);
                                       }}
                                     >
-                                      Mark as completed
+                                      Mark as complete
                                     </Button>
                                   </StepTileAction>
                                 )}

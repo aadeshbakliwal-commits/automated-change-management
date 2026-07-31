@@ -27,6 +27,7 @@ import {
   Tabs,
   Tag,
   Textarea,
+  Tooltip,
   Well,
   XXL,
   getColor,
@@ -89,6 +90,7 @@ import {
 } from "./ApprovalRequestsList";
 import ApproverTag from "../ApproverTag";
 import { formatPlanned } from "../scheduleConflicts";
+import { useVisionMode } from "../VisionModeContext";
 
 // Once the change is scheduled or later, every approver has signed off.
 const APPROVED_APPROVALS = MOCK_APPROVALS.map((approval) => ({
@@ -611,6 +613,9 @@ const FLASH_CLASS = "is-flashing";
 
 const HighlightFrame = styled.div`
   position: relative;
+  /* Scrolling here from the dock lands the widget hard against the tab bar
+     above or the action bar below, so leave it room to breathe. */
+  scroll-margin: 20px 0;
 
   &.${FLASH_CLASS}::after {
     content: "";
@@ -840,7 +845,7 @@ const ToggleableWell = styled(StyledWell)`
   flex-direction: column;
 `;
 
-// Header row (title + "View all") shared by the full and empty states of the
+// Header row (title + "Show all") shared by the full and empty states of the
 // Tasks and Linked resources cards.
 const WellHeader = styled.div`
   display: flex;
@@ -1315,6 +1320,7 @@ export default function OrchestratedWorkspace({
   isLinkedPanelOpen = false,
   showUnreadCommentMarker = false,
 }: OrchestratedWorkspaceProps) {
+  const isVisionMode = useVisionMode();
   const currentStageIndex = stages.indexOf(currentStage);
   // Once canceled or rolled back, the lifecycle stops at the current stage and a
   // terminal step ("Canceled" / "Rolled back" [/ "Closed"]) is shown onward.
@@ -1337,9 +1343,10 @@ export default function OrchestratedWorkspace({
         : currentStageIndex;
 
   // Approval card layout preview — click the card to switch between the
-  // sequential stepper and the original flat "single" grid.
+  // sequential stepper and the original flat "single" grid. Vision requests
+  // approvals in sequential steps, so it opens on the stepper.
   const [approvalLayout, setApprovalLayout] = useState<"stepped" | "single">(
-    "single",
+    isVisionMode ? "stepped" : "single",
   );
 
   // However the conversation is shown — the drawer or the pinned card — open it
@@ -1484,7 +1491,7 @@ export default function OrchestratedWorkspace({
                     onOpenLinkedResources();
                   }}
                 >
-                  {isLinkedPanelOpen ? "Hide all" : "View all"}
+                  {isLinkedPanelOpen ? "Hide all" : "Show all"}
                 </Button>
               </WellHeader>
               <WellEmpty>
@@ -1523,7 +1530,7 @@ export default function OrchestratedWorkspace({
                     onOpenLinkedResources();
                   }}
                 >
-                  {isLinkedPanelOpen ? "Hide all" : "View all"}
+                  {isLinkedPanelOpen ? "Hide all" : "Show all"}
                 </Button>
               </div>
               <div>
@@ -1660,7 +1667,7 @@ export default function OrchestratedWorkspace({
                     handleAddAttachments(Array.from(e.dataTransfer.files));
                   }}
                 >
-                  Choose files or drag and drop
+                  Select files or drag and drop
                   <input
                     ref={attachmentInputRef}
                     type="file"
@@ -1847,7 +1854,9 @@ export default function OrchestratedWorkspace({
             step.approvers.map((approver) => approver.name),
           )}
           layout={approvalLayout}
-          onLayoutChange={setApprovalLayout}
+          // Vision requests approvals in sequential steps, so the card stays on
+          // the stepper. Elsewhere it stays a click-to-compare layout preview.
+          onLayoutChange={isVisionMode ? undefined : setApprovalLayout}
           onUnpin={onUnpinApprovals}
           onSelectApproval={onSelectApproval}
           selectedApprovalId={selectedApprovalId}
@@ -1886,15 +1895,17 @@ export default function OrchestratedWorkspace({
           <SummaryHeader>
             <LG style={{ margin: 0 }}>Comments</LG>
             {onUnpinComments && (
-              <IconButton
-                isBasic
-                isPill={false}
-                size="small"
-                aria-label="Unpin comments"
-                onClick={onUnpinComments}
-              >
-                <UnpinIcon />
-              </IconButton>
+              <Tooltip content="Unpin">
+                <IconButton
+                  isBasic
+                  isPill={false}
+                  size="small"
+                  aria-label="Unpin comments"
+                  onClick={onUnpinComments}
+                >
+                  <UnpinIcon />
+                </IconButton>
+              </Tooltip>
             )}
           </SummaryHeader>
           <PinnedCommentsBody>{commentsBody}</PinnedCommentsBody>
@@ -1911,15 +1922,17 @@ export default function OrchestratedWorkspace({
         <SummaryHeader>
           <LG style={{ margin: 0 }}>Approval request</LG>
           {onUnpinApprovals && (
-            <IconButton
-              isBasic
-              isPill={false}
-              size="small"
-              aria-label="Unpin approval request"
-              onClick={onUnpinApprovals}
-            >
-              <UnpinIcon />
-            </IconButton>
+            <Tooltip content="Unpin">
+              <IconButton
+                isBasic
+                isPill={false}
+                size="small"
+                aria-label="Unpin approval request"
+                onClick={onUnpinApprovals}
+              >
+                <UnpinIcon />
+              </IconButton>
+            </Tooltip>
           )}
         </SummaryHeader>
         <StillOnSelect>
@@ -2752,7 +2765,7 @@ export default function OrchestratedWorkspace({
                             Review before submitting to the next status
                           </ReviewSectionTitle>
                           <ReviewSectionSubtitle>
-                            Fill in any missing details, if needed.
+                            Fill in any missing details.
                           </ReviewSectionSubtitle>
                         </SectionHeader>
                       )}
@@ -2775,7 +2788,14 @@ export default function OrchestratedWorkspace({
                               </PinPlaceholder>
                             )
                           )}
-                          <DraftTaskPlanWidget />
+                          {/* Vision folds the plan into the tasks widget
+                          itself, so Draft has one tasks card rather than a
+                          preview and a list side by side. */}
+                          {isVisionMode ? (
+                            renderTasksSection()
+                          ) : (
+                            <DraftTaskPlanWidget />
+                          )}
                         </DraftOverviewStack>
                       </CardSection>
                     )}
@@ -2963,15 +2983,17 @@ export default function OrchestratedWorkspace({
                   Comments
                 </MD>
                 {onPinComments && (
-                  <IconButton
-                    isBasic
-                    isPill={false}
-                    size="small"
-                    aria-label="Pin comments to the change"
-                    onClick={onPinComments}
-                  >
-                    <PinIcon />
-                  </IconButton>
+                  <Tooltip content="Pin to details">
+                    <IconButton
+                      isBasic
+                      isPill={false}
+                      size="small"
+                      aria-label="Pin comments to details"
+                      onClick={onPinComments}
+                    >
+                      <PinIcon />
+                    </IconButton>
+                  </Tooltip>
                 )}
               </CommentsDrawerHeader>
               {commentsBody}
