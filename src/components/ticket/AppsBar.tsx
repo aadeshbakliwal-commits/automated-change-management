@@ -82,6 +82,7 @@ interface AppsBarProps {
   // until the icon (or the widget's unpin button) releases it.
   isApprovalsPinned?: boolean;
   isTasksPinned?: boolean;
+  isCommentsPinned?: boolean;
 }
 
 export default function AppsBar({
@@ -97,6 +98,7 @@ export default function AppsBar({
   hasApprovalsUpdate = false,
   isApprovalsPinned = false,
   isTasksPinned = false,
+  isCommentsPinned = false,
 }: AppsBarProps) {
   return (
     <Container>
@@ -117,7 +119,7 @@ export default function AppsBar({
       </AppButton>
       <AppButton $hasUpdate={hasCommentsUpdate}>
         <ToggleIconButton
-          aria-label="Comments"
+          aria-label={isCommentsPinned ? "Comments, pinned" : "Comments"}
           isBasic
           isPill={false}
           size="small"
@@ -129,6 +131,11 @@ export default function AppsBar({
         >
           <MessageIcon />
         </ToggleIconButton>
+        {isCommentsPinned && (
+          <PinBadge aria-hidden="true">
+            <PinFillIcon />
+          </PinBadge>
+        )}
       </AppButton>
       <AppButton $hasUpdate={hasApprovalsUpdate}>
         <ToggleIconButton

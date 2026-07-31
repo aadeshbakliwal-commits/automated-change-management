@@ -417,11 +417,17 @@ function TicketViewBody({
   const [tasksPinByStage, setTasksPinByStage] = useState<
     Record<string, boolean>
   >({});
+  // Comments never belong to the review before submitting, so they have no
+  // stage that pins them by default — they're only ever pinned on request.
+  const [commentsPinByStage, setCommentsPinByStage] = useState<
+    Record<string, boolean>
+  >({});
   // When a pinned widget was last asked to announce itself. The widget only
   // reacts to a request that just came in, so remounting it later — moving
   // between stages, say — doesn't replay the flash.
   const [approvalsHighlightAt, setApprovalsHighlightAt] = useState(0);
   const [tasksHighlightAt, setTasksHighlightAt] = useState(0);
+  const [commentsHighlightAt, setCommentsHighlightAt] = useState(0);
   // True when an approval was opened by drilling in from a comment — keeps the
   // Comments dock active and makes the approval panel's back return to comments.
   const [approvalFromComments, setApprovalFromComments] = useState(false);
@@ -510,6 +516,11 @@ function TicketViewBody({
       setSelectedApprovalId(null);
       setIsApprovalsPanelOpen(false);
       setIsCommentsPanelOpen(true);
+      return;
+    }
+    // Pinned into Details, the drawer can't open — point at the card instead.
+    if (commentsArePinned) {
+      setCommentsHighlightAt(Date.now());
       return;
     }
     if (!isCommentsPanelOpen) {
@@ -674,6 +685,8 @@ function TicketViewBody({
     (approvalsPinByStage[currentStatus] ?? approvalsPinByDefault);
   const tasksArePinned =
     canPinSections && (tasksPinByStage[currentStatus] ?? tasksPinByDefault);
+  const commentsArePinned =
+    canPinSections && (commentsPinByStage[currentStatus] ?? false);
   // Draft and Pending approval work from the requester's own task list; later
   // stages work the playbook's tasks for the current phase.
   const usesDraftTasks =
@@ -983,6 +996,27 @@ function TicketViewBody({
     setApprovalsHighlightAt(Date.now());
   };
 
+  const handleUnpinComments = () => {
+    setCommentsPinByStage((byStage) => ({
+      ...byStage,
+      [currentStatus]: false,
+    }));
+    setIsChangeManagementOpen(false);
+    setIsTasksPanelOpen(false);
+    setIsApprovalsPanelOpen(false);
+    setIsLinkedPanelOpen(false);
+    setIsCommentsPanelOpen(true);
+  };
+
+  const handlePinComments = () => {
+    setCommentsPinByStage((byStage) => ({
+      ...byStage,
+      [currentStatus]: true,
+    }));
+    setIsCommentsPanelOpen(false);
+    setCommentsHighlightAt(Date.now());
+  };
+
   const handleToggleLinkedPanel = () =>
     isLinkedPanelOpen ? setIsLinkedPanelOpen(false) : handleOpenLinkedPanel();
 
@@ -1104,6 +1138,10 @@ function TicketViewBody({
                 onUnpinApprovals={handleUnpinApprovals}
                 onPinApprovals={handlePinApprovals}
                 onPinTasks={handlePinTasks}
+                isCommentsPinned={commentsArePinned}
+                onPinComments={handlePinComments}
+                onUnpinComments={handleUnpinComments}
+                commentsHighlightAt={commentsHighlightAt}
                 approvalsPinByDefault={approvalsPinByDefault}
                 tasksPinByDefault={tasksPinByDefault}
                 approvalsHighlightAt={approvalsHighlightAt}
@@ -1268,6 +1306,7 @@ function TicketViewBody({
           hasApprovalsUpdate={hasUnreadApprovalUpdate}
           isApprovalsPinned={approvalsArePinned}
           isTasksPinned={tasksArePinned}
+          isCommentsPinned={commentsArePinned}
         />
       </ContentRow>
 

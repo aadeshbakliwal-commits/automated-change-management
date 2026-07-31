@@ -74,6 +74,7 @@ import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
+import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import { MOCK_APPROVALS } from "./approvalsData";
 import {
@@ -336,7 +337,8 @@ const CommentsColumn = styled.div`
 
 const CommentsDrawerHeader = styled.div`
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 4px;
   padding: 24px 20px;
   flex-shrink: 0;
@@ -344,6 +346,22 @@ const CommentsDrawerHeader = styled.div`
   top: 0;
   background: #ffffff;
   z-index: 5;
+`;
+
+// Caps the pinned conversation so a long thread scrolls in place instead of
+// running the length of the tab. The body inside is already a flex column with
+// its own scroll area, so it shrinks to fit.
+const PinnedCommentsBody = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 480px;
+
+  /* The drawer's composer spans the full 360px column; inside the card it can
+     sit flush with the card's own padding. */
+  & > * {
+    min-height: 0;
+  }
 `;
 
 const CommentsEmpty = styled.div`
@@ -1153,6 +1171,12 @@ interface OrchestratedWorkspaceProps {
   onPinApprovals?: () => void;
   isTasksPinned?: boolean;
   onPinTasks?: () => void;
+  // Comments are never part of the review before submitting, so they're only
+  // ever pinned on request and always land in the ad-hoc slot.
+  isCommentsPinned?: boolean;
+  onPinComments?: () => void;
+  onUnpinComments?: () => void;
+  commentsHighlightAt?: number;
   // Each section belongs to the flow at one stage and is pinned there out of the
   // box. Pinned anywhere else it's an addition, so it lands in the ad-hoc slot
   // under the divider rather than taking the designed slot's place.
@@ -1223,6 +1247,10 @@ export default function OrchestratedWorkspace({
   onPinApprovals,
   isTasksPinned = false,
   onPinTasks,
+  isCommentsPinned = false,
+  onPinComments,
+  onUnpinComments,
+  commentsHighlightAt = 0,
   approvalsPinByDefault = false,
   tasksPinByDefault = false,
   approvalsHighlightAt = 0,
@@ -1814,6 +1842,32 @@ export default function OrchestratedWorkspace({
 
   const renderApprovalsSection = () => renderApprovalsCard(true);
 
+  // A conversation has no natural end, so the pinned card caps its height and
+  // lets the thread scroll inside rather than pushing the rest of the tab away.
+  const renderCommentsCard = () => (
+    <CardSection>
+      <PinnedSection requestedAt={commentsHighlightAt}>
+        <StaticWidget>
+          <SummaryHeader>
+            <LG style={{ margin: 0 }}>Comments</LG>
+            {onUnpinComments && (
+              <IconButton
+                isBasic
+                isPill={false}
+                size="small"
+                aria-label="Unpin comments"
+                onClick={onUnpinComments}
+              >
+                <UnpinIcon />
+              </IconButton>
+            )}
+          </SummaryHeader>
+          <PinnedCommentsBody>{commentsBody}</PinnedCommentsBody>
+        </StaticWidget>
+      </PinnedSection>
+    </CardSection>
+  );
+
   // In Draft the request hasn't been sent, so the card is the form itself —
   // the same fields the side panel and the creation wizard use.
   const renderDraftApprovalCard = () => (
@@ -1849,346 +1903,20 @@ export default function OrchestratedWorkspace({
   // a place for.
   const hasAdHocPinnedSections =
     (isApprovalsPinned && !approvalsPinByDefault) ||
-    (isTasksPinned && !tasksPinByDefault);
+    (isTasksPinned && !tasksPinByDefault) ||
+    isCommentsPinned;
 
   const renderAdHocPinnedSections = () => (
     <>
       {isApprovalsPinned && !approvalsPinByDefault && renderApprovalsCard(false)}
       {isTasksPinned && !tasksPinByDefault && renderTasksCard()}
+      {isCommentsPinned && renderCommentsCard()}
     </>
   );
 
-  return (
-    <FullHeightTabs>
-      <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
-        <WorkspaceBody>
-          <MainStack>
-            {headerContent}
-
-            {/* AI summary (shown on demand) — sits between the header and tabs */}
-            {showSummary && (
-              <SummarySection>
-                <AiSummary />
-              </SummarySection>
-            )}
-
-            <TabListContainer>
-              <Tabs.TabList>
-                <Tabs.Tab item="details">Details</Tabs.Tab>
-                <Tabs.Tab item="linked">
-                  <TabLabel>
-                    Linked resources
-                    {linkedResourceCount > 0 && (
-                      <TabCountTag
-                        size="small"
-                        hue="grey"
-                        isPill
-                        $active={selectedTab === "linked"}
-                      >
-                        <span>{linkedResourceCount}</span>
-                      </TabCountTag>
-                    )}
-                  </TabLabel>
-                </Tabs.Tab>
-                <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
-              </Tabs.TabList>
-            </TabListContainer>
-
-            <WorkspaceContainer>
-              <Tabs.TabPanel item="details">
-                <TabContent>
-                  {/* STATUS HEADER — full-width status gradient + divider; the
-                    banner and stepper stay aligned to the column below. */}
-                  <StageHeader>
-                    <StageHeaderInner>
-                      {isCanceled && (
-                        <Alert type="error">
-                          <Alert.Title>Change request canceled</Alert.Title>
-                          <Alert.Paragraph>{cancelReason}</Alert.Paragraph>
-                        </Alert>
-                      )}
-
-                      {currentStage === "Closed" &&
-                        !isCanceled &&
-                        !isRolledBack && (
-                          <Alert type="success">
-                            <Alert.Title>Change closed</Alert.Title>
-                            <Alert.Paragraph>
-                              This change is implemented and closed. View the
-                              audit log for the full history.
-                            </Alert.Paragraph>
-                          </Alert>
-                        )}
-
-                      {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
-                      {isClosedAfterRollback && (
-                        <Alert type="info">
-                          <Alert.Title>
-                            Change canceled after rollback
-                          </Alert.Title>
-                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
-                        </Alert>
-                      )}
-
-                      {isRolledBack && !isClosedAfterRollback && (
-                        <Alert type="warning">
-                          <Alert.Title>Rollback in progress</Alert.Title>
-                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
-                        </Alert>
-                      )}
-
-                      <Stepper isHorizontal activeIndex={stepperActiveIndex}>
-                        {stepperStages.map((stage) => (
-                          <Stepper.Step key={stage}>
-                            <Stepper.Label
-                              onClick={() => onStageSelect?.(stage)}
-                              style={{ cursor: "pointer" }}
-                            >
-                              {STAGE_LABELS[stage]}
-                            </Stepper.Label>
-                          </Stepper.Step>
-                        ))}
-                        {isCanceled && (
-                          <Stepper.Step key="canceled">
-                            <Stepper.Label>Canceled</Stepper.Label>
-                          </Stepper.Step>
-                        )}
-                        {isRolledBack && (
-                          <Stepper.Step key="rolled-back">
-                            <Stepper.Label>Rolled back</Stepper.Label>
-                          </Stepper.Step>
-                        )}
-                        {isRolledBack && (
-                          <Stepper.Step key="closed-after-rollback">
-                            <Stepper.Label>Canceled</Stepper.Label>
-                          </Stepper.Step>
-                        )}
-                      </Stepper>
-                    </StageHeaderInner>
-                  </StageHeader>
-
-                  <TabsContainer>
-                    {/* No "review before moving" prompt once the change is
-                    closed or canceled — there's no next stage to prep for. */}
-                    {currentStage !== "Closed" &&
-                      !isCanceled &&
-                      !isClosedAfterRollback && (
-                        <SectionHeader>
-                          <ReviewSectionTitle>
-                            Review before submitting to the next status
-                          </ReviewSectionTitle>
-                          <ReviewSectionSubtitle>
-                            Fill in any missing details, if needed.
-                          </ReviewSectionSubtitle>
-                        </SectionHeader>
-                      )}
-
-                    {/* APPROVAL REQUEST (Draft only, once the playbook preselected
-                    approvals) — sits above the description. Clickable to toggle
-                    the approvers between sequential steps and a single list. */}
-                    {isEditableDraft && approvalDraft && (
-                      <CardSection>
-                        <DraftOverviewStack>
-                          {isApprovalsPinned ? (
-                            renderDraftApprovalCard()
-                          ) : (
-                            onPinApprovals && (
-                              <PinPlaceholder
-                                type="button"
-                                onClick={onPinApprovals}
-                              >
-                                Pin approval requests
-                              </PinPlaceholder>
-                            )
-                          )}
-                          <DraftTaskPlanWidget />
-                        </DraftOverviewStack>
-                      </CardSection>
-                    )}
-
-                    {/* In Draft the description sits under the approval request. */}
-                    {currentStage === "Draft" && renderDescriptionSection()}
-
-                    {/* Once scheduled (and through implementation): tasks section.
-                    Also shown during a rollback so the team can work the
-                    rollback tasks. Hidden once canceled. */}
-                    {(currentStage === "Scheduled" ||
-                      currentStage === "Implementation" ||
-                      currentStage === "Review" ||
-                      isRolledBack) &&
-                      !isCanceled &&
-                      !isClosedAfterRollback &&
-                      (currentStage === "Scheduled" ? (
-                        // Scheduled: only the schedule timeline, full width — tasks
-                        // and linked resources come into play once implementing.
-                        renderScheduleSection()
-                      ) : (
-                        <>
-                          {renderTasksSection()}
-
-                          {currentStage !== "Implementation" &&
-                            currentStage !== "Review" && (
-                              <TaskScheduleRow>
-                                <TasksCol style={{ flex: "1 1 320px" }}>
-                                  {renderLinkedResourcesSection()}
-                                </TasksCol>
-                                <TasksCol style={{ flex: "1 1 320px" }}>
-                                  {renderScheduleSection()}
-                                </TasksCol>
-                              </TaskScheduleRow>
-                            )}
-                        </>
-                      ))}
-
-                    {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
-                    shown while the change is in approvals (not once canceled). */}
-                    {approvalsPinByDefault &&
-                      currentStage === "Approvals" &&
-                      (isApprovalsPinned
-                        ? renderApprovalsSection()
-                        : onPinApprovals && (
-                            <CardSection>
-                              <PinPlaceholder
-                                type="button"
-                                onClick={onPinApprovals}
-                              >
-                                Pin approval requests
-                              </PinPlaceholder>
-                            </CardSection>
-                          ))}
-
-                    {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
-                    request box. Terminal states don't show a divider. */}
-                    {currentStage !== "Draft" && (
-                      <>
-                        {currentStage !== "Closed" && !stepperTruncated && (
-                          <SectionDivider />
-                        )}
-                        {renderAdHocPinnedSections()}
-                        {renderDescriptionSection()}
-                      </>
-                    )}
-
-                    {/* Playbook-defined change fields */}
-                    <CardSection
-                      style={{
-                        padding: isEditableDraft ? "0" : "0 20px",
-                        maxWidth: 600,
-                      }}
-                    >
-                      {isEditableDraft ? (
-                        <>
-                          <PlanField>
-                            <Field>
-                              <Field.Label>
-                                Change reason
-                                <RequiredIndicator aria-hidden="true">
-                                  *
-                                </RequiredIndicator>
-                              </Field.Label>
-                              <Textarea
-                                value={changeReason}
-                                rows={5}
-                                validation={
-                                  changeReasonError ? "error" : undefined
-                                }
-                                onChange={(e) =>
-                                  onChangeReasonChange(e.target.value)
-                                }
-                              />
-                              {changeReasonError && (
-                                <Field.Message validation="error">
-                                  Enter a change reason
-                                </Field.Message>
-                              )}
-                            </Field>
-                          </PlanField>
-
-                          <PlanField>
-                            <Field>
-                              <Field.Label>
-                                Impact of change
-                                <RequiredIndicator aria-hidden="true">
-                                  *
-                                </RequiredIndicator>
-                              </Field.Label>
-                              <Textarea
-                                value={changeImpact}
-                                rows={5}
-                                validation={
-                                  changeImpactError ? "error" : undefined
-                                }
-                                onChange={(e) =>
-                                  onChangeImpactChange(e.target.value)
-                                }
-                              />
-                              {changeImpactError && (
-                                <Field.Message validation="error">
-                                  Describe the impact of the change
-                                </Field.Message>
-                              )}
-                            </Field>
-                          </PlanField>
-                        </>
-                      ) : (
-                        <>
-                          <PlanReadItem>
-                            <PlanReadLabel>Change reason</PlanReadLabel>
-                            <PlanReadValue>{changeReason}</PlanReadValue>
-                          </PlanReadItem>
-                          <PlanReadItem>
-                            <PlanReadLabel>Impact of change</PlanReadLabel>
-                            <PlanReadValue>{changeImpact}</PlanReadValue>
-                          </PlanReadItem>
-                        </>
-                      )}
-                    </CardSection>
-
-                    {renderAttachmentsSection()}
-
-                    {/* Draft keeps its own planned work where it is, so a
-                    section pinned here goes to the foot of the tab. Draft has no
-                    divider of its own, so the pinned section brings one. */}
-                    {currentStage === "Draft" && hasAdHocPinnedSections && (
-                      <>
-                        <SectionDivider />
-                        {renderAdHocPinnedSections()}
-                      </>
-                    )}
-                  </TabsContainer>
-                </TabContent>
-              </Tabs.TabPanel>
-
-              <Tabs.TabPanel item="linked">
-                <TabContent>
-                  <TabsContainer>
-                    <LinkedResourcesPanel
-                      isPage
-                      isDraft={currentStage === "Draft"}
-                      readOnly={isCanceled}
-                      onCountChange={setLinkedResourceCount}
-                    />
-                  </TabsContainer>
-                </TabContent>
-              </Tabs.TabPanel>
-
-              <Tabs.TabPanel item="timeline">
-                <TabContent>
-                  <TabsContainer>
-                    <AuditLog showOnlyCreated={currentStage === "Draft"} />
-                  </TabsContainer>
-                </TabContent>
-              </Tabs.TabPanel>
-            </WorkspaceContainer>
-          </MainStack>
-
-          {isCommentsOpen && (
-            <CommentsColumn>
-              <CommentsDrawerHeader>
-                <MD style={{ margin: 0, fontWeight: 600, fontSize: "16px" }}>
-                  Comments
-                </MD>
-              </CommentsDrawerHeader>
+  // The conversation, shared by the comments drawer and the pinned card so
+  // both show the same thread rather than two copies drifting apart.
+  const commentsBody = (
               <TabContent
                 style={{
                   display: "flex",
@@ -2878,6 +2606,351 @@ export default function OrchestratedWorkspace({
                   </div>
                 </div>
               </TabContent>
+  );
+
+  return (
+    <FullHeightTabs>
+      <Tabs selectedItem={selectedTab} onChange={setSelectedTab}>
+        <WorkspaceBody>
+          <MainStack>
+            {headerContent}
+
+            {/* AI summary (shown on demand) — sits between the header and tabs */}
+            {showSummary && (
+              <SummarySection>
+                <AiSummary />
+              </SummarySection>
+            )}
+
+            <TabListContainer>
+              <Tabs.TabList>
+                <Tabs.Tab item="details">Details</Tabs.Tab>
+                <Tabs.Tab item="linked">
+                  <TabLabel>
+                    Linked resources
+                    {linkedResourceCount > 0 && (
+                      <TabCountTag
+                        size="small"
+                        hue="grey"
+                        isPill
+                        $active={selectedTab === "linked"}
+                      >
+                        <span>{linkedResourceCount}</span>
+                      </TabCountTag>
+                    )}
+                  </TabLabel>
+                </Tabs.Tab>
+                <Tabs.Tab item="timeline">Audit log</Tabs.Tab>
+              </Tabs.TabList>
+            </TabListContainer>
+
+            <WorkspaceContainer>
+              <Tabs.TabPanel item="details">
+                <TabContent>
+                  {/* STATUS HEADER — full-width status gradient + divider; the
+                    banner and stepper stay aligned to the column below. */}
+                  <StageHeader>
+                    <StageHeaderInner>
+                      {isCanceled && (
+                        <Alert type="error">
+                          <Alert.Title>Change request canceled</Alert.Title>
+                          <Alert.Paragraph>{cancelReason}</Alert.Paragraph>
+                        </Alert>
+                      )}
+
+                      {currentStage === "Closed" &&
+                        !isCanceled &&
+                        !isRolledBack && (
+                          <Alert type="success">
+                            <Alert.Title>Change closed</Alert.Title>
+                            <Alert.Paragraph>
+                              This change is implemented and closed. View the
+                              audit log for the full history.
+                            </Alert.Paragraph>
+                          </Alert>
+                        )}
+
+                      {/* Neutral grey "heads up" alert (Flora info), no dismiss X. */}
+                      {isClosedAfterRollback && (
+                        <Alert type="info">
+                          <Alert.Title>
+                            Change canceled after rollback
+                          </Alert.Title>
+                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
+                        </Alert>
+                      )}
+
+                      {isRolledBack && !isClosedAfterRollback && (
+                        <Alert type="warning">
+                          <Alert.Title>Rollback in progress</Alert.Title>
+                          <Alert.Paragraph>{rollbackReason}</Alert.Paragraph>
+                        </Alert>
+                      )}
+
+                      <Stepper isHorizontal activeIndex={stepperActiveIndex}>
+                        {stepperStages.map((stage) => (
+                          <Stepper.Step key={stage}>
+                            <Stepper.Label
+                              onClick={() => onStageSelect?.(stage)}
+                              style={{ cursor: "pointer" }}
+                            >
+                              {STAGE_LABELS[stage]}
+                            </Stepper.Label>
+                          </Stepper.Step>
+                        ))}
+                        {isCanceled && (
+                          <Stepper.Step key="canceled">
+                            <Stepper.Label>Canceled</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                        {isRolledBack && (
+                          <Stepper.Step key="rolled-back">
+                            <Stepper.Label>Rolled back</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                        {isRolledBack && (
+                          <Stepper.Step key="closed-after-rollback">
+                            <Stepper.Label>Canceled</Stepper.Label>
+                          </Stepper.Step>
+                        )}
+                      </Stepper>
+                    </StageHeaderInner>
+                  </StageHeader>
+
+                  <TabsContainer>
+                    {/* No "review before moving" prompt once the change is
+                    closed or canceled — there's no next stage to prep for. */}
+                    {currentStage !== "Closed" &&
+                      !isCanceled &&
+                      !isClosedAfterRollback && (
+                        <SectionHeader>
+                          <ReviewSectionTitle>
+                            Review before submitting to the next status
+                          </ReviewSectionTitle>
+                          <ReviewSectionSubtitle>
+                            Fill in any missing details, if needed.
+                          </ReviewSectionSubtitle>
+                        </SectionHeader>
+                      )}
+
+                    {/* APPROVAL REQUEST (Draft only, once the playbook preselected
+                    approvals) — sits above the description. Clickable to toggle
+                    the approvers between sequential steps and a single list. */}
+                    {isEditableDraft && approvalDraft && (
+                      <CardSection>
+                        <DraftOverviewStack>
+                          {isApprovalsPinned ? (
+                            renderDraftApprovalCard()
+                          ) : (
+                            onPinApprovals && (
+                              <PinPlaceholder
+                                type="button"
+                                onClick={onPinApprovals}
+                              >
+                                Pin approval requests
+                              </PinPlaceholder>
+                            )
+                          )}
+                          <DraftTaskPlanWidget />
+                        </DraftOverviewStack>
+                      </CardSection>
+                    )}
+
+                    {/* In Draft the description sits under the approval request. */}
+                    {currentStage === "Draft" && renderDescriptionSection()}
+
+                    {/* Once scheduled (and through implementation): tasks section.
+                    Also shown during a rollback so the team can work the
+                    rollback tasks. Hidden once canceled. */}
+                    {(currentStage === "Scheduled" ||
+                      currentStage === "Implementation" ||
+                      currentStage === "Review" ||
+                      isRolledBack) &&
+                      !isCanceled &&
+                      !isClosedAfterRollback &&
+                      (currentStage === "Scheduled" ? (
+                        // Scheduled: only the schedule timeline, full width — tasks
+                        // and linked resources come into play once implementing.
+                        renderScheduleSection()
+                      ) : (
+                        <>
+                          {renderTasksSection()}
+
+                          {currentStage !== "Implementation" &&
+                            currentStage !== "Review" && (
+                              <TaskScheduleRow>
+                                <TasksCol style={{ flex: "1 1 320px" }}>
+                                  {renderLinkedResourcesSection()}
+                                </TasksCol>
+                                <TasksCol style={{ flex: "1 1 320px" }}>
+                                  {renderScheduleSection()}
+                                </TasksCol>
+                              </TaskScheduleRow>
+                            )}
+                        </>
+                      ))}
+
+                    {/* APPROVAL REQUEST SUMMARY — parallel approvals overview,
+                    shown while the change is in approvals (not once canceled). */}
+                    {approvalsPinByDefault &&
+                      currentStage === "Approvals" &&
+                      (isApprovalsPinned
+                        ? renderApprovalsSection()
+                        : onPinApprovals && (
+                            <CardSection>
+                              <PinPlaceholder
+                                type="button"
+                                onClick={onPinApprovals}
+                              >
+                                Pin approval requests
+                              </PinPlaceholder>
+                            </CardSection>
+                          ))}
+
+                    {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
+                    request box. Terminal states don't show a divider. */}
+                    {currentStage !== "Draft" && (
+                      <>
+                        {currentStage !== "Closed" && !stepperTruncated && (
+                          <SectionDivider />
+                        )}
+                        {renderAdHocPinnedSections()}
+                        {renderDescriptionSection()}
+                      </>
+                    )}
+
+                    {/* Playbook-defined change fields */}
+                    <CardSection
+                      style={{
+                        padding: isEditableDraft ? "0" : "0 20px",
+                        maxWidth: 600,
+                      }}
+                    >
+                      {isEditableDraft ? (
+                        <>
+                          <PlanField>
+                            <Field>
+                              <Field.Label>
+                                Change reason
+                                <RequiredIndicator aria-hidden="true">
+                                  *
+                                </RequiredIndicator>
+                              </Field.Label>
+                              <Textarea
+                                value={changeReason}
+                                rows={5}
+                                validation={
+                                  changeReasonError ? "error" : undefined
+                                }
+                                onChange={(e) =>
+                                  onChangeReasonChange(e.target.value)
+                                }
+                              />
+                              {changeReasonError && (
+                                <Field.Message validation="error">
+                                  Enter a change reason
+                                </Field.Message>
+                              )}
+                            </Field>
+                          </PlanField>
+
+                          <PlanField>
+                            <Field>
+                              <Field.Label>
+                                Impact of change
+                                <RequiredIndicator aria-hidden="true">
+                                  *
+                                </RequiredIndicator>
+                              </Field.Label>
+                              <Textarea
+                                value={changeImpact}
+                                rows={5}
+                                validation={
+                                  changeImpactError ? "error" : undefined
+                                }
+                                onChange={(e) =>
+                                  onChangeImpactChange(e.target.value)
+                                }
+                              />
+                              {changeImpactError && (
+                                <Field.Message validation="error">
+                                  Describe the impact of the change
+                                </Field.Message>
+                              )}
+                            </Field>
+                          </PlanField>
+                        </>
+                      ) : (
+                        <>
+                          <PlanReadItem>
+                            <PlanReadLabel>Change reason</PlanReadLabel>
+                            <PlanReadValue>{changeReason}</PlanReadValue>
+                          </PlanReadItem>
+                          <PlanReadItem>
+                            <PlanReadLabel>Impact of change</PlanReadLabel>
+                            <PlanReadValue>{changeImpact}</PlanReadValue>
+                          </PlanReadItem>
+                        </>
+                      )}
+                    </CardSection>
+
+                    {renderAttachmentsSection()}
+
+                    {/* Draft keeps its own planned work where it is, so a
+                    section pinned here goes to the foot of the tab. Draft has no
+                    divider of its own, so the pinned section brings one. */}
+                    {currentStage === "Draft" && hasAdHocPinnedSections && (
+                      <>
+                        <SectionDivider />
+                        {renderAdHocPinnedSections()}
+                      </>
+                    )}
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+
+              <Tabs.TabPanel item="linked">
+                <TabContent>
+                  <TabsContainer>
+                    <LinkedResourcesPanel
+                      isPage
+                      isDraft={currentStage === "Draft"}
+                      readOnly={isCanceled}
+                      onCountChange={setLinkedResourceCount}
+                    />
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+
+              <Tabs.TabPanel item="timeline">
+                <TabContent>
+                  <TabsContainer>
+                    <AuditLog showOnlyCreated={currentStage === "Draft"} />
+                  </TabsContainer>
+                </TabContent>
+              </Tabs.TabPanel>
+            </WorkspaceContainer>
+          </MainStack>
+
+          {isCommentsOpen && !isCommentsPinned && (
+            <CommentsColumn>
+              <CommentsDrawerHeader>
+                <MD style={{ margin: 0, fontWeight: 600, fontSize: "16px" }}>
+                  Comments
+                </MD>
+                {onPinComments && (
+                  <IconButton
+                    isBasic
+                    isPill={false}
+                    size="small"
+                    aria-label="Pin comments to the change"
+                    onClick={onPinComments}
+                  >
+                    <PinIcon />
+                  </IconButton>
+                )}
+              </CommentsDrawerHeader>
+              {commentsBody}
             </CommentsColumn>
           )}
         </WorkspaceBody>
