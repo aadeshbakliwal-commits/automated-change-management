@@ -78,6 +78,8 @@ import {
   StaticWidget,
 } from "./WorkflowWidgets";
 import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
+import ScheduleEditor from "../ScheduleEditor";
+import WidgetTitle from "./WidgetTitle";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
@@ -627,62 +629,6 @@ const HighlightFrame = styled.div`
   }
 `;
 
-// The one shade the drop area darkens to on hover.
-const pinPlaceholderHoverColor = (theme: DefaultTheme) =>
-  getColor({
-    theme,
-    variable: "border.primaryEmphasis",
-    light: { offset: 100 },
-    dark: { offset: -100 },
-  });
-
-// Holds the place of a section that's pinned by default while it's unpinned, so
-// the Details tab doesn't silently lose a card. Mirrors the file upload drop
-// area down to its tokens, but as a real button so it takes keyboard focus.
-const PinPlaceholder = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  padding: calc(${(p) => p.theme.space.base * 5}px - ${(p) => p.theme.borderWidths.sm})
-    ${(p) => p.theme.space.base * 14}px;
-  border: ${(p) => p.theme.borderWidths.sm} dashed
-    ${(p) => getColor({ theme: p.theme, variable: "border.emphasis" })};
-  border-radius: ${(p) => p.theme.borderRadii.md};
-  background-color: transparent;
-  color: ${(p) =>
-    getColor({ theme: p.theme, variable: "foreground.primary" })};
-  font-family: inherit;
-  font-size: ${(p) => p.theme.fontSizes.md};
-  line-height: ${(p) => p.theme.lineHeights.md};
-  text-align: center;
-  user-select: none;
-  cursor: pointer;
-  transition:
-    border-color 0.25s ease-in-out,
-    box-shadow 0.1s ease-in-out,
-    background-color 0.25s ease-in-out,
-    color 0.25s ease-in-out;
-
-  &:hover {
-    border-color: ${(p) => pinPlaceholderHoverColor(p.theme)};
-    background-color: ${(p) =>
-      getColor({
-        theme: p.theme,
-        variable: "background.primaryEmphasis",
-        transparency: p.theme.opacity[100],
-      })};
-    color: ${(p) => pinPlaceholderHoverColor(p.theme)};
-  }
-
-  &:focus-visible {
-    outline: none;
-    border-color: ${(p) => pinPlaceholderHoverColor(p.theme)};
-    box-shadow: 0 0 0 3px ${PALETTE.blue[400]};
-  }
-`;
-
 // Garden's Combobox scrolls its input into view whenever the selection changes,
 // mount included. In the side panel that's a no-op, but in the Details tab it
 // drags the whole tab down to the approver field — on open, and again on every
@@ -1163,7 +1109,7 @@ const SummaryHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: ${(p) => p.theme.space.md};
 `;
 
 // Approval roles required before this change can move forward — shown as tags in
@@ -1192,13 +1138,24 @@ interface OrchestratedWorkspaceProps {
   onSelectApproval: (approvalId: string) => void;
   onViewApprovalFromComment?: (approvalId: string) => void;
   // Approvals and tasks are pinned into the Details tab, or live in their side
-  // panel — never both. The pinned widget owns the unpin control.
+  // panel — never both. The pinned widget owns the unpin control, and the side
+  // panel owns the pin that brings it back.
   isApprovalsPinned?: boolean;
   onUnpinApprovals?: () => void;
-  // Re-pins from the placeholder the unpinned section leaves behind.
-  onPinApprovals?: () => void;
+  // The schedule pins into Details too, but its home when unpinned is the
+  // Scheduled dates accordion in the context column rather than a side panel.
+  isSchedulePinned?: boolean;
+  // True at the stages that give the schedule a slot of their own; elsewhere a
+  // pinned schedule joins the stack with the other ad-hoc pins.
+  schedulePinByDefault?: boolean;
+  onUnpinSchedule?: () => void;
+  scheduleHighlightAt?: number;
+  // A draft is still choosing its window, so the card edits it in place.
+  onScheduleChange?: (next: {
+    plannedStart: string;
+    plannedEnd: string;
+  }) => void;
   isTasksPinned?: boolean;
-  onPinTasks?: () => void;
   // Comments are never part of the review before submitting, so they're only
   // ever pinned on request and always land in the ad-hoc slot.
   isCommentsPinned?: boolean;
@@ -1272,9 +1229,12 @@ export default function OrchestratedWorkspace({
   onViewApprovalFromComment,
   isApprovalsPinned = false,
   onUnpinApprovals,
-  onPinApprovals,
+  isSchedulePinned = true,
+  schedulePinByDefault = true,
+  onUnpinSchedule,
+  scheduleHighlightAt = 0,
+  onScheduleChange,
   isTasksPinned = false,
-  onPinTasks,
   isCommentsPinned = false,
   onPinComments,
   onUnpinComments,
@@ -1802,24 +1762,69 @@ export default function OrchestratedWorkspace({
         ? { headline: "Ends in", value: "1 hour", now: 0.74 }
         : { headline: "Starts in", value: "2 days", now: 0.1 };
 
+    if (!isSchedulePinned) return null;
+
+    // A draft hasn't committed to a window yet, so the card is the picker the
+    // creation wizard uses rather than a read-only timeline.
+    if (isEditableDraft && onScheduleChange) {
+      return (
+        <CardSection>
+          <PinnedSection requestedAt={scheduleHighlightAt}>
+            <StaticWidget>
+              <SummaryHeader>
+                <WidgetTitle section="schedule">Schedule</WidgetTitle>
+                {onUnpinSchedule && (
+                  <Tooltip content="Unpin">
+                    <IconButton
+                      isBasic
+                      isPill={false}
+                      size="small"
+                      aria-label="Unpin schedule"
+                      onClick={onUnpinSchedule}
+                    >
+                      <UnpinIcon />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </SummaryHeader>
+              <StillOnSelect>
+                <ScheduleEditor
+                  plannedStart={plannedStart ?? ""}
+                  plannedEnd={plannedEnd ?? ""}
+                  onChange={onScheduleChange}
+                  // Suggested windows belong to picking a slot from scratch in
+                  // the wizard; by the draft the window is already chosen.
+                  showRecommended={false}
+                  compact
+                />
+              </StillOnSelect>
+            </StaticWidget>
+          </PinnedSection>
+        </CardSection>
+      );
+    }
+
     return (
       <CardSection>
-        <ScheduleWidget
-          variant={variantByPreview[schedulePreview]}
-          headline={readout.headline}
-          headlineValue={readout.value}
-          now={readout.now}
-          onVariantChange={(variant) =>
-            setScheduleOverride(previewByVariant[variant])
-          }
-          onOpenCalendar={() =>
-            window.open(
-              `${window.location.pathname}?view=calendar`,
-              "_blank",
-              "noopener,noreferrer",
-            )
-          }
-        />
+        <PinnedSection requestedAt={scheduleHighlightAt}>
+          <ScheduleWidget
+            variant={variantByPreview[schedulePreview]}
+            headline={readout.headline}
+            headlineValue={readout.value}
+            now={readout.now}
+            onVariantChange={(variant) =>
+              setScheduleOverride(previewByVariant[variant])
+            }
+            onOpenCalendar={() =>
+              window.open(
+                `${window.location.pathname}?view=calendar`,
+                "_blank",
+                "noopener,noreferrer",
+              )
+            }
+            onUnpin={onUnpinSchedule}
+          />
+        </PinnedSection>
       </CardSection>
     );
   };
@@ -1869,20 +1874,8 @@ export default function OrchestratedWorkspace({
 
   // The tasks slot in the stages that own it: the card when pinned, and the
   // place it left behind when the user unpins it.
-  const renderTasksSection = () => {
-    if (isTasksPinned) {
-      return renderTasksCard();
-    }
-    return (
-      onPinTasks && (
-        <CardSection>
-          <PinPlaceholder type="button" onClick={onPinTasks}>
-            Pin tasks
-          </PinPlaceholder>
-        </CardSection>
-      )
-    );
-  };
+  const renderTasksSection = () =>
+    isTasksPinned ? renderTasksCard() : null;
 
   const renderApprovalsSection = () => renderApprovalsCard(true);
 
@@ -1893,7 +1886,7 @@ export default function OrchestratedWorkspace({
       <PinnedSection requestedAt={commentsHighlightAt}>
         <StaticWidget>
           <SummaryHeader>
-            <LG style={{ margin: 0 }}>Comments</LG>
+            <WidgetTitle section="comments">Comments</WidgetTitle>
             {onUnpinComments && (
               <Tooltip content="Unpin">
                 <IconButton
@@ -1920,14 +1913,14 @@ export default function OrchestratedWorkspace({
     <PinnedSection requestedAt={approvalsHighlightAt}>
       <StaticWidget>
         <SummaryHeader>
-          <LG style={{ margin: 0 }}>Approval request</LG>
+          <WidgetTitle section="approvals">Approval requests</WidgetTitle>
           {onUnpinApprovals && (
             <Tooltip content="Unpin">
               <IconButton
                 isBasic
                 isPill={false}
                 size="small"
-                aria-label="Unpin approval request"
+                aria-label="Unpin approval requests"
                 onClick={onUnpinApprovals}
               >
                 <UnpinIcon />
@@ -1945,19 +1938,14 @@ export default function OrchestratedWorkspace({
     </PinnedSection>
   );
 
-  // A section pinned at a stage that doesn't own it is an addition rather than
-  // part of the flow, so it sits under the divider instead of in the slot the
-  // owning stage designed for it. No placeholder here — there's nothing to hold
-  // a place for.
-  const hasAdHocPinnedSections =
-    (isApprovalsPinned && !approvalsPinByDefault) ||
-    (isTasksPinned && !tasksPinByDefault) ||
-    isCommentsPinned;
-
+  // A section pinned at a stage that doesn't own it joins the foot of the
+  // pinned stack, under the cards the stage put there itself, so newly pinned
+  // work always lands with the rest rather than at the bottom of the tab.
   const renderAdHocPinnedSections = () => (
     <>
       {isApprovalsPinned && !approvalsPinByDefault && renderApprovalsCard(false)}
       {isTasksPinned && !tasksPinByDefault && renderTasksCard()}
+      {isSchedulePinned && !schedulePinByDefault && renderScheduleSection()}
       {isCommentsPinned && renderCommentsCard()}
     </>
   );
@@ -1986,8 +1974,7 @@ export default function OrchestratedWorkspace({
                       </CommentsEmptyIcon>
                       <CommentsEmptyTitle>No comments yet</CommentsEmptyTitle>
                       <CommentsEmptyText>
-                        Start the conversation — leave a comment to add context,
-                        ask a question, or @mention a teammate.
+                        Add context, ask a question, or @mention a teammate.
                       </CommentsEmptyText>
                     </CommentsEmpty>
                   ) : (
@@ -2776,18 +2763,7 @@ export default function OrchestratedWorkspace({
                     {isEditableDraft && approvalDraft && (
                       <CardSection>
                         <DraftOverviewStack>
-                          {isApprovalsPinned ? (
-                            renderDraftApprovalCard()
-                          ) : (
-                            onPinApprovals && (
-                              <PinPlaceholder
-                                type="button"
-                                onClick={onPinApprovals}
-                              >
-                                Pin approval requests
-                              </PinPlaceholder>
-                            )
-                          )}
+                          {isApprovalsPinned && renderDraftApprovalCard()}
                           {/* Vision folds the plan into the tasks widget
                           itself, so Draft has one tasks card rather than a
                           preview and a list side by side. */}
@@ -2799,6 +2775,10 @@ export default function OrchestratedWorkspace({
                         </DraftOverviewStack>
                       </CardSection>
                     )}
+
+                    {/* A section pinned here joins the foot of the pinned
+                    stack rather than the foot of the tab. */}
+                    {currentStage === "Draft" && renderAdHocPinnedSections()}
 
                     {/* In Draft the description sits under the approval request. */}
                     {currentStage === "Draft" && renderDescriptionSection()}
@@ -2838,27 +2818,19 @@ export default function OrchestratedWorkspace({
                     shown while the change is in approvals (not once canceled). */}
                     {approvalsPinByDefault &&
                       currentStage === "Approvals" &&
-                      (isApprovalsPinned
-                        ? renderApprovalsSection()
-                        : onPinApprovals && (
-                            <CardSection>
-                              <PinPlaceholder
-                                type="button"
-                                onClick={onPinApprovals}
-                              >
-                                Pin approval requests
-                              </PinPlaceholder>
-                            </CardSection>
-                          ))}
+                      isApprovalsPinned &&
+                      renderApprovalsSection()}
 
                     {/* DESCRIPTION + ATTACHMENTS (post-Draft) — below the approval
-                    request box. Terminal states don't show a divider. */}
+                    request box. Pinned sections stay above the divider so every
+                    pinned widget reads as one stack. Terminal states show no
+                    divider. */}
                     {currentStage !== "Draft" && (
                       <>
+                        {renderAdHocPinnedSections()}
                         {currentStage !== "Closed" && !stepperTruncated && (
                           <SectionDivider />
                         )}
-                        {renderAdHocPinnedSections()}
                         {renderDescriptionSection()}
                       </>
                     )}
@@ -2939,16 +2911,6 @@ export default function OrchestratedWorkspace({
                     </CardSection>
 
                     {renderAttachmentsSection()}
-
-                    {/* Draft keeps its own planned work where it is, so a
-                    section pinned here goes to the foot of the tab. Draft has no
-                    divider of its own, so the pinned section brings one. */}
-                    {currentStage === "Draft" && hasAdHocPinnedSections && (
-                      <>
-                        <SectionDivider />
-                        {renderAdHocPinnedSections()}
-                      </>
-                    )}
                   </TabsContainer>
                 </TabContent>
               </Tabs.TabPanel>

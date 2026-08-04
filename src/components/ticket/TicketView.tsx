@@ -445,12 +445,18 @@ function TicketViewBody({
   const [commentsPinByStage, setCommentsPinByStage] = useState<
     Record<string, boolean>
   >({});
+  // The schedule has no side panel of its own — unpinned, it lives on as the
+  // Scheduled dates accordion in the context column, which offers it back.
+  const [schedulePinByStage, setSchedulePinByStage] = useState<
+    Record<string, boolean>
+  >({});
   // When a pinned widget was last asked to announce itself. The widget only
   // reacts to a request that just came in, so remounting it later — moving
   // between stages, say — doesn't replay the flash.
   const [approvalsHighlightAt, setApprovalsHighlightAt] = useState(0);
   const [tasksHighlightAt, setTasksHighlightAt] = useState(0);
   const [commentsHighlightAt, setCommentsHighlightAt] = useState(0);
+  const [scheduleHighlightAt, setScheduleHighlightAt] = useState(0);
   // True when an approval was opened by drilling in from a comment — keeps the
   // Comments dock active and makes the approval panel's back return to comments.
   const [approvalFromComments, setApprovalFromComments] = useState(false);
@@ -716,6 +722,21 @@ function TicketViewBody({
     canPinSections && (tasksPinByStage[currentStatus] ?? tasksPinByDefault);
   const commentsArePinned =
     canPinSections && (commentsPinByStage[currentStatus] ?? false);
+  // The stages that give the schedule a slot of their own: Scheduled shows the
+  // timeline full width, and a rollback pairs it with linked resources. It
+  // stays pinned there until the requester says otherwise; anywhere else it
+  // starts unpinned and the Scheduled dates accordion offers it.
+  const scheduleHasStageSlot =
+    (currentStatus === "Scheduled" ||
+      currentStatus === "Implementation" ||
+      currentStatus === "Review" ||
+      isRolledBack) &&
+    (currentStatus === "Scheduled" ||
+      (currentStatus !== "Implementation" && currentStatus !== "Review"));
+  const schedulePinByDefault = canPinSections && scheduleHasStageSlot;
+  const scheduleIsPinned =
+    canPinSections &&
+    (schedulePinByStage[currentStatus] ?? schedulePinByDefault);
   // Draft and Pending approval work from the requester's own task list; later
   // stages work the playbook's tasks for the current phase.
   const usesDraftTasks =
@@ -1014,6 +1035,21 @@ function TicketViewBody({
     setTasksHighlightAt(Date.now());
   };
 
+  // The schedule has no panel to open in its place — the Scheduled dates
+  // accordion is always in the context column, so unpinning just lets it go.
+  const setSchedulePin = (pinned: boolean) =>
+    setSchedulePinByStage((byStage) => ({
+      ...byStage,
+      [currentStatus]: pinned,
+    }));
+
+  const handleUnpinSchedule = () => setSchedulePin(false);
+
+  const handlePinSchedule = () => {
+    setSchedulePin(true);
+    setScheduleHighlightAt(Date.now());
+  };
+
   const handleUnpinApprovals = () => {
     setApprovalsPin(false);
     handleOpenApprovalsPanel();
@@ -1165,8 +1201,11 @@ function TicketViewBody({
                 }}
                 isApprovalsPinned={approvalsArePinned}
                 onUnpinApprovals={handleUnpinApprovals}
-                onPinApprovals={handlePinApprovals}
-                onPinTasks={handlePinTasks}
+                isSchedulePinned={scheduleIsPinned}
+                schedulePinByDefault={schedulePinByDefault}
+                onUnpinSchedule={handleUnpinSchedule}
+                scheduleHighlightAt={scheduleHighlightAt}
+                onScheduleChange={setScheduleData}
                 isCommentsPinned={commentsArePinned}
                 onPinComments={handlePinComments}
                 onUnpinComments={handleUnpinComments}
@@ -1306,6 +1345,10 @@ function TicketViewBody({
                 startEditing={startScheduleEdit}
                 onEditStarted={() => setStartScheduleEdit(false)}
                 readOnly={currentStatus !== "Draft" || isCanceled}
+                canPin={canPinSections && !scheduleIsPinned}
+                onPin={handlePinSchedule}
+                isPinned={scheduleIsPinned}
+                onHighlightPinned={() => setScheduleHighlightAt(Date.now())}
               />
             </Section>
           </IntelligenceColumn>

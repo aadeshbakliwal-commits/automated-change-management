@@ -54,6 +54,7 @@ import TaskAiAgentBadge from "./TaskAiAgentBadge";
 import AutomatedTaskCompletionControl from "./AutomatedTaskCompletionControl";
 import { isAutomatedTask } from "./taskAutomation";
 import { useVisionMode } from "../VisionModeContext";
+import WidgetTitle from "./WidgetTitle";
 
 const TicketLinkIcon = () => (
   <svg
@@ -120,7 +121,8 @@ const HeaderContent = styled.div<{ $inline?: boolean }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: ${(props) => (props.$inline ? "0 0 16px 0" : "0 0 20px 0")};
+  /* One header-to-body gap, whether the list is a card or the side panel. */
+  padding: 0 0 ${(p) => p.theme.space.md} 0;
 `;
 
 const HeaderTitle = styled(MD).attrs({ tag: "h1" })`
@@ -263,12 +265,17 @@ const TaskListItem = styled.li<{ $showConnector?: boolean }>`
   `}
 `;
 
-const TasksEmpty = styled.div`
+// The tall centred empty state is written for the 360px panel, where it fills
+// the column. Pinned into a wide card it only needs to clear the heading, so
+// the inline variant sheds the extra height.
+const TasksEmpty = styled.div<{ $inline?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 56px 24px;
+  padding: ${(p) => (p.$inline ? p.theme.space.lg : p.theme.space.xxl)}
+    ${(p) => p.theme.space.md};
+  padding-bottom: ${(p) => (p.$inline ? 0 : p.theme.space.xxl)};
 `;
 
 const TasksEmptyIcon = styled.div`
@@ -1056,7 +1063,7 @@ export default function CustomTasksPanel({
         <HeaderContent $inline={inline}>
           {inline ? (
             <HeaderTitleRow>
-              <LG style={{ margin: 0 }}>Tasks</LG>
+              <WidgetTitle section="tasks">Tasks</WidgetTitle>
               {/* Progress belongs to the current step, so it steps aside while
               a later one is being previewed. */}
               {totalCount > 0 && !isPreviewing && (
@@ -1142,7 +1149,7 @@ export default function CustomTasksPanel({
             return (
               <ToggleButton
                 key={phase}
-                size="medium"
+                size="small"
                 isPressed={selectedPhase === phase}
                 aria-label={
                   isCurrent
@@ -1220,7 +1227,7 @@ export default function CustomTasksPanel({
         )}
 
       {readOnly ? (
-        <TasksEmpty>
+        <TasksEmpty $inline={inline}>
           <TasksEmptyIcon>
             <ClipboardListIcon />
           </TasksEmptyIcon>
@@ -1277,7 +1284,7 @@ export default function CustomTasksPanel({
           </div>
         </>
       ) : visibleTasks.length === 0 && !isAddingTask ? (
-        <TasksEmpty>
+        <TasksEmpty $inline={inline}>
           <TasksEmptyIcon>
             <ClipboardListIcon />
           </TasksEmptyIcon>

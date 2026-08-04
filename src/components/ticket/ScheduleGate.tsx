@@ -7,9 +7,13 @@ import {
   DEFAULT_THEME,
   Field,
   IconButton,
+  Tooltip,
+  getColor,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
 import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
+import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
+import PinFillIcon from "../../icons/central-icon-system/pin-fill.svg?react";
 import DateTimeField, {
   formatDuration,
   getDurationMinutes,
@@ -57,7 +61,42 @@ interface ScheduleGateProps {
   startEditing?: boolean;
   onEditStarted?: () => void;
   readOnly?: boolean;
+  // The schedule card is unpinned from Details, so offer to bring it back.
+  canPin?: boolean;
+  onPin?: () => void;
+  isPinned?: boolean;
+  // While the card is pinned it owns the editing, so Edit points at it rather
+  // than opening a second set of fields here.
+  onHighlightPinned?: () => void;
 }
+
+const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+// Marks the schedule as living in the Details tab, the way the apps dock marks
+// the sections pinned out of it. It sits inside the label, after the text, so
+// the heading keeps the left edge it lines up on with the accordions above.
+const LabelRow = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: ${(p) => p.theme.space.xxs};
+`;
+
+const PinnedMark = styled.span`
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: ${(p) =>
+    getColor({ theme: p.theme, variable: "foreground.primary" })};
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
 
 export default function ScheduleGate({
   plannedStart,
@@ -67,6 +106,10 @@ export default function ScheduleGate({
   startEditing,
   onEditStarted,
   readOnly = false,
+  canPin = false,
+  onPin,
+  isPinned = false,
+  onHighlightPinned,
 }: ScheduleGateProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({ plannedStart, plannedEnd });
@@ -101,19 +144,55 @@ export default function ScheduleGate({
     <Accordion level={4} isExpandable={!isEditing}>
       <Accordion.Section>
         <Accordion.Header>
-          <Accordion.Label>Scheduled dates</Accordion.Label>
-          {!isEditing && !readOnly && (
-            <IconButton
-              aria-label="Edit schedule date"
-              size="small"
-              isBasic
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsEditing(true);
-              }}
-            >
-              <EditIcon />
-            </IconButton>
+          <Accordion.Label>
+            <LabelRow>
+              Scheduled dates
+              {isPinned && (
+                <PinnedMark role="img" aria-label="Pinned to details">
+                  <PinFillIcon />
+                </PinnedMark>
+              )}
+            </LabelRow>
+          </Accordion.Label>
+          {!isEditing && (
+            <HeaderActions>
+              {canPin && onPin && (
+                <Tooltip content="Pin to details">
+                  <IconButton
+                    aria-label="Pin schedule to details"
+                    size="small"
+                    isBasic
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPin();
+                    }}
+                  >
+                    <PinIcon />
+                  </IconButton>
+                </Tooltip>
+              )}
+              {!readOnly && (
+                <IconButton
+                  aria-label={
+                    isPinned && onHighlightPinned
+                      ? "Show the schedule pinned to details"
+                      : "Edit schedule date"
+                  }
+                  size="small"
+                  isBasic
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isPinned && onHighlightPinned) {
+                      onHighlightPinned();
+                      return;
+                    }
+                    setIsEditing(true);
+                  }}
+                >
+                  <EditIcon />
+                </IconButton>
+              )}
+            </HeaderActions>
           )}
         </Accordion.Header>
         <Accordion.Panel>
@@ -148,24 +227,14 @@ export default function ScheduleGate({
                 </div>
 
                 <ActionButtons>
-                  <Button onClick={handleCancel}>Cancel</Button>
-                  <Button isPrimary onClick={handleSave}>
-                    Save
+                  <Button isBasic onClick={handleCancel}>
+                    Cancel
                   </Button>
+                  <Button onClick={handleSave}>Save</Button>
                 </ActionButtons>
               </>
             ) : (
               <>
-                <InfoRow>
-                  <Label>Start</Label>
-                  <Value>{formatPlanned(plannedStart)}</Value>
-                </InfoRow>
-
-                <InfoRow>
-                  <Label>End</Label>
-                  <Value>{formatPlanned(plannedEnd)}</Value>
-                </InfoRow>
-
                 <InfoRow>
                   <Label>Lead time</Label>
                   <Value>
@@ -174,6 +243,16 @@ export default function ScheduleGate({
                       return minutes != null ? formatDuration(minutes) : "Not set";
                     })()}
                   </Value>
+                </InfoRow>
+
+                <InfoRow>
+                  <Label>Start</Label>
+                  <Value>{formatPlanned(plannedStart)}</Value>
+                </InfoRow>
+
+                <InfoRow>
+                  <Label>End</Label>
+                  <Value>{formatPlanned(plannedEnd)}</Value>
                 </InfoRow>
 
                 {hasConflict && (

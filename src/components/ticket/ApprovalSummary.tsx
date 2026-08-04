@@ -18,6 +18,7 @@ import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg
 import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react";
 import CommentIcon from "../../icons/bubbles-stroke.svg?react";
 import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
+import WidgetTitle from "./WidgetTitle";
 
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
@@ -25,7 +26,8 @@ const Header = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  /* Matches the header-to-body gap the other Details cards use. */
+  margin-bottom: ${(p) => p.theme.space.md};
 `;
 
 // Title + inline progress bar (same treatment as the Tasks card header).
@@ -584,7 +586,7 @@ export default function ApprovalSummary({
       {!hideHeader && (
         <Header>
           <HeaderTitleRow>
-            <LG style={{ margin: 0 }}>Approval requests</LG>
+            <WidgetTitle section="approvals">Approval requests</WidgetTitle>
             <HeaderProgress>
               <div style={{ width: "40px" }}>
                 <Progress

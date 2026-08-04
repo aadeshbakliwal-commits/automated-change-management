@@ -33,6 +33,7 @@ import ScheduleWindowTimeline, {
 import ApproverTag from "../ApproverTag";
 import ApprovalSummary from "./ApprovalSummary";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
+import WidgetTitle from "./WidgetTitle";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
@@ -73,15 +74,24 @@ const WidgetHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: ${(p) => p.theme.space.xs};
+  /* Same header-to-body gap as SummaryHeader, so every card in the Details
+     tab breaks between its heading and its content at the same distance. */
+  margin-bottom: ${(p) => p.theme.space.md};
+`;
+
+// Keeps a widget's own action and its unpin control together on the right.
+const WidgetHeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${(p) => p.theme.space.xxs};
 `;
 
 const SummaryHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: ${(p) => p.theme.space.md};
 `;
 
 const InfoRow = styled.div`
@@ -659,6 +669,7 @@ export function ScheduleWidget({
   now,
   onVariantChange,
   onOpenCalendar,
+  onUnpin,
 }: {
   variant: ScheduleTimelineVariant;
   headline?: string;
@@ -666,6 +677,8 @@ export function ScheduleWidget({
   now?: number;
   onVariantChange?: (variant: ScheduleTimelineVariant) => void;
   onOpenCalendar?: () => void;
+  // Releases the section from the Details tab back to the schedule accordion.
+  onUnpin?: () => void;
 }) {
   const nextVariant =
     SCHEDULE_VARIANTS[
@@ -682,21 +695,42 @@ export function ScheduleWidget({
       onClick={() => onVariantChange?.(nextVariant)}
     >
       <WidgetHeader>
-        <LG style={{ margin: 0 }}>Schedule</LG>
-        {onOpenCalendar && (
-          <Button
-            isBasic
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenCalendar();
-            }}
-          >
-            Calendar
-            <Button.EndIcon>
-              <NewWindowIcon />
-            </Button.EndIcon>
-          </Button>
-        )}
+        <WidgetTitle section="schedule">Schedule</WidgetTitle>
+        <WidgetHeaderActions>
+          {onOpenCalendar && (
+            <Button
+              isBasic
+              // Small keeps the header the same 32px tall as the icon-only
+              // headers on the other cards, so every title sits at one height.
+              size="small"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenCalendar();
+              }}
+            >
+              Calendar
+              <Button.EndIcon>
+                <NewWindowIcon />
+              </Button.EndIcon>
+            </Button>
+          )}
+          {onUnpin && (
+            <Tooltip content="Unpin">
+              <IconButton
+                isBasic
+                isPill={false}
+                size="small"
+                aria-label="Unpin schedule"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onUnpin();
+                }}
+              >
+                <UnpinIcon />
+              </IconButton>
+            </Tooltip>
+          )}
+        </WidgetHeaderActions>
       </WidgetHeader>
       <ScheduleWindowTimeline
         variant={variant}
