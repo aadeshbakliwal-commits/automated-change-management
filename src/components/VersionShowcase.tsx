@@ -44,9 +44,12 @@ const VersionInfo = styled.div`
   flex: 1;
 `;
 
+// The latest release's channels read as one set of choices, so they sit on a
+// row rather than stacking down the corner of the card.
 const VersionActions = styled.div`
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 `;
 

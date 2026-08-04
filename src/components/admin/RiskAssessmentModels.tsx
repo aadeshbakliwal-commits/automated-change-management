@@ -5,11 +5,10 @@ import {
   Button,
   DEFAULT_THEME,
   Field,
-  Fieldset,
-  Input,
   PALETTE,
   SM,
   Table,
+  Textarea,
   ToggleButton,
 } from "@zendesk-ui/react-components";
 import { AFFECTED_SYSTEMS } from "../affectedSystems";
@@ -160,38 +159,22 @@ const RuleGroups = styled.div`
   padding: ${DEFAULT_THEME.space.xs} 0;
 `;
 
-// A rule reads as one statement per row, so the legend names what the rows are
-// and each row carries the whole condition or action.
-const RuleGroup = styled(Fieldset)`
-  display: grid;
-  gap: ${DEFAULT_THEME.space.xs};
-`;
-
-const RuleGroupTitle = styled(Fieldset.Legend)`
-  margin: 0;
-  color: ${PALETTE.grey[900]};
-`;
-
-// No gap of its own: a fieldset already spaces the fields inside it, so adding
-// one on top is what made the rows drift apart.
-const RuleRows = styled.div`
-  display: grid;
+// The whole rule reads as one thing, so it sits in one field: the conditions
+// that match a change, then what the rule does about it.
+const RuleField = styled(Field)`
   width: 100%;
   max-width: 800px;
 `;
 
-const RuleField = styled(Field)`
-  min-width: 0;
-`;
-
-function ReadOnlyRuleField({ label, value }: { label: string; value: string }) {
-  return (
-      <RuleField>
-        <Field.Label hidden>{label}</Field.Label>
-        <Input readOnly value={value} />
-      </RuleField>
-  );
-}
+const RULE_TEXT = [
+  "Meet any of the following conditions:",
+  ...RISK_CONDITIONS.map(
+    ({ category, operator, value }) =>
+      `${category} ${operator.toLowerCase()} ${value}`,
+  ),
+  "",
+  "Set risk level to High",
+].join("\n");
 
 function RiskModelControls({
   model,
@@ -225,25 +208,14 @@ function RiskModelContent({ model }: { model: RiskModelId }) {
   if (model === "rules") {
     return (
       <RuleGroups>
-        <RuleGroup>
-          <RuleGroupTitle>Meet any of the following conditions</RuleGroupTitle>
-          <RuleRows>
-            {RISK_CONDITIONS.map(({ category, operator, value }, index) => (
-              <ReadOnlyRuleField
-                key={category}
-                label={`Condition ${index + 1}`}
-                value={`${category} ${operator.toLowerCase()} ${value}`}
-              />
-            ))}
-          </RuleRows>
-        </RuleGroup>
-
-        <RuleGroup>
-          <RuleGroupTitle>Actions</RuleGroupTitle>
-          <RuleRows>
-            <ReadOnlyRuleField label="Action" value="Set risk level to High" />
-          </RuleRows>
-        </RuleGroup>
+        <RuleField>
+          <Field.Label>Risk rule</Field.Label>
+          <Textarea
+            readOnly
+            minRows={RULE_TEXT.split("\n").length}
+            value={RULE_TEXT}
+          />
+        </RuleField>
       </RuleGroups>
     );
   }

@@ -30,7 +30,7 @@ export const versions: Version[] = [
       "Folded the Draft task plan into the tasks card outside EAP, which previews each step ahead as a count",
       "Named the release channel in the version modal and on the showcase, with one button per channel",
       "Settled the Details cards on one grid: medium header actions, and rows on the same columns as the card heading",
-      "Simplified the rule-based risk model to read-only fields, one statement per rule",
+      "Simplified the rule-based risk model to one read-only field holding the whole rule",
       "Expanded the component lab to compare GA and EAP side by side, with filters for field cards, task positions, and planned steps",
     ],
     interactions: [],
