@@ -5,8 +5,8 @@ import {
   Button,
   DEFAULT_THEME,
   Field,
+  Fieldset,
   Input,
-  MD,
   PALETTE,
   SM,
   Table,
@@ -160,60 +160,36 @@ const RuleGroups = styled.div`
   padding: ${DEFAULT_THEME.space.xs} 0;
 `;
 
-const RuleGroup = styled.div`
+// A rule reads as one statement per row, so the legend names what the rows are
+// and each row carries the whole condition or action.
+const RuleGroup = styled(Fieldset)`
   display: grid;
-  gap: ${DEFAULT_THEME.space.sm};
+  gap: ${DEFAULT_THEME.space.xs};
 `;
 
-const RuleGroupTitle = styled(MD).attrs({ tag: "h3" })`
+const RuleGroupTitle = styled(Fieldset.Legend)`
   margin: 0;
   color: ${PALETTE.grey[900]};
-  font-weight: 600;
 `;
 
-const RuleCards = styled.div`
+// No gap of its own: a fieldset already spaces the fields inside it, so adding
+// one on top is what made the rows drift apart.
+const RuleRows = styled.div`
   display: grid;
-  gap: ${DEFAULT_THEME.space.base * 4}px;
-`;
-
-const RuleCard = styled.div`
   width: 100%;
   max-width: 800px;
-  box-sizing: border-box;
-  padding: ${DEFAULT_THEME.space.base * 4}px;
-  background: ${PALETTE.white};
-  border: 1px solid ${PALETTE.grey[300]};
-  border-radius: ${DEFAULT_THEME.borderRadii.md};
-`;
-
-// A rule reads as what it looks at and what it looks for, so a condition and an
-// action both sit on the same two columns.
-const RuleFields = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: ${DEFAULT_THEME.space.xs};
-
-  @media (max-width: 720px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 `;
 
 const RuleField = styled(Field)`
   min-width: 0;
 `;
 
-function ReadOnlyRuleField({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function ReadOnlyRuleField({ label, value }: { label: string; value: string }) {
   return (
-    <RuleField>
-      <Field.Label>{label}</Field.Label>
-      <Input isCompact readOnly value={value} />
-    </RuleField>
+      <RuleField>
+        <Field.Label hidden>{label}</Field.Label>
+        <Input readOnly value={value} />
+      </RuleField>
   );
 }
 
@@ -251,31 +227,22 @@ function RiskModelContent({ model }: { model: RiskModelId }) {
       <RuleGroups>
         <RuleGroup>
           <RuleGroupTitle>Meet any of the following conditions</RuleGroupTitle>
-          <RuleCards>
-            {RISK_CONDITIONS.map(({ category, operator, value }) => (
-              <RuleCard key={category}>
-                <RuleFields>
-                  <ReadOnlyRuleField label="Category" value={category} />
-                  {/* The operator carries no choice in these rules, so it reads
-                      as part of what the category is tested against. */}
-                  <ReadOnlyRuleField
-                    label="Condition"
-                    value={`${operator} ${value}`}
-                  />
-                </RuleFields>
-              </RuleCard>
+          <RuleRows>
+            {RISK_CONDITIONS.map(({ category, operator, value }, index) => (
+              <ReadOnlyRuleField
+                key={category}
+                label={`Condition ${index + 1}`}
+                value={`${category} ${operator.toLowerCase()} ${value}`}
+              />
             ))}
-          </RuleCards>
+          </RuleRows>
         </RuleGroup>
 
         <RuleGroup>
           <RuleGroupTitle>Actions</RuleGroupTitle>
-          <RuleCard>
-            <RuleFields>
-              <ReadOnlyRuleField label="Category" value="Risk level" />
-              <ReadOnlyRuleField label="Value" value="High" />
-            </RuleFields>
-          </RuleCard>
+          <RuleRows>
+            <ReadOnlyRuleField label="Action" value="Set risk level to High" />
+          </RuleRows>
         </RuleGroup>
       </RuleGroups>
     );
