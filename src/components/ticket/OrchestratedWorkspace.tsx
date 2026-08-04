@@ -73,6 +73,8 @@ import LinkedResourcesPanel, { LINKED_ITEMS } from "./LinkedResourcesPanel";
 import AttachmentTileGrid from "./AttachmentTileGrid";
 import { DEFAULT_ATTACHMENT_TILES } from "./attachmentTileData";
 import {
+  ApprovalDraftCard,
+  ApprovalRequestWidget,
   ApprovalRequestsWidget,
   ScheduleWidget,
   StaticWidget,
@@ -80,6 +82,8 @@ import {
 import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleEditor from "../ScheduleEditor";
 import WidgetTitle from "./WidgetTitle";
+import WidgetIconButton from "./WidgetIconButton";
+import StillOnSelect from "./StillOnSelect";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
@@ -93,6 +97,7 @@ import {
 import ApproverTag from "../ApproverTag";
 import { formatPlanned } from "../scheduleConflicts";
 import { useVisionMode } from "../VisionModeContext";
+import { useEapMode } from "../EapModeContext";
 
 // Once the change is scheduled or later, every approver has signed off.
 const APPROVED_APPROVALS = MOCK_APPROVALS.map((approval) => ({
@@ -629,28 +634,6 @@ const HighlightFrame = styled.div`
   }
 `;
 
-// Garden's Combobox scrolls its input into view whenever the selection changes,
-// mount included. In the side panel that's a no-op, but in the Details tab it
-// drags the whole tab down to the approver field — on open, and again on every
-// approver added. The field is already in view here; it's the page around it
-// that shouldn't move.
-function StillOnSelect({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const input = ref.current?.querySelector("input");
-    if (!input) return;
-
-    const original = input.scrollIntoView;
-    input.scrollIntoView = () => {};
-    return () => {
-      input.scrollIntoView = original;
-    };
-  }, []);
-
-  return <div ref={ref}>{children}</div>;
-}
-
 // A highlight only belongs to the click that asked for it. Changing stage moves
 // a pinned widget between slots, which remounts it — without this window that
 // remount would look like a fresh request and replay the flash.
@@ -1162,6 +1145,9 @@ interface OrchestratedWorkspaceProps {
   onPinComments?: () => void;
   onUnpinComments?: () => void;
   commentsHighlightAt?: number;
+  // EAP shows approvals and tasks as a summary row whose action opens the panel
+  // that holds the rest of them, since nothing on Details can be pinned yet.
+  onOpenApprovals?: () => void;
   // Each section belongs to the flow at one stage and is pinned there out of the
   // box. Pinned anywhere else it's an addition, so it lands in the ad-hoc slot
   // under the divider rather than taking the designed slot's place.
@@ -1239,6 +1225,7 @@ export default function OrchestratedWorkspace({
   onPinComments,
   onUnpinComments,
   commentsHighlightAt = 0,
+  onOpenApprovals,
   approvalsPinByDefault = false,
   tasksPinByDefault = false,
   approvalsHighlightAt = 0,
@@ -1281,6 +1268,7 @@ export default function OrchestratedWorkspace({
   showUnreadCommentMarker = false,
 }: OrchestratedWorkspaceProps) {
   const isVisionMode = useVisionMode();
+  const isEapMode = useEapMode();
   const currentStageIndex = stages.indexOf(currentStage);
   // Once canceled or rolled back, the lifecycle stops at the current stage and a
   // terminal step ("Canceled" / "Rolled back" [/ "Closed"]) is shown onward.
@@ -1775,15 +1763,12 @@ export default function OrchestratedWorkspace({
                 <WidgetTitle section="schedule">Schedule</WidgetTitle>
                 {onUnpinSchedule && (
                   <Tooltip content="Unpin">
-                    <IconButton
-                      isBasic
-                      isPill={false}
-                      size="small"
+                    <WidgetIconButton
                       aria-label="Unpin schedule"
                       onClick={onUnpinSchedule}
                     >
                       <UnpinIcon />
-                    </IconButton>
+                    </WidgetIconButton>
                   </Tooltip>
                 )}
               </SummaryHeader>
@@ -1829,48 +1814,77 @@ export default function OrchestratedWorkspace({
     );
   };
 
-  // The pinned tasks widget is the full task list, supplied by TicketView.
+  // The pinned tasks widget is the full task list, supplied by TicketView. In
+  // EAP the slot is the summary row instead, which brings its own card.
   const renderTasksCard = () =>
     pinnedTasksSlot && (
       <CardSection>
-        <PinnedSection requestedAt={tasksHighlightAt}>
-          <StaticWidget>{pinnedTasksSlot}</StaticWidget>
-        </PinnedSection>
+        {isEapMode ? (
+          pinnedTasksSlot
+        ) : (
+          <PinnedSection requestedAt={tasksHighlightAt}>
+            <StaticWidget>{pinnedTasksSlot}</StaticWidget>
+          </PinnedSection>
+        )}
       </CardSection>
     );
 
-  const renderApprovalsCard = (canWithdraw: boolean) => (
+  // The approvers this stage is waiting on, and how the draft grouped them.
+  const stageApprovals =
+    currentStage === "Draft" || currentStage === "Approvals"
+      ? MOCK_APPROVALS
+      : APPROVED_APPROVALS;
+  const stepApproverNames = approvalDraft?.steps?.map((step) =>
+    step.approvers.map((approver) => approver.name),
+  );
+
+  // EAP reads the request rather than works in it: how far it has got and who
+  // it's with. An approver opens in the side panel rather than replacing the
+  // card body the way the pinned GA widget does.
+  const renderApprovalsSummaryCard = () => (
     <CardSection>
-      <PinnedSection requestedAt={approvalsHighlightAt}>
-        <ApprovalRequestsWidget
-          subject={
-            approvalDraft?.subject ?? "Approval to proceed with this change"
-          }
-          description={
-            approvalDraft?.description ??
-            "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
-          }
-          approvals={
-            currentStage === "Draft" || currentStage === "Approvals"
-              ? MOCK_APPROVALS
-              : APPROVED_APPROVALS
-          }
-          stepApproverNames={approvalDraft?.steps?.map((step) =>
-            step.approvers.map((approver) => approver.name),
-          )}
+      <StaticWidget>
+        <ApprovalSummary
+          approvals={stageApprovals}
+          stepApproverNames={stepApproverNames}
           layout={approvalLayout}
-          // Vision requests approvals in sequential steps, so the card stays on
-          // the stepper. Elsewhere it stays a click-to-compare layout preview.
-          onLayoutChange={isVisionMode ? undefined : setApprovalLayout}
-          onUnpin={onUnpinApprovals}
+          hideMeta
           onSelectApproval={onSelectApproval}
-          selectedApprovalId={selectedApprovalId}
-          onCloseApproval={onCloseApproval}
-          canWithdraw={canWithdraw}
+          onShowAll={onOpenApprovals}
         />
-      </PinnedSection>
+      </StaticWidget>
     </CardSection>
   );
+
+  const renderApprovalsCard = (canWithdraw: boolean) =>
+    isEapMode ? (
+      renderApprovalsSummaryCard()
+    ) : (
+      <CardSection>
+        <PinnedSection requestedAt={approvalsHighlightAt}>
+          <ApprovalRequestsWidget
+            subject={
+              approvalDraft?.subject ?? "Approval to proceed with this change"
+            }
+            description={
+              approvalDraft?.description ??
+              "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling."
+            }
+            approvals={stageApprovals}
+            stepApproverNames={stepApproverNames}
+            layout={approvalLayout}
+            // Vision requests approvals in sequential steps, so the card stays
+            // on the stepper. Elsewhere it stays a click-to-compare preview.
+            onLayoutChange={isVisionMode ? undefined : setApprovalLayout}
+            onUnpin={onUnpinApprovals}
+            onSelectApproval={onSelectApproval}
+            selectedApprovalId={selectedApprovalId}
+            onCloseApproval={onCloseApproval}
+            canWithdraw={canWithdraw}
+          />
+        </PinnedSection>
+      </CardSection>
+    );
 
   // The tasks slot in the stages that own it: the card when pinned, and the
   // place it left behind when the user unpins it.
@@ -1889,15 +1903,12 @@ export default function OrchestratedWorkspace({
             <WidgetTitle section="comments">Comments</WidgetTitle>
             {onUnpinComments && (
               <Tooltip content="Unpin">
-                <IconButton
-                  isBasic
-                  isPill={false}
-                  size="small"
+                <WidgetIconButton
                   aria-label="Unpin comments"
                   onClick={onUnpinComments}
                 >
                   <UnpinIcon />
-                </IconButton>
+                </WidgetIconButton>
               </Tooltip>
             )}
           </SummaryHeader>
@@ -1909,34 +1920,39 @@ export default function OrchestratedWorkspace({
 
   // In Draft the request hasn't been sent, so the card is the form itself —
   // the same fields the side panel and the creation wizard use.
-  const renderDraftApprovalCard = () => (
-    <PinnedSection requestedAt={approvalsHighlightAt}>
-      <StaticWidget>
-        <SummaryHeader>
-          <WidgetTitle section="approvals">Approval requests</WidgetTitle>
-          {onUnpinApprovals && (
-            <Tooltip content="Unpin">
-              <IconButton
-                isBasic
-                isPill={false}
-                size="small"
-                aria-label="Unpin approval requests"
-                onClick={onUnpinApprovals}
-              >
-                <UnpinIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-        </SummaryHeader>
-        <StillOnSelect>
-          <ApprovalDraftEditor
-            savedDraft={approvalDraft}
-            onSaveDraft={onSaveApprovalDraft}
-          />
-        </StillOnSelect>
-      </StaticWidget>
-    </PinnedSection>
-  );
+  const renderDraftApprovalCard = () => {
+    // EAP reads the draft back rather than editing it in place: the approvers,
+    // subject, and description as saved, with Edit opening the panel that has
+    // the form in it.
+    if (isEapMode && approvalDraft) {
+      // A draft without steps is a single step, spelled out so the card shows
+      // the approvers it holds rather than the widget's two-step example.
+      const steps = approvalDraft.steps ?? [
+        { id: "step-1", approvers: approvalDraft.approvers },
+      ];
+
+      return (
+        <ApprovalRequestWidget
+          approvalDraft={{ ...approvalDraft, steps }}
+          layout={steps.length > 1 ? "stepped" : "single"}
+          onEdit={onOpenApprovals}
+        />
+      );
+    }
+
+    return (
+      <PinnedSection requestedAt={approvalsHighlightAt}>
+        <ApprovalDraftCard onUnpin={onUnpinApprovals}>
+          <StillOnSelect>
+            <ApprovalDraftEditor
+              savedDraft={approvalDraft}
+              onSaveDraft={onSaveApprovalDraft}
+            />
+          </StillOnSelect>
+        </ApprovalDraftCard>
+      </PinnedSection>
+    );
+  };
 
   // A section pinned at a stage that doesn't own it joins the foot of the
   // pinned stack, under the cards the stage put there itself, so newly pinned
@@ -2764,13 +2780,14 @@ export default function OrchestratedWorkspace({
                       <CardSection>
                         <DraftOverviewStack>
                           {isApprovalsPinned && renderDraftApprovalCard()}
-                          {/* Vision folds the plan into the tasks widget
-                          itself, so Draft has one tasks card rather than a
-                          preview and a list side by side. */}
-                          {isVisionMode ? (
-                            renderTasksSection()
-                          ) : (
+                          {/* EAP previews the steps ahead as counts and works
+                          the list in the side panel. Everywhere else the plan
+                          is folded into the tasks card itself, so Draft has one
+                          tasks card rather than a preview and a list. */}
+                          {isEapMode ? (
                             <DraftTaskPlanWidget />
+                          ) : (
+                            renderTasksSection()
                           )}
                         </DraftOverviewStack>
                       </CardSection>
@@ -2946,15 +2963,12 @@ export default function OrchestratedWorkspace({
                 </MD>
                 {onPinComments && (
                   <Tooltip content="Pin to details">
-                    <IconButton
-                      isBasic
-                      isPill={false}
-                      size="small"
+                    <WidgetIconButton
                       aria-label="Pin comments to details"
                       onClick={onPinComments}
                     >
                       <PinIcon />
-                    </IconButton>
+                    </WidgetIconButton>
                   </Tooltip>
                 )}
               </CommentsDrawerHeader>

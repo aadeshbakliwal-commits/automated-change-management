@@ -55,6 +55,8 @@ import AutomatedTaskCompletionControl from "./AutomatedTaskCompletionControl";
 import { isAutomatedTask } from "./taskAutomation";
 import { useVisionMode } from "../VisionModeContext";
 import WidgetTitle from "./WidgetTitle";
+import WidgetSummaryRow from "./WidgetSummaryRow";
+import WidgetIconButton from "./WidgetIconButton";
 
 const TicketLinkIcon = () => (
   <svg
@@ -322,16 +324,18 @@ const TaskItem = styled.div<{ $isHovered: boolean }>`
   padding-bottom: 8px;
 `;
 
+// A row sits on the same two columns as the card heading: a 32px mark, then the
+// text 8px after it. That way the completion control lines up under the section
+// icon and the task title under the card's own title.
 const TaskContent = styled.div<{ $hasDescription: boolean }>`
   display: flex;
   align-items: ${(props) => (props.$hasDescription ? "flex-start" : "center")};
-  gap: 4px;
+  gap: 8px;
   padding: 8px 20px;
 `;
 
 const TaskCheckbox = styled.div`
   flex-shrink: 0;
-  margin-left: -8px;
   display: flex;
   align-items: center;
   height: 20px;
@@ -536,6 +540,15 @@ interface CustomTasksPanelProps {
   canPin?: boolean;
   onPin?: () => void;
   onUnpin?: () => void;
+  // Collapses the card to its heading and progress, with an action that opens
+  // the panel holding the list. Counting stays here so the row and the list
+  // can't report different totals.
+  summaryOnly?: boolean;
+  onShowAll?: () => void;
+  // Narrows the steps offered ahead of the current one to this list. The
+  // playbook decides them, so only the component lab passes it, to show a plan
+  // with fewer steps in it.
+  previewPhases?: string[];
 }
 
 export default function CustomTasksPanel({
@@ -556,6 +569,9 @@ export default function CustomTasksPanel({
   canPin = false,
   onPin,
   onUnpin,
+  summaryOnly = false,
+  onShowAll,
+  previewPhases,
 }: CustomTasksPanelProps) {
   const isVisionMode = useVisionMode();
   const shouldShowAutomationMarkers =
@@ -866,13 +882,19 @@ export default function CustomTasksPanel({
           (phase) =>
             DRAFT_PREVIEW_PHASES.includes(
               phase as (typeof DRAFT_PREVIEW_PHASES)[number],
-            ) && (DRAFT_TASK_PHASES[phase]?.length ?? 0) > 0,
+            ) &&
+            (DRAFT_TASK_PHASES[phase]?.length ?? 0) > 0 &&
+            (previewPhases == null || previewPhases.includes(phase)),
         )
       : [];
   // Whatever step the change is at, the playbook has already planned the work
-  // for the ones after it, so those stay browsable from here.
+  // for the ones after it, so those stay browsable from here. Outside Vision
+  // that's Draft's job alone: the card stands in for the preview widget EAP
+  // shows there, while a later stage is about the work in front of you.
   const showPhasePicker =
-    isVisionMode && !readOnly && futurePreviewPhases.length > 0;
+    (isVisionMode || (inline && activeStageKey === "Draft")) &&
+    !readOnly &&
+    futurePreviewPhases.length > 0;
   // Moving to the next step leaves the picker on a step that is no longer ahead
   // of the change, so fall back to the current one.
   const isPreviewing =
@@ -1016,6 +1038,19 @@ export default function CustomTasksPanel({
           tasks: visibleTasks,
         },
       ];
+  if (summaryOnly) {
+    return (
+      <WidgetSummaryRow
+        section="tasks"
+        title="Tasks"
+        summary={`${doneCount} of ${totalCount} done`}
+        progress={{ value: doneCount, total: totalCount }}
+        actionLabel="Show all"
+        onAction={onShowAll}
+      />
+    );
+  }
+
   return (
     <Container ref={contentRef} $inline={inline}>
       {/* Error Notification */}
@@ -1088,10 +1123,7 @@ export default function CustomTasksPanel({
             {!readOnly &&
               !isPreviewing &&
               (hasCurrentPlannedTasks || visibleTasks.length > 0) && (
-                <IconButton
-                  isPill={false}
-                  isBasic
-                  size="small"
+                <WidgetIconButton
                   aria-label="Add task"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -1099,15 +1131,12 @@ export default function CustomTasksPanel({
                   }}
                 >
                   <PlusIcon />
-                </IconButton>
+                </WidgetIconButton>
               )}
             {inline
               ? onUnpin && (
                   <Tooltip content="Unpin">
-                    <IconButton
-                      isPill={false}
-                      isBasic
-                      size="small"
+                    <WidgetIconButton
                       aria-label="Unpin tasks"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1115,16 +1144,13 @@ export default function CustomTasksPanel({
                       }}
                     >
                       <UnpinIcon />
-                    </IconButton>
+                    </WidgetIconButton>
                   </Tooltip>
                 )
               : canPin &&
                 onPin && (
                   <Tooltip content="Pin to details">
-                    <IconButton
-                      isPill={false}
-                      isBasic
-                      size="small"
+                    <WidgetIconButton
                       aria-label="Pin tasks to details"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1132,7 +1158,7 @@ export default function CustomTasksPanel({
                       }}
                     >
                       <PinIcon />
-                    </IconButton>
+                    </WidgetIconButton>
                   </Tooltip>
                 )}
           </HeaderActions>
@@ -1294,7 +1320,9 @@ export default function CustomTasksPanel({
           <TasksEmptyText>
             {currentStage === "Closed"
               ? "You can’t add or manage tasks after a change is closed."
-              : isVisionMode
+              : // Alongside the step strip the card is talking about steps, so
+                // the empty state names the same thing the strip does.
+                showPhasePicker
                 ? "There are no planned tasks for this step."
                 : "There are no planned tasks for this status."}
           </TasksEmptyText>

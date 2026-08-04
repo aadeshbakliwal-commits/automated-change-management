@@ -27,7 +27,10 @@ import MainContentV6 from "./components/v6-snapshot/MainContent";
 import MainContentV7 from "./components/v7-snapshot/MainContent";
 import MainContentV8 from "./components/v8-snapshot/MainContent";
 import VersionShowcase from "./components/VersionShowcase";
-import VersionIndicator, { VersionButton } from "./components/VersionIndicator";
+import VersionIndicator, {
+  VersionButton,
+  type ChannelSwitch,
+} from "./components/VersionIndicator";
 import AdminCenter from "./pages/AdminCenter";
 import AdminCenterV2 from "./pages/v2-snapshot/AdminCenter";
 import AdminCenterV3 from "./pages/v3-snapshot/AdminCenter";
@@ -50,10 +53,15 @@ import PlaybookChooserLab from "./pages/PlaybookChooserLab";
 import ApproverEditingLab from "./pages/ApproverEditingLab";
 import ImplementationModeLab from "./pages/ImplementationModeLab";
 import ImplementationTasksLab from "./pages/ImplementationTasksLab";
-import { getLatestVersion, getVersion } from "./versions";
+import {
+  getLatestVersion,
+  getVersion,
+  getVersionLabel,
+} from "./versions";
 import StatusRiskExplore from "./pages/StatusRiskExplore";
 import PlaybooksFinal from "./pages/PlaybooksFinal";
 import { VisionModeProvider } from "./components/VisionModeContext";
+import { EapModeProvider } from "./components/EapModeContext";
 
 // The nav shell is part of each release's design, so every frozen version keeps
 // its own copy. Without this, later nav work would retroactively change how the
@@ -93,10 +101,12 @@ const SNAPSHOT_ADMINS: Record<string, typeof AdminCenter> = {
 
 function AppVersion({
   isVision = false,
+  isEap = false,
   versionId,
   view = "support",
 }: {
   isVision?: boolean;
+  isEap?: boolean;
   versionId: string;
   view?: "support" | "admin";
 }) {
@@ -113,9 +123,11 @@ function AppVersion({
     const versionMatch = location.pathname.match(/\/(v\d+)/);
     const versionPrefix = isVision
       ? "vision"
-      : versionMatch
-        ? versionMatch[1]
-        : "latest";
+      : isEap
+        ? "eap"
+        : versionMatch
+          ? versionMatch[1]
+          : "latest";
 
     if (product === "admin-center") {
       navigate(`/${versionPrefix}/admin`);
@@ -133,51 +145,64 @@ function AppVersion({
     <VersionButton
       version={version}
       isVision={isVision}
+      isEap={isEap}
       onOpenModal={() => setIsVersionModalOpen(true)}
     />
   );
 
-  // The version modal offers a jump between the newest release and Vision:
-  // from the newest release, go to Vision; from anywhere else, go back to it.
-  // Admin keeps its sub-path so the switch lands on the same page — the nav
-  // holds its selected item across the change and would otherwise render a
-  // section the bare /admin route can't resolve.
+  // The modal offers the latest release's other channel. Everything else —
+  // Vision and the frozen releases — is reached from the showcase.
   const latestVersion = getLatestVersion();
-  const isNewestRelease = !isVision && version.id === latestVersion.id;
+  const isGaChannel = !isVision && !isEap && version.id === latestVersion.id;
+  // The live channels keep the admin sub-path so the switch lands on the same
+  // page — the nav holds its selected item across the change and would
+  // otherwise render a section the bare /admin route can't resolve. A frozen
+  // release has its own admin pages, so it opens at the top of its own.
   const adminSubPath =
     view === "admin" ? (location.pathname.split("/admin")[1] ?? "") : "";
-  const versionSwitch = isNewestRelease
+  const liveChannelPath = (prefix: string) =>
+    view === "admin" ? `${prefix}/admin${adminSubPath}` : prefix;
+
+  // Only the two live channels are each other's counterpart. A frozen release
+  // has no EAP of its own, and Vision isn't a channel of the latest release.
+  const channelSwitch: ChannelSwitch | undefined = isEap
     ? {
-        label: "View vision",
-        path: view === "admin" ? `/vision/admin${adminSubPath}` : "/vision",
+        label: getVersionLabel(latestVersion),
+        path: liveChannelPath(`/${latestVersion.id}`),
       }
-    : {
-        label: `View v${latestVersion.version}`,
-        path: view === "admin" ? `/admin${adminSubPath}` : "/latest",
-      };
+    : isGaChannel
+      ? {
+          label: getVersionLabel(latestVersion, true),
+          path: liveChannelPath("/eap"),
+        }
+      : undefined;
 
   return (
     <VisionModeProvider enabled={isVision}>
-      {view === "admin" ? (
-        <AdminComponent
-          versionButton={versionButtonComponent}
-          onProductSwitch={handleProductSwitch}
-        />
-      ) : (
-        <NavComponent
-          versionButton={versionButtonComponent}
-          onProductSwitch={handleProductSwitch}
-        >
-          <ContentComponent />
-        </NavComponent>
-      )}
-      {isVersionModalOpen && (
-        <VersionIndicator
-          version={version}
-          versionSwitch={versionSwitch}
-          onClose={() => setIsVersionModalOpen(false)}
-        />
-      )}
+      <EapModeProvider enabled={isEap}>
+        {view === "admin" ? (
+          <AdminComponent
+            versionButton={versionButtonComponent}
+            onProductSwitch={handleProductSwitch}
+          />
+        ) : (
+          <NavComponent
+            versionButton={versionButtonComponent}
+            onProductSwitch={handleProductSwitch}
+          >
+            <ContentComponent />
+          </NavComponent>
+        )}
+        {isVersionModalOpen && (
+          <VersionIndicator
+            version={version}
+            isVision={isVision}
+            isEap={isEap}
+            channelSwitch={channelSwitch}
+            onClose={() => setIsVersionModalOpen(false)}
+          />
+        )}
+      </EapModeProvider>
     </VisionModeProvider>
   );
 }
@@ -281,6 +306,18 @@ function App() {
                 versionId={latestVersion.id}
                 view="admin"
               />
+            }
+          />
+          <Route
+            path="/eap"
+            element={
+              <AppVersion isEap versionId={latestVersion.id} view="support" />
+            }
+          />
+          <Route
+            path="/eap/admin/*"
+            element={
+              <AppVersion isEap versionId={latestVersion.id} view="admin" />
             }
           />
           <Route

@@ -10,7 +10,6 @@ import styled, { css } from "styled-components";
 import {
   DEFAULT_THEME,
   IconButton,
-  LG,
   MD,
   PALETTE,
   Stepper,
@@ -106,16 +105,6 @@ const VariationBlock = styled.article`
   min-width: 0;
 `;
 
-const VariationTitle = styled(LG).attrs({ tag: "h3" })`
-  margin: 0 0 ${DEFAULT_THEME.space.xxs};
-  color: ${PALETTE.grey[900]};
-`;
-
-const VariationDescription = styled(MD).attrs({ tag: "p" })`
-  margin: 0 0 ${DEFAULT_THEME.space.sm};
-  color: ${PALETTE.grey[700]};
-`;
-
 const PreviewWell = styled(Well)`
   && {
     padding: 0;
@@ -151,17 +140,13 @@ const CardGrid = styled.ul`
 `;
 
 const FieldCard = styled.li<{
-  $isGrouped?: boolean;
   $isSpanning?: boolean;
   $isOpen?: boolean;
 }>`
   min-width: 0;
-  /* The grouped tile keeps itself short while giving the type icon room either
-     side; the released tile keeps the roomier padding it shipped with. */
-  padding: ${(p) =>
-    p.$isGrouped
-      ? `${DEFAULT_THEME.space.sm} ${DEFAULT_THEME.space.base * 4}px`
-      : DEFAULT_THEME.space.md};
+  /* Short enough to fit the grid three across, with room either side of the
+     type icon. */
+  padding: ${DEFAULT_THEME.space.sm} ${DEFAULT_THEME.space.base * 4}px;
   /* An open tile takes the grey a selected row does, which leaves the white
      preview surface inside it as the only thing reading as the form. */
   border: 1px solid ${(p) => (p.$isOpen ? PALETTE.grey[600] : PALETTE.grey[300])};
@@ -205,20 +190,15 @@ const FieldCard = styled.li<{
       : css`
           display: flex;
           align-items: center;
-          gap: ${p.$isGrouped
-            ? `${DEFAULT_THEME.space.base * 4}px`
-            : DEFAULT_THEME.space.md};
+          gap: ${DEFAULT_THEME.space.base * 4}px;
         `}
 `;
 
-const CardHeading = styled.div<{ $isGrouped?: boolean }>`
+const CardHeading = styled.div`
   display: flex;
   grid-area: heading;
   align-items: center;
-  gap: ${(p) =>
-    p.$isGrouped
-      ? `${DEFAULT_THEME.space.base * 4}px`
-      : DEFAULT_THEME.space.md};
+  gap: ${DEFAULT_THEME.space.base * 4}px;
   min-width: 0;
 
   ${FieldTypeIcon} {
@@ -480,11 +460,10 @@ function FieldCardTile({
   const tile = (
     <FieldCard
       {...copilotTargetProps}
-      $isGrouped={isGrouped}
       $isSpanning={isBodyMounted}
       $isOpen={isBodyOpen}
     >
-      <CardHeading $isGrouped={isGrouped}>
+      <CardHeading>
         <FieldGlyph field={field} />
         <CardCopy>
           <CardFieldName>
@@ -821,23 +800,16 @@ export function RequestFormFieldCards({
   );
 }
 
-function FieldCardsVariation() {
-  return (
-    <VariationBlock>
-      <VariationTitle>Field cards</VariationTitle>
-      <VariationDescription>
-        Gives each field its own tile with the type icon, name, and example
-        value.
-      </VariationDescription>
-      <RequestFormFieldCards isGrouped />
-    </VariationBlock>
-  );
-}
-
-export default function RequestFormFieldVariations() {
+export default function RequestFormFieldVariations({
+  isGrouped = true,
+}: {
+  isGrouped?: boolean;
+}) {
   return (
     <Variations>
-      <FieldCardsVariation />
+      <VariationBlock>
+        <RequestFormFieldCards isGrouped={isGrouped} />
+      </VariationBlock>
     </Variations>
   );
 }

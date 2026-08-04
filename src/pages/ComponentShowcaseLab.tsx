@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import {
   Anchor,
   Avatar,
   Code,
   DEFAULT_THEME,
-  getColor,
-  IconButton,
   LG,
   MD,
   PALETTE,
@@ -14,13 +12,8 @@ import {
   Tag,
   ThemeProvider,
   ToggleButton,
-  Tooltip,
-  Well,
   XXL,
 } from "@zendesk-ui/react-components";
-import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?react";
-import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
-import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import type { ScheduleTimelineVariant } from "../components/ScheduleWindowTimeline";
@@ -28,26 +21,34 @@ import { ChangeRequestsListContent } from "../components/ChangeRequestsList";
 import AttachmentTileGrid from "../components/ticket/AttachmentTileGrid";
 import { DEFAULT_ATTACHMENT_TILES } from "../components/ticket/attachmentTileData";
 import {
+  ApprovalDraftCard,
   ApprovalRequestWidget,
   ApprovalRequestsWidget,
   ScheduleWidget,
-  TasksWidget,
+  StaticWidget,
   TASK_STATE_LABELS,
   type ApprovalRequestWidgetLayout,
   type ApprovalRequestsWidgetLayout,
   type TasksWidgetPhase,
   type TasksWidgetState,
 } from "../components/ticket/WorkflowWidgets";
+import { DRAFT_TASK_PHASES } from "../components/ticket/draftTaskPhases";
 import {
   DraftTaskPlanWidget,
   getDraftPlannedPhases,
+  type PlannedPhase,
 } from "../components/ticket/DraftTaskPlanWidget";
-import { DRAFT_TASK_PHASES } from "../components/ticket/draftTaskPhases";
-import AutomatedTaskCompletionControl from "../components/ticket/AutomatedTaskCompletionControl";
-import { AUTOMATED_TASK_TOOLTIP } from "../components/ticket/taskAutomation";
-import { ParallelApprovalEditor } from "../components/ticket/ParallelApprovalEditor";
 import { MOCK_APPROVALS } from "../components/ticket/approvalsData";
-import type { ApprovalDraft } from "../components/ticket/ApprovalRequestsList";
+import {
+  ApprovalDraftEditor,
+  type ApprovalDraft,
+} from "../components/ticket/ApprovalRequestsList";
+import ApprovalSummary from "../components/ticket/ApprovalSummary";
+import CustomTasksPanel, {
+  type Task,
+} from "../components/ticket/CustomTasksPanel";
+import StillOnSelect from "../components/ticket/StillOnSelect";
+import { EapModeProvider } from "../components/EapModeContext";
 import {
   PolicyProcessingPreview,
   type PolicyProcessingState,
@@ -56,10 +57,7 @@ import RiskAssessmentModels from "../components/admin/RiskAssessmentModels";
 import ChangeManagementIcon from "../icons/change-management-fill.svg?react";
 import ChangeTypeLabel from "../components/ChangeTypeLabel";
 import RiskPill from "../components/RiskPill";
-import {
-  getStageTagColors,
-  getStageTagStyle,
-} from "../components/stageColors";
+import { getStageTagStyle } from "../components/stageColors";
 import PlaybookStatusTag, {
   PLAYBOOK_STATUSES,
 } from "../components/admin/PlaybookStatusTag";
@@ -70,6 +68,10 @@ const Page = styled.div`
   min-height: 100vh;
   background: ${PALETTE.grey[100]};
   padding: 40px 32px 80px;
+  /* A filter swaps out part of a preview, and the browser re-anchors the scroll
+     to whatever it can still find — which throws the reader up the page. The
+     previews are what they came to look at, so hold the scroll where it is. */
+  overflow-anchor: none;
 `;
 
 const PageLayout = styled.div`
@@ -211,6 +213,24 @@ const Controls = styled.div`
   margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
 `;
 
+// A section with more than one filter keeps them on a single line, so the
+// preview stays where the reader left it while they change what it shows.
+const ControlRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${DEFAULT_THEME.space.sm};
+  margin-bottom: ${DEFAULT_THEME.space.base * 4}px;
+
+  ${Controls} {
+    margin-bottom: 0;
+  }
+`;
+
+const ControlDivider = styled.span`
+  color: ${PALETTE.grey[500]};
+`;
+
 const IndicatorGroups = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -249,6 +269,41 @@ const Preview = styled.div`
   border-radius: ${DEFAULT_THEME.borderRadii.lg};
 `;
 
+// The widgets that read differently per release: the card V9 renders today,
+// the simplified early-access one where nothing can be pinned, and the odd
+// section where the two are proposed to merge after GA.
+const ReleaseVariants = styled.div`
+  display: grid;
+  gap: ${DEFAULT_THEME.space.base * 4}px;
+`;
+
+const ReleaseHeading = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: ${DEFAULT_THEME.space.xs};
+  margin-bottom: ${DEFAULT_THEME.space.xs};
+`;
+
+const ReleaseLabel = styled(SM).attrs({ tag: "h3" })`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+  font-weight: 600;
+`;
+
+// What a release does differently, where the label alone doesn't say it.
+const ReleaseNote = styled(SM).attrs({ tag: "span" })`
+  margin: 0;
+  color: ${PALETTE.grey[600]};
+`;
+
+// Widgets are previewed at the width of the Details column they're read in.
+// Wider than that and the card's own padding stops matching the ticket.
+const WidgetPreview = styled(Preview)`
+  box-sizing: content-box;
+  max-width: 852px;
+`;
+
 const PolicyPreview = styled(Preview)`
   padding: ${DEFAULT_THEME.space.lg} ${DEFAULT_THEME.space.xl}
     ${DEFAULT_THEME.space.xxl};
@@ -264,242 +319,6 @@ const IconRow = styled.div`
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 28px;
-`;
-
-// ── Automated-task icon exploration ───────────────────────────────────────────
-// Reference is the real read-only completion control (CustomTasksPanel): a 16px
-// CircleStrokeIcon inside a 32px basic IconButton, dimmed to opacity 0.6. Each
-// variant keeps that exact base and layers an automation marker on top.
-const AUTOMATED_TASK_NUMBERS = [1, 9, 14];
-const AUTOMATED_PREVIEW_TASKS = DRAFT_TASK_PHASES.Implementation;
-const ICON_BUTTON_HOVER_BACKGROUND = getColor({
-  theme: DEFAULT_THEME,
-  variable: "background.primaryEmphasis",
-  transparency: DEFAULT_THEME.opacity[100],
-});
-
-const AutoTaskGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: ${DEFAULT_THEME.space.md};
-
-  @media (max-width: 720px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`;
-
-const AutoTaskCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${DEFAULT_THEME.space.sm};
-  padding: ${DEFAULT_THEME.space.md};
-  border: 1px solid ${PALETTE.grey[300]};
-  border-radius: ${DEFAULT_THEME.borderRadii.md};
-`;
-
-const AutoTaskName = styled(MD).attrs({ tag: "h3" })`
-  margin: 0;
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
-`;
-
-const AutoTaskDescription = styled(SM).attrs({ tag: "p" })`
-  margin: 0;
-  color: ${PALETTE.grey[700]};
-`;
-
-const AutoTaskStates = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: ${DEFAULT_THEME.space.lg};
-`;
-
-const AutoTaskState = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: ${DEFAULT_THEME.space.xs};
-`;
-
-const AutoTaskTooltipPreview = styled(AutoTaskState)`
-  align-self: stretch;
-  padding-top: 48px;
-`;
-
-const AutoTaskStateLabel = styled(SM).attrs({ tag: "span" })`
-  color: ${PALETTE.grey[600]};
-`;
-
-// The glyph shown inside the completion IconButton: grey 16px stroke, dimmed to
-// read as read-only. Matches the icon box Garden gives a small IconButton
-// (iconSizes.md = 16px) so the circle renders at the same size as the real control.
-const AutoSlot = styled.span`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: ${PALETTE.grey[700]};
-  opacity: 0.6;
-
-  & > svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-const ForcedIconButtonHover = styled.div`
-  width: 32px;
-  height: 32px;
-
-  button {
-    background-color: ${ICON_BUTTON_HOVER_BACKGROUND};
-  }
-`;
-
-// The solid numbered step badge (see DraftTaskPlanWidget TaskNumber).
-const NumberBadge = styled.span`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: ${PALETTE.grey[100]};
-  color: ${PALETTE.grey[900]};
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-`;
-
-const NumberBadgeRange = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 24px);
-  gap: ${DEFAULT_THEME.space.md} ${DEFAULT_THEME.space.sm};
-`;
-
-const NumberBadgeCornerSparkle = styled.span`
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  color: ${PALETTE.purple[900]};
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-const AutoTaskExamples = styled.div`
-  margin-top: ${DEFAULT_THEME.space.lg};
-  padding-top: ${DEFAULT_THEME.space.lg};
-  border-top: 1px solid ${PALETTE.grey[200]};
-`;
-
-const AutoTaskExamplesTitle = styled(MD).attrs({ tag: "h3" })`
-  margin: 0 0 ${DEFAULT_THEME.space.sm};
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
-`;
-
-const AutoTaskPreviewGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: ${DEFAULT_THEME.space.md};
-
-  @media (max-width: 960px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`;
-
-const AutoTaskPreviewCard = styled(Well)`
-  && {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    padding: ${DEFAULT_THEME.space.md};
-  }
-`;
-
-const AutoTaskPreviewHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: ${DEFAULT_THEME.space.sm};
-  margin-bottom: ${DEFAULT_THEME.space.md};
-`;
-
-const AutoTaskPreviewMeta = styled(SM).attrs({ tag: "span" })`
-  margin: 0;
-  color: ${PALETTE.grey[700]};
-  white-space: nowrap;
-`;
-
-const AutoTaskPreviewLabel = styled(MD).attrs({ tag: "h5" })`
-  margin: 0 0 ${DEFAULT_THEME.space.sm};
-  color: ${PALETTE.grey[900]};
-  font-weight: 600;
-`;
-
-const AutoTaskPreviewRows = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${DEFAULT_THEME.space.sm};
-`;
-
-const AutoTaskPreviewRow = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: ${DEFAULT_THEME.space.xs};
-  min-width: 0;
-`;
-
-const AutoTaskPreviewCopy = styled.div`
-  min-width: 0;
-  flex: 1;
-`;
-
-const AutoTaskPreviewTaskTitle = styled(MD).attrs({ tag: "p" })<{
-  $completed?: boolean;
-}>`
-  margin: 0;
-  color: ${PALETTE.grey[900]};
-  line-height: 20px;
-  text-decoration: ${({ $completed }) =>
-    $completed ? "line-through" : "none"};
-`;
-
-const AutoTaskPreviewDescription = styled(SM).attrs({ tag: "p" })`
-  display: -webkit-box;
-  margin: ${DEFAULT_THEME.space.xxs} 0 0;
-  overflow: hidden;
-  color: ${PALETTE.grey[700]};
-  line-height: 18px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-`;
-
-const AutoTaskReadOnlyIconButton = styled(IconButton)`
-  cursor: default;
-  opacity: 0.6;
-`;
-
-const AutoTaskPlanHeader = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${DEFAULT_THEME.space.xs};
-  margin-bottom: ${DEFAULT_THEME.space.md};
 `;
 
 const IconSwatch = styled.div<{ $dark?: boolean; $tint?: boolean }>`
@@ -578,14 +397,59 @@ const scheduleTimingReadouts: Record<
   overdue: { headline: "Overdue by", value: "3 hours", now: 0.92 },
 };
 
-// Every phase the Tasks card can be shown in. Review and Rolled back inherit
-// the finished tasks of the phases before them, which is what gives them a
-// "Previous" step.
-const TASK_PHASES: { phase: TasksWidgetPhase; completedBefore: string[] }[] = [
-  { phase: "Implementation", completedBefore: [] },
-  { phase: "Review", completedBefore: ["Implementation"] },
-  { phase: "Rolled back", completedBefore: ["Implementation"] },
-];
+// The phase the card is read at. Implementation opens the run of work, so its
+// list is the phase's own tasks with nothing carried in from before it.
+const TASK_PHASE: { phase: TasksWidgetPhase; completedBefore: string[] } = {
+  phase: "Implementation",
+  completedBefore: [],
+};
+
+// The card has no planned tasks of its own at this stage, which is what the
+// "No tasks" position previews.
+const EMPTY_TASK_STAGE = "Scheduled";
+
+// The phase's planned tasks, ticked off as far as the position being previewed.
+// Seeding by title is what the card matches its own planned tasks against.
+function tasksAtPosition(
+  phase: TasksWidgetPhase,
+  state: TasksWidgetState,
+): Task[] {
+  const planned = DRAFT_TASK_PHASES[phase] ?? [];
+  const total = planned.length;
+  const doneCount =
+    state === "middle"
+      ? Math.min(1, total)
+      : state === "last"
+        ? Math.max(total - 1, 0)
+        : state === "complete"
+          ? total
+          : 0;
+
+  return planned.map((task, index) => ({
+    id: 10000 + index,
+    title: task.title,
+    description: task.description,
+    completed: index < doneCount,
+    isAdHoc: false,
+  }));
+}
+
+// Ticking tasks off in the card moves the change along the phase, so the
+// pressed position is read back from the list rather than left on whichever
+// button was last used.
+function positionForTasks(
+  selected: TasksWidgetState,
+  tasks: Task[],
+): TasksWidgetState {
+  if (selected === "empty" || tasks.length === 0) return "empty";
+
+  const doneCount = tasks.filter((task) => task.completed).length;
+
+  if (doneCount === 0) return "first";
+  if (doneCount >= tasks.length) return "complete";
+  if (doneCount === tasks.length - 1) return "last";
+  return "middle";
+}
 
 const allPlannedTaskPhases = getDraftPlannedPhases();
 const plannedTaskExamples = [
@@ -593,6 +457,15 @@ const plannedTaskExamples = [
   { label: "1 planned step", phases: allPlannedTaskPhases.slice(0, 1) },
   { label: "2 planned steps", phases: allPlannedTaskPhases.slice(0, 2) },
 ];
+
+// The field cards ship in two forms: the plain grid a released version renders,
+// and the Vision one that marks what's required and previews a field's setup.
+const formFieldVariantLabels = {
+  simple: "Simple",
+  advanced: "Advanced",
+} as const;
+
+type FormFieldVariant = keyof typeof formFieldVariantLabels;
 
 const policyLabels: Record<PolicyProcessingState, string> = {
   loading: "Loading",
@@ -705,11 +578,7 @@ const sectionGroups = [
   },
   {
     label: "Approvals",
-    links: [
-      { id: "approval-request", label: "Approval request" },
-      { id: "parallel-approval-editor", label: "Parallel approval editor" },
-      { id: "approval-requests", label: "Approval requests" },
-    ],
+    links: [{ id: "approval-requests", label: "Approval requests" }],
   },
   {
     label: "Scheduling",
@@ -720,7 +589,6 @@ const sectionGroups = [
     links: [
       { id: "planned-tasks", label: "Planned tasks" },
       { id: "tasks", label: "Tasks" },
-      { id: "automated-task-icon", label: "Automated task icon" },
     ],
   },
   {
@@ -741,107 +609,6 @@ const sectionGroups = [
 type SectionLink = (typeof sectionGroups)[number]["links"][number];
 
 const sectionLinks = sectionGroups.flatMap<SectionLink>(({ links }) => links);
-
-function AutomatedTaskListPreview({ completed }: { completed: boolean }) {
-  return (
-    <AutoTaskPreviewCard>
-      <AutoTaskPreviewHeader>
-        <AutoTaskPreviewMeta>
-          {completed ? AUTOMATED_PREVIEW_TASKS.length : 0} of{" "}
-          {AUTOMATED_PREVIEW_TASKS.length} done
-        </AutoTaskPreviewMeta>
-      </AutoTaskPreviewHeader>
-      <AutoTaskPreviewLabel>
-        {completed ? "Completed" : "Up next"}
-      </AutoTaskPreviewLabel>
-      <AutoTaskPreviewRows>
-        {AUTOMATED_PREVIEW_TASKS.slice(0, 3).map((task) => {
-          const isAutomated = task.isAutomated === true;
-
-          return (
-            <AutoTaskPreviewRow key={task.title}>
-              {isAutomated ? (
-                <AutomatedTaskCompletionControl
-                  completed={completed}
-                  iconSize={20}
-                />
-              ) : (
-                <AutoTaskReadOnlyIconButton
-                  isBasic
-                  size="small"
-                  aria-disabled="true"
-                  aria-label={`${task.title} is ${completed ? "complete" : "to do"}`}
-                >
-                  {completed ? (
-                    <CheckCircleFillIcon />
-                  ) : (
-                    <CircleStrokeIcon />
-                  )}
-                </AutoTaskReadOnlyIconButton>
-              )}
-              <AutoTaskPreviewCopy>
-                <AutoTaskPreviewTaskTitle $completed={completed}>
-                  {task.title}
-                </AutoTaskPreviewTaskTitle>
-                <AutoTaskPreviewDescription>
-                  {task.description}
-                </AutoTaskPreviewDescription>
-              </AutoTaskPreviewCopy>
-            </AutoTaskPreviewRow>
-          );
-        })}
-      </AutoTaskPreviewRows>
-    </AutoTaskPreviewCard>
-  );
-}
-
-function AutomatedTaskPlanPreview() {
-  return (
-    <AutoTaskPreviewCard>
-      <AutoTaskPreviewHeader>
-        <AutoTaskPreviewMeta>
-          {AUTOMATED_PREVIEW_TASKS.length} tasks
-        </AutoTaskPreviewMeta>
-      </AutoTaskPreviewHeader>
-      <AutoTaskPlanHeader>
-        <Tag size="medium" style={getStageTagColors("Implementation")}>
-          <span>Implementation</span>
-        </Tag>
-      </AutoTaskPlanHeader>
-      <AutoTaskPreviewRows>
-        {AUTOMATED_PREVIEW_TASKS.map((task, index) => {
-          const number = index + 1;
-          const isAutomated = task.isAutomated === true;
-
-          return (
-            <AutoTaskPreviewRow key={task.title}>
-              {isAutomated ? (
-                <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
-                  <NumberBadge role="img" tabIndex={0}>
-                    {number}
-                    <NumberBadgeCornerSparkle aria-hidden="true">
-                      <SparkleIcon />
-                    </NumberBadgeCornerSparkle>
-                  </NumberBadge>
-                </Tooltip>
-              ) : (
-                <NumberBadge>{number}</NumberBadge>
-              )}
-              <AutoTaskPreviewCopy>
-                <AutoTaskPreviewTaskTitle>
-                  {task.title}
-                </AutoTaskPreviewTaskTitle>
-                <AutoTaskPreviewDescription>
-                  {task.description}
-                </AutoTaskPreviewDescription>
-              </AutoTaskPreviewCopy>
-            </AutoTaskPreviewRow>
-          );
-        })}
-      </AutoTaskPreviewRows>
-    </AutoTaskPreviewCard>
-  );
-}
 
 // The lab has no side panel to open, so the header action only flips its own
 // label. Holding the state here also keeps the click from re-rendering the rest
@@ -865,30 +632,164 @@ function ApprovalRequestsPreview({
   );
 }
 
-function TasksPreview({
-  state,
-  phase,
-  completedTaskPhases,
-  onStateChange,
-}: {
-  state: TasksWidgetState;
-  phase: TasksWidgetPhase;
-  completedTaskPhases: string[];
-  onStateChange: (state: TasksWidgetState) => void;
-}) {
-  const [isPanelOpen, setPanelOpen] = useState(false);
+// GA edits the draft in the Details card itself, the way V9 does.
+function GaApprovalDraftPreview() {
+  const [draft, setDraft] = useState<ApprovalDraft>(DEFAULT_APPROVAL_DRAFT);
 
   return (
-    <TasksWidget
-      tasks={[]}
-      phase={phase}
-      state={state}
-      completedTaskPhases={completedTaskPhases}
-      maxVisible={3}
-      onStateChange={onStateChange}
-      onViewAll={() => setPanelOpen((open) => !open)}
-      isPanelOpen={isPanelOpen}
+    <ApprovalDraftCard onUnpin={() => undefined}>
+      <StillOnSelect>
+        <ApprovalDraftEditor savedDraft={draft} onSaveDraft={setDraft} />
+      </StillOnSelect>
+    </ApprovalDraftCard>
+  );
+}
+
+function ApprovalRequestPreviews({
+  stage,
+  draftLayout,
+  sentLayout,
+  onSentLayoutChange,
+}: {
+  stage: ApprovalStage;
+  draftLayout: ApprovalRequestWidgetLayout;
+  sentLayout: ApprovalRequestsWidgetLayout;
+  onSentLayoutChange: (layout: ApprovalRequestsWidgetLayout) => void;
+}) {
+  return (
+    <ReleaseVariants>
+      <ReleasePreview label="EAP" isEap>
+        {stage === "draft" ? (
+          <ApprovalRequestWidget
+            approvalDraft={DEFAULT_APPROVAL_DRAFT}
+            layout={draftLayout}
+            onEdit={() => undefined}
+          />
+        ) : (
+          <EapApprovalRequestsPreview layout={sentLayout} />
+        )}
+      </ReleasePreview>
+      <ReleasePreview label="GA">
+        {stage === "draft" ? (
+          <GaApprovalDraftPreview />
+        ) : (
+          <ApprovalRequestsPreview
+            layout={sentLayout}
+            onLayoutChange={onSentLayoutChange}
+          />
+        )}
+      </ReleasePreview>
+    </ReleaseVariants>
+  );
+}
+
+function ReleasePreview({
+  label,
+  note,
+  isEap = false,
+  children,
+}: {
+  label: string;
+  note?: string;
+  isEap?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <ReleaseHeading>
+        <ReleaseLabel>{label}</ReleaseLabel>
+        {note && <ReleaseNote>{note}</ReleaseNote>}
+      </ReleaseHeading>
+      <WidgetPreview>
+        <EapModeProvider enabled={isEap}>{children}</EapModeProvider>
+      </WidgetPreview>
+    </div>
+  );
+}
+
+// A request reads differently either side of being sent: in Draft it's who
+// will approve it, afterwards it's what they decided.
+const approvalStageLabels = {
+  draft: "Draft",
+  sent: "Sent",
+} as const;
+
+type ApprovalStage = keyof typeof approvalStageLabels;
+
+// EAP keeps the progress and who the request is with. Both an approver tile and
+// Show all lead to the side panel, which is where the request is worked.
+function EapApprovalRequestsPreview({
+  layout,
+}: {
+  layout: ApprovalRequestsWidgetLayout;
+}) {
+  return (
+    <StaticWidget>
+      <ApprovalSummary
+        approvals={MOCK_APPROVALS}
+        layout={layout}
+        hideMeta
+        onSelectApproval={() => undefined}
+        onShowAll={() => undefined}
+      />
+    </StaticWidget>
+  );
+}
+
+// Draft has no tasks of its own yet, so the card is the plan for the steps
+// ahead: the phase strip and the empty state that starts the first task.
+function GaPlannedTasksPreview({ phases }: { phases: PlannedPhase[] }) {
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  return (
+    <StaticWidget>
+      <CustomTasksPanel
+        inline
+        currentStage="Draft"
+        previewPhases={phases.map((entry) => entry.phase)}
+        tasks={tasks}
+        setTasks={setTasks}
+        onUnpin={() => undefined}
+      />
+    </StaticWidget>
+  );
+}
+
+// Both releases read the same list, so ticking a task off in the GA card moves
+// the EAP progress with it rather than letting the two disagree.
+interface TasksPreviewProps {
+  tasks: Task[];
+  setTasks: React.Dispatch<React.SetStateAction<Task[]>>;
+  isEmpty: boolean;
+}
+
+function tasksPreviewProps({ tasks, setTasks, isEmpty }: TasksPreviewProps) {
+  return {
+    inline: true,
+    currentStage: isEmpty ? EMPTY_TASK_STAGE : TASK_PHASE.phase,
+    completedTaskPhases: isEmpty ? [] : TASK_PHASE.completedBefore,
+    tasks,
+    setTasks,
+  };
+}
+
+// The same row, counting the phase's tasks the way the panel does.
+function EapTasksPreview(props: TasksPreviewProps) {
+  return (
+    <CustomTasksPanel
+      {...tasksPreviewProps(props)}
+      summaryOnly
+      onShowAll={() => undefined}
     />
+  );
+}
+
+// GA works the phase's tasks in the Details card itself, the way V9 does.
+function GaTasksPreview(props: TasksPreviewProps) {
+  return (
+    <StaticWidget>
+      <CustomTasksPanel {...tasksPreviewProps(props)} onUnpin={() => undefined} />
+    </StaticWidget>
   );
 }
 
@@ -955,168 +856,47 @@ function ComponentSideNav() {
   );
 }
 
-// Owns its own visibility state: Garden's Combobox scrolls its input back into
-// view whenever it re-renders, so toggling these tooltips from the page level
-// would drag the page back up to the approver field while scrolling past.
-function AutomatedTaskIconSection() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [areTooltipsVisible, setTooltipsVisible] = useState(false);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setTooltipsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 },
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <Section id="automated-task-icon" ref={sectionRef}>
-      <SectionHeader>
-        <SectionCopy>
-          <SectionTitle>Automated task icon</SectionTitle>
-          <SectionDescription>
-            Shows ways to mark automated tasks. Each icon uses the same hover and
-            focus states as the task completion control. The plain circle
-            provides a reference.
-          </SectionDescription>
-          <Source>
-            Built with <Code>AutomatedTaskCompletionControl</Code>,{" "}
-            <Code>DRAFT_TASK_PHASES</Code>,{" "}
-            <Code>@zendeskgarden/svg-icons</Code>, and{" "}
-            <Code>@zendesk-ui/assets</Code>
-          </Source>
-        </SectionCopy>
-      </SectionHeader>
-      <Preview>
-        <AutoTaskGrid>
-          <AutoTaskCard>
-            <AutoTaskName>Task list</AutoTaskName>
-            <AutoTaskDescription>
-              Places a sparkle inside the circle to mark an automated task.
-            </AutoTaskDescription>
-            <AutoTaskStates>
-              <AutoTaskState>
-                <IconButton
-                  isBasic
-                  size="small"
-                  aria-label="Reference task completion control"
-                >
-                  <AutoSlot aria-hidden="true">
-                    <CircleStrokeIcon />
-                  </AutoSlot>
-                </IconButton>
-                <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
-              </AutoTaskState>
-              <AutoTaskState>
-                <AutomatedTaskCompletionControl completed={false} />
-                <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
-              </AutoTaskState>
-              <AutoTaskState>
-                <ForcedIconButtonHover>
-                  <AutomatedTaskCompletionControl completed={false} />
-                </ForcedIconButtonHover>
-                <AutoTaskStateLabel>Hover</AutoTaskStateLabel>
-              </AutoTaskState>
-              <AutoTaskState>
-                <AutomatedTaskCompletionControl completed />
-                <AutoTaskStateLabel>Completed</AutoTaskStateLabel>
-              </AutoTaskState>
-            </AutoTaskStates>
-            <AutoTaskTooltipPreview>
-              <AutomatedTaskCompletionControl
-                completed
-                isTooltipVisible={areTooltipsVisible}
-              />
-              <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
-            </AutoTaskTooltipPreview>
-          </AutoTaskCard>
-
-          <AutoTaskCard>
-            <AutoTaskName>Task plan</AutoTaskName>
-            <AutoTaskDescription>
-              Keeps the step number inside the badge and adds a sparkle in the
-              corner to mark the task as automated.
-            </AutoTaskDescription>
-            <AutoTaskStates>
-              <AutoTaskState>
-                <NumberBadge aria-hidden="true">1</NumberBadge>
-                <AutoTaskStateLabel>Reference</AutoTaskStateLabel>
-              </AutoTaskState>
-              <AutoTaskState>
-                <Tooltip content={AUTOMATED_TASK_TOOLTIP} isLabel>
-                  <NumberBadgeRange role="img" tabIndex={0}>
-                    {AUTOMATED_TASK_NUMBERS.map((number) => (
-                      <NumberBadge key={number}>
-                        {number}
-                        <NumberBadgeCornerSparkle aria-hidden="true">
-                          <SparkleIcon />
-                        </NumberBadgeCornerSparkle>
-                      </NumberBadge>
-                    ))}
-                  </NumberBadgeRange>
-                </Tooltip>
-                <AutoTaskStateLabel>Automated</AutoTaskStateLabel>
-              </AutoTaskState>
-            </AutoTaskStates>
-            <AutoTaskTooltipPreview>
-              <Tooltip
-                content={AUTOMATED_TASK_TOOLTIP}
-                isLabel
-                isVisible={areTooltipsVisible}
-              >
-                <NumberBadge role="img" tabIndex={0}>
-                  1
-                  <NumberBadgeCornerSparkle aria-hidden="true">
-                    <SparkleIcon />
-                  </NumberBadgeCornerSparkle>
-                </NumberBadge>
-              </Tooltip>
-              <AutoTaskStateLabel>Tooltip</AutoTaskStateLabel>
-            </AutoTaskTooltipPreview>
-          </AutoTaskCard>
-        </AutoTaskGrid>
-        <AutoTaskExamples>
-          <AutoTaskExamplesTitle>Task list examples</AutoTaskExamplesTitle>
-          <AutoTaskPreviewGrid>
-            <AutomatedTaskListPreview completed={false} />
-            <AutomatedTaskListPreview completed />
-            <AutomatedTaskPlanPreview />
-          </AutoTaskPreviewGrid>
-        </AutoTaskExamples>
-      </Preview>
-    </Section>
-  );
-}
-
 export default function ComponentShowcaseLab() {
+  const [approvalStage, setApprovalStage] = useState<ApprovalStage>("draft");
   const [draftApprovalLayout, setDraftApprovalLayout] =
     useState<ApprovalRequestWidgetLayout>("single");
   const [approvalLayout, setApprovalLayout] =
     useState<ApprovalRequestsWidgetLayout>("single");
   const [scheduleVariant, setScheduleVariant] =
-    useState<ScheduleTimelineVariant>("conflict");
+    useState<ScheduleTimelineVariant>("clear");
   const [scheduleTiming, setScheduleTiming] =
     useState<ScheduleTimingState>("upcoming");
+  const [formFieldVariant, setFormFieldVariant] =
+    useState<FormFieldVariant>("simple");
   const [taskState, setTaskState] = useState<TasksWidgetState>("first");
-  const [taskPhaseIndex, setTaskPhaseIndex] = useState(0);
+  const [previewTasks, setPreviewTasks] = useState<Task[]>(() =>
+    tasksAtPosition(TASK_PHASE.phase, "first"),
+  );
   const [plannedTaskExampleIndex, setPlannedTaskExampleIndex] = useState(0);
   const [policyState, setPolicyState] =
-    useState<PolicyProcessingState>("wrong-document");
+    useState<PolicyProcessingState>("loading");
   const plannedTaskExample = plannedTaskExamples[plannedTaskExampleIndex];
+  const taskPosition = positionForTasks(taskState, previewTasks);
+
+  const selectTaskState = (state: TasksWidgetState) => {
+    setTaskState(state);
+    setPreviewTasks(
+      state === "empty" ? [] : tasksAtPosition(TASK_PHASE.phase, state),
+    );
+  };
 
   useEffect(() => {
-    if (window.location.hash) return;
+    const { hash } = window.location;
 
     const frame = window.requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      if (!hash) {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        return;
+      }
+
+      // The sections don't exist yet when the browser looks for the fragment,
+      // so a link straight to one lands at the top of the page instead.
+      document.getElementById(hash.slice(1))?.scrollIntoView();
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -1310,103 +1090,33 @@ export default function ComponentShowcaseLab() {
                   <SectionTitle>Request form fields</SectionTitle>
                   <SectionDescription>
                     Shows playbook fields in icon-led cards without a separate
-                    type column.
+                    type column. Simple is the grid the released versions ship.
+                    Advanced marks the required fields, gathers them under tabs,
+                    and opens a field to preview how it's set up.
                   </SectionDescription>
                   <Source>
                     Built with <Code>RequestFormFieldVariations</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Preview>
-                <RequestFormFieldVariations />
-              </Preview>
-            </Section>
-
-            <Section id="approval-request">
-              <SectionHeader>
-                <SectionCopy>
-                  <SectionTitle>Approval request</SectionTitle>
-                  <SectionDescription>
-                    Shows the approval request configured during Draft. Compare
-                    the sequential workflow with the condensed approver list.
-                  </SectionDescription>
-                  <Source>
-                    Built with <Code>ApprovalRequestWidget</Code>
-                  </Source>
-                </SectionCopy>
-              </SectionHeader>
-              <Controls aria-label="Approval request layouts">
-                <ControlLabel>Layout</ControlLabel>
-                {(["stepped", "single"] as const).map((layout) => (
+              <Controls role="group" aria-label="Request form field cards">
+                <ControlLabel>Fields</ControlLabel>
+                {(
+                  Object.keys(formFieldVariantLabels) as FormFieldVariant[]
+                ).map((variant) => (
                   <ToggleButton
-                    key={layout}
+                    key={variant}
                     size="small"
-                    isPressed={draftApprovalLayout === layout}
-                    onClick={() => setDraftApprovalLayout(layout)}
+                    isPressed={formFieldVariant === variant}
+                    onClick={() => setFormFieldVariant(variant)}
                   >
-                    {layout === "stepped" ? "Multistep" : "Single step"}
+                    {formFieldVariantLabels[variant]}
                   </ToggleButton>
                 ))}
               </Controls>
               <Preview>
-                <ApprovalRequestWidget
-                  approvalDraft={DEFAULT_APPROVAL_DRAFT}
-                  layout={draftApprovalLayout}
-                  onLayoutChange={setDraftApprovalLayout}
-                  onUnpin={() => undefined}
-                />
-              </Preview>
-            </Section>
-
-            <Section id="parallel-approval-editor">
-              <SectionHeader>
-                <SectionCopy>
-                  <SectionTitle>Parallel approval editor</SectionTitle>
-                  <SectionDescription>
-                    Select the approvers who receive the request at the same
-                    time.
-                  </SectionDescription>
-                  <Source>
-                    Built with <Code>ParallelApprovalEditor</Code>
-                  </Source>
-                </SectionCopy>
-              </SectionHeader>
-              <Preview>
-                <ParallelApprovalEditor />
-              </Preview>
-            </Section>
-
-            <Section id="approval-requests">
-              <SectionHeader>
-                <SectionCopy>
-                  <SectionTitle>Approval requests</SectionTitle>
-                  <SectionDescription>
-                    Shows approval progress and approver status in single-step
-                    and multistep layouts. Select a layout to compare them.
-                  </SectionDescription>
-                  <Source>
-                    Built with <Code>ApprovalRequestsWidget</Code> and{" "}
-                    <Code>ApprovalSummary</Code>
-                  </Source>
-                </SectionCopy>
-              </SectionHeader>
-              <Controls aria-label="Approval request layouts">
-                <ControlLabel>Layout</ControlLabel>
-                {(["single", "stepped"] as const).map((layout) => (
-                  <ToggleButton
-                    key={layout}
-                    size="small"
-                    isPressed={approvalLayout === layout}
-                    onClick={() => setApprovalLayout(layout)}
-                  >
-                    {layout === "stepped" ? "Multistep" : "Single step"}
-                  </ToggleButton>
-                ))}
-              </Controls>
-              <Preview>
-                <ApprovalRequestsPreview
-                  layout={approvalLayout}
-                  onLayoutChange={setApprovalLayout}
+                <RequestFormFieldVariations
+                  isGrouped={formFieldVariant === "advanced"}
                 />
               </Preview>
             </Section>
@@ -1433,6 +1143,71 @@ export default function ComponentShowcaseLab() {
               </Preview>
             </Section>
 
+            <Section id="approval-requests">
+              <SectionHeader>
+                <SectionCopy>
+                  <SectionTitle>Approval requests</SectionTitle>
+                  <SectionDescription>
+                    Shows the request as configured in Draft, and as sent with
+                    each approver's decision. Select a stage and a layout to
+                    compare them. EAP can't pin either card. Draft edits the
+                    request in the panel, and a sent one keeps its progress and
+                    opens the panel for the rest.
+                  </SectionDescription>
+                  <Source>
+                    Built with <Code>ApprovalRequestWidget</Code>,{" "}
+                    <Code>ApprovalRequestsWidget</Code>, and{" "}
+                    <Code>ApprovalSummary</Code>
+                  </Source>
+                </SectionCopy>
+              </SectionHeader>
+              <ControlRow>
+                <Controls aria-label="Approval request stages">
+                  <ControlLabel>Stage</ControlLabel>
+                  {(Object.keys(approvalStageLabels) as ApprovalStage[]).map(
+                    (stage) => (
+                      <ToggleButton
+                        key={stage}
+                        size="small"
+                        isPressed={approvalStage === stage}
+                        onClick={() => setApprovalStage(stage)}
+                      >
+                        {approvalStageLabels[stage]}
+                      </ToggleButton>
+                    ),
+                  )}
+                </Controls>
+                <ControlDivider aria-hidden="true">·</ControlDivider>
+                <Controls aria-label="Approval request layouts">
+                  <ControlLabel>Layout</ControlLabel>
+                  {(["single", "stepped"] as const).map((layout) => (
+                    <ToggleButton
+                      key={layout}
+                      size="small"
+                      isPressed={
+                        (approvalStage === "draft"
+                          ? draftApprovalLayout
+                          : approvalLayout) === layout
+                      }
+                      onClick={() =>
+                        approvalStage === "draft"
+                          ? setDraftApprovalLayout(layout)
+                          : setApprovalLayout(layout)
+                      }
+                    >
+                      {layout === "stepped" ? "Multistep" : "Single step"}
+                    </ToggleButton>
+                  ))}
+                </Controls>
+              </ControlRow>
+              <ApprovalRequestPreviews
+                stage={approvalStage}
+                draftLayout={draftApprovalLayout}
+                sentLayout={approvalLayout}
+                onSentLayoutChange={setApprovalLayout}
+              />
+            </Section>
+
             <Section id="schedule">
               <SectionHeader>
                 <SectionCopy>
@@ -1448,10 +1223,12 @@ export default function ComponentShowcaseLab() {
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Calendar states">
-                <ControlLabel>Calendar state</ControlLabel>
-                {(Object.keys(scheduleLabels) as ScheduleTimelineVariant[]).map(
-                  (variant) => (
+              <ControlRow>
+                <Controls aria-label="Calendar states">
+                  <ControlLabel>Calendar state</ControlLabel>
+                  {(
+                    Object.keys(scheduleLabels) as ScheduleTimelineVariant[]
+                  ).map((variant) => (
                     <ToggleButton
                       key={variant}
                       size="small"
@@ -1460,34 +1237,48 @@ export default function ComponentShowcaseLab() {
                     >
                       {scheduleLabels[variant]}
                     </ToggleButton>
-                  ),
-                )}
-              </Controls>
-              <Controls aria-label="Schedule timings">
-                <ControlLabel>Timing</ControlLabel>
-                {(
-                  Object.keys(scheduleTimingLabels) as ScheduleTimingState[]
-                ).map((timing) => (
-                  <ToggleButton
-                    key={timing}
-                    size="small"
-                    isPressed={scheduleTiming === timing}
-                    onClick={() => setScheduleTiming(timing)}
-                  >
-                    {scheduleTimingLabels[timing]}
-                  </ToggleButton>
-                ))}
-              </Controls>
-              <Preview>
-                <ScheduleWidget
-                  variant={scheduleVariant}
-                  headline={scheduleTimingReadouts[scheduleTiming].headline}
-                  headlineValue={scheduleTimingReadouts[scheduleTiming].value}
-                  now={scheduleTimingReadouts[scheduleTiming].now}
-                  onVariantChange={setScheduleVariant}
-                  onOpenCalendar={() => undefined}
-                />
-              </Preview>
+                  ))}
+                </Controls>
+                <ControlDivider aria-hidden="true">·</ControlDivider>
+                <Controls aria-label="Schedule timings">
+                  <ControlLabel>Timing</ControlLabel>
+                  {(
+                    Object.keys(scheduleTimingLabels) as ScheduleTimingState[]
+                  ).map((timing) => (
+                    <ToggleButton
+                      key={timing}
+                      size="small"
+                      isPressed={scheduleTiming === timing}
+                      onClick={() => setScheduleTiming(timing)}
+                    >
+                      {scheduleTimingLabels[timing]}
+                    </ToggleButton>
+                  ))}
+                </Controls>
+              </ControlRow>
+              <ReleaseVariants>
+                <ReleasePreview label="EAP" isEap>
+                  <ScheduleWidget
+                    variant={scheduleVariant}
+                    headline={scheduleTimingReadouts[scheduleTiming].headline}
+                    headlineValue={scheduleTimingReadouts[scheduleTiming].value}
+                    now={scheduleTimingReadouts[scheduleTiming].now}
+                    onVariantChange={setScheduleVariant}
+                    onOpenCalendar={() => undefined}
+                  />
+                </ReleasePreview>
+                <ReleasePreview label="GA">
+                  <ScheduleWidget
+                    variant={scheduleVariant}
+                    headline={scheduleTimingReadouts[scheduleTiming].headline}
+                    headlineValue={scheduleTimingReadouts[scheduleTiming].value}
+                    now={scheduleTimingReadouts[scheduleTiming].now}
+                    onVariantChange={setScheduleVariant}
+                    onOpenCalendar={() => undefined}
+                    onUnpin={() => undefined}
+                  />
+                </ReleasePreview>
+              </ReleaseVariants>
             </Section>
 
             <Section id="planned-tasks">
@@ -1495,11 +1286,14 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Planned tasks</SectionTitle>
                   <SectionDescription>
-                    Shows planned task counts for each upcoming step during
-                    Draft. Select a step to open its tasks in the side panel.
+                    Shows what Draft plans for the steps ahead. EAP previews
+                    each step as a count and opens its tasks in the side panel.
+                    Post GA folds the plan into the tasks card, so Draft has 1
+                    card rather than a preview and a list.
                   </SectionDescription>
                   <Source>
-                    Built with <Code>DraftTaskPlanWidget</Code> and{" "}
+                    Built with <Code>DraftTaskPlanWidget</Code>,{" "}
+                    <Code>CustomTasksPanel</Code>, and{" "}
                     <Code>DRAFT_TASK_PHASES</Code>
                   </Source>
                 </SectionCopy>
@@ -1517,11 +1311,22 @@ export default function ComponentShowcaseLab() {
                   </ToggleButton>
                 ))}
               </Controls>
-              <Preview>
-                <DraftTaskPlanWidget
-                  plannedPhases={plannedTaskExample.phases}
-                />
-              </Preview>
+              <ReleaseVariants>
+                <ReleasePreview label="EAP" isEap>
+                  <DraftTaskPlanWidget
+                    plannedPhases={plannedTaskExample.phases}
+                  />
+                </ReleasePreview>
+                <ReleasePreview
+                  label="Post GA"
+                  note="Combines the task list and the plan in 1 card"
+                >
+                  <GaPlannedTasksPreview
+                    key={plannedTaskExampleIndex}
+                    phases={plannedTaskExample.phases}
+                  />
+                </ReleasePreview>
+              </ReleaseVariants>
             </Section>
 
             <Section id="tasks">
@@ -1529,58 +1334,50 @@ export default function ComponentShowcaseLab() {
                 <SectionCopy>
                   <SectionTitle>Tasks</SectionTitle>
                   <SectionDescription>
-                    The card reads as position in the phase — what just
-                    finished, what is happening now, and what follows. Pick a
-                    stage and a position to compare them. The side panel shows
-                    the full list.
+                    Shows the tasks a stage asks for, in the order they're
+                    worked, with the finished ones behind them. Select a
+                    position to compare them. GA works the list in the Details
+                    card. EAP keeps only the progress and sends the reader to
+                    the side panel.
                   </SectionDescription>
                   <Source>
-                    Built with <Code>TasksWidget</Code> and{" "}
+                    Built with <Code>CustomTasksPanel</Code> and{" "}
                     <Code>DRAFT_TASK_PHASES</Code>
                   </Source>
                 </SectionCopy>
               </SectionHeader>
-              <Controls aria-label="Task stages">
-                <ControlLabel>Stage</ControlLabel>
-                {TASK_PHASES.map((option, index) => (
-                  <ToggleButton
-                    key={option.phase}
-                    size="small"
-                    isPressed={taskPhaseIndex === index}
-                    onClick={() => setTaskPhaseIndex(index)}
-                  >
-                    {option.phase}
-                  </ToggleButton>
-                ))}
-              </Controls>
-              <Controls aria-label="Task states">
+              <Controls role="group" aria-label="Task positions">
                 <ControlLabel>Position</ControlLabel>
                 {(Object.keys(TASK_STATE_LABELS) as TasksWidgetState[]).map(
                   (state) => (
                     <ToggleButton
                       key={state}
                       size="small"
-                      isPressed={taskState === state}
-                      onClick={() => setTaskState(state)}
+                      isPressed={taskPosition === state}
+                      onClick={() => selectTaskState(state)}
                     >
                       {TASK_STATE_LABELS[state]}
                     </ToggleButton>
                   ),
                 )}
               </Controls>
-              <Preview>
-                <TasksPreview
-                  state={taskState}
-                  phase={TASK_PHASES[taskPhaseIndex].phase}
-                  completedTaskPhases={
-                    TASK_PHASES[taskPhaseIndex].completedBefore
-                  }
-                  onStateChange={setTaskState}
-                />
-              </Preview>
+              <ReleaseVariants>
+                <ReleasePreview label="EAP" isEap>
+                  <EapTasksPreview
+                    tasks={previewTasks}
+                    setTasks={setPreviewTasks}
+                    isEmpty={taskState === "empty"}
+                  />
+                </ReleasePreview>
+                <ReleasePreview label="GA">
+                  <GaTasksPreview
+                    tasks={previewTasks}
+                    setTasks={setPreviewTasks}
+                    isEmpty={taskState === "empty"}
+                  />
+                </ReleasePreview>
+              </ReleaseVariants>
             </Section>
-
-            <AutomatedTaskIconSection />
 
             <Section id="risk-assessment-models">
               <SectionHeader>

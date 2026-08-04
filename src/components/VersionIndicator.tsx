@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
-import { Button, IconButton } from '@zendeskgarden/react-buttons';
+import { Button } from '@zendeskgarden/react-buttons';
 import { Modal, Header, Body, Footer, Close } from '@zendeskgarden/react-modals';
 import { MD, SM } from '@zendeskgarden/react-typography';
 import { PALETTE } from '@zendeskgarden/react-theming';
-import XIcon from '@zendeskgarden/svg-icons/src/16/x-stroke.svg?react';
-import type { Version } from '../versions';
+import { getVersionLabel, type Version } from '../versions';
 
 
 const WideModal = styled(Modal)`
@@ -30,7 +28,8 @@ const ModalFooter = styled(Footer)`
   gap: 8px;
 `;
 
-interface VersionSwitch {
+/** The other channel of the release being read: where to go, and what to call it. */
+export interface ChannelSwitch {
   label: string;
   path: string;
 }
@@ -39,36 +38,51 @@ interface VersionIndicatorProps {
   version: Version;
   onOpenModal: () => void;
   onClose: () => void;
-  versionSwitch: VersionSwitch;
+  isVision?: boolean;
+  isEap?: boolean;
+  channelSwitch?: ChannelSwitch;
 }
 
 interface VersionButtonProps {
   version: Version;
   onOpenModal: () => void;
   isVision?: boolean;
+  isEap?: boolean;
 }
 
-export function VersionButton({ version, onOpenModal, isVision = false }: VersionButtonProps) {
+export function VersionButton({ version, onOpenModal, isVision = false, isEap = false }: VersionButtonProps) {
   return (
     <Button isBasic size="small" onClick={onOpenModal}>
-      {isVision ? 'Vision' : `v${version.version}`}
+      {isVision ? 'Vision' : getVersionLabel(version, isEap)}
     </Button>
   );
 }
 
-export default function VersionIndicator({ version, onClose, versionSwitch }: Omit<VersionIndicatorProps, 'onOpenModal'>) {
+export default function VersionIndicator({
+  version,
+  onClose,
+  isVision = false,
+  isEap = false,
+  channelSwitch,
+}: Omit<VersionIndicatorProps, 'onOpenModal'>) {
   const navigate = useNavigate();
 
-  const handleVersionSwitch = () => {
+  const handleChannelSwitch = (path: string) => {
     onClose();
-    navigate(versionSwitch.path);
+    navigate(path);
   };
 
   return (
     <>
 
       <WideModal onClose={onClose}>
-        <Header>Version {version.version}</Header>
+        <Header>
+          {isVision
+            ? 'Vision'
+            : version.isLatest
+              ? getVersionLabel(version, isEap)
+              : `Version ${version.version}`}
+        </Header>
         <Close aria-label="Close modal" />
         <Body>
           <SM style={{ color: PALETTE.grey[600], marginBottom: 16 }}>
@@ -107,12 +121,17 @@ export default function VersionIndicator({ version, onClose, versionSwitch }: Om
           </ChangesList>
         </Body>
         <ModalFooter>
-          <Button isBasic onClick={() => navigate('/')}>
+          <Button onClick={() => navigate('/')}>
             View all versions
           </Button>
-          <Button isPrimary onClick={handleVersionSwitch}>
-            {versionSwitch.label}
-          </Button>
+          {channelSwitch && (
+            <Button
+              isPrimary
+              onClick={() => handleChannelSwitch(channelSwitch.path)}
+            >
+              Show {channelSwitch.label}
+            </Button>
+          )}
         </ModalFooter>
       </WideModal>
     </>

@@ -48,7 +48,8 @@ const HeaderBar = styled.div`
 const HorizontalTitleGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* The gap the other cards leave between a title and its count. */
+  gap: 16px;
   min-width: 0;
 `;
 
@@ -80,6 +81,9 @@ const CollapsedTile = styled.button`
   align-items: center;
   gap: 8px;
   min-width: 0;
+  /* A button doesn't inherit the border-box the layout assumes, so without this
+     its padding and border widen it past the grid track and the tiles overlap. */
+  box-sizing: border-box;
   width: 100%;
   padding: 16px;
   border: 1px solid ${PALETTE.grey[300]};

@@ -82,7 +82,9 @@ test("field cards still render outside the copilot layout", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto(`${BASE}/lab/components`);
-  await expect(page.getByText("Field cards").first()).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Request form field cards" }).first(),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 

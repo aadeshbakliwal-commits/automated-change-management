@@ -34,6 +34,7 @@ import ApproverTag from "../ApproverTag";
 import ApprovalSummary from "./ApprovalSummary";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
 import WidgetTitle from "./WidgetTitle";
+import WidgetIconButton from "./WidgetIconButton";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
@@ -440,6 +441,35 @@ const renderApprovers = (approvers: { name: string; isGroup: boolean }[]) => (
   </ApproverList>
 );
 
+// The Details card a draft's approvals live in before the request is sent: the
+// heading and its unpin control around the form that edits the draft.
+export function ApprovalDraftCard({
+  onUnpin,
+  children,
+}: {
+  onUnpin?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <StaticWidget>
+      <SummaryHeader>
+        <WidgetTitle section="approvals">Approval requests</WidgetTitle>
+        {onUnpin && (
+          <Tooltip content="Unpin">
+            <WidgetIconButton
+              aria-label="Unpin approval requests"
+              onClick={onUnpin}
+            >
+              <UnpinIcon />
+            </WidgetIconButton>
+          </Tooltip>
+        )}
+      </SummaryHeader>
+      {children}
+    </StaticWidget>
+  );
+}
+
 export type ApprovalRequestWidgetLayout = "stepped" | "single";
 
 export function ApprovalRequestWidget({
@@ -447,6 +477,7 @@ export function ApprovalRequestWidget({
   layout,
   onLayoutChange,
   onUnpin,
+  onEdit,
   hideHeader = false,
   agentsCanEdit,
 }: {
@@ -455,6 +486,9 @@ export function ApprovalRequestWidget({
   onLayoutChange?: (layout: ApprovalRequestWidgetLayout) => void;
   // Releases the form into its side panel, which is where a draft is edited.
   onUnpin?: () => void;
+  // Where the card can't be pinned, the header carries the section icon the
+  // other Details cards use and this action opens the panel to edit the draft.
+  onEdit?: () => void;
   hideHeader?: boolean;
   agentsCanEdit?: boolean;
 }) {
@@ -502,16 +536,29 @@ export function ApprovalRequestWidget({
       }
       onClick={toggleLayout}
       onKeyDown={handleKeyDown}
+      style={onLayoutChange ? undefined : { cursor: "default" }}
     >
       {!hideHeader && (
         <SummaryHeader>
-          <LG style={{ margin: 0 }}>Approval request</LG>
+          {onEdit ? (
+            <WidgetTitle section="approvals">Approval requests</WidgetTitle>
+          ) : (
+            <LG style={{ margin: 0 }}>Approval request</LG>
+          )}
+          {onEdit && (
+            <Button
+              isBasic
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit();
+              }}
+            >
+              Edit
+            </Button>
+          )}
           {onUnpin && (
             <Tooltip content="Unpin">
-              <IconButton
-                isBasic
-                isPill={false}
-                size="small"
+              <WidgetIconButton
                 aria-label="Unpin approval request"
                 onClick={(event) => {
                   event.stopPropagation();
@@ -519,7 +566,7 @@ export function ApprovalRequestWidget({
                 }}
               >
                 <UnpinIcon />
-              </IconButton>
+              </WidgetIconButton>
             </Tooltip>
           )}
         </SummaryHeader>
@@ -700,9 +747,8 @@ export function ScheduleWidget({
           {onOpenCalendar && (
             <Button
               isBasic
-              // Small keeps the header the same 32px tall as the icon-only
-              // headers on the other cards, so every title sits at one height.
-              size="small"
+              isPill={false}
+              aria-label="Calendar (opens in a new tab)"
               onClick={(event) => {
                 event.stopPropagation();
                 onOpenCalendar();
@@ -716,10 +762,7 @@ export function ScheduleWidget({
           )}
           {onUnpin && (
             <Tooltip content="Unpin">
-              <IconButton
-                isBasic
-                isPill={false}
-                size="small"
+              <WidgetIconButton
                 aria-label="Unpin schedule"
                 onClick={(event) => {
                   event.stopPropagation();
@@ -727,7 +770,7 @@ export function ScheduleWidget({
                 }}
               >
                 <UnpinIcon />
-              </IconButton>
+              </WidgetIconButton>
             </Tooltip>
           )}
         </WidgetHeaderActions>

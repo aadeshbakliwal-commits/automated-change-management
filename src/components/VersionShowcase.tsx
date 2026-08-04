@@ -93,6 +93,8 @@ export default function VersionShowcase() {
               <VersionHeader>
                 <VersionInfo>
                   <div>
+                    {/* The latest release ships in three channels, so the card
+                        is named after the version and the buttons pick one. */}
                     <LG isBold style={{ display: 'inline' }}>
                       Version {version.version}
                     </LG>
@@ -109,13 +111,18 @@ export default function VersionShowcase() {
                 <VersionActions>
                   <VersionLink to={`/${version.id}`}>
                     <Button isPrimary isStretched>
-                      View version
+                      {version.isLatest ? 'GA' : 'View version'}
                     </Button>
                   </VersionLink>
                   {version.isLatest && (
-                    <VersionLink to="/vision">
-                      <Button isStretched>Vision work WIP</Button>
-                    </VersionLink>
+                    <>
+                      <VersionLink to="/eap">
+                        <Button isStretched>EAP</Button>
+                      </VersionLink>
+                      <VersionLink to="/vision">
+                        <Button isStretched>Vision</Button>
+                      </VersionLink>
+                    </>
                   )}
                 </VersionActions>
               </VersionHeader>

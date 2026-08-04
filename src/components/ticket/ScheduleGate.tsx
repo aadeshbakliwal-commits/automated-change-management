@@ -11,7 +11,7 @@ import {
   getColor,
 } from "@zendesk-ui/react-components";
 import EditIcon from "@zendeskgarden/svg-icons/src/16/pencil-stroke.svg?react";
-import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
+import NewWindowIcon from "@zendesk-ui/assets/icons/20px/external-link-fill.svg?react";
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import PinFillIcon from "../../icons/central-icon-system/pin-fill.svg?react";
 import DateTimeField, {
@@ -276,12 +276,7 @@ export default function ScheduleGate({
                         }
                       >
                         Calendar
-                        <Button.EndIcon
-                          style={{
-                            width: DEFAULT_THEME.iconSizes.md,
-                            height: DEFAULT_THEME.iconSizes.md,
-                          }}
-                        >
+                        <Button.EndIcon>
                           <NewWindowIcon />
                         </Button.EndIcon>
                       </Button>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import styled from "styled-components";
 import {
   Button,
@@ -19,6 +19,7 @@ import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stro
 import CommentIcon from "../../icons/bubbles-stroke.svg?react";
 import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import WidgetTitle from "./WidgetTitle";
+import WidgetIconButton from "./WidgetIconButton";
 
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
@@ -237,32 +238,41 @@ const SteppedApprovals = styled.div`
   }
 `;
 
-const ApproverTile = styled.button`
+const ApproverTile = styled.button<{ $isStatic?: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 12px;
   align-items: flex-start;
   text-align: left;
   width: 100%;
+  box-sizing: border-box;
   padding: 12px;
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 8px;
   background: ${PALETTE.white};
   font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.1s ease-in-out,
-    background 0.1s ease-in-out;
 
-  &:hover {
-    border-color: ${PALETTE.grey[400]};
-    background: ${PALETTE.grey[100]};
-  }
+  /* Where an approval can only be opened from the side panel, the tile is
+     something to read: no pointer or hover promising a click. */
+  ${(p) =>
+    p.$isStatic
+      ? ""
+      : `
+    cursor: pointer;
+    transition:
+      border-color 0.1s ease-in-out,
+      background 0.1s ease-in-out;
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px ${PALETTE.blue[400]};
-  }
+    &:hover {
+      border-color: ${PALETTE.grey[400]};
+      background: ${PALETTE.grey[100]};
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px ${PALETTE.blue[400]};
+    }
+  `}
 `;
 
 const TileTop = styled.div`
@@ -390,6 +400,48 @@ const getApprovalSteps = (
   return groups;
 };
 
+// How far a request has got, shared by the full card and the summary row so
+// the two can't report different numbers for the same approvals.
+export function getApprovalProgress(
+  approvals: ApprovalRequest[],
+  stepApproverNames?: string[][],
+  layout: "stepped" | "single" = "single",
+  activeStep?: number,
+) {
+  const steps = getApprovalSteps(approvals, stepApproverNames);
+  const visibleApprovals = stepApproverNames?.length ? steps.flat() : approvals;
+  const currentStep = Math.min(
+    activeStep ?? (steps.length > 1 ? 1 : 0),
+    Math.max(steps.length - 1, 0),
+  );
+  const isStepped = layout === "stepped" && steps.length > 1;
+  const allApprovalsApproved =
+    visibleApprovals.length > 0 &&
+    visibleApprovals.every((approval) => approval.status === "approved");
+
+  // Multi-step requests open on the current (second) step, so prior steps count
+  // as approved. Single-step and flat layouts report raw approver progress.
+  const value = isStepped
+    ? allApprovalsApproved
+      ? steps.length
+      : currentStep
+    : visibleApprovals.filter((a) => a.status === "approved").length;
+  const total = isStepped ? steps.length : visibleApprovals.length;
+  const unit = isStepped ? "steps approved" : "approved";
+
+  return {
+    value,
+    total,
+    unit,
+    percent: total === 0 ? 0 : Math.round((value / total) * 100),
+    steps,
+    visibleApprovals,
+    currentStep,
+    isStepped,
+    allApprovalsApproved,
+  };
+}
+
 interface ApprovalSummaryProps {
   subject?: string;
   description?: string;
@@ -405,6 +457,12 @@ interface ApprovalSummaryProps {
   stacked?: boolean;
   // Hide the built-in header when the surrounding container already has one.
   hideHeader?: boolean;
+  // Drops the sent-by/sent-on/status block, for a card that reports how far the
+  // request has got rather than everything about it.
+  hideMeta?: boolean;
+  // Sends the reader to the side panel for the rest of the request. Offered
+  // where the card itself can't be worked in.
+  onShowAll?: () => void;
   // Prototype layout: "stepped" is the sequential Stepper, "single" is the
   // original flat parallel grid of every approver. Controlled by the parent
   // (toggled by clicking the surrounding card).
@@ -424,43 +482,42 @@ export default function ApprovalSummary({
   canWithdraw = false,
   stacked = false,
   hideHeader = false,
+  hideMeta = false,
+  onShowAll,
   layout = "single",
   stepApproverNames,
 }: ApprovalSummaryProps) {
   const steps = getApprovalSteps(approvals, stepApproverNames);
-  const visibleApprovals = stepApproverNames?.length ? steps.flat() : approvals;
-  const total = visibleApprovals.length;
   const [activeStep, setActiveStep] = useState(() =>
     steps.length > 1 ? 1 : 0,
   );
-  const currentStep = Math.min(activeStep, Math.max(steps.length - 1, 0));
-  const isStepped = layout === "stepped" && steps.length > 1;
-  const allApprovalsApproved =
-    visibleApprovals.length > 0 &&
-    visibleApprovals.every((approval) => approval.status === "approved");
+  const {
+    value: progressValue,
+    total: progressTotal,
+    unit: progressUnit,
+    percent,
+    visibleApprovals,
+    currentStep,
+    isStepped,
+    allApprovalsApproved,
+  } = getApprovalProgress(approvals, stepApproverNames, layout, activeStep);
 
-  // Multi-step requests open on the current (second) step, so prior steps count
-  // as approved. Single-step and flat layouts report raw approver progress.
-  const progressValue = isStepped
-    ? allApprovalsApproved
-      ? steps.length
-      : currentStep
-    : visibleApprovals.filter((a) => a.status === "approved").length;
-  const progressTotal = isStepped ? steps.length : total;
-  const progressUnit = isStepped ? "steps approved" : "approved";
-  const percent =
-    progressTotal === 0 ? 0 : Math.round((progressValue / progressTotal) * 100);
+  const canSelectApproval = Boolean(onSelectApproval);
 
   // Upcoming steps haven't been reached yet, so their tiles show no status or
   // comment activity — just who's on the approval.
   const renderTile = (approval: ApprovalRequest, showStatus: boolean) => (
     <ApproverTile
       key={approval.id}
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelectApproval?.(approval.id);
-      }}
+      {...(canSelectApproval
+        ? {
+            type: "button" as const,
+            onClick: (event: MouseEvent<HTMLButtonElement>) => {
+              event.stopPropagation();
+              onSelectApproval?.(approval.id);
+            },
+          }
+        : { as: "div" as const, $isStatic: true })}
     >
       <TileTop>
         <TileIcon>
@@ -600,12 +657,20 @@ export default function ApprovalSummary({
               </SM>
             </HeaderProgress>
           </HeaderTitleRow>
+          {onShowAll && (
+            <Button
+              isBasic
+              onClick={(event) => {
+                event.stopPropagation();
+                onShowAll();
+              }}
+            >
+              Show all
+            </Button>
+          )}
           {onUnpin && (
             <Tooltip content="Unpin">
-              <IconButton
-                isBasic
-                isPill={false}
-                size="small"
+              <WidgetIconButton
                 aria-label="Unpin approval requests"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -613,7 +678,7 @@ export default function ApprovalSummary({
                 }}
               >
                 <UnpinIcon />
-              </IconButton>
+              </WidgetIconButton>
             </Tooltip>
           )}
         </Header>
@@ -622,7 +687,7 @@ export default function ApprovalSummary({
       {subject && <Subject>{subject}</Subject>}
       {description && <Description>{description}</Description>}
 
-      {!stacked && (
+      {!stacked && !hideMeta && (
         <CardMeta>
           <MetaRow>
             <MetaLabel>Sent by</MetaLabel>

@@ -412,6 +412,13 @@ export const versions: Version[] = [
   },
 ];
 
+// The newest release ships as GA alongside an EAP build of the same version,
+// so it's named by its channel. Earlier releases have no channel to tell apart.
+export const getVersionLabel = (version: Version, isEap = false) =>
+  version.isLatest
+    ? `V${version.version} ${isEap ? "EAP" : "GA"}`
+    : `v${version.version}`;
+
 export const getLatestVersion = () =>
   versions.find((v) => v.isLatest) || versions[versions.length - 1];
 export const getVersion = (id: string) => versions.find((v) => v.id === id);

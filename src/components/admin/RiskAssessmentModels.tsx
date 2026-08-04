@@ -186,19 +186,12 @@ const RuleCard = styled.div`
   border-radius: ${DEFAULT_THEME.borderRadii.md};
 `;
 
-// Column ratio follows the trigger condition card: category, operator, value.
+// A rule reads as what it looks at and what it looks for, so a condition and an
+// action both sit on the same two columns.
 const RuleFields = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 250fr) minmax(0, 216fr) minmax(0, 250fr);
-  gap: ${DEFAULT_THEME.space.xs};
-
-  @media (max-width: 720px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-`;
-
-const RuleActionFields = styled(RuleFields)`
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: ${DEFAULT_THEME.space.xs};
 
   @media (max-width: 720px) {
     grid-template-columns: minmax(0, 1fr);
@@ -263,8 +256,12 @@ function RiskModelContent({ model }: { model: RiskModelId }) {
               <RuleCard key={category}>
                 <RuleFields>
                   <ReadOnlyRuleField label="Category" value={category} />
-                  <ReadOnlyRuleField label="Operator" value={operator} />
-                  <ReadOnlyRuleField label="Value" value={value} />
+                  {/* The operator carries no choice in these rules, so it reads
+                      as part of what the category is tested against. */}
+                  <ReadOnlyRuleField
+                    label="Condition"
+                    value={`${operator} ${value}`}
+                  />
                 </RuleFields>
               </RuleCard>
             ))}
@@ -274,10 +271,10 @@ function RiskModelContent({ model }: { model: RiskModelId }) {
         <RuleGroup>
           <RuleGroupTitle>Actions</RuleGroupTitle>
           <RuleCard>
-            <RuleActionFields>
+            <RuleFields>
               <ReadOnlyRuleField label="Category" value="Risk level" />
               <ReadOnlyRuleField label="Value" value="High" />
-            </RuleActionFields>
+            </RuleFields>
           </RuleCard>
         </RuleGroup>
       </RuleGroups>

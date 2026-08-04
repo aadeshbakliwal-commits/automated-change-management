@@ -53,6 +53,7 @@ import type { AttachmentTileFile } from "./AttachmentTileGrid";
 import { getScheduleConflict } from "../scheduleConflicts";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import { useVisionMode } from "../VisionModeContext";
+import { useEapMode } from "../EapModeContext";
 
 // Flora exposes these as compound subcomponents of Modal.
 const ModalHeader = Modal.Header;
@@ -412,6 +413,10 @@ function TicketViewBody({
 }: TicketViewProps) {
   const { addToast } = useToast();
   const isVisionMode = useVisionMode();
+  // EAP ships the Details cards as fixed summary rows: the reader can't pin or
+  // unpin anything, so every section keeps the slot its stage gives it and the
+  // side panels stay reachable from the dock.
+  const isEapMode = useEapMode();
   const [currentStatus, setCurrentStatus] = useState<Stage>(
     status ?? "Approvals",
   );
@@ -582,7 +587,7 @@ function TicketViewBody({
   // the counter is what the widget watches, so repeat clicks replay the flash.
   const handleToggleTasks = () => {
     setApprovalFromComments(false);
-    if (tasksArePinned) {
+    if (tasksArePinned && !isEapMode) {
       setTasksHighlightAt(Date.now());
       return;
     }
@@ -602,7 +607,7 @@ function TicketViewBody({
     if (currentStatus === "Approvals") {
       setApprovalUpdateRead(true);
     }
-    if (approvalsArePinned) {
+    if (approvalsArePinned && !isEapMode) {
       setApprovalsHighlightAt(Date.now());
       return;
     }
@@ -702,6 +707,7 @@ function TicketViewBody({
   // it lands in the slot designed for it or in the ad-hoc slot under the
   // divider. A terminal change has no Details cards to pin into.
   const canPinSections = !isCanceled && !(closedAfterRollback && isRolledBack);
+  const canUserPin = canPinSections && !isEapMode;
   const approvalsPinByDefault =
     canPinSections &&
     (currentStatus === "Approvals" ||
@@ -709,19 +715,28 @@ function TicketViewBody({
   const tasksPinByDefault =
     canPinSections &&
     currentStatus !== "Scheduled" &&
-    // In Vision the Draft tasks card carries the plan for the steps ahead, so
+    // Outside EAP the Draft tasks card carries the plan for the steps ahead, so
     // it belongs in the review before submitting rather than off in a panel.
-    ((isVisionMode && currentStatus === "Draft") ||
+    ((!isEapMode && currentStatus === "Draft") ||
       currentStatus === "Implementation" ||
       currentStatus === "Review" ||
       isRolledBack);
+  // Without pinning there's nothing to override: EAP shows each section wherever
+  // its stage puts it, and keeps the conversation in its drawer.
   const approvalsArePinned =
     canPinSections &&
-    (approvalsPinByStage[currentStatus] ?? approvalsPinByDefault);
+    (isEapMode
+      ? approvalsPinByDefault
+      : (approvalsPinByStage[currentStatus] ?? approvalsPinByDefault));
   const tasksArePinned =
-    canPinSections && (tasksPinByStage[currentStatus] ?? tasksPinByDefault);
+    canPinSections &&
+    (isEapMode
+      ? tasksPinByDefault
+      : (tasksPinByStage[currentStatus] ?? tasksPinByDefault));
   const commentsArePinned =
-    canPinSections && (commentsPinByStage[currentStatus] ?? false);
+    !isEapMode &&
+    canPinSections &&
+    (commentsPinByStage[currentStatus] ?? false);
   // The stages that give the schedule a slot of their own: Scheduled shows the
   // timeline full width, and a rollback pairs it with linked resources. It
   // stays pinned there until the requester says otherwise; anywhere else it
@@ -736,7 +751,9 @@ function TicketViewBody({
   const schedulePinByDefault = canPinSections && scheduleHasStageSlot;
   const scheduleIsPinned =
     canPinSections &&
-    (schedulePinByStage[currentStatus] ?? schedulePinByDefault);
+    (isEapMode
+      ? schedulePinByDefault
+      : (schedulePinByStage[currentStatus] ?? schedulePinByDefault));
   // Draft and Pending approval work from the requester's own task list; later
   // stages work the playbook's tasks for the current phase.
   const usesDraftTasks =
@@ -1168,7 +1185,7 @@ function TicketViewBody({
                   setSelectedApprovalId(approvalId);
                   // While pinned the approval drills in inside the Details
                   // widget, so no side panel is involved.
-                  if (approvalsArePinned) {
+                  if (approvalsArePinned && !isEapMode) {
                     return;
                   }
                   if (isChangeManagementOpen) {
@@ -1200,16 +1217,19 @@ function TicketViewBody({
                   setIsApprovalsPanelOpen(true);
                 }}
                 isApprovalsPinned={approvalsArePinned}
-                onUnpinApprovals={handleUnpinApprovals}
+                onUnpinApprovals={
+                  isEapMode ? undefined : handleUnpinApprovals
+                }
                 isSchedulePinned={scheduleIsPinned}
                 schedulePinByDefault={schedulePinByDefault}
-                onUnpinSchedule={handleUnpinSchedule}
+                onUnpinSchedule={isEapMode ? undefined : handleUnpinSchedule}
                 scheduleHighlightAt={scheduleHighlightAt}
                 onScheduleChange={setScheduleData}
                 isCommentsPinned={commentsArePinned}
-                onPinComments={handlePinComments}
-                onUnpinComments={handleUnpinComments}
+                onPinComments={isEapMode ? undefined : handlePinComments}
+                onUnpinComments={isEapMode ? undefined : handleUnpinComments}
                 commentsHighlightAt={commentsHighlightAt}
+                onOpenApprovals={handleOpenApprovalsPanel}
                 approvalsPinByDefault={approvalsPinByDefault}
                 tasksPinByDefault={tasksPinByDefault}
                 approvalsHighlightAt={approvalsHighlightAt}
@@ -1228,7 +1248,9 @@ function TicketViewBody({
                       tasks={usesDraftTasks ? draftTasks : stageTasks}
                       setTasks={usesDraftTasks ? setDraftTasks : setTasks}
                       readOnly={isCanceled}
-                      onUnpin={handleUnpinTasks}
+                      summaryOnly={isEapMode}
+                      onShowAll={handleOpenTasksPanel}
+                      onUnpin={isEapMode ? undefined : handleUnpinTasks}
                     />
                   ) : null
                 }
@@ -1269,21 +1291,23 @@ function TicketViewBody({
               />
             </CenterArea>
 
-            {/* Tasks Panel — hidden while the section is pinned into Details */}
-            {!tasksArePinned && isTasksPanelOpen && (
+            {/* Tasks Panel — hidden while the section is pinned into Details.
+            In EAP the Details card is only a summary, so the panel still opens
+            over it. */}
+            {(isEapMode || !tasksArePinned) && isTasksPanelOpen && (
               <CustomTasksPanel
                 currentStage={isRolledBack ? "Rolled back" : currentStatus}
                 completedTaskPhases={completedTaskPhases}
                 tasks={usesDraftTasks ? draftTasks : stageTasks}
                 setTasks={usesDraftTasks ? setDraftTasks : setTasks}
                 readOnly={isCanceled}
-                canPin={canPinSections}
+                canPin={canUserPin}
                 onPin={handlePinTasks}
               />
             )}
 
             {/* Approvals Panel — hidden while the section is pinned into Details */}
-            {!approvalsArePinned &&
+            {(isEapMode || !approvalsArePinned) &&
               isApprovalsPanelOpen &&
               (selectedApprovalId ? (
                 <ApprovalRequestPanel
@@ -1311,7 +1335,7 @@ function TicketViewBody({
                   onSaveDraft={setApprovalDraft}
                   approvals={stageApprovals}
                   canWithdraw={!isCanceled && currentStatus === "Approvals"}
-                  canPin={canPinSections}
+                  canPin={canUserPin}
                   onPin={handlePinApprovals}
                 />
               ))}
@@ -1345,9 +1369,9 @@ function TicketViewBody({
                 startEditing={startScheduleEdit}
                 onEditStarted={() => setStartScheduleEdit(false)}
                 readOnly={currentStatus !== "Draft" || isCanceled}
-                canPin={canPinSections && !scheduleIsPinned}
+                canPin={canUserPin && !scheduleIsPinned}
                 onPin={handlePinSchedule}
-                isPinned={scheduleIsPinned}
+                isPinned={!isEapMode && scheduleIsPinned}
                 onHighlightPinned={() => setScheduleHighlightAt(Date.now())}
               />
             </Section>
@@ -1376,9 +1400,9 @@ function TicketViewBody({
           onToggleApprovals={handleToggleApprovals}
           hasCommentsUpdate={hasUnreadComments}
           hasApprovalsUpdate={hasUnreadApprovalUpdate}
-          isApprovalsPinned={approvalsArePinned}
-          isTasksPinned={tasksArePinned}
-          isCommentsPinned={commentsArePinned}
+          isApprovalsPinned={!isEapMode && approvalsArePinned}
+          isTasksPinned={!isEapMode && tasksArePinned}
+          isCommentsPinned={!isEapMode && commentsArePinned}
         />
       </ContentRow>
 
