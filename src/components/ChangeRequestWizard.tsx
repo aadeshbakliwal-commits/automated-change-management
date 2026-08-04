@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import styled from "styled-components";
 import {
   ThemeProvider,
-  Alert,
   Button,
   Field,
   Input,
@@ -10,7 +9,6 @@ import {
   Textarea,
   Tiles,
   Tag,
-  ToggleButton,
   Well,
   MD,
   LG,
@@ -26,19 +24,13 @@ import {
 } from "@zendesk-ui/react-components";
 // No Flora 20px equivalent yet — Garden fallback (per flora-check).
 import SearchIcon from "@zendeskgarden/svg-icons/src/16/search-stroke.svg?react";
-import NewWindowIcon from "@zendeskgarden/svg-icons/src/16/new-window-stroke.svg?react";
-import TriangleExclamationFillIcon from "@zendesk-ui/assets/icons/20px/triangle-exclamation-fill.svg?react";
 // Reuse the admin-defined Change Playbooks as the wizard's selectable models.
 import { defaultPlaybooks as adminPlaybooks } from "./admin/ChangeManagementTemplates";
-import DateTimeField, { toLocalInput } from "./DateTimeField";
-import DurationField from "./DurationField";
+import { toLocalInput } from "./DateTimeField";
 import { FitTagContainer } from "./FitTagContainer";
 import RiskPill from "./RiskPill";
-import ScheduleWindowTimeline, {
-  type ScheduleTimelineTick,
-} from "./ScheduleWindowTimeline";
+import ScheduleEditor from "./ScheduleEditor";
 import { AFFECTED_SYSTEMS } from "./affectedSystems";
-import { getBlackoutWindows, getScheduleConflict } from "./scheduleConflicts";
 import {
   ParallelApprovalEditor,
   type ParallelApprovalEditorDraft,
@@ -118,32 +110,6 @@ const SectionTitle = styled(LG)`
 
 // Recommended windows shown as toggle chips (date range only). The chosen chip
 // fills the custom Start/End fields below; editing a field clears the chip.
-const ScheduleChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${(p) => p.theme.space.sm};
-  margin-top: ${(p) => p.theme.space.xs};
-`;
-
-const ScheduleTimelinePreview = styled.div`
-  width: 100%;
-  max-width: 600px;
-  margin-bottom: ${(p) => p.theme.space.lg};
-`;
-
-// Filled Flora warning icon at the end of a conflicting chip.
-const ScheduleChipEndIcon = styled.span`
-  display: inline-flex;
-  margin-left: ${(p) => p.theme.space.xs};
-  vertical-align: middle;
-  color: ${(p) => getColor({ theme: p.theme, variable: "foreground.warning" })};
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
 const FormSection = styled.div`
   margin-bottom: ${(p) => p.theme.space.lg};
 `;
@@ -254,13 +220,6 @@ const EmptyState = styled.div`
   color: ${PALETTE.grey[600]};
 `;
 
-const TwoColRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: ${(p) => p.theme.space.base * 6}px;
-  max-width: 600px;
-`;
-
 const DowntimeRow = styled.div`
   display: flex;
   gap: ${(p) => p.theme.space.sm};
@@ -332,7 +291,6 @@ function ChangeRequestWizardContent({
   onComplete,
 }: ChangeRequestWizardProps) {
   const [currentStep, setCurrentStep] = useState(0);
-  const [schedulingWindow, setSchedulingWindow] = useState<string>("off-peak");
 
   // Calculate specific scheduling windows
   const getSchedulingWindows = () => {
@@ -380,29 +338,6 @@ function ChangeRequestWizardContent({
   };
 
   const windows = getSchedulingWindows();
-
-  // Start of today — used to disable past dates in the schedule date pickers.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const formatWindowChip = (start: Date, end: Date) => {
-    const d = (x: Date) =>
-      x.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
-    const t = (x: Date) =>
-      x.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      });
-    // Same-day windows show the date once; multi-day windows repeat it.
-    return start.toDateString() === end.toDateString()
-      ? `${d(start)} · ${t(start)} – ${t(end)}`
-      : `${d(start)} ${t(start)} – ${d(end)} ${t(end)}`;
-  };
 
   const [formData, setFormData] = useState({
     subject: "",
@@ -561,92 +496,6 @@ function ChangeRequestWizardContent({
   };
 
   // ----- Schedule conflict detection -----
-  const blackoutWindows = getBlackoutWindows();
-  const scheduleConflict = getScheduleConflict(
-    formData.plannedStart,
-    formData.plannedEnd,
-    blackoutWindows,
-  );
-  const scheduleTimelineTicks = useMemo<
-    ScheduleTimelineTick[] | undefined
-  >(() => {
-    const start = new Date(formData.plannedStart);
-    const end = new Date(formData.plannedEnd);
-
-    if (
-      Number.isNaN(start.getTime()) ||
-      Number.isNaN(end.getTime()) ||
-      end <= start
-    ) {
-      return undefined;
-    }
-
-    const startDay = new Date(start);
-    startDay.setHours(0, 0, 0, 0);
-
-    const previousDay = new Date(startDay);
-    previousDay.setDate(previousDay.getDate() - 1);
-
-    const endDay = new Date(end);
-    endDay.setHours(0, 0, 0, 0);
-    if (endDay.getTime() === startDay.getTime()) {
-      endDay.setDate(endDay.getDate() + 1);
-    }
-
-    const formatDay = (date: Date) =>
-      date.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
-
-    return [
-      { at: 0.2, label: formatDay(previousDay) },
-      { at: 0.5, label: formatDay(startDay) },
-      { at: 0.8, label: formatDay(endDay) },
-    ];
-  }, [formData.plannedEnd, formData.plannedStart]);
-
-  // Recommended scheduling windows. This list is data-driven, so any number of
-  // slots can be offered; each is checked against blackout windows so conflicts
-  // surface directly on the tile.
-  const recommendations = [
-    {
-      id: "off-peak",
-      label: "Off-peak hours",
-      start: windows.tonight,
-      end: windows.tonightEnd,
-      recommended: true,
-    },
-    {
-      id: "weekend",
-      label: "Weekend",
-      start: windows.weekend,
-      end: windows.weekendEnd,
-      recommended: false,
-    },
-    {
-      id: "business",
-      label: "Business hours",
-      start: windows.business,
-      end: windows.businessEnd,
-      recommended: false,
-    },
-  ].map((slot, index, slots) => ({
-    ...slot,
-    conflict:
-      index === slots.length - 1
-        ? getScheduleConflict(
-            slot.start.toISOString(),
-            slot.end.toISOString(),
-            blackoutWindows,
-          )
-        : null,
-  }));
-  const visibleScheduleConflict = schedulingWindow
-    ? (recommendations.find((slot) => slot.id === schedulingWindow)?.conflict ??
-      null)
-    : scheduleConflict;
 
   const isLastStep = currentStep === 3;
 
@@ -958,144 +807,14 @@ function ChangeRequestWizardContent({
                         Select a suggested time, or set a custom start and end
                         time
                       </Hint>
-                      <FormSection style={{ marginBottom: 16 }}>
-                        <div style={{ maxWidth: 280 }}>
-                          <DurationField
-                            start={formData.plannedStart}
-                            onChange={(end) => {
-                              // Resizing the window is a manual edit, so it no
-                              // longer matches a recommended slot.
-                              setSchedulingWindow("");
-                              setFormData((prev) => ({
-                                ...prev,
-                                plannedEnd: end,
-                              }));
-                            }}
-                          />
-                        </div>
-                      </FormSection>
-                      {changeType !== "emergency" && (
-                        <FormSection
-                          style={{ marginBottom: DEFAULT_THEME.space.lg }}
-                        >
-                          <Field
-                            style={{ marginBottom: DEFAULT_THEME.space.xs }}
-                          >
-                            <Label>Recommended</Label>
-                          </Field>
-                          <ScheduleChipRow>
-                            {recommendations.map((rec) => (
-                              <ToggleButton
-                                key={rec.id}
-                                size="medium"
-                                isPressed={schedulingWindow === rec.id}
-                                onClick={() => {
-                                  setSchedulingWindow(rec.id);
-                                  setFormData((prev) => ({
-                                    ...prev,
-                                    plannedStart: toLocalInput(rec.start),
-                                    plannedEnd: toLocalInput(rec.end),
-                                  }));
-                                }}
-                              >
-                                {formatWindowChip(rec.start, rec.end)}
-                                {rec.conflict && (
-                                  <ScheduleChipEndIcon>
-                                    <TriangleExclamationFillIcon />
-                                  </ScheduleChipEndIcon>
-                                )}
-                              </ToggleButton>
-                            ))}
-                          </ScheduleChipRow>
-                        </FormSection>
-                      )}
-
-                      <FormSection
-                        style={{ marginBottom: DEFAULT_THEME.space.lg }}
-                      >
-                        <TwoColRow>
-                          <DateTimeField
-                            label="Start"
-                            value={formData.plannedStart}
-                            minValue={today}
-                            onChange={(v) => {
-                              // A manual edit means this is no longer a preset window.
-                              setSchedulingWindow("");
-                              setFormData((prev) => ({
-                                ...prev,
-                                plannedStart: v,
-                              }));
-                            }}
-                          />
-                          <DateTimeField
-                            label="End"
-                            value={formData.plannedEnd}
-                            minValue={today}
-                            onChange={(v) => {
-                              setSchedulingWindow("");
-                              setFormData((prev) => ({
-                                ...prev,
-                                plannedEnd: v,
-                              }));
-                            }}
-                          />
-                        </TwoColRow>
-                      </FormSection>
-
-                      <ScheduleTimelinePreview>
-                        <ScheduleWindowTimeline
-                          variant={
-                            visibleScheduleConflict ? "conflict" : "others"
-                          }
-                          ticks={scheduleTimelineTicks}
-                          showHeadline={false}
-                          showConflictAlert={false}
-                          changeLabel="This change"
-                          showChangeStatus={false}
-                        />
-                      </ScheduleTimelinePreview>
-
-                      {visibleScheduleConflict && (
-                        <Alert
-                          type="warning"
-                          style={{
-                            width: "100%",
-                            maxWidth: 600,
-                            marginBottom: DEFAULT_THEME.space.lg,
-                          }}
-                        >
-                          <Alert.Title>Scheduling conflict</Alert.Title>
-                          The selected time conflicts with another scheduled
-                          change or window. Select a different time or adjust
-                          the planned start and end.
-                          <div
-                            style={{ marginTop: DEFAULT_THEME.space.base * 3 }}
-                          >
-                            <Button
-                              isLink
-                              aria-label="View calendar (opens in a new tab)"
-                              onClick={() =>
-                                window.open(
-                                  `${window.location.pathname}?view=calendar`,
-                                  "_blank",
-                                  "noopener,noreferrer",
-                                )
-                              }
-                            >
-                              View calendar
-                              <Button.EndIcon
-                                style={{
-                                  width: DEFAULT_THEME.iconSizes.md,
-                                  height: DEFAULT_THEME.iconSizes.md,
-                                }}
-                              >
-                                <NewWindowIcon />
-                              </Button.EndIcon>
-                            </Button>
-                          </div>
-                        </Alert>
-                      )}
-
+                      <ScheduleEditor
+                        plannedStart={formData.plannedStart}
+                        plannedEnd={formData.plannedEnd}
+                        showRecommended={changeType !== "emergency"}
+                        onChange={(next) =>
+                          setFormData((prev) => ({ ...prev, ...next }))
+                        }
+                      />
                     </>
                   )}
                 </Stepper.Content>
