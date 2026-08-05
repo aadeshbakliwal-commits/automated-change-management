@@ -556,6 +556,9 @@ function PlaybookTaskNumber({ number }: { number: number }) {
 
 const TaskBody = styled.div`
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 `;
 
 const ItemText = styled(MD).attrs({ tag: "p" })`
@@ -568,6 +571,29 @@ const ItemDescription = styled(SM).attrs({ tag: "p" })`
   color: ${PALETTE.grey[700]};
   margin: 4px 0 0;
   line-height: 18px;
+`;
+
+// Per-task "Automated" tag (L1). Hybrid playbooks tag only their automated
+// tasks — manual is the unmarked default, so the few automated exceptions stand
+// out. The tag stacks on its own line beneath the task title + description, so
+// the title always keeps full width and long localized labels never squeeze it
+// or truncate. Grey echoes the phase-badge shape as a quieter, secondary
+// sibling of the Implementation/Review/Rollback badges.
+const AutomatedTaskTag = styled.span`
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  height: 22px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: ${PALETTE.grey[100]};
+  color: ${PALETTE.grey[700]};
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 `;
 
 const templateData = {
@@ -1366,6 +1392,10 @@ function ChangeManagementTemplateDetailContent({
                             <ItemDescription>
                               {task.description}
                             </ItemDescription>
+                            {implementationMode === "Hybrid" &&
+                              task.isAutomated === true && (
+                                <AutomatedTaskTag>Automated</AutomatedTaskTag>
+                              )}
                           </TaskBody>
                         </NumberedItem>
                       </CopilotTargetable>
