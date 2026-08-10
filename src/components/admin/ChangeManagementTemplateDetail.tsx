@@ -28,8 +28,12 @@ import {
   type ApprovalRequestWidgetLayout,
 } from "../ticket/WorkflowWidgets";
 import { DRAFT_TASK_PHASES } from "../ticket/draftTaskPhases";
-import { type RequestFormField } from "./RequestFormFieldVariations";
+import {
+  RequestFormFieldCards,
+  type RequestFormField,
+} from "./RequestFormFieldVariations";
 import { RequestFormFieldTableSplit } from "./RequestFormFieldTableSplit";
+import { useEapMode } from "../EapModeContext";
 import SectionCopilotAction, {
   copilotGlowSurface,
   handleCopilotGlowMouseMove,
@@ -853,6 +857,9 @@ function ChangeManagementTemplateDetailContent({
   copilotMessageHandler,
 }: ChangeManagementTemplateDetailProps = {}) {
   const isVisionMode = useVisionMode();
+  // The split two-column request form is an EAP-only treatment; GA keeps the
+  // editable card grid.
+  const isEap = useEapMode();
   const navigate = useNavigate();
   const location = useLocation();
   const requestFormEdits = useRequestFormEdits();
@@ -1233,9 +1240,21 @@ function ChangeManagementTemplateDetailContent({
               )}
             </SectionHeader>
           </CopilotTargetable>
-          {/* Split two-column request form for every playbook. Field content is
-              unchanged per playbook — this only changes the layout. */}
-          <RequestFormFieldTableSplit fields={requestFormFields} />
+          {/* EAP shows the split two-column request form; GA keeps the editable
+              card grid. Field content per playbook is identical either way. */}
+          {isEap ? (
+            <RequestFormFieldTableSplit fields={requestFormFields} />
+          ) : (
+            <RequestFormFieldCards
+              fields={requestFormFields}
+              isEditable={!!copilotMessageHandler}
+              onEditField={(field) =>
+                handleSectionCopilot(
+                  `Edit the "${field.name}" field on the request form for the ${displayName} playbook`,
+                )
+              }
+            />
+          )}
 
           {/* Approvals */}
           <CopilotTargetable
