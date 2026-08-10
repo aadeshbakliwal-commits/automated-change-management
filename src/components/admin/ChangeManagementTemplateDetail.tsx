@@ -28,10 +28,8 @@ import {
   type ApprovalRequestWidgetLayout,
 } from "../ticket/WorkflowWidgets";
 import { DRAFT_TASK_PHASES } from "../ticket/draftTaskPhases";
-import {
-  RequestFormFieldCards,
-  type RequestFormField,
-} from "./RequestFormFieldVariations";
+import { type RequestFormField } from "./RequestFormFieldVariations";
+import { RequestFormFieldTableSplit } from "./RequestFormFieldTableSplit";
 import SectionCopilotAction, {
   copilotGlowSurface,
   handleCopilotGlowMouseMove,
@@ -1235,15 +1233,9 @@ function ChangeManagementTemplateDetailContent({
               )}
             </SectionHeader>
           </CopilotTargetable>
-          <RequestFormFieldCards
-            fields={requestFormFields}
-            isEditable={!!copilotMessageHandler}
-            onEditField={(field) =>
-              handleSectionCopilot(
-                `Edit the "${field.name}" field on the request form for the ${displayName} playbook`,
-              )
-            }
-          />
+          {/* Split two-column request form for every playbook. Field content is
+              unchanged per playbook — this only changes the layout. */}
+          <RequestFormFieldTableSplit fields={requestFormFields} />
 
           {/* Approvals */}
           <CopilotTargetable

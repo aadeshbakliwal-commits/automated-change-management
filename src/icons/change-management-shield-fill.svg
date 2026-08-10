@@ -1,0 +1,21 @@
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Change Management logo — wide heater shield with a "contained exchange":
+       top bar points left with a single upper half-barb, bottom bar points right
+       with a single lower half-barb. Traced from the supplied reference image.
+
+       The shield paints in currentColor so it inherits the Flora nav color (grey
+       when idle, white on the dark pill when selected). The arrows are a TRUE
+       knockout via the mask below — they cut through to whatever is behind the
+       icon, so they read near-white against the light rail when idle and dark
+       against the selected pill, matching the other nav glyphs' interaction. -->
+  <defs>
+    <mask id="cm-shield-knockout">
+      <path d="M12 2.3 C15 2.3 18.6 3 20.1 3.6 C20.7 3.85 21 4.4 21 5.1 L21 11 C21 16.6 17.2 20.2 12 22 C6.8 20.2 3 16.6 3 11 L3 5.1 C3 4.4 3.3 3.85 3.9 3.6 C5.4 3 9 2.3 12 2.3 Z" fill="#fff"/>
+      <g stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M9.8 6.9 L7.2 9 L15.8 9"/>
+        <path d="M14.2 15.1 L16.8 13 L8.2 13"/>
+      </g>
+    </mask>
+  </defs>
+  <path d="M12 2.3 C15 2.3 18.6 3 20.1 3.6 C20.7 3.85 21 4.4 21 5.1 L21 11 C21 16.6 17.2 20.2 12 22 C6.8 20.2 3 16.6 3 11 L3 5.1 C3 4.4 3.3 3.85 3.9 3.6 C5.4 3 9 2.3 12 2.3 Z" fill="currentColor" mask="url(#cm-shield-knockout)"/>
+</svg>
