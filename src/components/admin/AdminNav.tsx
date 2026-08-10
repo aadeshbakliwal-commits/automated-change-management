@@ -35,7 +35,10 @@ import GearIcon from '@zendesk-ui/assets/icons/20px/gear-fill.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-fill.svg?react';
 import DatabaseIcon from '@zendesk-ui/assets/icons/20px/database-fill.svg?react';
 import CalendarIcon from '@zendesk-ui/assets/icons/20px/calendar-fill.svg?react';
-import ChangeManagementIcon from '../../icons/change-management-fill.svg?react';
+// EAP uses the new shielded-exchange glyph; GA keeps the original file-bend icon.
+import ChangeManagementShieldIcon from '../../icons/change-management-shield-fill.svg?react';
+import ChangeManagementFileIcon from '../../icons/change-management-fill.svg?react';
+import { useEapMode } from '../EapModeContext';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
 
@@ -128,6 +131,10 @@ export default function AdminNav({
   const location = useLocation();
   const navigate = useNavigate();
   const customerMode = IS_CUSTOMER_BUILD || isCustomerDemo;
+  // EAP-only: swap the Change Management nav glyph to the shielded-exchange icon.
+  const ChangeManagementIcon = useEapMode()
+    ? ChangeManagementShieldIcon
+    : ChangeManagementFileIcon;
   const [selectedNavItem, setSelectedNavItem] = useState(() =>
     customerMode ? 'itsm' : location.pathname.includes('/people/roles') ? 'team' : 'itsm'
   );
