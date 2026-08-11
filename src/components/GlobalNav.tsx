@@ -21,7 +21,7 @@ import FoldersIcon from '@zendesk-ui/assets/icons/20px/folders-fill.svg?react';
 import SearchIcon from '@zendesk-ui/assets/icons/20px/magnifying-glass-fill.svg?react';
 import HelpIcon from '@zendesk-ui/assets/icons/20px/rescue-ring-fill.svg?react';
 import PlusIcon from '@zendesk-ui/assets/icons/20px/plus-fill.svg?react';
-import ChangeManagementIcon from '../icons/change-management-fill.svg?react';
+import ChangeManagementIcon from '../icons/change-management-shield-fill.svg?react';
 
 // Import product icons for product tray
 import ProductSupportIcon from '@zendesk-ui/assets/icons/20px/product-support.svg?react';
