@@ -34,6 +34,7 @@ import ApproverTag from '../ApproverTag';
 import { getChangeTypeDotColor } from '../ChangeTypeLabel';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
 import RiskAssessmentModels from './RiskAssessmentModels';
+import { getAdminBasePath } from './adminRoutes';
 import { useVisionMode } from '../VisionModeContext';
 
 // Flora exposes these as compound subcomponents of Modal.
@@ -598,8 +599,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     // Navigate back to the main change policy page with the newly published version
-    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
+    const basePath = `${getAdminBasePath(location.pathname)}/change-process`;
     navigate(basePath, {
       state: {
         activated: true,
@@ -634,8 +634,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
     }
     setShowActivateModal(false);
     // When activating a new change process, pass the new major version and deactivate existing
-    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
+    const basePath = `${getAdminBasePath(location.pathname)}/change-process`;
     navigate(basePath, { state: { activated: true, newVersion: nextMajorVersion, previousVersion: existingActiveVersion } });
   };
 
@@ -646,8 +645,7 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
       localStorage.setItem(versionKey, uploadedPolicyName);
     }
     setShowSaveModal(false);
-    const versionMatch = window.location.pathname.match(/\/(v\d+)/);
-    const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
+    const basePath = `${getAdminBasePath(location.pathname)}/change-process`;
     navigate(basePath, { state: { activated: true, newVersion: nextVersion, previousVersion: currentVersion } });
   };
 
@@ -786,9 +784,9 @@ function ChangeManagementDraftContent({ copilotMessageHandler }: ChangeManagemen
                 isBasic
                 onClick={(e) => {
                   e.stopPropagation();
-                  const versionMatch = window.location.pathname.match(/\/(v\d+)/);
-                  const basePath = versionMatch ? `/${versionMatch[1]}/admin/change-process` : '/admin/change-process';
-                  navigate(`${basePath}/document`);
+                  navigate(
+                    `${getAdminBasePath(location.pathname)}/change-process/document`,
+                  );
                 }}
               >
                 View document

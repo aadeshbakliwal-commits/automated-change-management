@@ -7,6 +7,7 @@ import ChangeManagementTemplateDetail from '../components/admin/ChangeManagement
 import PolicyDocumentView from '../components/admin/PolicyDocumentView';
 import ChangeManagementOverview from '../components/admin/ChangeManagementOverview';
 import RoleDetail from '../components/admin/RoleDetail';
+import { getVersionPrefix } from '../components/admin/adminRoutes';
 
 interface AdminCenterContentProps {
   selectedSubnavItem?: string;
@@ -45,15 +46,15 @@ export default function AdminCenter({ versionButton, onProductSwitch, selectedSu
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Determine the version prefix from the current path
-  const versionMatch = location.pathname.match(/\/(v\d+)/);
-  const versionPrefix = versionMatch ? versionMatch[1] : '';
+  // Switching products has to stay inside the version and channel it was
+  // switched from, or the reader lands on the latest GA release instead.
+  const versionPrefix = getVersionPrefix(location.pathname);
 
   const handleProductSwitch = (product: string) => {
     if (onProductSwitch) {
       onProductSwitch(product);
     } else if (product === 'support') {
-      navigate(versionPrefix ? `/${versionPrefix}` : '/latest');
+      navigate(versionPrefix || '/latest');
     }
   };
 
