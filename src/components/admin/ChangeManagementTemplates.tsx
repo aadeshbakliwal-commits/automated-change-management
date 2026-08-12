@@ -563,13 +563,6 @@ const ChooserTileIcon = styled(Tiles.Icon)<{ $variant: 'ai' | 'manual' }>`
   }
 `;
 
-const ChooserTileTime = styled(SM).attrs({ tag: 'span' })`
-  flex-shrink: 0;
-  margin: 0;
-  color: ${PALETTE.grey[600]};
-  white-space: nowrap;
-`;
-
 const ChooserCard = styled.div`
   border: 1px solid ${PALETTE.grey[300]};
   border-radius: 12px;
@@ -610,14 +603,6 @@ const ChooserCardTitle = styled(MD).attrs({ tag: 'h3' })`
   font-weight: 600;
   color: ${PALETTE.grey[900]};
   margin: 0;
-`;
-
-const ChooserCardTime = styled(SM)`
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  color: ${PALETTE.grey[600]};
-  white-space: nowrap;
 `;
 
 const ChooserCardDescription = styled(MD)`
@@ -1463,7 +1448,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   <ChooserTileIcon $variant="ai">
                     <BotSparkleIcon />
                   </ChooserTileIcon>
-                  <ChooserTileTime>{copy.aiTime}</ChooserTileTime>
                 </ChooserTileHeader>
                 <Tiles.Label>{copy.aiCardTitle}</Tiles.Label>
                 <Tiles.Description>
@@ -1475,7 +1459,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   <ChooserTileIcon $variant="manual">
                     <NotePencilIcon />
                   </ChooserTileIcon>
-                  <ChooserTileTime>{copy.manualTime}</ChooserTileTime>
                 </ChooserTileHeader>
                 <Tiles.Label>Manual creation</Tiles.Label>
                 <Tiles.Description>{copy.manualDescription}</Tiles.Description>
@@ -1501,7 +1484,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                 <Tag size="small" hue="blue" isPill>
                   <span>Recommended</span>
                 </Tag>
-                <ChooserCardTime>{copy.aiTime}</ChooserCardTime>
               </ChooserCardHeader>
               <ChooserCardDescription>
                 {copy.aiCardDescription}
@@ -1539,7 +1521,6 @@ function ChangeManagementTemplatesContent({ copilotMessageHandler }: ChangeManag
                   <NotePencilIcon />
                 </ChooserCardIcon>
                 <ChooserCardTitle>Do it yourself</ChooserCardTitle>
-                <ChooserCardTime>{copy.manualTime}</ChooserCardTime>
               </ChooserCardHeader>
               <ChooserCardDescription>
                 {copy.manualDescription}
