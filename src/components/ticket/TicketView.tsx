@@ -257,6 +257,31 @@ const Section = styled.div`
   }
 `;
 
+// Long-list variant for the Implementation card. Repeating the four verified
+// playbook tasks keeps the prototype at 20 rows without inventing additional
+// task names or workflow content.
+const IMPLEMENTATION_TASKS = Array.from({ length: 20 }, (_, index) => {
+  const task =
+    DRAFT_TASK_PHASES.Implementation[
+      index % DRAFT_TASK_PHASES.Implementation.length
+    ];
+
+  return {
+    id: 10000 + index,
+    title: task.title,
+    description: task.description,
+    completed: false,
+    // The first occurrence of each playbook task is the planned task. Further
+    // occurrences are independent rows in this long-list variant.
+    isAdHoc: false,
+    isAdditionalPlanned:
+      index >= DRAFT_TASK_PHASES.Implementation.length,
+    isAutomated: task.isAutomated,
+    linkedTicket: task.linkedTicket,
+    stage: "Implementation" as const,
+  };
+});
+
 const INITIAL_TASKS: Task[] = [
   {
     id: 1,
@@ -285,14 +310,7 @@ const INITIAL_TASKS: Task[] = [
     isAdHoc: false,
     stage: "Scheduled",
   },
-  ...DRAFT_TASK_PHASES.Implementation.map((task, index) => ({
-    id: 10000 + index,
-    title: task.title,
-    description: task.description,
-    completed: false,
-    isAdHoc: false,
-    stage: "Implementation" as const,
-  })),
+  ...IMPLEMENTATION_TASKS,
   ...DRAFT_TASK_PHASES.Review.map((task, index) => ({
     id: 20000 + index,
     title: task.title,
@@ -385,6 +403,8 @@ interface TicketViewProps {
   initialAttachments?: AttachmentTileFile[];
 }
 
+type PinnableSection = "Approvals" | "Tasks" | "Comments" | "Schedule";
+
 export default function TicketView(props: TicketViewProps) {
   // Toasts render in a portal; keep them above the sticky footer controls.
   return (
@@ -430,31 +450,33 @@ function TicketViewBody({
   ];
   const currentStageIndex = stages.indexOf(currentStatus as Stage);
   const [selectedTab, setSelectedTab] = useState("details");
-  const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(true);
-  const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(false);
-  const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] = useState(false);
+  // The stage's own panel is open from the first paint in EAP, so the dock
+  // doesn't show for a frame before the effect below swaps it out. A rollback
+  // can only happen later in the session, so it isn't a landing state.
+  const eapOpensApprovals = isEapMode && currentStatus === "Approvals";
+  const eapOpensTasks =
+    isEapMode &&
+    (currentStatus === "Implementation" || currentStatus === "Review");
+  const [isChangeManagementOpen, setIsChangeManagementOpen] = useState(
+    !eapOpensApprovals && !eapOpensTasks,
+  );
+  const [isTasksPanelOpen, setIsTasksPanelOpen] = useState(eapOpensTasks);
+  const [isApprovalsPanelOpen, setIsApprovalsPanelOpen] =
+    useState(eapOpensApprovals);
   const [isCommentsPanelOpen, setIsCommentsPanelOpen] = useState(false);
   const [isLinkedPanelOpen, setIsLinkedPanelOpen] = useState(false);
-  // Approvals and tasks live in one of two places, never both: pinned into the
-  // Details tab, or in their side panel. Pinning is a per-stage choice — a stage
-  // with no entry sits wherever it puts the section by default, so unpinning in
-  // Draft doesn't follow the change into the stages after it.
-  const [approvalsPinByStage, setApprovalsPinByStage] = useState<
-    Record<string, boolean>
+  // A section lives in one of two places, never both: pinned into the Details
+  // tab, or in its side panel. Each stage lays the tab out for the work it
+  // covers, so pinning is a choice about the stage the reader is on and the
+  // next stage starts from its own defaults. The schedule is the exception to
+  // the panel half: unpinned, it lives on as the Scheduled dates accordion in
+  // the context column, which offers it back.
+  const [pinOverrides, setPinOverrides] = useState<
+    Partial<Record<PinnableSection, boolean>>
   >({});
-  const [tasksPinByStage, setTasksPinByStage] = useState<
-    Record<string, boolean>
-  >({});
-  // Comments never belong to the review before submitting, so they have no
-  // stage that pins them by default — they're only ever pinned on request.
-  const [commentsPinByStage, setCommentsPinByStage] = useState<
-    Record<string, boolean>
-  >({});
-  // The schedule has no side panel of its own — unpinned, it lives on as the
-  // Scheduled dates accordion in the context column, which offers it back.
-  const [schedulePinByStage, setSchedulePinByStage] = useState<
-    Record<string, boolean>
-  >({});
+
+  const setPinOverride = (section: PinnableSection, pinned: boolean) =>
+    setPinOverrides((overrides) => ({ ...overrides, [section]: pinned }));
   // When a pinned widget was last asked to announce itself. The widget only
   // reacts to a request that just came in, so remounting it later — moving
   // between stages, say — doesn't replay the flash.
@@ -525,6 +547,16 @@ function TicketViewBody({
     setIsCommentsPanelOpen(false);
     setIsLinkedPanelOpen(false);
     setIsChangeManagementOpen(true);
+  };
+
+  // Every stage lays the Details tab out for the work it covers, so arriving at
+  // one hands the placing back to it and drops whatever was chosen at the stage
+  // being left. Clearing here rather than in an effect keeps the two in the same
+  // render, so the message reports the stage's own layout rather than the one
+  // it's replacing.
+  const goToStage = (stage: Stage) => {
+    setCurrentStatus(stage);
+    setPinOverrides({});
   };
 
   const handleToggleChangeManagement = () => {
@@ -727,16 +759,14 @@ function TicketViewBody({
     canPinSections &&
     (isEapMode
       ? approvalsPinByDefault
-      : (approvalsPinByStage[currentStatus] ?? approvalsPinByDefault));
+      : (pinOverrides.Approvals ?? approvalsPinByDefault));
   const tasksArePinned =
     canPinSections &&
     (isEapMode
       ? tasksPinByDefault
-      : (tasksPinByStage[currentStatus] ?? tasksPinByDefault));
+      : (pinOverrides.Tasks ?? tasksPinByDefault));
   const commentsArePinned =
-    !isEapMode &&
-    canPinSections &&
-    (commentsPinByStage[currentStatus] ?? false);
+    !isEapMode && canPinSections && (pinOverrides.Comments ?? false);
   // The stages that give the schedule a slot of their own: Scheduled shows the
   // timeline full width, and a rollback pairs it with linked resources. It
   // stays pinned there until the requester says otherwise; anywhere else it
@@ -753,11 +783,62 @@ function TicketViewBody({
     canPinSections &&
     (isEapMode
       ? schedulePinByDefault
-      : (schedulePinByStage[currentStatus] ?? schedulePinByDefault));
+      : (pinOverrides.Schedule ?? schedulePinByDefault));
   // Draft and Pending approval work from the requester's own task list; later
   // stages work the playbook's tasks for the current phase.
   const usesDraftTasks =
     currentStatus === "Draft" || currentStatus === "Approvals";
+
+  // EAP opens the panel its stage is about: approvals while the change waits on
+  // approvers, tasks while it's being carried out or rolled back. Each stage
+  // starts from this default, so closing the panel holds until the change moves
+  // on. A terminal change opens nothing — there's no work left to show.
+  useEffect(() => {
+    // Fast Refresh preserves the four-row task state that existed before the
+    // long-list variant was introduced. Fill in its additional rows in place
+    // so an already-open Implementation view updates to 20 tasks too.
+    if (currentStatus === "Implementation") {
+      setTasks((currentTasks) => {
+        const variantTasksById = new Map(
+          IMPLEMENTATION_TASKS.map((task) => [task.id, task]),
+        );
+        const normalizedTasks = currentTasks.map((task) => {
+          const variantTask = variantTasksById.get(task.id);
+
+          return variantTask
+            ? { ...variantTask, completed: task.completed }
+            : task;
+        });
+        const currentIds = new Set(currentTasks.map((task) => task.id));
+        const missingTasks = IMPLEMENTATION_TASKS.filter(
+          (task) => !currentIds.has(task.id),
+        );
+
+        return [...normalizedTasks, ...missingTasks];
+      });
+    }
+
+    if (!isEapMode || isCanceled || closedAfterRollback) return;
+    const stageOpensApprovals = currentStatus === "Approvals";
+    const stageOpensTasks =
+      currentStatus === "Implementation" ||
+      currentStatus === "Review" ||
+      isRolledBack;
+    if (!stageOpensApprovals && !stageOpensTasks) return;
+    setApprovalFromComments(false);
+    setSelectedApprovalId(null);
+    setIsChangeManagementOpen(false);
+    setIsCommentsPanelOpen(false);
+    setIsLinkedPanelOpen(false);
+    setIsApprovalsPanelOpen(stageOpensApprovals);
+    setIsTasksPanelOpen(stageOpensTasks);
+  }, [
+    isEapMode,
+    currentStatus,
+    isRolledBack,
+    isCanceled,
+    closedAfterRollback,
+  ]);
 
   const handleConfirmCancel = () => {
     const reason = cancelReasonInput.trim();
@@ -788,7 +869,7 @@ function TicketViewBody({
     if (targetStatus === "Approvals") {
       setApprovalUpdateRead(false);
     }
-    setCurrentStatus(targetStatus);
+    goToStage(targetStatus);
     setPendingSubmit(null);
     showChangeManagementPanel();
   };
@@ -846,7 +927,7 @@ function TicketViewBody({
       const allTasksDone = arePhaseTasksComplete("Review");
 
       if (allTasksDone) {
-        setCurrentStatus("Closed");
+        goToStage("Closed");
         showChangeManagementPanel();
         return;
       }
@@ -907,7 +988,7 @@ function TicketViewBody({
 
       if (hasSchedule && !scheduleConflict) {
         // No confirmation modal for this step — go straight to implementation.
-        setCurrentStatus("Implementation");
+        goToStage("Implementation");
         showChangeManagementPanel();
         return;
       }
@@ -1031,72 +1112,55 @@ function TicketViewBody({
 
   // Pinning moves a section into the Details tab and closes its side panel;
   // unpinning does the reverse, so only one of the two is ever on screen.
-  const setTasksPin = (pinned: boolean) =>
-    setTasksPinByStage((byStage) => ({ ...byStage, [currentStatus]: pinned }));
-
-  const setApprovalsPin = (pinned: boolean) =>
-    setApprovalsPinByStage((byStage) => ({
-      ...byStage,
-      [currentStatus]: pinned,
-    }));
-
-  const handleUnpinTasks = () => {
-    setTasksPin(false);
-    handleOpenTasksPanel();
-  };
-
   // Pinning can drop the card below the fold, so point at where it landed.
   const handlePinTasks = () => {
-    setTasksPin(true);
+    setPinOverride("Tasks", true);
     setIsTasksPanelOpen(false);
     setTasksHighlightAt(Date.now());
   };
 
+  const handleUnpinTasks = () => {
+    setPinOverride("Tasks", false);
+    handleOpenTasksPanel();
+  };
+
   // The schedule has no panel to open in its place — the Scheduled dates
   // accordion is always in the context column, so unpinning just lets it go.
-  const setSchedulePin = (pinned: boolean) =>
-    setSchedulePinByStage((byStage) => ({
-      ...byStage,
-      [currentStatus]: pinned,
-    }));
-
-  const handleUnpinSchedule = () => setSchedulePin(false);
-
   const handlePinSchedule = () => {
-    setSchedulePin(true);
+    setPinOverride("Schedule", true);
     setScheduleHighlightAt(Date.now());
   };
 
-  const handleUnpinApprovals = () => {
-    setApprovalsPin(false);
-    handleOpenApprovalsPanel();
-  };
+  const handleUnpinSchedule = () => setPinOverride("Schedule", false);
+
+  // Pinned, the schedule has no drawer to open — point at the card instead,
+  // the same way the other pinned apps behave.
+  const handleShowSchedule = () => setScheduleHighlightAt(Date.now());
 
   const handlePinApprovals = () => {
-    setApprovalsPin(true);
+    setPinOverride("Approvals", true);
     setIsApprovalsPanelOpen(false);
     setApprovalsHighlightAt(Date.now());
   };
 
+  const handleUnpinApprovals = () => {
+    setPinOverride("Approvals", false);
+    handleOpenApprovalsPanel();
+  };
+
+  const handlePinComments = () => {
+    setPinOverride("Comments", true);
+    setIsCommentsPanelOpen(false);
+    setCommentsHighlightAt(Date.now());
+  };
+
   const handleUnpinComments = () => {
-    setCommentsPinByStage((byStage) => ({
-      ...byStage,
-      [currentStatus]: false,
-    }));
+    setPinOverride("Comments", false);
     setIsChangeManagementOpen(false);
     setIsTasksPanelOpen(false);
     setIsApprovalsPanelOpen(false);
     setIsLinkedPanelOpen(false);
     setIsCommentsPanelOpen(true);
-  };
-
-  const handlePinComments = () => {
-    setCommentsPinByStage((byStage) => ({
-      ...byStage,
-      [currentStatus]: true,
-    }));
-    setIsCommentsPanelOpen(false);
-    setCommentsHighlightAt(Date.now());
   };
 
   const handleToggleLinkedPanel = () =>
@@ -1230,6 +1294,8 @@ function TicketViewBody({
                 onUnpinComments={isEapMode ? undefined : handleUnpinComments}
                 commentsHighlightAt={commentsHighlightAt}
                 onOpenApprovals={handleOpenApprovalsPanel}
+                onToggleApprovals={handleToggleApprovals}
+                isApprovalsPanelOpen={isApprovalsPanelOpen}
                 approvalsPinByDefault={approvalsPinByDefault}
                 tasksPinByDefault={tasksPinByDefault}
                 approvalsHighlightAt={approvalsHighlightAt}
@@ -1249,7 +1315,8 @@ function TicketViewBody({
                       setTasks={usesDraftTasks ? setDraftTasks : setTasks}
                       readOnly={isCanceled}
                       summaryOnly={isEapMode}
-                      onShowAll={handleOpenTasksPanel}
+                      onShowAll={handleToggleTasks}
+                      isShowingAll={isTasksPanelOpen}
                       onUnpin={isEapMode ? undefined : handleUnpinTasks}
                     />
                   ) : null
@@ -1265,7 +1332,7 @@ function TicketViewBody({
                   ) {
                     setApprovalUpdateRead(false);
                   }
-                  setCurrentStatus(stage);
+                  goToStage(stage);
                   showChangeManagementPanel();
                 }}
                 approvalDraft={approvalDraft}
@@ -1403,6 +1470,8 @@ function TicketViewBody({
           isApprovalsPinned={!isEapMode && approvalsArePinned}
           isTasksPinned={!isEapMode && tasksArePinned}
           isCommentsPinned={!isEapMode && commentsArePinned}
+          isSchedulePinned={!isEapMode && scheduleIsPinned}
+          onShowSchedule={handleShowSchedule}
         />
       </ContentRow>
 

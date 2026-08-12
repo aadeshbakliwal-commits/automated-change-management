@@ -16,11 +16,13 @@ import {
   type ParallelApprovalEditorInitialDraft,
 } from "./ParallelApprovalEditor";
 import { useVisionMode } from "../VisionModeContext";
+import { useSidePanelWidth } from "./sidePanelWidth";
+import { APPROVALS_PANEL_ID } from "./panelIds";
 
 const APPROVER_GROUPS = ["Security Team Review", "Infrastructure Team"];
 
-const Container = styled.div`
-  width: 360px;
+const Container = styled.div<{ $width: number }>`
+  width: ${(p) => p.$width}px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -158,6 +160,7 @@ export default function ApprovalRequestsList({
   onPin,
 }: ApprovalRequestsListProps) {
   const isVisionMode = useVisionMode();
+  const sidePanelWidth = useSidePanelWidth();
   const pinAction = canPin && onPin && (
     <Tooltip content="Pin to details">
       <IconButton
@@ -176,7 +179,7 @@ export default function ApprovalRequestsList({
   // of the list, using the same input fields as the create-request wizard.
   if (isDraft) {
     return (
-      <Container>
+      <Container id={APPROVALS_PANEL_ID} $width={sidePanelWidth}>
         <Header>
           <Title>Approval requests</Title>
           {pinAction}
@@ -198,7 +201,7 @@ export default function ApprovalRequestsList({
     "Review the change details, reason, impact, and risk assessment, then approve the change for scheduling.";
 
   return (
-    <Container>
+    <Container id={APPROVALS_PANEL_ID} $width={sidePanelWidth}>
       <Header>
         <Title>Approval requests</Title>
         {pinAction}

@@ -47,6 +47,8 @@ import PolicyUploadErrorLab from "./pages/PolicyUploadErrorLab";
 import ChangeIconLab from "./pages/ChangeIconLab";
 import ChangeIconLabV2 from "./pages/ChangeIconLabV2";
 import ComponentShowcaseLab from "./pages/ComponentShowcaseLab";
+import PanelOverPageLab from "./pages/PanelOverPageLab";
+import PinningLab from "./pages/PinningLab";
 import ChangeRequestsEmptyLab from "./pages/ChangeRequestsEmptyLab";
 import TaskVisionLab from "./pages/TaskVisionLab";
 import PlaybookChooserLab from "./pages/PlaybookChooserLab";
@@ -338,6 +340,8 @@ function App() {
           <Route path="/lab/change-icon" element={<ChangeIconLab />} />
           <Route path="/lab/change-icon-v2" element={<ChangeIconLabV2 />} />
           <Route path="/lab/components" element={<ComponentShowcaseLab />} />
+          <Route path="/lab/panel-over-page" element={<PanelOverPageLab />} />
+          <Route path="/lab/pinning" element={<PinningLab />} />
           <Route
             path="/lab/change-requests-empty"
             element={<ChangeRequestsEmptyLab />}

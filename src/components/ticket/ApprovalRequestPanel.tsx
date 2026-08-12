@@ -15,15 +15,17 @@ import LinkIcon from "@zendeskgarden/svg-icons/src/16/link-stroke.svg?react";
 import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
+import { useSidePanelWidth } from "./sidePanelWidth";
+import { APPROVALS_PANEL_ID } from "./panelIds";
 
-const Container = styled.div<{ $inline?: boolean }>`
+const Container = styled.div<{ $inline?: boolean; $width: number }>`
   display: flex;
   flex-direction: column;
   ${(p) =>
     p.$inline
       ? ""
       : `
-    width: 360px;
+    width: ${p.$width}px;
     flex-shrink: 0;
     background: white;
     border-left: 1px solid #d8dcde;
@@ -232,6 +234,7 @@ export default function ApprovalRequestPanel({
   forceApproved = false,
   inline = false,
 }: ApprovalRequestPanelProps) {
+  const sidePanelWidth = useSidePanelWidth();
   const [isExpanded, setIsExpanded] = useState(false);
   const [comment, setComment] = useState("");
 
@@ -258,7 +261,13 @@ export default function ApprovalRequestPanel({
   ];
 
   return (
-    <Container $inline={inline}>
+    <Container
+      // Inline, the card body is the approval; only the side panel is the
+      // thing the Details card's disclosure opens.
+      id={inline ? undefined : APPROVALS_PANEL_ID}
+      $inline={inline}
+      $width={sidePanelWidth}
+    >
       <Content $inline={inline}>
         <Header>
           <IconButton

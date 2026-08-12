@@ -21,6 +21,7 @@ import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 import ChevronLeftIcon from "@zendeskgarden/svg-icons/src/16/chevron-left-stroke.svg?react";
 import { useFitTagCount } from "../useFitTagCount";
+import { LINKED_RESOURCES_PANEL_ID } from "./panelIds";
 
 // Renders as a 360px side panel by default, or a full-width tab page ($page).
 const Container = styled.div<{ $page?: boolean }>`
@@ -608,7 +609,7 @@ export default function LinkedResourcesPanel({
   // opens an inline add card above the list (handled in the main return).
   if (cfg && addType && !isPage && !readOnly) {
     return (
-      <Container $page={isPage}>
+      <Container id={LINKED_RESOURCES_PANEL_ID} $page={isPage}>
         <AddHeader>
           <IconButton
             isBasic
@@ -627,7 +628,11 @@ export default function LinkedResourcesPanel({
   }
 
   return (
-    <Container $page={isPage}>
+    <Container
+      // The page variant is the tab itself, not something a card discloses.
+      id={isPage ? undefined : LINKED_RESOURCES_PANEL_ID}
+      $page={isPage}
+    >
       <Header>
         <HeaderTitle>Linked resources</HeaderTitle>
         {!readOnly && (

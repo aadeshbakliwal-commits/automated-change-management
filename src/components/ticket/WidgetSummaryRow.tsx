@@ -41,6 +41,13 @@ export interface WidgetSummaryRowProps {
   progress?: { value: number; total: number };
   actionLabel: string;
   onAction?: () => void;
+  // Passing the open state turns the action into a disclosure for the panel it
+  // opens. The button then stays put in both states rather than disappearing
+  // under the reader — keyboard focus survives the press, and the panel can be
+  // closed from the same control that opened it.
+  isActionExpanded?: boolean;
+  expandedActionLabel?: string;
+  actionControlsId?: string;
 }
 
 export default function WidgetSummaryRow({
@@ -50,6 +57,9 @@ export default function WidgetSummaryRow({
   progress,
   actionLabel,
   onAction,
+  isActionExpanded,
+  expandedActionLabel,
+  actionControlsId,
 }: WidgetSummaryRowProps) {
   const percent =
     progress && progress.total > 0
@@ -72,8 +82,17 @@ export default function WidgetSummaryRow({
         )}
       </TitleGroup>
       {onAction && (
-        <Button isBasic onClick={onAction}>
-          {actionLabel}
+        <Button
+          isBasic
+          aria-expanded={isActionExpanded}
+          // The panel is only in the DOM while it's open, so the reference is
+          // only valid then. Closed, aria-expanded carries the state alone.
+          aria-controls={isActionExpanded ? actionControlsId : undefined}
+          onClick={onAction}
+        >
+          {isActionExpanded && expandedActionLabel
+            ? expandedActionLabel
+            : actionLabel}
         </Button>
       )}
     </Row>

@@ -35,6 +35,7 @@ import ApprovalSummary from "./ApprovalSummary";
 import ApprovalRequestPanel from "./ApprovalRequestPanel";
 import WidgetTitle from "./WidgetTitle";
 import WidgetIconButton from "./WidgetIconButton";
+import PinControl from "./PinControl";
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import type { ApprovalDraft } from "./ApprovalRequestsList";
@@ -454,16 +455,7 @@ export function ApprovalDraftCard({
     <StaticWidget>
       <SummaryHeader>
         <WidgetTitle section="approvals">Approval requests</WidgetTitle>
-        {onUnpin && (
-          <Tooltip content="Unpin">
-            <WidgetIconButton
-              aria-label="Unpin approval requests"
-              onClick={onUnpin}
-            >
-              <UnpinIcon />
-            </WidgetIconButton>
-          </Tooltip>
-        )}
+        <PinControl section="approval requests" onUnpin={onUnpin} />
       </SummaryHeader>
       {children}
     </StaticWidget>
@@ -760,19 +752,7 @@ export function ScheduleWidget({
               </Button.EndIcon>
             </Button>
           )}
-          {onUnpin && (
-            <Tooltip content="Unpin">
-              <WidgetIconButton
-                aria-label="Unpin schedule"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUnpin();
-                }}
-              >
-                <UnpinIcon />
-              </WidgetIconButton>
-            </Tooltip>
-          )}
+          <PinControl section="schedule" onUnpin={onUnpin} />
         </WidgetHeaderActions>
       </WidgetHeader>
       <ScheduleWindowTimeline

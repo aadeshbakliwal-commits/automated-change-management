@@ -68,7 +68,7 @@ import ProgressionTimeline from "./ProgressionTimeline";
 import AuditLog from "./AuditLog";
 import type { Comment, Stage } from "./TicketView";
 import { STAGE_LABELS } from "./TicketView";
-import ApprovalSummary from "./ApprovalSummary";
+import ApprovalSummary, { getApprovalProgress } from "./ApprovalSummary";
 import LinkedResourcesPanel, { LINKED_ITEMS } from "./LinkedResourcesPanel";
 import AttachmentTileGrid from "./AttachmentTileGrid";
 import { DEFAULT_ATTACHMENT_TILES } from "./attachmentTileData";
@@ -81,14 +81,16 @@ import {
 } from "./WorkflowWidgets";
 import { DraftTaskPlanWidget } from "./DraftTaskPlanWidget";
 import ScheduleEditor from "../ScheduleEditor";
+import { APPROVALS_PANEL_ID, LINKED_RESOURCES_PANEL_ID } from "./panelIds";
 import WidgetTitle from "./WidgetTitle";
+import WidgetSummaryRow from "./WidgetSummaryRow";
 import WidgetIconButton from "./WidgetIconButton";
+import PinControl from "./PinControl";
 import StillOnSelect from "./StillOnSelect";
 import ScheduleWindowTimeline, {
   type ScheduleTimelineVariant,
 } from "../ScheduleWindowTimeline";
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
-import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import { MOCK_APPROVALS } from "./approvalsData";
 import {
   ApprovalDraftEditor,
@@ -1148,6 +1150,10 @@ interface OrchestratedWorkspaceProps {
   // EAP shows approvals and tasks as a summary row whose action opens the panel
   // that holds the rest of them, since nothing on Details can be pinned yet.
   onOpenApprovals?: () => void;
+  // The summary card's disclosure: it opens the panel and closes it again, so
+  // the reader never loses the control they just used.
+  onToggleApprovals?: () => void;
+  isApprovalsPanelOpen?: boolean;
   // Each section belongs to the flow at one stage and is pinned there out of the
   // box. Pinned anywhere else it's an addition, so it lands in the ad-hoc slot
   // under the divider rather than taking the designed slot's place.
@@ -1226,6 +1232,8 @@ export default function OrchestratedWorkspace({
   onUnpinComments,
   commentsHighlightAt = 0,
   onOpenApprovals,
+  onToggleApprovals,
+  isApprovalsPanelOpen = false,
   approvalsPinByDefault = false,
   tasksPinByDefault = false,
   approvalsHighlightAt = 0,
@@ -1434,6 +1442,10 @@ export default function OrchestratedWorkspace({
                 <LG style={{ margin: 0 }}>Linked resources</LG>
                 <Button
                   isBasic
+                  aria-expanded={isLinkedPanelOpen}
+                  aria-controls={
+                    isLinkedPanelOpen ? LINKED_RESOURCES_PANEL_ID : undefined
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenLinkedResources();
@@ -1473,6 +1485,10 @@ export default function OrchestratedWorkspace({
                 </div>
                 <Button
                   isBasic
+                  aria-expanded={isLinkedPanelOpen}
+                  aria-controls={
+                    isLinkedPanelOpen ? LINKED_RESOURCES_PANEL_ID : undefined
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenLinkedResources();
@@ -1761,16 +1777,7 @@ export default function OrchestratedWorkspace({
             <StaticWidget>
               <SummaryHeader>
                 <WidgetTitle section="schedule">Schedule</WidgetTitle>
-                {onUnpinSchedule && (
-                  <Tooltip content="Unpin">
-                    <WidgetIconButton
-                      aria-label="Unpin schedule"
-                      onClick={onUnpinSchedule}
-                    >
-                      <UnpinIcon />
-                    </WidgetIconButton>
-                  </Tooltip>
-                )}
+                <PinControl section="schedule" onUnpin={onUnpinSchedule} />
               </SummaryHeader>
               <StillOnSelect>
                 <ScheduleEditor
@@ -1837,22 +1844,31 @@ export default function OrchestratedWorkspace({
   const stepApproverNames = approvalDraft?.steps?.map((step) =>
     step.approvers.map((approver) => approver.name),
   );
+  const approvalProgress = getApprovalProgress(
+    stageApprovals,
+    stepApproverNames,
+    approvalLayout,
+  );
 
   // EAP reads the request rather than works in it: how far it has got and who
   // it's with. An approver opens in the side panel rather than replacing the
   // card body the way the pinned GA widget does.
   const renderApprovalsSummaryCard = () => (
     <CardSection>
-      <StaticWidget>
-        <ApprovalSummary
-          approvals={stageApprovals}
-          stepApproverNames={stepApproverNames}
-          layout={approvalLayout}
-          hideMeta
-          onSelectApproval={onSelectApproval}
-          onShowAll={onOpenApprovals}
-        />
-      </StaticWidget>
+      <WidgetSummaryRow
+        section="approvals"
+        title="Approval requests"
+        summary={`${approvalProgress.value} of ${approvalProgress.total} ${approvalProgress.unit}`}
+        progress={{
+          value: approvalProgress.value,
+          total: approvalProgress.total,
+        }}
+        actionLabel="Show all"
+        expandedActionLabel="Hide all"
+        isActionExpanded={isApprovalsPanelOpen}
+        actionControlsId={APPROVALS_PANEL_ID}
+        onAction={onToggleApprovals}
+      />
     </CardSection>
   );
 
@@ -1901,16 +1917,7 @@ export default function OrchestratedWorkspace({
         <StaticWidget>
           <SummaryHeader>
             <WidgetTitle section="comments">Comments</WidgetTitle>
-            {onUnpinComments && (
-              <Tooltip content="Unpin">
-                <WidgetIconButton
-                  aria-label="Unpin comments"
-                  onClick={onUnpinComments}
-                >
-                  <UnpinIcon />
-                </WidgetIconButton>
-              </Tooltip>
-            )}
+            <PinControl section="comments" onUnpin={onUnpinComments} />
           </SummaryHeader>
           <PinnedCommentsBody>{commentsBody}</PinnedCommentsBody>
         </StaticWidget>

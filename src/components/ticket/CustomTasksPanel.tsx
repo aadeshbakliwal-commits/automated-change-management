@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import styled from "styled-components";
 
 import {
@@ -27,12 +27,12 @@ import {
 import CircleIcon from "@zendeskgarden/svg-icons/src/16/circle-full-stroke.svg?react";
 import CircleStrokeIcon from "@zendeskgarden/svg-icons/src/16/circle-stroke.svg?react";
 import CheckCircleFillIcon from "@zendeskgarden/svg-icons/src/16/check-circle-fill.svg?react";
+import ChevronDownIcon from "@zendeskgarden/svg-icons/src/16/chevron-down-stroke.svg?react";
 import OverflowVerticalIcon from "@zendeskgarden/svg-icons/src/16/overflow-vertical-stroke.svg?react";
 import PlusIcon from "@zendeskgarden/svg-icons/src/16/plus-stroke.svg?react";
 import ClipboardListIcon from "@zendeskgarden/svg-icons/src/16/clipboard-list-stroke.svg?react";
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
-import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import {
   DRAFT_PREVIEW_PHASES,
   DRAFT_TASK_PHASES,
@@ -57,6 +57,7 @@ import { useVisionMode } from "../VisionModeContext";
 import WidgetTitle from "./WidgetTitle";
 import WidgetSummaryRow from "./WidgetSummaryRow";
 import WidgetIconButton from "./WidgetIconButton";
+import PinControl from "./PinControl";
 
 const TicketLinkIcon = () => (
   <svg
@@ -75,10 +76,12 @@ const TicketLinkIcon = () => (
 
 import TaskForm from "./TaskForm";
 import { TASK_LIMITS, TIMING, MESSAGES } from "./taskConstants";
+import { useSidePanelWidth } from "./sidePanelWidth";
+import { TASKS_PANEL_ID } from "./panelIds";
 
-// Two homes for the same list: the 360px side panel, and the pinned widget in
-// the Details tab, which lets the surrounding Well supply the frame.
-const Container = styled.div<{ $inline?: boolean }>`
+// Two homes for the same list: the side panel, and the pinned widget in the
+// Details tab, which lets the surrounding Well supply the frame.
+const Container = styled.div<{ $inline?: boolean; $width: number }>`
   display: flex;
   flex-direction: column;
   overflow-x: visible;
@@ -88,7 +91,7 @@ const Container = styled.div<{ $inline?: boolean }>`
     props.$inline
       ? ""
       : `
-    width: 360px;
+    width: ${props.$width}px;
     flex-shrink: 0;
     overflow-y: auto;
     background: white;
@@ -203,6 +206,29 @@ const PreviewMarker = styled.div`
 
 const TaskGroups = styled.div``;
 
+// The disclosure and Add task share the card's last row. Add task holds the
+// trailing edge whether or not the disclosure is beside it, so the button
+// doesn't move as the list grows past the preview limit.
+const TaskFooter = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+`;
+
+const AddTaskAction = styled.div`
+  margin-left: auto;
+`;
+
+// Garden insets the button's icon 16px from its edge, so the chevron would sit
+// 8px right of the 32px icon column the card's heading and task rows share.
+// Pulling the button back by that 8px drops it onto the column's centre.
+const InlineDisclosureButton = styled(Button)`
+  margin-left: -8px;
+`;
+
+const INLINE_TASK_PREVIEW_LIMIT = 5;
+
 const TaskGroup = styled.section<{ $contained: boolean }>`
   ${(props) =>
     props.$contained &&
@@ -267,7 +293,7 @@ const TaskListItem = styled.li<{ $showConnector?: boolean }>`
   `}
 `;
 
-// The tall centred empty state is written for the 360px panel, where it fills
+// The tall centred empty state is written for the side panel, where it fills
 // the column. Pinned into a wide card it only needs to clear the heading, so
 // the inline variant sheds the extra height.
 const TasksEmpty = styled.div<{ $inline?: boolean }>`
@@ -495,6 +521,9 @@ export interface Task {
   sequenceOrder?: number;
   linkedTicket?: LinkedTicket;
   isAutomated?: boolean;
+  // Additional occurrence of a planned task used by long-list variants. It is
+  // rendered alongside the planned set without being labelled as ad hoc.
+  isAdditionalPlanned?: boolean;
 }
 
 const getTaskExecutionMode = (task: Task): TaskExecutionMode =>
@@ -544,7 +573,10 @@ interface CustomTasksPanelProps {
   // the panel holding the list. Counting stays here so the row and the list
   // can't report different totals.
   summaryOnly?: boolean;
+  // Opens the panel and closes it again, so the row's action stays put across
+  // both states and keyboard focus survives the press.
   onShowAll?: () => void;
+  isShowingAll?: boolean;
   // Narrows the steps offered ahead of the current one to this list. The
   // playbook decides them, so only the component lab passes it, to show a plan
   // with fewer steps in it.
@@ -571,9 +603,11 @@ export default function CustomTasksPanel({
   onUnpin,
   summaryOnly = false,
   onShowAll,
+  isShowingAll = false,
   previewPhases,
 }: CustomTasksPanelProps) {
   const isVisionMode = useVisionMode();
+  const sidePanelWidth = useSidePanelWidth();
   const shouldShowAutomationMarkers =
     showAutomationMarkers || isVisionMode;
   const currentPhaseLabel =
@@ -602,6 +636,8 @@ export default function CustomTasksPanel({
     null,
   );
   const [showHeaderDivider, setShowHeaderDivider] = useState(false);
+  const [showAllInlineTasks, setShowAllInlineTasks] = useState(false);
+  const taskListId = useId();
 
   const contentRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLTextAreaElement>(null);
@@ -630,10 +666,15 @@ export default function CustomTasksPanel({
   // Handle startAddingTask prop
   useEffect(() => {
     if (!readOnly && startAddingTask && !isAddingTask) {
+      if (inline) setShowAllInlineTasks(true);
       setIsAddingTask(true);
       onAddTaskStarted?.();
     }
-  }, [startAddingTask, isAddingTask, onAddTaskStarted, readOnly]);
+  }, [startAddingTask, isAddingTask, onAddTaskStarted, readOnly, inline]);
+
+  useEffect(() => {
+    setShowAllInlineTasks(false);
+  }, [activeStageKey, assignmentFilter, previewPhase]);
 
   // Auto-clear deleted task
   useEffect(() => {
@@ -810,7 +851,22 @@ export default function CustomTasksPanel({
     setTaskNameError(false);
     setTaskNameFocused(false);
     setTaskDescriptionFocused(false);
+    if (inline) setShowAllInlineTasks(true);
     setIsAddingTask(true);
+  };
+
+  const toggleInlineTaskDisclosure = () => {
+    const shouldCollapse = showAllInlineTasks;
+    setShowAllInlineTasks((isExpanded) => !isExpanded);
+
+    if (shouldCollapse) {
+      requestAnimationFrame(() => {
+        contentRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
   };
 
   const handleUndoDelete = () => {
@@ -908,9 +964,6 @@ export default function CustomTasksPanel({
 
   const currentPlannedTasks = DRAFT_TASK_PHASES[currentPhaseLabel] ?? [];
   const hasCurrentPlannedTasks = currentPlannedTasks.length > 0;
-  const plannedTaskTitles = new Set(
-    currentPlannedTasks.map((plannedTask) => plannedTask.title),
-  );
   const plannedTasks: Task[] = currentPlannedTasks.map(
     (plannedTask, index) => {
       const savedTask = tasks.find(
@@ -932,8 +985,7 @@ export default function CustomTasksPanel({
   );
   const activeCustomTasks = tasks.filter(
     (task) =>
-      task.isAdHoc &&
-      !plannedTaskTitles.has(task.title) &&
+      (task.isAdHoc || task.isAdditionalPlanned) &&
       (task.stage === activeStageKey ||
         task.stage === null ||
         task.stage === undefined),
@@ -1038,6 +1090,30 @@ export default function CustomTasksPanel({
           tasks: visibleTasks,
         },
       ];
+  const canDiscloseInlineTasks =
+    inline && !isPreviewing && visibleTasks.length > INLINE_TASK_PREVIEW_LIMIT;
+  const displayedTaskGroups =
+    !canDiscloseInlineTasks || showAllInlineTasks
+      ? taskGroups
+      : (() => {
+          let remaining = INLINE_TASK_PREVIEW_LIMIT;
+
+          return taskGroups
+            .map((group) => {
+              const tasks = group.tasks.slice(0, remaining);
+              remaining -= tasks.length;
+              return { ...group, tasks };
+            })
+            .filter((group) => group.tasks.length > 0);
+        })();
+  const hiddenInlineTaskCount = Math.max(
+    visibleTasks.length - INLINE_TASK_PREVIEW_LIMIT,
+    0,
+  );
+  const hiddenTaskNoun = hiddenInlineTaskCount === 1 ? "task" : "tasks";
+  const showInlineDisclosure =
+    canDiscloseInlineTasks && !isAddingTask && !editingTaskId;
+  const showAddTaskAction = !readOnly && !isAddingTask && !editingTaskId;
   if (summaryOnly) {
     return (
       <WidgetSummaryRow
@@ -1046,13 +1122,21 @@ export default function CustomTasksPanel({
         summary={`${doneCount} of ${totalCount} done`}
         progress={{ value: doneCount, total: totalCount }}
         actionLabel="Show all"
+        expandedActionLabel="Hide all"
+        isActionExpanded={isShowingAll}
+        actionControlsId={TASKS_PANEL_ID}
         onAction={onShowAll}
       />
     );
   }
 
   return (
-    <Container ref={contentRef} $inline={inline}>
+    <Container
+      ref={contentRef}
+      id={inline ? undefined : TASKS_PANEL_ID}
+      $inline={inline}
+      $width={sidePanelWidth}
+    >
       {/* Error Notification */}
       {errorNotification && (
         <NotificationContainer>
@@ -1134,19 +1218,7 @@ export default function CustomTasksPanel({
                 </WidgetIconButton>
               )}
             {inline
-              ? onUnpin && (
-                  <Tooltip content="Unpin">
-                    <WidgetIconButton
-                      aria-label="Unpin tasks"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onUnpin();
-                      }}
-                    >
-                      <UnpinIcon />
-                    </WidgetIconButton>
-                  </Tooltip>
-                )
+              ? <PinControl section="tasks" onUnpin={onUnpin} />
               : canPin &&
                 onPin && (
                   <Tooltip content="Pin to details">
@@ -1336,8 +1408,8 @@ export default function CustomTasksPanel({
         <>
           {/* Tasks List */}
           <div>
-            <TaskGroups>
-              {taskGroups.map((group) => (
+            <TaskGroups id={taskListId}>
+              {displayedTaskGroups.map((group) => (
                 <TaskGroup key={group.key} $contained={group.ordered}>
                   {group.label && (
                     <TaskGroupHeader $contained={group.ordered}>
@@ -1721,17 +1793,29 @@ export default function CustomTasksPanel({
                 containerStyle={{ margin: "12px 0 8px 0" }}
               />
             ) : (
-              !readOnly &&
-              !editingTaskId && (
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    marginTop: "12px",
-                  }}
-                >
-                  <Button onClick={openAddTaskForm}>Add task</Button>
-                </div>
+              (showInlineDisclosure || showAddTaskAction) && (
+                <TaskFooter>
+                  {showInlineDisclosure && (
+                    <InlineDisclosureButton
+                      isBasic
+                      aria-expanded={showAllInlineTasks}
+                      aria-controls={taskListId}
+                      onClick={toggleInlineTaskDisclosure}
+                    >
+                      <Button.StartIcon isRotated={showAllInlineTasks}>
+                        <ChevronDownIcon />
+                      </Button.StartIcon>
+                      {showAllInlineTasks
+                        ? `Hide ${hiddenInlineTaskCount} ${hiddenTaskNoun}`
+                        : `Show ${hiddenInlineTaskCount} more ${hiddenTaskNoun}`}
+                    </InlineDisclosureButton>
+                  )}
+                  {showAddTaskAction && (
+                    <AddTaskAction>
+                      <Button onClick={openAddTaskForm}>Add task</Button>
+                    </AddTaskAction>
+                  )}
+                </TaskFooter>
               )
             )}
           </div>

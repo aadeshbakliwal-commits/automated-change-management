@@ -62,6 +62,11 @@ import PlaybookStatusTag, {
   PLAYBOOK_STATUSES,
 } from "../components/admin/PlaybookStatusTag";
 import RequestFormFieldVariations from "../components/admin/RequestFormFieldVariations";
+import PinnedAppIconVariations from "../components/ticket/PinnedAppIconVariations";
+import {
+  PIN_SIMULATIONS,
+  type PinSimulation,
+} from "../components/ticket/pinSimulations";
 import ConfigurationStatusLabel from "../components/admin/ConfigurationStatusLabel";
 
 const Page = styled.div`
@@ -566,6 +571,7 @@ const sectionGroups = [
     label: "Foundations",
     links: [
       { id: "change-management-icon", label: "Change management icon" },
+      { id: "pinned-app-icon", label: "Pinned app icon" },
       { id: "table-tags", label: "Table tags" },
     ],
   },
@@ -717,7 +723,7 @@ const approvalStageLabels = {
 type ApprovalStage = keyof typeof approvalStageLabels;
 
 // EAP keeps the progress and who the request is with. Both an approver tile and
-// Show all lead to the side panel, which is where the request is worked.
+// View all lead to the side panel, which is where the request is worked.
 function EapApprovalRequestsPreview({
   layout,
 }: {
@@ -868,6 +874,8 @@ export default function ComponentShowcaseLab() {
     useState<ScheduleTimingState>("upcoming");
   const [formFieldVariant, setFormFieldVariant] =
     useState<FormFieldVariant>("simple");
+  const [isAppIconPinned, setIsAppIconPinned] = useState(true);
+  const [pinSimulation, setPinSimulation] = useState<PinSimulation>("none");
   const [taskState, setTaskState] = useState<TasksWidgetState>("first");
   const [previewTasks, setPreviewTasks] = useState<Task[]>(() =>
     tasksAtPosition(TASK_PHASE.phase, "first"),
@@ -973,6 +981,67 @@ export default function ComponentShowcaseLab() {
                     <IconCaption>In navigation</IconCaption>
                   </IconSwatch>
                 </IconRow>
+              </Preview>
+            </Section>
+
+            <Section id="pinned-app-icon">
+              <SectionHeader>
+                <SectionCopy>
+                  <SectionTitle>Pinned app icon</SectionTitle>
+                  <SectionDescription>
+                    How the apps rail shows that a section is pinned into the
+                    Details tab: the pinned apps drop below a short rule at the
+                    end of the rail and carry a pin badge in the icon's corner,
+                    so position and badge say the same thing twice. The
+                    simulations check that the state survives blur, lost
+                    contrast, and lost colour.
+                  </SectionDescription>
+                  <Source>
+                    Built with <Code>PinnedAppIconVariations</Code>, compared
+                    against <Code>AppsBar</Code>
+                  </Source>
+                </SectionCopy>
+              </SectionHeader>
+              <ControlRow>
+                <Controls role="group" aria-label="Pinned state">
+                  <ControlLabel>State</ControlLabel>
+                  <ToggleButton
+                    size="small"
+                    isPressed={isAppIconPinned}
+                    onClick={() => setIsAppIconPinned(true)}
+                  >
+                    Pinned
+                  </ToggleButton>
+                  <ToggleButton
+                    size="small"
+                    isPressed={!isAppIconPinned}
+                    onClick={() => setIsAppIconPinned(false)}
+                  >
+                    Not pinned
+                  </ToggleButton>
+                </Controls>
+                <ControlDivider aria-hidden="true">·</ControlDivider>
+                <Controls role="group" aria-label="Vision simulation">
+                  <ControlLabel>Simulate</ControlLabel>
+                  {(Object.keys(PIN_SIMULATIONS) as PinSimulation[]).map(
+                    (simulation) => (
+                      <ToggleButton
+                        key={simulation}
+                        size="small"
+                        isPressed={pinSimulation === simulation}
+                        onClick={() => setPinSimulation(simulation)}
+                      >
+                        {PIN_SIMULATIONS[simulation]}
+                      </ToggleButton>
+                    ),
+                  )}
+                </Controls>
+              </ControlRow>
+              <Preview>
+                <PinnedAppIconVariations
+                  isPinned={isAppIconPinned}
+                  simulation={pinSimulation}
+                />
               </Preview>
             </Section>
 

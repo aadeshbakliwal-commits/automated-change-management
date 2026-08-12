@@ -10,16 +10,14 @@ import {
   SM,
   Stepper,
   Tag,
-  Tooltip,
 } from "@zendesk-ui/react-components";
 // No Flora equivalents yet — Garden fallbacks.
 import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react";
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 import ChevronRightIcon from "@zendeskgarden/svg-icons/src/16/chevron-right-stroke.svg?react";
 import CommentIcon from "../../icons/bubbles-stroke.svg?react";
-import UnpinIcon from "../../icons/central-icon-system/pin-off-stroke.svg?react";
 import WidgetTitle from "./WidgetTitle";
-import WidgetIconButton from "./WidgetIconButton";
+import PinControl from "./PinControl";
 
 import { MOCK_APPROVALS, type ApprovalRequest } from "./approvalsData";
 
@@ -665,22 +663,10 @@ export default function ApprovalSummary({
                 onShowAll();
               }}
             >
-              Show all
+              View all
             </Button>
           )}
-          {onUnpin && (
-            <Tooltip content="Unpin">
-              <WidgetIconButton
-                aria-label="Unpin approval requests"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUnpin();
-                }}
-              >
-                <UnpinIcon />
-              </WidgetIconButton>
-            </Tooltip>
-          )}
+          <PinControl section="approval requests" onUnpin={onUnpin} />
         </Header>
       )}
 
