@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { channelScoped } from "../../channelStorage";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Holds the copilot's changes to a playbook's approvals, layered over the
@@ -22,12 +23,17 @@ interface ApprovalEdits {
 
 const empty = (): ApprovalEdits => ({ added: [], removed: [] });
 
-let state: ApprovalEdits = empty();
+const store = channelScoped<ApprovalEdits>(empty);
 
 const listeners = new Set<() => void>();
 
 const emit = () => {
-  state = { ...state, added: [...state.added], removed: [...state.removed] };
+  const state = store.read();
+  store.write({
+    ...state,
+    added: [...state.added],
+    removed: [...state.removed],
+  });
   listeners.forEach((listener) => listener());
 };
 
@@ -36,35 +42,35 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const getSnapshot = () => state;
+const getSnapshot = () => store.read();
 
 export const setApprovalSubject = (subject: string) => {
-  state.subject = subject;
+  store.read().subject = subject;
   emit();
 };
 
 export const setApprovalDescription = (description: string) => {
-  state.description = description;
+  store.read().description = description;
   emit();
 };
 
 export const setApprovalsRequired = (isRequired: boolean) => {
-  state.isRequired = isRequired;
+  store.read().isRequired = isRequired;
   emit();
 };
 
 export const addApprovalApprover = (step: number, role: string) => {
-  state.added.push({ step, role });
+  store.read().added.push({ step, role });
   emit();
 };
 
 export const removeApprovalApprover = (role: string) => {
-  state.removed.push(role.toLowerCase());
+  store.read().removed.push(role.toLowerCase());
   emit();
 };
 
 export const resetApprovalEdits = () => {
-  state = empty();
+  store.write(empty());
   emit();
 };
 

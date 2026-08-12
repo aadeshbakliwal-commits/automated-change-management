@@ -24,6 +24,7 @@ import {
 import InfoIcon from '@zendesk-ui/assets/icons/20px/circle-info-stroke.svg?react';
 import FileDocumentIcon from '@zendesk-ui/assets/icons/20px/file-document-stroke.svg?react';
 import { defaultPlaybooks } from './ChangeManagementTemplates';
+import { channelKey } from '../../channelStorage';
 
 // Flora exposes these as compound subcomponents of Modal / Field.
 const Header = Modal.Header;
@@ -299,10 +300,10 @@ function ChangeManagementWorkspaceContent() {
 
   // Default to an active published policy (1.0) so a clean load shows the published state
   const [activeVersion, setActiveVersion] = useState(() => {
-    return localStorage.getItem('changeProcessActiveVersion') || '1.0';
+    return localStorage.getItem(channelKey('changeProcessActiveVersion')) || '1.0';
   });
   const [previousVersions, setPreviousVersions] = useState<string[]>(() => {
-    const saved = localStorage.getItem('changeProcessPreviousVersions');
+    const saved = localStorage.getItem(channelKey('changeProcessPreviousVersions'));
     return saved ? JSON.parse(saved) : [];
   });
 
@@ -319,7 +320,7 @@ function ChangeManagementWorkspaceContent() {
     activeVersion.split('.')[0] === '1' && previousVersions.length === 0;
 
   const [policyDocument, setPolicyDocument] = useState(() => {
-    const versionKey = `changeProcessPolicyDocument_${activeVersion}`;
+    const versionKey = channelKey(`changeProcessPolicyDocument_${activeVersion}`);
     return localStorage.getItem(versionKey) || null;
   });
 
@@ -327,13 +328,13 @@ function ChangeManagementWorkspaceContent() {
   useEffect(() => {
     if (location.state?.newVersion) {
       setActiveVersion(location.state.newVersion);
-      localStorage.setItem('changeProcessActiveVersion', location.state.newVersion);
+      localStorage.setItem(channelKey('changeProcessActiveVersion'), location.state.newVersion);
 
       if (location.state.previousVersion) {
         setPreviousVersions(prev => {
           if (!prev.includes(location.state.previousVersion)) {
             const updated = [location.state.previousVersion, ...prev];
-            localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+            localStorage.setItem(channelKey('changeProcessPreviousVersions'), JSON.stringify(updated));
             return updated;
           }
           return prev;
@@ -342,7 +343,7 @@ function ChangeManagementWorkspaceContent() {
       window.history.replaceState({}, document.title);
     }
 
-    const versionKey = `changeProcessPolicyDocument_${activeVersion}`;
+    const versionKey = channelKey(`changeProcessPolicyDocument_${activeVersion}`);
     const storedPolicy = localStorage.getItem(versionKey);
     if (storedPolicy !== policyDocument) {
       setPolicyDocument(storedPolicy);
@@ -456,10 +457,10 @@ function ChangeManagementWorkspaceContent() {
 
   const handleDeactivate = () => {
     setPreviousVersions(prev => [activeVersion, ...prev]);
-    localStorage.setItem('changeProcessPreviousVersions', JSON.stringify([activeVersion, ...previousVersions]));
+    localStorage.setItem(channelKey('changeProcessPreviousVersions'), JSON.stringify([activeVersion, ...previousVersions]));
 
     setActiveVersion('');
-    localStorage.removeItem('changeProcessActiveVersion');
+    localStorage.removeItem(channelKey('changeProcessActiveVersion'));
 
     setShowDeactivateModal(false);
     setPhase('empty');
@@ -474,19 +475,19 @@ function ChangeManagementWorkspaceContent() {
     if (activeVersion) {
       setPreviousVersions(prev => {
         const updated = [activeVersion, ...prev];
-        localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+        localStorage.setItem(channelKey('changeProcessPreviousVersions'), JSON.stringify(updated));
         return updated;
       });
     }
 
     setPreviousVersions(prev => {
       const updated = prev.filter(v => v !== versionToActivate);
-      localStorage.setItem('changeProcessPreviousVersions', JSON.stringify(updated));
+      localStorage.setItem(channelKey('changeProcessPreviousVersions'), JSON.stringify(updated));
       return updated;
     });
 
     setActiveVersion(versionToActivate);
-    localStorage.setItem('changeProcessActiveVersion', versionToActivate);
+    localStorage.setItem(channelKey('changeProcessActiveVersion'), versionToActivate);
 
     setShowActivateModal(false);
     setPhase('active');

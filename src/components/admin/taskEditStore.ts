@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DraftPhaseTask } from "../ticket/draftTaskPhases";
+import { channelScoped } from "../../channelStorage";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Holds the changes the admin copilot has made to a playbook's phase tasks,
@@ -24,12 +25,14 @@ interface PhaseEdits {
   added: KeyedTask[];
 }
 
-let state: { phases: Record<string, PhaseEdits> } = { phases: {} };
+const store = channelScoped<{ phases: Record<string, PhaseEdits> }>(() => ({
+  phases: {},
+}));
 
 const listeners = new Set<() => void>();
 
 const emit = () => {
-  state = { phases: { ...state.phases } };
+  store.write({ phases: { ...store.read().phases } });
   listeners.forEach((listener) => listener());
 };
 
@@ -38,10 +41,10 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const getSnapshot = () => state;
+const getSnapshot = () => store.read();
 
 const phaseSlot = (phase: string): PhaseEdits =>
-  (state.phases[phase] ??= { tasks: {}, added: [] });
+  (store.read().phases[phase] ??= { tasks: {}, added: [] });
 
 export const editTask = (phase: string, key: string, patch: TaskEdit) => {
   const slot = phaseSlot(phase);
@@ -56,7 +59,7 @@ export const addTask = (phase: string, task: Omit<KeyedTask, "key">) => {
 };
 
 export const resetTaskEdits = () => {
-  state = { phases: {} };
+  store.write({ phases: {} });
   emit();
 };
 

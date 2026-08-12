@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { channelScoped } from "../../channelStorage";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Holds the copilot's changes to the facts in a playbook's info strip.
@@ -17,12 +18,12 @@ interface MetaEdits {
   riskLevel?: RiskLevel;
 }
 
-let state: MetaEdits = {};
+const store = channelScoped<MetaEdits>(() => ({}));
 
 const listeners = new Set<() => void>();
 
 const emit = () => {
-  state = { ...state };
+  store.write({ ...store.read() });
   listeners.forEach((listener) => listener());
 };
 
@@ -31,25 +32,25 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const getSnapshot = () => state;
+const getSnapshot = () => store.read();
 
 export const setPlaybookCategory = (category: string) => {
-  state.category = category;
+  store.read().category = category;
   emit();
 };
 
 export const setPlaybookChangeType = (changeType: ChangeType) => {
-  state.changeType = changeType;
+  store.read().changeType = changeType;
   emit();
 };
 
 export const setPlaybookRisk = (riskLevel: RiskLevel) => {
-  state.riskLevel = riskLevel;
+  store.read().riskLevel = riskLevel;
   emit();
 };
 
 export const resetPlaybookMetaEdits = () => {
-  state = {};
+  store.write({});
   emit();
 };
 

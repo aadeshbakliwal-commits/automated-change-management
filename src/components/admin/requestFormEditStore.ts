@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { RequestFormField } from "./requestFormFieldTypes";
 import type { RequestStepId } from "./requestFormSteps";
+import { channelScoped } from "../../channelStorage";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Holds the edits the admin copilot has made to a playbook's request form.
@@ -21,12 +22,12 @@ export interface FieldEdit {
 /** Keyed by the field's original name, which never changes. */
 type FieldEdits = Record<string, FieldEdit>;
 
-let state: { edits: FieldEdits } = { edits: {} };
+const store = channelScoped<{ edits: FieldEdits }>(() => ({ edits: {} }));
 
 const listeners = new Set<() => void>();
 
 const emit = () => {
-  state = { edits: { ...state.edits } };
+  store.write({ edits: { ...store.read().edits } });
   listeners.forEach((listener) => listener());
 };
 
@@ -35,15 +36,16 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const getSnapshot = () => state;
+const getSnapshot = () => store.read();
 
 export const editField = (fieldName: string, patch: FieldEdit) => {
-  state.edits[fieldName] = { ...state.edits[fieldName], ...patch };
+  const { edits } = store.read();
+  edits[fieldName] = { ...edits[fieldName], ...patch };
   emit();
 };
 
 export const resetRequestFormEdits = () => {
-  state = { edits: {} };
+  store.write({ edits: {} });
   emit();
 };
 

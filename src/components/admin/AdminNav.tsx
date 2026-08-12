@@ -229,7 +229,10 @@ export default function AdminNav({
   const adminProduct = {
     value: 'admin-center',
     label: 'Admin Center',
-    href: '/admin',
+    // The tray is rendered inside every channel, so a bare /admin here hands
+    // an EAP or Vision reviewer to GA without the version button changing
+    // until the page has already swapped underneath them.
+    href: getAdminBasePath(location.pathname),
     icon: <ProductAdminCenterIcon />,
     isSelected: true,
   };

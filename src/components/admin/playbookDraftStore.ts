@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { channelScoped } from '../../channelStorage';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Lightweight shared store for the "Create new playbook" prototype flow.
@@ -25,17 +26,20 @@ interface PlaybookDraftState {
   status: 'draft' | 'active';
 }
 
-let state: PlaybookDraftState = {
+const initial = (): PlaybookDraftState => ({
   extraApprovers: [],
   copilotEditCount: 0,
   status: 'draft',
-};
+});
+
+const store = channelScoped<PlaybookDraftState>(initial);
 
 const listeners = new Set<() => void>();
 
 const emit = () => {
   // Replace with a new object so useSyncExternalStore sees a changed snapshot.
-  state = { ...state, extraApprovers: [...state.extraApprovers] };
+  const state = store.read();
+  store.write({ ...state, extraApprovers: [...state.extraApprovers] });
   listeners.forEach(l => l());
 };
 
@@ -44,28 +48,28 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-const getSnapshot = () => state;
+const getSnapshot = () => store.read();
 
 // ── Mutations ────────────────────────────────────────────────────────────────
 
 export const addApprover = (step: number, role: string) => {
-  state.extraApprovers.push({ step, role });
+  store.read().extraApprovers.push({ step, role });
   emit();
 };
 
 export const recordCopilotEdit = () => {
-  state.copilotEditCount += 1;
+  store.read().copilotEditCount += 1;
   emit();
 };
 
 export const publishDraft = () => {
-  state.status = 'active';
+  store.read().status = 'active';
   emit();
 };
 
 // Reset back to the initial draft state (useful when re-running the flow).
 export const resetPlaybookDraft = () => {
-  state = { extraApprovers: [], copilotEditCount: 0, status: 'draft' };
+  store.write(initial());
   emit();
 };
 
