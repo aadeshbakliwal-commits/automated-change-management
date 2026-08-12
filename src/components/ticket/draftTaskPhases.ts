@@ -14,6 +14,33 @@ export interface DraftPhaseTask {
   linkedTicket?: LinkedTicket;
 }
 
+// Names the set of tasks a phase runs and says what finishing them achieves,
+// so the list reads as the playbook's checklist for this step rather than a
+// bare set of rows.
+export interface DraftPhaseChecklist {
+  title: string;
+  description: string;
+}
+
+export const DRAFT_TASK_PHASE_CHECKLISTS: Record<string, DraftPhaseChecklist> =
+  {
+    Implementation: {
+      title: "Access provisioning checklist",
+      description:
+        "Create the user's identity and grant the access approved in this request.",
+    },
+    Review: {
+      title: "Change closure checklist",
+      description:
+        "Confirm the change is complete and attach the evidence before closing it.",
+    },
+    "Rolled back": {
+      title: "Rollback checklist",
+      description:
+        "Remove the access this change granted and record why it was rolled back.",
+    },
+  };
+
 export const DRAFT_TASK_PHASES: Record<string, DraftPhaseTask[]> = {
   Implementation: [
     {

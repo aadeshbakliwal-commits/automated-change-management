@@ -14,7 +14,11 @@ import SparkleIcon from "@zendesk-ui/assets/icons/20px/sparkle-single-fill.svg?r
 
 import { getStageTagColors } from "../stageColors";
 import { useVisionMode } from "../VisionModeContext";
-import { DRAFT_TASK_PHASES, DRAFT_PREVIEW_PHASES } from "./draftTaskPhases";
+import {
+  DRAFT_TASK_PHASES,
+  DRAFT_TASK_PHASE_CHECKLISTS,
+  DRAFT_PREVIEW_PHASES,
+} from "./draftTaskPhases";
 import { AUTOMATED_TASK_TOOLTIP } from "./taskAutomation";
 
 // The Draft-stage plan derives from the same phase data as the Tasks side panel,
@@ -127,14 +131,34 @@ const PhaseCard = styled.div`
   background: ${PALETTE.white};
 `;
 
-const PhaseHeader = styled.div`
+// The step's tag, count, and the name of the checklist it runs, kept in one
+// block so a step without a named checklist still clears the task list by the
+// same gap.
+const PhaseIntro = styled.div`
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 16px;
 `;
 
+const PhaseHeader = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
 const PhaseCount = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
+`;
+
+const ChecklistTitle = styled(MD).attrs({ tag: "p" })`
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+`;
+
+const ChecklistDescription = styled(SM).attrs({ tag: "p" })`
   margin: 0;
   color: ${PALETTE.grey[700]};
 `;
@@ -217,6 +241,7 @@ export function DraftTaskPlanWidget({
   const phasePlans = phases.map((entry) => ({
     ...entry,
     tasks: DRAFT_TASK_PHASES[entry.phase] ?? [],
+    checklist: DRAFT_TASK_PHASE_CHECKLISTS[entry.phase],
   }));
   const totalTasks = phasePlans.reduce(
     (sum, entry) => sum + entry.tasks.length,
@@ -245,15 +270,25 @@ export function DraftTaskPlanWidget({
         <PhaseGrid>
           {phasePlans.map((entry) => (
             <PhaseCard key={entry.phase}>
-              <PhaseHeader>
-                <Tag size="medium" style={getStageTagColors(entry.phase)}>
-                  <span>{entry.phase}</span>
-                </Tag>
-                <PhaseCount>
-                  {entry.tasks.length}{" "}
-                  {entry.tasks.length === 1 ? "task" : "tasks"}
-                </PhaseCount>
-              </PhaseHeader>
+              <PhaseIntro>
+                <PhaseHeader>
+                  <Tag size="medium" style={getStageTagColors(entry.phase)}>
+                    <span>{entry.phase}</span>
+                  </Tag>
+                  <PhaseCount>
+                    {entry.tasks.length}{" "}
+                    {entry.tasks.length === 1 ? "task" : "tasks"}
+                  </PhaseCount>
+                </PhaseHeader>
+                {entry.checklist && (
+                  <div>
+                    <ChecklistTitle>{entry.checklist.title}</ChecklistTitle>
+                    <ChecklistDescription>
+                      {entry.checklist.description}
+                    </ChecklistDescription>
+                  </div>
+                )}
+              </PhaseIntro>
               {entry.tasks.map((task, index) => (
                 <TaskItem key={task.title}>
                   {shouldShowAutomationMarkers && task.isAutomated ? (

@@ -35,6 +35,7 @@ import UserIcon from "@zendeskgarden/svg-icons/src/16/user-solo-stroke.svg?react
 import PinIcon from "../../icons/central-icon-system/pin-stroke.svg?react";
 import {
   DRAFT_PREVIEW_PHASES,
+  DRAFT_TASK_PHASE_CHECKLISTS,
   DRAFT_TASK_PHASES,
   TASK_PHASE_ORDER,
 } from "./draftTaskPhases";
@@ -159,6 +160,23 @@ const HeaderProgress = styled.div`
 
 const AssignmentFilters = styled.div`
   margin-bottom: 16px;
+`;
+
+// The name the playbook gives this step's set of tasks, sitting on the list's
+// own left edge the way a task group's heading does.
+const ChecklistHeader = styled.div`
+  padding: 0 0 ${(p) => p.theme.space.sm} 0;
+`;
+
+const ChecklistTitle = styled(MD).attrs({ tag: "h2" })`
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: ${PALETTE.grey[900]};
+`;
+
+const ChecklistDescription = styled(SM)`
+  margin: 0;
+  color: ${PALETTE.grey[700]};
 `;
 
 // Picks which step's tasks the list shows: the current one, or a step further
@@ -1114,6 +1132,12 @@ export default function CustomTasksPanel({
   const showInlineDisclosure =
     canDiscloseInlineTasks && !isAddingTask && !editingTaskId;
   const showAddTaskAction = !readOnly && !isAddingTask && !editingTaskId;
+  // The checklist belongs to the step being shown, so previewing a later one
+  // names that step's list. Steps the playbook plans no work for keep the
+  // empty state to themselves.
+  const checklist = DRAFT_TASK_PHASE_CHECKLISTS[selectedPhase];
+  const showChecklistHeader =
+    !!checklist && !readOnly && (isPreviewing || visibleTasks.length > 0);
   if (summaryOnly) {
     return (
       <WidgetSummaryRow
@@ -1323,6 +1347,13 @@ export default function CustomTasksPanel({
             />
           </AssignmentFilters>
         )}
+
+      {showChecklistHeader && (
+        <ChecklistHeader>
+          <ChecklistTitle>{checklist.title}</ChecklistTitle>
+          <ChecklistDescription>{checklist.description}</ChecklistDescription>
+        </ChecklistHeader>
+      )}
 
       {readOnly ? (
         <TasksEmpty $inline={inline}>
