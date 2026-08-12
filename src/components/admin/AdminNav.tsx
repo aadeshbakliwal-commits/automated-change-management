@@ -134,6 +134,7 @@ export default function AdminNav({
   );
   const [selectedSubnavItem, setSelectedSubnavItem] = useState(() => {
     if (location.pathname.includes('/people/roles')) return 'people-roles';
+    if (location.pathname.includes('/workflow-states')) return 'workflow-states';
     if (location.pathname.includes('/templates')) return 'change-templates';
     if (location.pathname.includes('/draft')) return 'change-process-draft';
     if (location.pathname.includes('/change-process')) return 'change-process';
@@ -212,6 +213,8 @@ export default function AdminNav({
       navigate(`${basePath}/change-process`);
     } else if (item === 'change-overview') {
       navigate(basePath);
+    } else if (item === 'workflow-states') {
+      navigate(`${basePath}/change-process/workflow-states`);
     } else if (item === 'people-roles') {
       navigate(`${basePath}/people/roles/admin`);
     } else if (location.pathname.includes('/draft') && item !== 'change-process-draft') {
@@ -530,6 +533,12 @@ export default function AdminNav({
               onAction={() => handleSubnavChange('change-templates')}
             >
               Change playbooks
+            </Subnav.Item>
+            <Subnav.Item
+              isCurrent={selectedSubnavItem === 'workflow-states'}
+              onAction={() => handleSubnavChange('workflow-states')}
+            >
+              Workflow states
             </Subnav.Item>
           </Subnav.ItemGroup>
         </Subnav>

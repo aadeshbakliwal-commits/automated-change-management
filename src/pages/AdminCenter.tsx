@@ -7,6 +7,7 @@ import ChangeManagementTemplateDetail from '../components/admin/ChangeManagement
 import PolicyDocumentView from '../components/admin/PolicyDocumentView';
 import ChangeManagementOverview from '../components/admin/ChangeManagementOverview';
 import RoleDetail from '../components/admin/RoleDetail';
+import WorkflowStates from '../components/admin/WorkflowStates';
 import { getVersionPrefix } from '../components/admin/adminRoutes';
 
 interface AdminCenterContentProps {
@@ -62,6 +63,8 @@ export default function AdminCenter({ versionButton, onProductSwitch, selectedSu
   let content;
   if (location.pathname.includes('/people/roles/')) {
     content = <RoleDetail />;
+  } else if (location.pathname.includes('/change-process/workflow-states')) {
+    content = <WorkflowStates />;
   } else if (location.pathname.includes('/change-process/draft')) {
     content = <ChangeManagementDraft copilotMessageHandler={copilotMessageHandler} />;
   } else if (location.pathname.includes('/change-process/document')) {

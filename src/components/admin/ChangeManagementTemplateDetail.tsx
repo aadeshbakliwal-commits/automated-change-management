@@ -47,6 +47,8 @@ import { defaultPlaybooks } from "./ChangeManagementTemplates";
 import { getStageTagColors } from "../stageColors";
 import { usePlaybookDraft, publishDraft } from "./playbookDraftStore";
 import { getAdminBasePath } from "./adminRoutes";
+import PlaybookAutomationTab from "./PlaybookAutomationTab";
+import InstructionParserText from "./InstructionParserText";
 // No Flora equivalent yet — Garden fallbacks (per flora-check).
 import UserGroupIcon from "@zendeskgarden/svg-icons/src/16/user-group-stroke.svg?react";
 // Implementation mode glyphs — Flora icons (person = Manual, gear = Automated,
@@ -150,6 +152,30 @@ const PageDescription = styled(MD)`
 const MetaText = styled(SM)`
   color: ${PALETTE.grey[600]};
   margin: 0;
+`;
+
+const DetailTabRow = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid ${PALETTE.grey[300]};
+  padding-bottom: 0;
+`;
+
+const DetailTab = styled.button<{ $active?: boolean }>`
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  font-weight: ${(p) => (p.$active ? 600 : 400)};
+  color: ${(p) => (p.$active ? PALETTE.blue[700] : PALETTE.grey[700])};
+  border-bottom: 2px solid ${(p) => (p.$active ? PALETTE.blue[600] : "transparent")};
+  margin-bottom: -1px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${PALETTE.grey[900]};
+  }
 `;
 
 // Vision keeps a slightly larger meta line than the standard SM MetaText;
@@ -886,6 +912,7 @@ function ChangeManagementTemplateDetailContent({
   const [isEditing, setIsEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState<"playbook" | "automation">("playbook");
   const [approvalLayout, setApprovalLayout] =
     useState<ApprovalRequestWidgetLayout>("single");
   const agentsCanEditApprovals = true;
@@ -1138,6 +1165,54 @@ function ChangeManagementTemplateDetailContent({
             </MetaText>
           )}
 
+          <DetailTabRow>
+            <DetailTab
+              type="button"
+              $active={detailTab === "playbook"}
+              onClick={() => setDetailTab("playbook")}
+            >
+              Playbook
+            </DetailTab>
+            <DetailTab
+              type="button"
+              $active={detailTab === "automation"}
+              onClick={() => setDetailTab("automation")}
+            >
+              Automation
+            </DetailTab>
+          </DetailTabRow>
+
+          {detailTab === "automation" ? (
+            <PlaybookAutomationTab
+              phases={[
+                {
+                  label: "Implementation",
+                  tasks: applyTaskEdits(
+                    "Implementation",
+                    detail.postActions.implementation,
+                    taskEdits,
+                  ),
+                },
+                {
+                  label: "Review",
+                  tasks: applyTaskEdits(
+                    "Review",
+                    detail.postActions.review,
+                    taskEdits,
+                  ),
+                },
+                {
+                  label: "Rollback",
+                  tasks: applyTaskEdits(
+                    "Rollback",
+                    detail.postActions.rollback,
+                    taskEdits,
+                  ),
+                },
+              ]}
+            />
+          ) : (
+          <>
           {/* Info strip. Vision states the implementation the same way the
               facts beside it are stated, on a tint of its own mode's hue; v8
               leads with the Option D accent-barred mode cell. */}
@@ -1383,7 +1458,7 @@ function ChangeManagementTemplateDetailContent({
                           <TaskBody>
                             <ItemText>{task.title}</ItemText>
                             <ItemDescription>
-                              {task.description}
+                              <InstructionParserText text={task.description} />
                             </ItemDescription>
                             {implementationMode === "Hybrid" &&
                               task.isAutomated === true && (
@@ -1399,6 +1474,8 @@ function ChangeManagementTemplateDetailContent({
               })}
             </PostActionsGrid>
           </PostActionsContainer>
+          </>
+          )}
         </PageWrapper>
       </ScrollArea>
 

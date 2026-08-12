@@ -13,6 +13,35 @@ const latestMainPushDate = __MAIN_PUSH_DATE__;
 
 export const versions: Version[] = [
   {
+    id: "v10",
+    version: "10.0",
+    date: latestMainPushDate,
+    title: "Automated Change Management",
+    description:
+      "Full automation layer for change management: workflow state configuration, ticket-to-automation mapping, AI flow approval, pattern learning, and adaptive execution.",
+    changes: [
+      "Starting point: full V9 feature set",
+      "New Workflow states admin page — rename and reorder lifecycle states inherited by all playbooks",
+      "Playbook Automation tab — map tasks to Action Flows, Custom Agents, or manual execution",
+      "Intelligent instruction parsing — highlights automatable steps in playbook task descriptions",
+      "Inline Action Flow builder slide-over for creating flows from playbook context",
+      "AI Flow Approval Portal — review, edit, reject, or approve Copilot-generated flows",
+      "Automation recommendation engine on change tickets with pattern learning stats",
+      "Admin feedback loop — thumbs up/down on automation recommendations",
+      "Adaptive execution engine — runtime branching based on mock live conditions",
+      "Ticket-to-automation mapping with Run automation simulating flowstate execution",
+      "Role-based conditional logic for playbook automation permissions",
+    ],
+    interactions: [
+      "Admin Center → Workflow states to reorder and rename lifecycle states",
+      "Open a playbook → Automation tab to link tasks to flows and view pattern stats",
+      "On a change ticket → open Change Management panel for automation recommendations",
+      "Implementation stage → adaptive execution banner when conditions are detected",
+      "Review AI-generated flow from recommendation panel or Automation tab",
+    ],
+    isLatest: true,
+  },
+  {
     id: "v9",
     version: "9.0",
     date: latestMainPushDate,
@@ -34,7 +63,7 @@ export const versions: Version[] = [
       "Expanded the component lab to compare GA and EAP side by side, with filters for field cards, task positions, and planned steps",
     ],
     interactions: [],
-    isLatest: true,
+    isLatest: false,
   },
   {
     id: "v8",

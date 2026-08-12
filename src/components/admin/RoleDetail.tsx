@@ -205,6 +205,9 @@ export default function RoleDetail() {
   const [assetRecords, setAssetRecords] = useState('no-access');
   const [actionFlows, setActionFlows] = useState('no-access');
   const [changeMgmt, setChangeMgmt] = useState('view-only');
+  const [runPlaybookAutomation, setRunPlaybookAutomation] = useState('run-flows');
+  const [approveAiFlows, setApproveAiFlows] = useState('approve');
+  const [skipImplementationForStandard, setSkipImplementationForStandard] = useState(false);
 
   const [profileFields, setProfileFields] = useState({
     profileName: true,
@@ -309,6 +312,70 @@ export default function RoleDetail() {
                   </Radio>
                 </RadioRow>
               </div>
+            </PermissionGroup>
+          </Section>
+
+          {/* ── Playbook automation rules ── */}
+          <Section>
+            <SectionTitle>Playbook automation rules</SectionTitle>
+            <SectionDescription>
+              Role-based conditional logic for running automations and approving AI-generated flows during playbook execution.
+            </SectionDescription>
+
+            <PermissionGroup>
+              <GroupTitle>Run playbook automations</GroupTitle>
+              <GroupDescription>
+                Allow this role to trigger Action Flows and Custom Agents linked to change tasks.
+              </GroupDescription>
+              <RadioRow>
+                <Radio name="run-automation" value="no-access" checked={runPlaybookAutomation === 'no-access'} onChange={() => setRunPlaybookAutomation('no-access')}>
+                  <RadioLabel>No access</RadioLabel>
+                </Radio>
+              </RadioRow>
+              <RadioRow>
+                <Radio name="run-automation" value="run-flows" checked={runPlaybookAutomation === 'run-flows'} onChange={() => setRunPlaybookAutomation('run-flows')}>
+                  <RadioLabel>Run linked automations on assigned changes</RadioLabel>
+                </Radio>
+              </RadioRow>
+              <RadioRow>
+                <Radio name="run-automation" value="run-all" checked={runPlaybookAutomation === 'run-all'} onChange={() => setRunPlaybookAutomation('run-all')}>
+                  <RadioLabel>Run any playbook automation in the account</RadioLabel>
+                </Radio>
+              </RadioRow>
+            </PermissionGroup>
+
+            <PermissionGroup>
+              <GroupTitle>Approve AI-generated flows</GroupTitle>
+              <GroupDescription>
+                Control who can publish Copilot-generated Action Flows from the approval portal.
+              </GroupDescription>
+              <RadioRow>
+                <Radio name="approve-ai" value="no-access" checked={approveAiFlows === 'no-access'} onChange={() => setApproveAiFlows('no-access')}>
+                  <RadioLabel>No access</RadioLabel>
+                </Radio>
+              </RadioRow>
+              <RadioRow>
+                <Radio name="approve-ai" value="review" checked={approveAiFlows === 'review'} onChange={() => setApproveAiFlows('review')}>
+                  <RadioLabel>Review only</RadioLabel>
+                </Radio>
+              </RadioRow>
+              <RadioRow>
+                <Radio name="approve-ai" value="approve" checked={approveAiFlows === 'approve'} onChange={() => setApproveAiFlows('approve')}>
+                  <RadioLabel>Review, edit, and approve</RadioLabel>
+                </Radio>
+              </RadioRow>
+            </PermissionGroup>
+
+            <PermissionGroup>
+              <GroupTitle>Conditional phase skipping</GroupTitle>
+              <GroupDescription>
+                Skip playbook phases based on role and change type when policy allows.
+              </GroupDescription>
+              <CheckRow>
+                <Checkbox checked={skipImplementationForStandard} onChange={() => setSkipImplementationForStandard(v => !v)}>
+                  <RadioLabel>Skip Implementation phase for Standard changes (auto-run linked flows)</RadioLabel>
+                </Checkbox>
+              </CheckRow>
             </PermissionGroup>
           </Section>
 

@@ -9,6 +9,7 @@ import {
   Tag,
   Well,
 } from "@zendesk-ui/react-components";
+import AutomationFeedbackButtons from "./AutomationFeedbackButtons";
 
 const PanelContainer = styled.div`
   width: 360px;
@@ -98,11 +99,13 @@ interface RecommendationDetailsPanelProps {
     context: string;
   };
   onClose: () => void;
+  onApproveAiFlow?: () => void;
 }
 
 export default function RecommendationDetailsPanel({
   recommendation,
   onClose,
+  onApproveAiFlow,
 }: RecommendationDetailsPanelProps) {
   return (
     <PanelContainer>
@@ -192,13 +195,20 @@ export default function RecommendationDetailsPanel({
         </PaddedSection>
 
         <BottomPaddedSection>
+          <AutomationFeedbackButtons recommendationId={recommendation.id} />
           <ActionButtons>
             <Button onClick={onClose} style={{ flex: 1 }}>
               Dismiss
             </Button>
-            <Button isPrimary style={{ flex: 1 }}>
-              Take action
-            </Button>
+            {onApproveAiFlow ? (
+              <Button isPrimary style={{ flex: 1 }} onClick={onApproveAiFlow}>
+                Review AI flow
+              </Button>
+            ) : (
+              <Button isPrimary style={{ flex: 1 }}>
+                Take action
+              </Button>
+            )}
           </ActionButtons>
         </BottomPaddedSection>
       </PanelContent>

@@ -54,6 +54,12 @@ import { getScheduleConflict } from "../scheduleConflicts";
 import { DRAFT_TASK_PHASES } from "./draftTaskPhases";
 import { useVisionMode } from "../VisionModeContext";
 import { useEapMode } from "../EapModeContext";
+import RecommendationDetailsPanel from "./RecommendationDetailsPanel";
+import AutomationRecommendationsCard from "./AutomationRecommendationsCard";
+import AdaptiveExecutionBanner from "./AdaptiveExecutionBanner";
+import AiFlowApprovalPortal from "../admin/AiFlowApprovalPortal";
+import { getRecommendationsForContext, getRecommendationById } from "../../automation/recommendationEngine";
+import { MOCK_ACTION_FLOWS } from "../../automation/mockData";
 
 // Flora exposes these as compound subcomponents of Modal.
 const ModalHeader = Modal.Header;
@@ -497,6 +503,16 @@ function TicketViewBody({
         : DEFAULT_APPROVAL_DRAFT),
   );
   const [showSummary, setShowSummary] = useState(false);
+  const [selectedRecommendationId, setSelectedRecommendationId] = useState<string | null>(null);
+  const [isRecommendationPanelOpen, setIsRecommendationPanelOpen] = useState(false);
+  const [aiFlowApprovalOpen, setAiFlowApprovalOpen] = useState(false);
+  const [automationToast, setAutomationToast] = useState<string | null>(null);
+  const automationRecommendations = getRecommendationsForContext({
+    stage: currentStatus,
+    changeType: "Normal",
+    hasDatabaseChange: changeId?.includes("DB"),
+    hasPendingAiFlow: true,
+  });
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const arePhaseTasksComplete = (phase: string) =>
     (DRAFT_TASK_PHASES[phase] ?? []).every((plannedTask) =>
@@ -1188,6 +1204,15 @@ function TicketViewBody({
 
   return (
     <Container>
+      <AdaptiveExecutionBanner
+        stage={currentStatus}
+        onApplyBranch={() => setAutomationToast("Adaptive branch applied — task list updated")}
+      />
+      {automationToast && (
+        <Notification type="success" style={{ margin: 0, borderRadius: 0 }}>
+          {automationToast}
+        </Notification>
+      )}
       <ContentRow>
         <MainArea>
           {/* Main Content Area */}
@@ -1442,7 +1467,54 @@ function TicketViewBody({
                 onHighlightPinned={() => setScheduleHighlightAt(Date.now())}
               />
             </Section>
+
+            <Section>
+              <AutomationRecommendationsCard
+                recommendations={automationRecommendations}
+                onSelect={(id) => {
+                  setSelectedRecommendationId(id);
+                  setIsRecommendationPanelOpen(true);
+                  if (id === "rec-ai-deploy") setAiFlowApprovalOpen(true);
+                }}
+                onRunAutomation={() => {
+                  setAutomationToast("Automation started — simulating flowstate execution");
+                  setTimeout(() => setAutomationToast(null), 4000);
+                }}
+              />
+            </Section>
           </IntelligenceColumn>
+        )}
+
+        {isRecommendationPanelOpen && selectedRecommendationId && (
+          <RecommendationDetailsPanel
+            recommendation={
+              getRecommendationById(selectedRecommendationId) ??
+              automationRecommendations[0]
+            }
+            onClose={() => {
+              setIsRecommendationPanelOpen(false);
+              setSelectedRecommendationId(null);
+            }}
+            onApproveAiFlow={
+              selectedRecommendationId === "rec-ai-deploy"
+                ? () => setAiFlowApprovalOpen(true)
+                : undefined
+            }
+          />
+        )}
+
+        {aiFlowApprovalOpen && (
+          <AiFlowApprovalPortal
+            flow={MOCK_ACTION_FLOWS.find((f) => f.id === "flow-ai-deploy")!}
+            isOpen
+            onClose={() => setAiFlowApprovalOpen(false)}
+            onApprove={() => {
+              setAiFlowApprovalOpen(false);
+              setAutomationToast("AI flow approved and published");
+              setTimeout(() => setAutomationToast(null), 4000);
+            }}
+            onReject={() => setAiFlowApprovalOpen(false)}
+          />
         )}
 
         {/* Linked Resources Panel */}

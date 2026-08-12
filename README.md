@@ -1,31 +1,27 @@
-# 🔄 Zendesk Change Management Prototype
+# Automated Change Management
 
-An interactive prototype of the Zendesk Admin Center change management experience — change policies, playbooks, approvals, and workflows — built with Zendesk Garden and Zendesk-UI components.
+An interactive prototype of Zendesk Admin Center **Automated Change Management** — change policies, playbooks, workflow states, automation mapping, AI flow approval, and adaptive execution — built with Flora (Garden + `@zendesk-ui/react-components`).
 
-## ✨ Features
+## V10 — Automated Change Management
 
-**🛠️ Admin (Admin Center)**
+**Admin (Admin Center)**
 
-- **Change management overview** - Active/inactive toggle, configuration status cards, and action-flow templates
-- **Change policy editor** - Change types, risk assessment matrix, approvals, scheduling, post-implementation checks, exceptions, required fields, and policy scope
-- **Policy document upload** - Generates change templates, risk matrices, and workflow configurations
-- **Versioning** - Draft and publish flows with version history
-- **Change playbooks** - Reusable templates with a dedicated detail page
+- **Workflow states** — Configure, rename, and reorder lifecycle states inherited by all playbooks
+- **Playbook Automation tab** — Map tasks to Action Flows, Custom Agents, or manual execution
+- **Intelligent instruction parsing** — Highlights automatable steps in playbook text
+- **Inline Action Flow builder** — Create flows from playbook context
+- **AI Flow Approval Portal** — Review, edit, reject, or approve Copilot-generated flows
+- **Pattern learning** — Mock analytics (e.g. "89% used GitHub sync on similar changes")
+- **Role-based automation rules** — Permissions for running automations and approving AI flows
 
-**🎫 Support (agent)**
+**Support (agent)**
 
-- **Change requests list** - Search, filters, and a calendar view
-- **Creation wizard** - Select a playbook, add the basics, then review change details (approvals, implementation, impact, and schedule) as tabs
-- **Change request detail view** - Lifecycle stepper (Draft, Review, Scheduled, Implementation, Post-implementation) with tasks, approvals, comments, and an audit log
-- **Tabbed workspace** - Work on several change requests at once
+- **Automation recommendations** — Context-aware suggestions in the Change Management panel
+- **Run automation** — Simulates flowstate execution on linked tasks
+- **Adaptive execution** — Runtime branching banner during Implementation
+- **Admin feedback loop** — Thumbs up/down on recommendations
 
-**💬 Design review**
-
-- **Commenting widget** - Leave feedback directly on the prototype. Installable in other prototypes through the comment-app skill
-
-Built with the Flora design system, Zendesk Garden, and Zendesk-UI components.
-
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
 # Install dependencies
